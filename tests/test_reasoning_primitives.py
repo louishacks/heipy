@@ -227,3 +227,20 @@ def test_lenient_dates(value: object, expected: dt.date) -> None:
     from peritus.tools import vat
 
     assert vat.rules(vat.RulesInput(date=value)).date == expected
+
+
+def test_answer_check_accepts_what_live_answers_legitimately_wrote() -> None:
+    # gdp-01: "CHF 800'337.32 millions" for a value of 800337.32 (in millions)
+    assert unsupported_numbers("CHF 800'337.32 millions", {"value": 800337.32}) == []
+    # vat-06: a negative result written as a reduction
+    assert unsupported_numbers("reduce your VAT by CHF 4'179.19", {"result": -4179.19}) == []
+    # une-02: the year before the data, for a year-on-year change
+    data = {"years": [{"year": 2023, "change": -0.0845}]}
+    assert unsupported_numbers("Compared with 2022, it fell.", data) == []
+    assert unsupported_numbers("Compared with 2019, it fell.", data) == ["2019"]
+
+
+def test_yes_no_digits_are_not_unused_values() -> None:
+    # vat-08: "Réponds 1 pour oui, 0 pour non"
+    inputs = {"operation": "registration_check", "annual_turnover": 180000}
+    assert unused_numbers(inputs, "CHF 180'000 par an. Réponds 1 pour oui, 0 pour non.") == []

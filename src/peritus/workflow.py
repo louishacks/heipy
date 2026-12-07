@@ -55,8 +55,10 @@ LLM_GUARDRAILS = (
 FACTS_INSTRUCTIONS = (
     "Figures: do not type numbers yourself. Write each figure as its placeholder from "
     "<facts>, for example {calculate.result}; it will be replaced by the exact value, "
-    "already formatted. Put units and currencies around it in words (CHF {x}). If a figure "
-    "you would like is not listed, leave it out instead of computing it."
+    "already formatted. Copy placeholder names exactly, and never put a number inside "
+    "braces. Put units and signs around them yourself: CHF {x}, {rate_pct} %. Dates have "
+    "placeholders too. If a figure you would like is not listed, leave it out instead of "
+    "computing it."
 )
 
 

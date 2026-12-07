@@ -44,7 +44,7 @@ def test_facts_with_totals_and_percent_forms() -> None:
         }
     )
     assert found["inputs.year"].text == "2026"
-    assert found["inputs.rate_pct"].text == "8.1 %"
+    assert found["inputs.rate_pct"].text == "8.1"
     assert "inputs.flag" not in found
     assert found["calc.lines.ahv_iv_eo.annual"].text == "5'035.00"
     assert found["calc.lines.total.annual"].text == "6'080.00"
@@ -87,3 +87,33 @@ async def test_unknown_placeholder_is_rewritten_then_dropped() -> None:
     assert result.status == "partial" and result.answer is None
     retry = model.requests[1].messages[-1].content
     assert "{calculate.net_salary}" in retry and "placeholder" in retry
+
+
+# Cases from the live run D/E (2026-12-07, 20261207T202124Z-b82efd / 20261207T202738Z-fe0a54)
+
+
+def test_years_and_periods_are_not_grouped() -> None:
+    found = facts({"change": {"start_period": 2014, "end_year": 2024, "start_value": 8237666.0}})
+    assert found["change.start_period"].text == "2014"  # was rendered 2'014
+    assert found["change.end_year"].text == "2024"
+
+
+def test_numbers_in_braces_are_unwrapped_and_short_ids_resolved() -> None:
+    found = facts(
+        {
+            "calculate": {"check_digits": 10, "date": "2026-06-01"},
+            "rates": {"sources": [{"retrieved_at": "2026-12-07T10:00:00Z"}]},
+        }
+    )
+    text, unknown = render(
+        "{2024}: {9'051'029.00}, {check_digits}, {calculate.date}, {change.retrieved_at}, "
+        "{retrieval_date}",
+        found,
+    )
+    assert text == "2024: 9'051'029.00, 10, 2026-06-01, 2026-12-07, {retrieval_date}"
+    assert unknown == ["retrieval_date"]
+
+
+def test_percent_facts_leave_the_sign_to_the_text() -> None:
+    found = facts({"rules": {"normal_rate": 0.081}})
+    assert render("{rules.normal_rate_pct} %", found)[0] == "8.1 %"  # was "8.1 % %"
