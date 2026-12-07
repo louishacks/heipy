@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "Option": {
+      "additionalProperties": false,
+      "properties": {
+        "deductible": {
+          "title": "Deductible",
+          "type": "integer"
+        },
+        "premium": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000.0,
+          "title": "Premium",
+          "type": "number"
+        }
+      },
+      "required": [
+        "deductible",
+        "premium"
+      ],
+      "title": "Option",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Premiums for several deductibles (read on priminfo.admin.ch) and expected costs.",
+  "properties": {
+    "options": {
+      "items": {
+        "$ref": "#/$defs/Option"
+      },
+      "maxItems": 7,
+      "minItems": 2,
+      "title": "Options",
+      "type": "array"
+    },
+    "premium_period": {
+      "default": "year",
+      "description": "Whether the premiums given are monthly or yearly.",
+      "enum": [
+        "month",
+        "year"
+      ],
+      "title": "Premium Period",
+      "type": "string"
+    },
+    "expected_costs": {
+      "default": 0,
+      "description": "Medical costs expected in a year.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Expected Costs",
+      "type": "number"
+    },
+    "child": {
+      "default": false,
+      "description": "Child under 19 (other limits).",
+      "title": "Child",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "options"
+  ],
+  "title": "LamalRequest",
+  "type": "object"
+}

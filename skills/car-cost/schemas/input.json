@@ -1,0 +1,101 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "purchase_price": {
+      "exclusiveMinimum": 0,
+      "maximum": 10000000.0,
+      "title": "Purchase Price",
+      "type": "number"
+    },
+    "resale_value": {
+      "default": 0,
+      "description": "Expected value when sold.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Resale Value",
+      "type": "number"
+    },
+    "years": {
+      "description": "Years of use.",
+      "exclusiveMinimum": 0,
+      "maximum": 30,
+      "title": "Years",
+      "type": "number"
+    },
+    "km_per_year": {
+      "maximum": 200000,
+      "minimum": 0,
+      "title": "Km Per Year",
+      "type": "number"
+    },
+    "consumption_per_100km": {
+      "description": "Litres (or kWh) per 100 km.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Consumption Per 100Km",
+      "type": "number"
+    },
+    "energy_price": {
+      "description": "Price per litre (or kWh) in CHF.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Energy Price",
+      "type": "number"
+    },
+    "insurance_per_year": {
+      "default": 0,
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Insurance Per Year",
+      "type": "number"
+    },
+    "tax_per_year": {
+      "default": 0,
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Tax Per Year",
+      "type": "number"
+    },
+    "maintenance_per_year": {
+      "default": 0,
+      "description": "Service, tyres, repairs.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Maintenance Per Year",
+      "type": "number"
+    },
+    "other_per_year": {
+      "default": 0,
+      "description": "Parking, vignette, cleaning...",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Other Per Year",
+      "type": "number"
+    },
+    "interest_rate": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Interest on the average capital (loan or lost return).",
+      "title": "Interest Rate"
+    }
+  },
+  "required": [
+    "purchase_price",
+    "years",
+    "km_per_year",
+    "consumption_per_100km",
+    "energy_price"
+  ],
+  "title": "CarRequest",
+  "type": "object"
+}

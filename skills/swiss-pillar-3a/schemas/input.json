@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Tax year; default: this year.",
+      "title": "Year"
+    },
+    "has_pension_fund": {
+      "default": true,
+      "description": "Insured in a pension fund (BVG).",
+      "title": "Has Pension Fund",
+      "type": "boolean"
+    },
+    "earned_income": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Net earned income, needed without a pension fund.",
+      "title": "Earned Income"
+    },
+    "contribution": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Amount paid; default: maximum.",
+      "title": "Contribution"
+    },
+    "marginal_tax_rate": {
+      "description": "Marginal rate of federal, cantonal and communal income tax together.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Marginal Tax Rate",
+      "type": "number",
+      "unit": "ratio"
+    }
+  },
+  "required": [
+    "marginal_tax_rate"
+  ],
+  "title": "Pillar3aRequest",
+  "type": "object"
+}

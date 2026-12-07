@@ -31,6 +31,9 @@
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
+## Runtime hardening
+- Done: strict mypy in CI (and the latent bugs it found), an in-memory cache of live MCP/API answers (`PERITUS_CACHE_TTL_S`), a deadline on MCP calls, structured JSON log events without request content (`peritus.log`), a 200-run concurrency check, [architecture](docs/architecture.md) and [writing a skill](docs/writing-a-skill.md) docs.
+
 ## Generic primitives
 - Done: `peritus.rules` (dated, sourced rule tables with staleness notes; VAT and payroll use them), `peritus.verify` (exact fractions, named tolerances, common `Verification`), built-in `verified` workflow schema replacing five identical copies.
 - Done: primitives for request understanding and reliable answers (Louis's priorities 1, 4, 7): `peritus.normalize` (numbers, percentages, amounts, dates, quarters, year ranges, relative periods in fr/de/it/en; fed to extraction and grounding, no change on the 147 recorded extractions), `calc.evaluate` + skill `exact-calculator` (own parser, exact fractions, 50-digit check), `peritus.grounding` (every figure of a generated answer must be in the data or the request; one rewrite, then dropped).
@@ -48,8 +51,8 @@
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).
 - Showcase skills (30 everyday questions for a first use): plan and status in [docs/showcase-skills.md](docs/showcase-skills.md).
   - Done (wave 1): payroll 2027 parameters, `swiss-rent-adjustment` (reference rate, inflation, request letter), `swiss-pension-estimate` (AHV formula, 13th pension, BVG minimum, reference age), a shortlist that ignores function words; 16 benchmark tasks frozen before the code, not run live.
-  - Done (wave 2, first part): `swiss-working-days` (count or add working days per canton, `holidays` package), `swiss-notice-period` (CO 335b-336c), `swiss-vacation-days` (CO 329a-b); wave-2 tasks frozen before the code.
-  - Next: wave 2 (citizens: car cost, deductible, mortgage, family allowances), wave 3 (SMEs: late interest and PDF reminders, payslips from CSV, depreciation, break-even, cash flow).
+  - Done (wave 2, first part): `swiss-working-days` (count or add working days per canton, `holidays` package), `swiss-notice-period` (CO 335b-336c), `swiss-vacation-days` (CO 329a-b), `swiss-mortgage-affordability`, `swiss-lamal-deductible`, `swiss-pillar-3a`, `car-cost`; wave-2 tasks frozen before the code.
+  - Next: wave 2 rest (family allowances, purchasing power, savings goal, rent or buy, communes), wave 3 (SMEs: late interest and PDF reminders, payslips from CSV, depreciation, break-even, cash flow).
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
   - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).
