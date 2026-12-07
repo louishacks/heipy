@@ -37,6 +37,7 @@ DoubtKind = Literal[
     "repaired",  # Python corrected the model's extraction
     "retried",  # the first extraction failed its checks
     "low_confidence",  # the model said it was unsure of the skill
+    "invalid",  # a value breaks the form's rules (type, bounds, choices)
 ]
 
 
@@ -64,6 +65,7 @@ class Draft(BaseModel):
     fields: list[FieldSource] = Field(default_factory=list)
     doubts: list[Doubt] = Field(default_factory=list)
     form: Form | None = None
+    document: dict[str, Any] | None = None  # name, kind, size, sha256 of a source file
     reason: str | None = None
     candidates: list[str] = Field(default_factory=list)
     steps: list[StepTrace] = Field(default_factory=list)
@@ -228,6 +230,19 @@ def doubts_of(
     missing = [f.name for f in form.fields if f.required and values.get(f.name) in (None, "")]
     if missing:
         out.append(Doubt(kind="missing", message="Required values are not filled.", fields=missing))
+    invalid = [
+        e
+        for e in catalog.field_errors(form.json_schema, values)
+        if not (e.validator == "required" and e.path == "")
+    ]
+    if invalid:
+        out.append(
+            Doubt(
+                kind="invalid",
+                message="; ".join(f"{e.path or 'form'}: {e.message}" for e in invalid),
+                fields=sorted({e.path for e in invalid if e.path}),
+            )
+        )
     unsupported = [f.path for f in fields if f.origin == "model"]
     if unsupported:
         out.append(
@@ -265,7 +280,11 @@ def doubts_of(
 
 
 def draft_from_decision(
-    decision: RouteDecision, skill: Skill | None, *, today: dt.date | None = None
+    decision: RouteDecision,
+    skill: Skill | None,
+    *,
+    today: dt.date | None = None,
+    origin: Origin = "request",
 ) -> Draft:
     """A draft from a routing decision (whatever its status), with provenance and doubts."""
     base = dict(
@@ -281,7 +300,9 @@ def draft_from_decision(
     values = dict(decision.inputs or {})
     form = _form_for(skill, values)
     fields = (
-        provenance(form, values, decision.query, lexicon=skill.spec.lexicon, today=today)
+        provenance(
+            form, values, decision.query, lexicon=skill.spec.lexicon, today=today, origin=origin
+        )
         if form is not None
         else []
     )

@@ -375,10 +375,13 @@ class Router:
         max_candidates: int = 12,
         today: dt.date | None = None,
         max_query_chars: int = MAX_QUERY_CHARS,
+        check_unused: bool = True,
     ) -> None:
         self.model = model
         self.max_candidates = max_candidates
         self.max_query_chars = max_query_chars
+        # Off for documents: an invoice states many numbers no calculation uses.
+        self.check_unused = check_unused
         self._today = today  # fixed in tests; otherwise the current date
 
     @property
@@ -390,11 +393,7 @@ class Router:
     ) -> RouteDecision:
         """Select a skill and extract its inputs. With `chosen` (a skill the user picked
         in the library), there is no selection: only extraction and its checks."""
-        query = query.strip()
-        if not query:
-            raise ValueError("Empty request")
-        if len(query) > self.max_query_chars:
-            raise ValueError(f"Request longer than {self.max_query_chars} characters")
+        query = self._checked(query)
         if chosen is not None:
             decision = RouteDecision(
                 status="no_match", query=query, skill=chosen.name, candidates=[chosen.name]
@@ -402,24 +401,10 @@ class Router:
             decision.confidence, decision.reason = "user", "chosen by the user"
             skill = chosen
         else:
-            candidates = shortlist(query, skills, self.max_candidates)
-            decision = RouteDecision(
-                status="no_match", query=query, candidates=[s.name for s in candidates]
-            )
-            if not candidates:
-                decision.reason = "no skills available"
-                return decision
-
-            selection = await self._step(decision, "route_select", self._select(query, candidates))
-            if selection is None:
-                decision.reason = "skill selection failed"
-                return decision
-            decision.skill = selection["skill"] if selection["skill"] != NONE else None
-            decision.confidence = selection.get("confidence")
-            decision.reason = (selection.get("reason") or "")[:200] or None
+            decision = await self.select(query, skills)
             if decision.skill is None:
                 return decision
-            skill = next(s for s in candidates if s.name == decision.skill)
+            skill = next(s for s in skills if s.name == decision.skill)
         if skill.input_schema is None:
             if skill.level is SkillLevel.KNOWLEDGE:
                 decision.status, decision.inputs = "ready", {"question": query}
@@ -484,6 +469,33 @@ class Router:
         decision.status, decision.inputs = "ready", inputs
         return decision
 
+    def _checked(self, query: str) -> str:
+        query = query.strip()
+        if not query:
+            raise ValueError("Empty request")
+        if len(query) > self.max_query_chars:
+            raise ValueError(f"Request longer than {self.max_query_chars} characters")
+        return query
+
+    async def select(self, query: str, skills: list[Skill]) -> RouteDecision:
+        """Selection only: the skill that fits `query`, or none (status "no_match")."""
+        query = self._checked(query)
+        candidates = shortlist(query, skills, self.max_candidates)
+        decision = RouteDecision(
+            status="no_match", query=query, candidates=[s.name for s in candidates]
+        )
+        if not candidates:
+            decision.reason = "no skills available"
+            return decision
+        selection = await self._step(decision, "route_select", self._select(query, candidates))
+        if selection is None:
+            decision.reason = "skill selection failed"
+            return decision
+        decision.skill = selection["skill"] if selection["skill"] != NONE else None
+        decision.confidence = selection.get("confidence")
+        decision.reason = (selection.get("reason") or "")[:200] or None
+        return decision
+
     def _repair(
         self, decision: RouteDecision, query: str, skill: Skill, inputs: dict[str, Any]
     ) -> dict[str, Any]:
@@ -516,7 +528,7 @@ class Router:
         missing = ungrounded_values(inputs, query, defaults, self.today) + [
             f"{p} (identifier not in the request)" for p in unknown_ids
         ]
-        unused = unused_numbers(inputs, query, self.today, defaults)
+        unused = unused_numbers(inputs, query, self.today, defaults) if self.check_unused else []
         problems = []
         if missing:
             problems.append(f"values not found in the request: {', '.join(missing)}")

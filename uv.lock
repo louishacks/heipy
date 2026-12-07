@@ -851,6 +851,9 @@ dependencies = [
 anthropic = [
     { name = "anthropic" },
 ]
+documents = [
+    { name = "pypdf" },
+]
 swissdata = [
     { name = "mcp" },
     { name = "swiss-snb-mcp" },
@@ -861,6 +864,7 @@ swissdata = [
 dev = [
     { name = "anthropic" },
     { name = "mcp" },
+    { name = "pypdf" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -875,6 +879,7 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'swissdata'", specifier = ">=2.3,<3" },
     { name = "numpy-financial", specifier = ">=1.0" },
     { name = "pydantic", specifier = ">=2.7,<3" },
+    { name = "pypdf", marker = "extra == 'documents'", specifier = ">=7.3,<8" },
     { name = "python-stdnum", specifier = ">=1.20" },
     { name = "pyyaml", specifier = ">=6.0,<7" },
     { name = "qrbill", specifier = ">=1.3,<2" },
@@ -883,12 +888,13 @@ requires-dist = [
     { name = "swiss-statistics-mcp", marker = "extra == 'swissdata'", specifier = "==0.9.0" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["swissdata", "anthropic"]
+provides-extras = ["swissdata", "anthropic", "documents"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "anthropic", specifier = ">=2.17,<3" },
     { name = "mcp", specifier = ">=2.3,<3" },
+    { name = "pypdf", specifier = ">=7.3,<8" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-asyncio", specifier = ">=0.23" },
     { name = "ruff", specifier = ">=0.5" },
@@ -1084,6 +1090,15 @@ wheels = [
 [package.optional-dependencies]
 crypto = [
     { name = "cryptography" },
+]
+
+[[package]]
+name = "pypdf"
+version = "7.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/70/6318f3d9d1319228403230a14fc7ffca5b111f33cd1d3257bbc35154b1c2/pypdf-7.3.0.tar.gz", hash = "sha256:770c1297fdaf07e9a9070f835a7342cc3baf0addca7507c2dbc7bb06fa4efd3d", size = 7287270, upload-time = "2026-12-06T14:43:20.234Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b6/62/0194fc291a32e91697edb7634ea359dbd2bddc4dbc791e5d0259400f2518/pypdf-7.3.0-py3-none-any.whl", hash = "sha256:bbd889459bc177355eac656becfcfc17ea80f8e6f89d988326c9da360c1cd6eb", size = 436212, upload-time = "2026-12-06T14:43:18.492Z" },
 ]
 
 [[package]]

@@ -87,6 +87,7 @@ class SkillCard(BaseModel):
 class FieldError(BaseModel):
     path: str  # "amount", "sales/0/amount", or "" for the whole form
     message: str
+    validator: str | None = None  # the JSON Schema keyword that failed ("required", "minimum")
 
 
 # --------------------------------------------------------------------------- schemas
@@ -303,11 +304,21 @@ def field_errors(schema: dict[str, Any] | None, values: Any) -> list[FieldError]
             branch = [c for c in e.context if _branch_matches_operation(schema, c, op)]
             if branch:
                 errors += [
-                    FieldError(path="/".join(map(str, c.absolute_path)), message=c.message)
+                    FieldError(
+                        path="/".join(map(str, c.absolute_path)),
+                        message=c.message,
+                        validator=str(c.validator),
+                    )
                     for c in branch
                 ]
                 continue
-        errors.append(FieldError(path="/".join(map(str, e.absolute_path)), message=e.message))
+        errors.append(
+            FieldError(
+                path="/".join(map(str, e.absolute_path)),
+                message=e.message,
+                validator=str(e.validator),
+            )
+        )
     return errors
 
 
