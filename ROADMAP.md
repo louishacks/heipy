@@ -46,6 +46,10 @@
 - Later candidates: Swiss entities (cantons, OFS commune numbers, NPA, NOGA), other units and currencies, business days and cantonal holidays, table operations, sourced Fedlex citations, single-question clarification.
 - Next: number types and named roundings (centime, 5 centimes), dates and periods (prorata, day counts), `peritus new` and `peritus test` for skill authors; move finance, stats and payments onto the verification kit.
 
+## Quality
+- Done: end-to-end tests of every skill in French, German, Italian and English (44 cases, offline, Swiss data replayed), required for each declared language. They found and fixed: frequencies "pro Monat", "al mese", "par semaine" not read as 12/52 payments; numbers of CSV data pasted in a request reported as unused; German compounds ("Hotelübernachtung", "Bruttojahreslohn") and Italian wordings ("stipendio annuo") missed by the lexicons. Extended to the 20 skills of 2026-12-07 (80 cases), it also found: with more than 12 skills the word shortlist dropped the right skill for Italian and German requests (fixed with `keywords` in SKILL.md metadata, and a test that keeps each case's skill in a shortlist of 8); "7 l aux 100 km" and "pilier 3a" stopped routing as unused numbers.
+- Benchmark tasks in German and Italian (`benchmarks/tasks-languages.jsonl`, 24 tasks, not run).
+
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).
@@ -61,7 +65,8 @@
   - Done: free outputs for any skill ([docs/outputs.md](docs/outputs.md)): letters ready to send as PDF (`peritus.letters`, templates for payment reminders and lease termination in fr/de/it/en, CC/CO/CP citations checked), deadlines exported as `.ics`, stateless share links that recompute the result, and an "explain simply" style for explanations (not measured live yet).
   - Done: the Playground UI ([docs/playground.md](docs/playground.md)): static files served by the API at `/` (no build step, no outside asset, strict CSP), library by category with filter, search that pre-fills (or keyword search without a model), confirmation card with doubts and the provenance of each value, forms for every field type, CSV/PDF upload, result with verification, sources, trace and PDF export (print), interface in fr/de/it/en, light/dark, accessible.
   - Done: skill titles, descriptions, form labels, operations and choices in fr/de/it (`translations.yaml` per skill, `?lang=` on the catalog routes), for the 16 skills.
-  - Next: CSV column mapping by the person; buttons for letters and calendar export; browser tests in CI.
+  - Done: letters and calendar in the Playground (letter templates as forms with preview and PDF, the letter drafted by a skill shown with copy/download, "add to my calendar" for date results).
+  - Next: CSV column mapping by the person; browser tests in CI.
 - Phase 7 — Open-source release.
 
 ## Open inputs

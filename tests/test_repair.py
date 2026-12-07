@@ -296,6 +296,8 @@ def test_german_compounds_match_long_nouns_only() -> None:
     lex = vat_lexicon()
     assert lexicon_matches(lex, "Zeitungsabo vom Februar")["category"][0] == "reduced"
     assert "category" not in lexicon_matches(lex, "Buchhaltung und Buchungen")
+    assert lexicon_matches(lex, "eine Hotelübernachtung")["category"][0] == "accommodation"
+    assert lexicon_matches(lex, "die Restaurantrechnung")["category"][0] == "normal"
 
 
 THIRD = {

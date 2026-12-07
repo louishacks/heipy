@@ -7,6 +7,7 @@ metadata:
   version: "0.3.0"
   category: finance
   level: workflow
+  keywords: "intérêts composés capital épargne placement valeur future inflation rendement taux croissance, Zinseszins Kapital sparen Anlage Endwert Teuerung Rendite Zins Wachstum, interesse composto capitale risparmio investimento valore futuro inflazione rendimento crescita, savings investment interest"
 ---
 
 # Financial Calculator

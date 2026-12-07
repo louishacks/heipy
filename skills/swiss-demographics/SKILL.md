@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: swiss-data
   level: workflow
+  keywords: "population habitants canton commune évolution démographie, Bevölkerung Einwohner Kanton Wachstum, popolazione abitanti cantone crescita, inhabitants residents"
 ---
 
 # Swiss Demographics

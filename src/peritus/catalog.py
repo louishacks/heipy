@@ -31,6 +31,7 @@ FieldType = Literal[
     "date",
     "choice",
     "number_list",
+    "text_list",
     "table",
     "group",
     "map",
@@ -150,9 +151,13 @@ def _unwrap_nullable(prop: dict[str, Any]) -> tuple[dict[str, Any], bool]:
             return {**prop, "type": rest[0] if len(rest) == 1 else rest}, True
         return prop, False
     rest = [o for o in options if not (isinstance(o, dict) and o.get("type") == "null")]
+    outer = {k: v for k, v in prop.items() if k != "anyOf"}
     if len(rest) == 1 and len(rest) < len(options):
-        outer = {k: v for k, v in prop.items() if k != "anyOf"}
         return {**rest[0], **outer}, True
+    if len(rest) > 1 and all(isinstance(o, dict) and "type" in o for o in rest):
+        # A value of several types (number or text): the form shows the first one; the
+        # schema still accepts all of them.
+        return {**rest[0], **outer}, len(rest) < len(options)
     return prop, False
 
 
@@ -173,6 +178,8 @@ def _field(name: str, prop: dict[str, Any], required: bool) -> FormField:
         elif items.get("type") == "object" or "properties" in items:
             ftype = "table"
             sub = _fields_of(items)
+        elif items.get("type") == "string":
+            ftype = "text_list"  # one line per item, e.g. the lines of an address
         else:
             raise ValueError(f"Field '{name}': unsupported list items {items}")
     elif kind == "object" and inner.get("properties"):
@@ -236,6 +243,20 @@ def forms(skill: Skill) -> list[Form]:
             )
         )
     return out
+
+
+def form_from_schema(name: str, title: str, schema: dict[str, Any]) -> Form:
+    """A form for a JSON Schema that belongs to no skill (letter templates)."""
+    branch = _branches(schema)[0]
+    own = {k: v for k, v in branch.items() if k not in ("title", "description")}
+    own["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    return Form(
+        skill=name,
+        title=title,
+        description=branch.get("description"),
+        fields=_fields_of(branch),
+        schema=own,
+    )
 
 
 def form(skill: Skill, operation: str | None = None) -> Form:

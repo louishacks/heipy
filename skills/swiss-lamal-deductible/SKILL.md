@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: health
   level: workflow
+  keywords: "franchise assurance maladie LAMal prime caisse maladie, Franchise Krankenkasse Prämie Grundversicherung KVG, franchigia cassa malati premio assicurazione malattia LAMal, health insurance deductible premium"
 ---
 
 # Which LAMal deductible should I choose?

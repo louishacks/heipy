@@ -24,6 +24,7 @@ const state = {
   suggestions: null, // {query, cards, reason}
   draft: null, // the last pre-filled draft, until the person leaves its skill
   skill: null, // {card, forms} of the open skill
+  letters: [], // letter templates: [{name, title, form}]
   result: null,
   busy: false,
 };
@@ -204,6 +205,7 @@ function parseRoute() {
   const params = new URLSearchParams(query || "");
   const parts = path.split("/").filter(Boolean);
   if (raw.startsWith("share=")) return { view: "share", token: raw.slice("share=".length) };
+  if (parts[0] === "letter" && parts[1]) return { view: "letter", name: decodeURIComponent(parts[1]) };
   if (parts[0] === "skill" && parts[1]) return { view: "skill", name: decodeURIComponent(parts[1]), op: params.get("op") };
   return { view: "home" };
 }
@@ -218,6 +220,8 @@ async function render() {
   const main = document.getElementById("main");
   if (route.view === "share") {
     await renderShare(main, route.token);
+  } else if (route.view === "letter") {
+    renderLetter(main, route.name);
   } else if (route.view === "skill") {
     if (state.draft && state.draft.skill !== route.name) state.draft = null;
     if (state.shared && state.shared.skill !== route.name) state.shared = null;
@@ -272,6 +276,7 @@ function renderHome(main) {
     h("section", { class: "hero" }, h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")), ask),
     h("section", { id: "suggestions", "aria-live": "polite" }, renderSuggestions()),
     renderLibrary(),
+    renderLetterCards(),
   );
   if (state.health === null) main.prepend(h("p", { class: "notice error" }, t("error.server_down")));
   focusHeading(main);
@@ -567,19 +572,20 @@ function fieldId(path) {
   return `f-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
-function buildForm(form, values, draft) {
+function buildForm(form, values, draft, options = {}) {
   const errorSummary = h("div", { class: "error-summary", id: "error-summary", tabindex: "-1", hidden: true });
   const body = h("div", { class: "fields" }, form.fields.map((f) => renderField(f, values[f.name], f.name, draft)));
-  const submit = h("button", { type: "submit", class: "primary" }, t("form.compute"));
+  const submit = h("button", { type: "submit", class: "primary" }, options.submitLabel || t("form.compute"));
   const el = h(
     "form",
-    { class: "skill-form", novalidate: true, onsubmit: (e) => onCompute(e, form, el) },
+    { class: "skill-form", novalidate: true, onsubmit: (e) => (options.onSubmit || onCompute)(e, form, el) },
     errorSummary,
     body,
     h(
       "div",
       { class: "actions" },
       submit,
+      options.extraButtons || null,
       h("button", { type: "button", onclick: () => { state.draft = null; state.result = null; render(); } }, t("form.reset")),
     ),
   );
@@ -643,6 +649,9 @@ function renderField(field, value, path, draft) {
     control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtInput(initial), "data-type": field.type });
   } else if (field.type === "date") {
     control = h("input", { ...common, type: "date", value: initial ?? "", "data-type": "date" });
+  } else if (field.type === "text_list") {
+    control = h("textarea", { ...common, rows: 3, "data-type": "text_list", placeholder: t("form.lines_placeholder") });
+    control.value = Array.isArray(initial) ? initial.join("\n") : "";
   } else if (field.type === "number_list") {
     control = h("textarea", { ...common, rows: 3, "data-type": "number_list", placeholder: t("form.list_placeholder") });
     control.value = Array.isArray(initial) ? initial.map(fmtInput).join("\n") : "";
@@ -778,6 +787,10 @@ function collectField(container, field, path, errors) {
     if (Number.isNaN(n)) errors.push({ path, message: t("form.not_a_number") });
     else if (field.type === "integer" && !Number.isInteger(n)) errors.push({ path, message: t("form.not_an_integer") });
     return n;
+  }
+  if (field.type === "text_list") {
+    const lines = raw.split("\n").map((s) => s.trim()).filter(Boolean);
+    return lines.length ? lines : undefined;
   }
   if (field.type === "number_list") {
     const parts = raw.split(/[\n;\t]+|\s{2,}|,\s+/).map((s) => s.trim()).filter(Boolean);
@@ -993,6 +1006,7 @@ function renderResult(res) {
     rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
     data && data.formula ? h("div", {}, h("h3", {}, t("result.formula")), h("p", { class: "formula" }, data.formula)) : null,
     data && Array.isArray(data.assumptions) && data.assumptions.length ? h("div", {}, h("h3", {}, t("result.assumptions")), h("ul", {}, data.assumptions.map((a) => h("li", {}, a)))) : null,
+    renderLetterText(r),
     renderInputs(res),
     renderSources(r.sources || []),
     renderTrace(r),
@@ -1002,11 +1016,211 @@ function renderResult(res) {
       h("button", { type: "button", class: "primary", onclick: printResult }, t("result.pdf")),
       h("button", { type: "button", onclick: () => downloadJson(res) }, t("result.json")),
       res.form ? h("button", { type: "button", onclick: (e) => shareResult(e, res) }, t("share.button")) : null,
+      ok && deadlineOf(data) ? h("button", { type: "button", onclick: (e) => addToCalendar(e, res) }, t("calendar.button")) : null,
       ok && res.body && state.health && state.health.model ? h("button", { type: "button", onclick: (e) => explainSimply(e, res) }, t("result.simple")) : null,
     ),
     h("div", { class: "share-out no-print", "aria-live": "polite" }),
   );
   return section;
+}
+
+// ------------------------------------------------------------------ outputs: calendar, letters
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// A result whose value is a date (a last working day, a deadline) can go to a calendar.
+function deadlineOf(data) {
+  return data && typeof data.result === "string" && ISO_DATE.test(data.result) ? data.result : null;
+}
+
+async function addToCalendar(event, res) {
+  const data = res.result.data;
+  const date = deadlineOf(data);
+  const source = (res.result.sources || []).find((s) => s.url);
+  const title = `${state.skill.card.title}: ${data.display || fmtDate(date)}`.slice(0, 200);
+  const description = [data.headline, ...(Array.isArray(data.assumptions) ? data.assumptions : [])].filter(Boolean).join("\n").slice(0, 2000);
+  await withBusy(event.currentTarget, async () => {
+    const blob = await apiBlob("/calendar", { calendar: "Peritus", deadlines: [{ title, date, description: description || null, source_url: source ? source.url : null }] });
+    saveBlob(blob, `peritus-${date}.ics`);
+    showShareMessage(h("p", { class: "notice" }, t("calendar.done")));
+  }, (err) => showShareMessage(h("p", { class: "notice error" }, err.message)));
+}
+
+// POST that returns a file (PDF, .ics): same errors as api(), the body as a Blob.
+async function apiBlob(path, json) {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const key = sessionStorage.getItem(API_KEY);
+  if (key) headers.set("Authorization", `Bearer ${key}`);
+  let res;
+  try {
+    res = await fetch(path, { method: "POST", headers, body: JSON.stringify(json) });
+  } catch {
+    throw new ApiError(0, t("error.network"));
+  }
+  if (res.ok) return res.blob();
+  // Let api() turn the error into a message: replay the body as JSON.
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  if (res.status === 401) {
+    document.getElementById("key-button").hidden = false;
+    openKeyDialog();
+    throw new ApiError(401, t("error.auth"));
+  }
+  if (res.status === 429) throw new ApiError(429, t("error.rate"));
+  const detail = body && body.detail !== undefined ? body.detail : null;
+  throw new ApiError(res.status, typeof detail === "string" ? detail : t("error.generic"), detail);
+}
+
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// A skill output that drafts a letter ({applicable, text, blanks}), e.g. a rent reduction request.
+function renderLetterText(r) {
+  const out = Object.values(r.outputs || {}).map((o) => o.value).find((v) => v && typeof v === "object" && "blanks" in v && "text" in v);
+  if (!out || !out.applicable || !out.text) return null;
+  const copy = async (e) => {
+    try {
+      await navigator.clipboard.writeText(out.text);
+      e.target.textContent = t("letter.copied");
+    } catch {
+      e.target.textContent = t("letter.copy_failed");
+    }
+  };
+  return h(
+    "div",
+    { class: "letter-text" },
+    h("h3", {}, t("letter.ready")),
+    out.blanks && out.blanks.length ? h("p", { class: "hint" }, t("letter.blanks", { blanks: out.blanks.join(", ") })) : null,
+    h("pre", { class: "letter-body", tabindex: "0" }, out.text),
+    (out.notes || []).map((n) => h("p", { class: "hint" }, n)),
+    h(
+      "div",
+      { class: "actions no-print" },
+      h("button", { type: "button", onclick: copy }, t("letter.copy")),
+      h("button", { type: "button", onclick: () => saveBlob(new Blob([out.text], { type: "text/plain;charset=utf-8" }), "peritus-letter.txt") }, t("letter.download_text")),
+    ),
+  );
+}
+
+function letterTitle(letter) {
+  const key = `letters.${letter.name}.title`;
+  return key in state.dict || key in state.fallback ? t(key) : letter.title;
+}
+
+function renderLetterCards() {
+  if (!state.letters.length) return "";
+  return h(
+    "section",
+    { class: "library letters", "aria-labelledby": "letters-title" },
+    h("h2", { id: "letters-title" }, t("letters.title")),
+    h("p", { class: "hint" }, t("letters.lead")),
+    h(
+      "ul",
+      { class: "cards" },
+      state.letters.map((l) =>
+        h("li", {}, h("a", { class: "card", href: `#/letter/${encodeURIComponent(l.name)}` }, h("span", { class: "card-cat" }, t("letters.kind")), h("span", { class: "card-title" }, letterTitle(l)), h("span", { class: "card-desc" }, t(`letters.${l.name}.desc`)))),
+      ),
+    ),
+  );
+}
+
+// Letter fields have no translations.yaml: their labels live in the interface texts.
+function localizeLetterForm(form) {
+  const walk = (fields) =>
+    fields.map((f) => {
+      const key = `letterfield.${f.name}`;
+      const label = key in state.dict || key in state.fallback ? t(key) : f.label;
+      const choiceLabels = f.name === "language" ? { fr: "Français", de: "Deutsch", it: "Italiano", en: "English" } : f.choice_labels;
+      return { ...f, label, description: state.dict[`${key}.desc`] ?? (state.lang === "en" ? f.description : null), choice_labels: choiceLabels, fields: f.fields ? walk(f.fields) : f.fields };
+    });
+  return { ...form, fields: walk(form.fields) };
+}
+
+function renderLetter(main, name) {
+  const letter = state.letters.find((l) => l.name === name);
+  if (!letter) {
+    main.replaceChildren(h("h1", {}, t("letters.not_found")), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+    focusHeading(main);
+    return;
+  }
+  state.skill = null;
+  const form = localizeLetterForm(letter.form);
+  const defaults = { language: state.lang, date: new Date().toISOString().slice(0, 10) };
+  const preview = h("section", { id: "result", "aria-live": "polite" });
+  const download = h("button", { type: "button" }, t("letters.pdf"));
+  const formEl = buildForm(form, defaults, null, {
+    submitLabel: t("letters.preview"),
+    onSubmit: (e, f, el) => onLetter(e, f, el, name, "json", preview),
+    extraButtons: download,
+  });
+  download.addEventListener("click", (e) => onLetter(e, form, formEl, name, "pdf", preview));
+  main.replaceChildren(
+    h("header", { class: "skill-head" }, h("p", { class: "crumbs" }, h("a", { href: "#/" }, t("common.library")), " / ", t("letters.title")), h("h1", {}, letterTitle(letter)), h("p", { class: "lead" }, t(`letters.${name}.desc`))),
+    h("section", { class: "panel", "aria-labelledby": "form-title" }, h("h2", { id: "form-title" }, t("skill.form_title")), formEl),
+    preview,
+  );
+  focusHeading(main);
+}
+
+async function onLetter(event, form, formEl, name, format, preview) {
+  event.preventDefault();
+  if (state.busy) return;
+  clearErrors(formEl);
+  const errors = [];
+  const values = collect(formEl, form.fields, "", errors);
+  if (errors.length) {
+    showErrors(formEl, errors);
+    return;
+  }
+  const button = event.submitter || event.currentTarget;
+  await withBusy(button, async () => {
+    if (format === "pdf") {
+      const blob = await apiBlob(`/letters/${encodeURIComponent(name)}`, values);
+      saveBlob(blob, `${name}.pdf`);
+      announce(t("letters.downloaded"));
+      return;
+    }
+    const out = await api(`/letters/${encodeURIComponent(name)}?format=json`, { json: values });
+    preview.replaceChildren(renderLetterPreview(out));
+    preview.querySelector("h2").focus();
+  }, (err) => showErrors(formEl, [{ path: "", message: err.message }]));
+}
+
+function renderLetterPreview(out) {
+  const l = out.letter;
+  const check = out.check || {};
+  return h(
+    "article",
+    { class: "result", "aria-labelledby": "letter-title" },
+    h("h2", { id: "letter-title", tabindex: "-1" }, t("letters.preview_title")),
+    h(
+      "div",
+      { class: "letter-page" },
+      h("p", {}, l.sender.name, (l.sender.address || []).map((a) => [h("br"), a])),
+      h("p", { class: "letter-recipient" }, l.recipient.name, (l.recipient.address || []).map((a) => [h("br"), a])),
+      h("p", {}, `${l.place}, ${fmtDate(l.date)}`, l.delivery ? [h("br"), h("strong", {}, l.delivery)] : null),
+      h("p", {}, h("strong", {}, l.subject)),
+      h("p", {}, l.salutation),
+      l.paragraphs.map((p) => h("p", {}, p)),
+      h("p", {}, l.closing),
+      h("p", {}, l.signatories.map((s, i) => [i ? h("br") : null, s])),
+      l.enclosures && l.enclosures.length ? h("p", {}, `${l.enclosures_label}: ${l.enclosures.join(", ")}`) : null,
+    ),
+    check.citations && check.citations.length
+      ? h("div", { class: "sources" }, h("h3", {}, t("letters.citations")), h("ul", {}, check.citations.map((c) => h("li", {}, h("a", { href: c.url, rel: "noopener noreferrer", target: "_blank" }, `art. ${c.article} ${c.code}`), c.title ? ` — ${c.title}` : ""))))
+      : null,
+    out.notes && out.notes.length ? h("div", {}, h("h3", {}, t("letters.notes")), h("ul", {}, out.notes.map((n) => h("li", {}, n)))) : null,
+  );
 }
 
 async function explainSimply(event, res) {
@@ -1208,6 +1422,11 @@ async function boot() {
     state.skills = await api(`/skills?lang=${state.lang}`);
   } catch {
     state.skills = [];
+  }
+  try {
+    state.letters = await api("/letters");
+  } catch {
+    state.letters = [];
   }
   try {
     state.privacy = await api("/privacy");

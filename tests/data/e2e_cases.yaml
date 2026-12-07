@@ -1,0 +1,703 @@
+# End-to-end cases: one request per skill and per language (fr, de, it, en).
+#
+# Each case runs the whole path offline: routing (scripted model replies for selection and
+# extraction), deterministic repairs and grounding, the skill's workflow (Swiss data from
+# the recordings), then the explanation (a scripted answer with {placeholders}, checked by
+# the number check). Nothing here calls a paid model.
+#
+# - query:   the user's request, written with the number formats of its language
+# - extract: what the model replies to the extraction prompt (values may be left out on
+#            purpose, to check that the lexicon or the date reader fills them)
+# - inputs:  (optional) inputs expected after the deterministic repairs
+# - expect:  dotted paths into RunResult.data -> value, derived independently of the tools
+#            (hand arithmetic with decimals, or the BFS/SNB figures of the recordings)
+# - answer:  the scripted explanation, in the language of the request
+#
+# A case that needs a re-extraction (a number of the request not used, a value not found)
+# fails: the request should be understood the first time.
+
+# ----------------------------------------------------------------- financial-calculator
+- skill: financial-calculator
+  lang: fr
+  query: "Combien vaudront 25 000 francs placés à 1,5 % par an pendant 8 ans ?"
+  extract: {operation: compound_interest, principal: 25000, annual_rate: 0.015, years: 8}
+  expect: {result: 28162.31}
+  answer: "Après 8 ans, vos 25 000 francs vaudront CHF {result}."
+
+- skill: financial-calculator
+  lang: de
+  query: "Ich spare 15 Jahre lang 300 Franken pro Monat zu 2,5 % Jahreszins. Wie viel habe ich am Ende?"
+  extract: {operation: future_value, periodic_payment: 300, payments_per_year: 12, annual_rate: 0.025, years: 15}
+  expect: {result: 65437.05}
+  answer: "Nach 15 Jahren haben Sie CHF {result}."
+
+- skill: financial-calculator
+  lang: it
+  query: "Quanto varranno in potere d'acquisto 1'000 franchi tra 10 anni con un'inflazione del 2 % all'anno?"
+  extract: {operation: inflation_adjustment, amount: 1000, annual_inflation_rate: 0.02, years: 10}
+  expect: {result: 820.35}
+  answer: "Tra 10 anni, 1'000 franchi varranno CHF {result} di oggi."
+
+- skill: financial-calculator
+  lang: en
+  query: "Revenue grew from CHF 1.2 million to CHF 1.8 million in 5 years. What is the CAGR?"
+  extract: {operation: growth_rate, start_value: 1200000, end_value: 1800000, years: 5}
+  expect: {result: 0.0844717712}
+  answer: "The compound annual growth rate is {result} per year."
+
+# ----------------------------------------------------------------- exact-calculator
+- skill: exact-calculator
+  lang: fr
+  query: "Combien font 15 % de 2 480 francs ?"
+  extract: {expression: "15 % of 2480"}
+  expect: {result: 372}
+  answer: "15 % de 2 480 francs font {result} francs."
+
+- skill: exact-calculator
+  lang: de
+  query: "Was ergibt (1'250.50 + 3'749.50) / 4?"
+  extract: {expression: "(1250.50 + 3749.50) / 4"}
+  expect: {result: 1250}
+  answer: "Das Ergebnis ist {result}."
+
+- skill: exact-calculator
+  lang: it
+  query: "Quanto fa il 7,5 % di 12'000 franchi?"
+  extract: {expression: "7.5 % of 12000"}
+  expect: {result: 900}
+  answer: "Il 7,5 % di 12'000 franchi è {result} franchi."
+
+- skill: exact-calculator
+  lang: en
+  query: "What is 2^10 - 24?"
+  extract: {expression: "2^10 - 24"}
+  expect: {result: 1000}
+  answer: "2^10 - 24 = {result}."
+
+# ----------------------------------------------------------------- statistical-analysis
+- skill: statistical-analysis
+  lang: fr
+  query: "Quelle est la moyenne et la médiane de ces délais de livraison : 3, 5, 4, 8 et 10 jours ?"
+  extract: {operation: describe, values: [3, 5, 4, 8, 10], label: délais de livraison}
+  expect: {statistics.mean: 6, statistics.median: 5, n: 5}
+  answer: "Sur {n} livraisons, la moyenne est de {mean} jours et la médiane de {median} jours."
+
+- skill: statistical-analysis
+  lang: de
+  query: "Wie stark korrelieren Werbung (1, 2, 3, 4, 5) und Umsatz (2, 4, 5, 4, 5)?"
+  extract: {operation: correlation, x: [1, 2, 3, 4, 5], y: [2, 4, 5, 4, 5], x_label: Werbung, y_label: Umsatz}
+  expect: {statistics.r: 0.7745966692, n: 5}
+  answer: "Der Korrelationskoeffizient beträgt {r} bei {n} Beobachtungen."
+
+- skill: statistical-analysis
+  lang: it
+  query: "Calcola la regressione lineare tra settimane (1, 2, 3, 4) e ordini (3, 5, 7, 9)."
+  extract: {operation: regression, x: [1, 2, 3, 4], y: [3, 5, 7, 9], x_label: settimane, y_label: ordini}
+  expect: {statistics.slope: 2, statistics.intercept: 1, statistics.r_squared: 1}
+  answer: "Ogni settimana gli ordini aumentano di {slope}; l'intercetta è {intercept}."
+
+- skill: statistical-analysis
+  lang: en
+  query: "Is there a difference between group A (10, 12, 14) and group B (20, 22, 24)?"
+  extract: {operation: compare_means, a: [10, 12, 14], b: [20, 22, 24], a_label: A, b_label: B}
+  expect: {statistics.mean_a: 12, statistics.mean_b: 22, statistics.difference: -10}
+  answer: "Group A averages {mean_a} and group B {mean_b}: a difference of {difference}."
+
+# ----------------------------------------------------------------- csv-data-analyzer
+- skill: csv-data-analyzer
+  lang: fr
+  query: "Analyse ce fichier :\nproduit;prix;stock\nA;10;5\nB;20;7\nC;30;9"
+  extract: {text: "produit;prix;stock\nA;10;5\nB;20;7\nC;30;9"}
+  expect: {rows: 3, columns.1.name: prix, columns.1.stats.mean: 20, columns.2.stats.sum: 21}
+  answer: "Le fichier compte {rows} lignes."
+
+- skill: csv-data-analyzer
+  lang: de
+  query: "Bitte analysiere diese Tabelle:\nProdukt;Preis\nA;12,50\nB;7,50\nC;10,00"
+  extract: {text: "Produkt;Preis\nA;12,50\nB;7,50\nC;10,00"}
+  expect: {rows: 3, columns.1.type: number, columns.1.stats.mean: 10, columns.1.stats.sum: 30}
+  answer: "Die Tabelle hat {rows} Zeilen."
+
+- skill: csv-data-analyzer
+  lang: it
+  query: "Analizza questi dati:\ncittà,abitanti\nLugano,63000\nBellinzona,44000\nLocarno,16000"
+  extract: {text: "città,abitanti\nLugano,63000\nBellinzona,44000\nLocarno,16000"}
+  expect: {rows: 3, columns.1.stats.sum: 123000, columns.1.stats.max: 63000}
+  answer: "I dati contano {rows} righe."
+
+- skill: csv-data-analyzer
+  lang: en
+  query: "Summarise this CSV:\nmonth,sales\n2026-01,100.5\n2026-02,200.5\n2026-03,300.5"
+  extract: {text: "month,sales\n2026-01,100.5\n2026-02,200.5\n2026-03,300.5"}
+  expect: {rows: 3, columns.1.stats.mean: 200.5, columns.1.stats.sum: 601.5}
+  answer: "The file has {rows} rows."
+
+# ----------------------------------------------------------------- swiss-demographics
+# Expected: BFS STAT-TAB px-x-0102010000_101, as recorded on 2026-12-07.
+- skill: swiss-demographics
+  lang: fr
+  query: "Comment a évolué la population de Genève entre 2020 et 2024 ?"
+  extract: {region: Genève, start_year: 2020, end_year: 2024}
+  expect: {start_value: 506343, end_value: 531102, change: 24759}
+  answer: "La population de Genève est passée de {start_value} à {end_value} habitants."
+
+- skill: swiss-demographics
+  lang: de
+  query: "Wie stark ist die Bevölkerung der Schweiz von 2014 bis 2024 gewachsen?"
+  extract: {region: Schweiz, start_year: 2014, end_year: 2024}
+  expect: {start_value: 8237666, end_value: 9051029, change: 813363}
+  answer: "Die Bevölkerung wuchs um {change} Personen auf {end_value}."
+
+- skill: swiss-demographics
+  lang: it
+  query: "Popolazione del Cantone di Ginevra dal 2020 al 2025?"
+  extract: {region: Genève, start_year: 2020, end_year: 2025}
+  expect: {start_value: 506343, end_value: 537084}
+  answer: "La popolazione è passata da {start_value} a {end_value} persone."
+
+- skill: swiss-demographics
+  lang: en
+  query: "How much has the population of Switzerland grown since 2010?"
+  extract: {region: Schweiz, start_year: 2010}
+  expect: {start_value: 7870134, end_value: 9127125, end_period: 2025}
+  answer: "It grew from {start_value} to {end_value} people."
+
+# ----------------------------------------------------------------- swiss-economic-indicators
+# Expected: SNB data portal and swiss-snb-mcp replies recorded on 2026-12-07.
+- skill: swiss-economic-indicators
+  lang: fr
+  query: "Quelle a été l'inflation en Suisse de 2020 à 2025 ?"
+  extract: {indicator: inflation, start_year: 2020, end_year: 2025}
+  expect: {years.2.change: 0.0283502067, latest_change: 0.0015439923}
+  answer: "L'inflation a atteint {years.2.change} en 2022."
+
+- skill: swiss-economic-indicators
+  lang: de
+  query: "Wie hoch war die Arbeitslosenquote der Schweiz von 2023 bis 2025?"
+  extract: {indicator: unemployment, start_year: 2023, end_year: 2025}
+  expect: {years.0.value: 1.9828826294, latest_value: 2.83458553}
+  answer: "Die Quote stieg auf {latest_value} % im Jahr {latest_year}."
+
+- skill: swiss-economic-indicators
+  lang: it
+  query: "Crescita del PIL reale svizzero tra il 2023 e il 2025?"
+  extract: {indicator: gdp_real, start_year: 2023, end_year: 2025}
+  expect: {years.1.change: 0.0150956715, latest_change: 0.016156662}
+  answer: "Nel {latest_year} il PIL reale è cresciuto del {latest_change}."
+
+- skill: swiss-economic-indicators
+  lang: en
+  query: "Swiss nominal GDP growth from 2023 to 2025?"
+  extract: {indicator: gdp_nominal, start_year: 2023, end_year: 2025}
+  expect: {years.0.change: 0.021810842, latest_change: 0.0240474574}
+  answer: "Nominal GDP grew by {latest_change} in {latest_year}."
+
+# ----------------------------------------------------------------- chf-exchange-rates
+# Expected: SNB annual averages (devkua) recorded on 2026-12-07.
+- skill: chf-exchange-rates
+  lang: fr
+  query: "Comment a évolué le cours de l'euro en francs entre 2015 et 2025 ?"
+  extract: {currency: EUR, start_year: 2015, end_year: 2025}
+  expect: {start_value: 1.06811, end_value: 0.93703}
+  answer: "L'euro valait {start_value} franc en 2015 et {end_value} en 2025."
+
+- skill: chf-exchange-rates
+  lang: de
+  query: "Wie hoch war der Jahresdurchschnitt des Euro in Franken im Jahr 2024?"
+  extract: {currency: EUR, start_year: 2024, end_year: 2024}
+  expect: {end_value: 0.95238, points: 1}
+  answer: "Im Jahr 2024 kostete ein Euro durchschnittlich {end_value} Franken."
+
+- skill: chf-exchange-rates
+  lang: it
+  query: "Variazione del cambio euro-franco dal 2015 al 2025?"
+  extract: {currency: EUR, start_year: 2015, end_year: 2025}
+  expect: {change: -0.13108, percent_change: -0.1227214425}
+  answer: "Il cambio è variato del {percent_change}."
+
+- skill: chf-exchange-rates
+  lang: en
+  query: "What was the average EUR to CHF rate in 2015?"
+  extract: {currency: EUR, start_year: 2015, end_year: 2015}
+  expect: {end_value: 1.06811}
+  answer: "In 2015 one euro cost CHF {end_value} on average."
+
+# ----------------------------------------------------------------- swiss-law-lookup
+- skill: swiss-law-lookup
+  lang: fr
+  query: "Que dit l'article 335c du Code des obligations ?"
+  extract: {code: CO, article: 335c, language: fr}
+  expect: {citation: art. 335c CO, title: Après le temps d’essai}
+  answer: "Art. 335c CO (Après le temps d’essai), al. 1 : « Le contrat peut être résilié pour la fin d’un mois moyennant un délai de congé d’un mois pendant la première année de service »."
+
+- skill: swiss-law-lookup
+  lang: de
+  query: "Was steht in Art. 8 ZGB?"
+  extract: {code: CC, article: "8", language: de}
+  expect: {citation: Art. 8 ZGB, title: Beweislast}
+  answer: "Art. 8 ZGB (Beweislast) lautet: «Wo das Gesetz es nicht anders bestimmt, hat derjenige das Vorhandensein einer behaupteten Tatsache zu beweisen, der aus ihr Rechte ableitet.»"
+
+- skill: swiss-law-lookup
+  lang: it
+  query: "Cosa prevede l'art. 271 CO sulla disdetta?"
+  extract: {code: CO, article: "271", language: it}
+  expect: {citation: art. 271 CO, code_title: Codice delle obbligazioni}
+  answer: "L'art. 271 CO, cpv. 1, prevede: «La disdetta può essere contestata se contraria alle regole della buona fede.»"
+
+- skill: swiss-law-lookup
+  lang: en
+  query: "What does article 41 of the Swiss Code of Obligations say?"
+  extract: {code: CO, article: "41"}
+  expect: {citation: art. 41 CO, language: fr}
+  answer: "Art. 41 CO (French text, consolidated on {consolidation}): “Celui qui cause, d’une manière illicite, un dommage à autrui, soit intentionnellement, soit par négligence ou imprudence, est tenu de le réparer.”"
+
+# ----------------------------------------------------------------- swiss-payroll
+# Expected (2026 parameters): AHV/IV/EO 5.3 %, ALV 1.1 % up to 148,200, BVG coordination
+# deduction 26,460, upper limit 90,720, age credits 7/10/15/18 % shared equally.
+- skill: swiss-payroll
+  lang: fr
+  # 6500 x 5.3 % = 344.50; 6500 x 1.1 % = 71.50; (78000 - 26460) x 5 % / 12 = 214.75
+  query: "Salaire mensuel brut de 6 500 francs, employé de 40 ans, en 2026 : quel est le salaire net ?"
+  extract: {gross_salary: 6500, age: 40, year: 2026}
+  inputs: {period: month}
+  expect: {net_per_salary: 5869.25, gross_annual: 78000}
+  answer: "Le salaire net est de CHF {net_per_salary} par mois."
+
+- skill: swiss-payroll
+  lang: de
+  # 120000 - 6360 - 1320 - (90720 - 26460) x 7.5 % = 107500.50
+  query: "Bruttojahreslohn 120'000 Franken, Alter 50, Jahr 2026. Wie hoch ist der Nettolohn?"
+  extract: {gross_salary: 120000, age: 50, year: 2026}
+  inputs: {period: year}
+  expect: {net_annual: 107500.5, gross_annual: 120000}
+  answer: "Der Nettolohn beträgt CHF {net_annual} pro Jahr."
+
+- skill: swiss-payroll
+  lang: it
+  # 52000 - 2756 - 572 - (52000 - 26460) x 3.5 % = 47778.10
+  query: "Stipendio annuo lordo di 52'000 franchi pagato in 13 mensilità, età 30 anni, anno 2026: quanto resta netto?"
+  extract: {gross_salary: 52000, salaries_per_year: 13, age: 30, year: 2026}
+  inputs: {period: year}
+  expect: {net_annual: 47778.1, gross_per_salary: 4000}
+  answer: "Il netto annuo è di CHF {net_annual}."
+
+- skill: swiss-payroll
+  lang: en
+  # Below the BVG entry threshold (22,680): 20000 - 1060 - 220 = 18720
+  query: "Gross annual salary of CHF 20,000 in 2026, employee aged 22. What is the net pay?"
+  extract: {gross_salary: 20000, age: 22, year: 2026}
+  inputs: {period: year}
+  expect: {net_annual: 18720, total_deductions_annual: 1280}
+  answer: "The net pay is CHF {net_annual} a year."
+
+# ----------------------------------------------------------------- swiss-qr-bill
+- skill: swiss-qr-bill
+  lang: fr
+  query: "Crée une référence QR à partir de mon numéro de facture 21000000000313947143000901."
+  extract: {operation: create_reference, kind: qrr, base: "21000000000313947143000901"}
+  expect: {result: "210000000003139471430009017"}
+  answer: "Votre référence QR est 21 00000 00003 13947 14300 09017 (chiffre de contrôle {check_digits})."
+
+- skill: swiss-qr-bill
+  lang: de
+  query: "Erstelle eine Creditor Reference (RF) für die Kundennummer 539007547034."
+  extract: {operation: create_reference, kind: scor, base: "539007547034"}
+  expect: {result: RF18539007547034}
+  answer: "Ihre Referenz lautet RF18 5390 0754 7034."
+
+- skill: swiss-qr-bill
+  lang: it
+  query: >-
+    Verifica questa fattura QR: conto CH44 3199 9123 0008 8901 2, riferimento
+    21 00000 00003 13947 14300 09017, importo 1'949.75 CHF, creditore Robert Schneider AG,
+    Rue du Lac 1268, 2501 Biel.
+  extract:
+    operation: check
+    account: CH44 3199 9123 0008 8901 2
+    reference: 21 00000 00003 13947 14300 09017
+    amount: 1949.75
+    creditor: {name: Robert Schneider AG, street: Rue du Lac, building_number: "1268", postal_code: "2501", town: Biel}
+  expect: {valid: true}
+  answer: "La fattura di CHF 1'949.75 è valida."
+
+- skill: swiss-qr-bill
+  lang: en
+  # Last digit of the reference changed: the check digit no longer matches.
+  query: >-
+    Check this QR-bill: account CH44 3199 9123 0008 8901 2, reference
+    21 00000 00003 13947 14300 09018, amount CHF 250, creditor Robert Schneider AG,
+    Rue du Lac 1268, 2501 Biel.
+  extract:
+    operation: check
+    account: CH44 3199 9123 0008 8901 2
+    reference: 21 00000 00003 13947 14300 09018
+    amount: 250
+    creditor: {name: Robert Schneider AG, street: Rue du Lac, building_number: "1268", postal_code: "2501", town: Biel}
+  expect: {valid: false}
+  answer: "This QR-bill is not valid: the reference check digit is wrong."
+
+# ----------------------------------------------------------------- swiss-vat
+- skill: swiss-vat
+  lang: fr
+  # Category and date left out: "livres" sets the reduced rate (2.6 %), the date is read.
+  # 54.80 x 2.6 / 102.6 = 1.3887 -> 1.39
+  query: "Combien de TVA contient une facture de 54,80 francs pour des livres, datée du 15 mars 2026 ?"
+  extract: {operation: extract_vat, amount: 54.8}
+  inputs: {category: reduced, date: "2026-03-15"}
+  expect: {result: 1.39, details.net: 53.41}
+  answer: "La facture contient CHF {vat} de TVA au taux réduit."
+
+- skill: swiss-vat
+  lang: de
+  # Accommodation rate 3.8 % since 2024: 1000 x 3.8 % = 38.00
+  query: "Wie viel MWST kommt auf 1'000 Franken für eine Hotelübernachtung im Juni 2026?"
+  extract: {operation: add_vat, amount: 1000}
+  inputs: {category: accommodation, date: "2026-06-30"}
+  expect: {result: 1038, details.vat: 38}
+  answer: "Die MWST beträgt CHF {vat}, total CHF {gross}."
+
+- skill: swiss-vat
+  lang: it
+  query: "Con una cifra d'affari di 85'000 franchi nel 2026 devo iscrivermi all'IVA?"
+  extract: {operation: registration_check, annual_turnover: 85000}
+  inputs: {date: "2026-12-31"}
+  expect: {details.liable: false, details.threshold: 100000}
+  answer: "No: la soglia è di CHF {threshold}."
+
+- skill: swiss-vat
+  lang: en
+  # Normal rate on 1 December 2023: 7.7 %. 120 x 7.7 % = 9.24
+  query: "Add VAT to a restaurant bill of CHF 120 net, dated 1 December 2023."
+  extract: {operation: add_vat, amount: 120}
+  inputs: {category: normal, date: "2023-12-01"}
+  expect: {result: 129.24, details.vat: 9.24}
+  answer: "The VAT is CHF {vat}, so the bill comes to CHF {gross}."
+
+# ----------------------------------------------------------------- swiss-rent-adjustment
+# Reference rate (BWO): 1.75 % from 2023-12-02, 1.50 % from 2025-03-04, 1.25 % from
+# 2025-09-02. OBLF art. 13: +3 % per +0.25 point; a fall of n steps: 1 - 1/(1 + 0.03 n).
+- skill: swiss-rent-adjustment
+  lang: fr
+  # 1850 / 1.06 = 1745.28
+  query: "Mon loyer net de 1 850 francs repose sur un taux de référence de 1,75 %. Quelle baisse puis-je demander au 1er décembre 2026 ?"
+  extract: {net_rent: 1850, basis_rate: 0.0175, date: "2026-12-01"}
+  inputs: {language: fr}
+  expect: {new_rent: 1745.28, quarter_points: -2}
+  answer: "Votre loyer net peut passer à CHF {new_rent}, soit une baisse de CHF {change_amount}."
+
+- skill: swiss-rent-adjustment
+  lang: de
+  # Rate 1.75 % on 2024-01-15: two steps up, +6 %: 1600 x 1.06 = 1696
+  query: "Meine Nettomiete von 1'600 Franken basiert auf einem Referenzzinssatz von 1,25 %. Wie stark darf der Vermieter sie am 15. Januar 2024 erhöhen?"
+  extract: {net_rent: 1600, basis_rate: 0.0125, date: "2024-01-15"}
+  inputs: {language: de, date: "2024-01-15"}
+  expect: {new_rent: 1696, change_amount: 96}
+  answer: "Die Miete darf um CHF {change_amount} auf CHF {new_rent} steigen."
+
+- skill: swiss-rent-adjustment
+  lang: it
+  # Rate 1.25 % in October 2025: one step down: 2000 / 1.03 = 1941.75
+  query: "La mia pigione netta è di 2'000 franchi con un tasso di riferimento dell'1,5 %. Di quanto può scendere a fine ottobre 2025?"
+  extract: {net_rent: 2000, basis_rate: 0.015, date: "2025-10-31"}
+  inputs: {language: it, date: "2025-10-31"}
+  expect: {new_rent: 1941.75, quarter_points: -1}
+  answer: "La pigione può scendere a CHF {new_rent}."
+
+- skill: swiss-rent-adjustment
+  lang: en
+  query: "My net rent is CHF 1,500, based on a reference rate of 1.25 %. How much can my landlord raise it on 15 January 2024?"
+  extract: {net_rent: 1500, basis_rate: 0.0125, date: "2024-01-15"}
+  inputs: {language: en, date: "2024-01-15"}
+  expect: {new_rent: 1590, change_amount: 90}
+  answer: "Your landlord may raise the rent by CHF {change_amount} to CHF {new_rent}."
+
+# ----------------------------------------------------------------- swiss-pension-estimate
+# LAVS art. 34, 2027 minimum pension 1,280: up to 36 x 1280 = 46,080 of average income,
+# 74/100 x 1280 + 13/600 x income; above, 104/100 x 1280 + 8/600 x income; at most 2,560.
+- skill: swiss-pension-estimate
+  lang: fr
+  # 1331.20 + 800 = 2131.20
+  query: "Avec un revenu annuel moyen de 60 000 francs, quelle sera ma rente AVS en 2027 ?"
+  extract: {average_income: 60000, year: 2027}
+  expect: {ahv_monthly: 2131.2, ahv_annual_with_13th: 27705.6}
+  answer: "Votre rente AVS estimée est de CHF {ahv_monthly} par mois."
+
+- skill: swiss-pension-estimate
+  lang: de
+  # 947.20 + 866.67 = 1813.87
+  query: "Wie hoch ist meine AHV-Rente 2027 bei einem durchschnittlichen Jahreseinkommen von 40'000 Franken?"
+  extract: {average_income: 40000, year: 2027}
+  expect: {ahv_monthly: 1813.87}
+  answer: "Ihre geschätzte AHV-Rente beträgt CHF {ahv_monthly} pro Monat."
+
+- skill: swiss-pension-estimate
+  lang: it
+  # AVS 21: women born in 1962 retire at 64 years and 6 months.
+  query: "Sono una donna nata nel 1962: qual è la mia età di riferimento AVS?"
+  extract: {birth_year: 1962, sex: female}
+  expect: {reference_age_years: 64.5}
+  answer: "La sua età di riferimento è di 64 anni e 6 mesi."
+
+- skill: swiss-pension-estimate
+  lang: en
+  # 100,000 is above 72 x 1280 = 92,160: the maximum, 2,560; with the 13th: 33,280
+  query: "What AHV pension would I get in 2027 with an average yearly income of CHF 100,000?"
+  extract: {average_income: 100000, year: 2027}
+  expect: {ahv_monthly: 2560, ahv_annual_with_13th: 33280}
+  answer: "The estimated AHV pension is CHF {ahv_monthly} a month, CHF {ahv_annual_with_13th} a year with the 13th pension."
+
+# ----------------------------------------------------------------- swiss-working-days
+# Counted by hand on a 2027 calendar (Easter 2027: 28 March).
+- skill: swiss-working-days
+  lang: fr
+  # 21 weekdays in May 2027, minus Ascension (6 May) and Whit Monday (17 May)
+  query: "Combien de jours ouvrables y a-t-il dans le canton de Vaud du 1er au 31 mai 2027 ?"
+  extract: {canton: VD, operation: count, start: "2027-05-01", end: "2027-05-31"}
+  inputs: {canton: VD}
+  expect: {working_days: 19}
+  answer: "Il y a {working_days} jours ouvrables dans le canton de Vaud en mai 2027."
+
+- skill: swiss-working-days
+  lang: de
+  # From Monday 20 Dec: 21-24, 27-31 Dec (9), then Monday 3 Jan 2028 (25 Dec, 26 Dec and
+  # 1-2 Jan fall on weekends)
+  query: "Welches Datum ist 10 Arbeitstage nach dem 20. Dezember 2027 im Kanton Zürich?"
+  extract: {canton: ZH, operation: add, start: "2027-12-20", days: 10}
+  inputs: {canton: ZH}
+  expect: {result: "2028-01-03"}
+  answer: "10 Arbeitstage nach dem 20.12.2027 ist der 3. Januar 2028."
+
+- skill: swiss-working-days
+  lang: it
+  # 22 weekdays in June 2027, minus Saints Peter and Paul (Tuesday 29 June)
+  query: "Quanti giorni lavorativi ci sono in Ticino dal 1° al 30 giugno 2027?"
+  extract: {canton: TI, operation: count, start: "2027-06-01", end: "2027-06-30"}
+  inputs: {canton: TI}
+  expect: {working_days: 21}
+  answer: "In Ticino ci sono {working_days} giorni lavorativi a giugno 2027."
+
+- skill: swiss-working-days
+  lang: en
+  # 22 weekdays in September 2027, minus the Jeûne genevois (Thursday 9 September)
+  query: "How many working days are there in Geneva from 1 to 30 September 2027?"
+  extract: {canton: GE, operation: count, start: "2027-09-01", end: "2027-09-30"}
+  inputs: {canton: GE}
+  expect: {working_days: 21}
+  answer: "Geneva has {working_days} working days in September 2027."
+
+# ----------------------------------------------------------------- swiss-notice-period
+# CO art. 335b-335c: probation 7 days; then 1 month in year 1, 2 months in years 2-9,
+# 3 months from year 10, for the end of a month. Art. 336c: illness after a dismissal
+# suspends the period, which then runs to the next end of month.
+- skill: swiss-notice-period
+  lang: fr
+  # Year of service 5 -> 2 months: Jan 15 + 2 months, end of month -> 31 March 2027
+  query: "Mon employeur me licencie : j'ai reçu la lettre le 15 janvier 2027, je travaille chez lui depuis le 1er mars 2022. Quel est mon dernier jour ?"
+  extract: {employment_start: "2022-03-01", notice_received: "2027-01-15"}
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-03-31", year_of_service: 5}
+  answer: "Votre dernier jour de travail est le 31 mars 2027."
+
+- skill: swiss-notice-period
+  lang: de
+  # Probation (1 month by default): 7 days from 20 January -> 27 January 2027
+  query: "Ich habe am 4. Januar 2027 angefangen und kündige selbst am 20. Januar 2027 in der Probezeit. Wann ist mein letzter Arbeitstag?"
+  extract: {employment_start: "2027-01-04", notice_received: "2027-01-20"}
+  inputs: {terminated_by: employee}
+  expect: {result: "2027-01-27", in_probation: true}
+  answer: "Ihr letzter Arbeitstag ist der 27. Januar 2027."
+
+- skill: swiss-notice-period
+  lang: it
+  # Year of service 12 -> 3 months, counted back from 30 April 2027
+  query: "Sono stato licenziato il 29 gennaio 2027; lavoro per questa ditta dal 1° settembre 2015. Quando finisce il contratto?"
+  extract: {employment_start: "2015-09-01", notice_received: "2027-01-29"}
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-04-30", year_of_service: 12}
+  answer: "Il contratto finisce il 30 aprile 2027."
+
+- skill: swiss-notice-period
+  lang: en
+  # Year 7 -> 2 months, period 1 Feb - 31 Mar; 24 days of illness (10 Feb - 5 Mar)
+  # suspend it: 31 Mar + 24 days = 24 Apr, then end of month -> 30 April 2027
+  query: "I was dismissed on 29 January 2027 after working there since 1 June 2020, and I was ill from 10 February to 5 March 2027. When does my contract end?"
+  extract:
+    employment_start: "2020-06-01"
+    notice_received: "2027-01-29"
+    incapacities: [{start: "2027-02-10", end: "2027-03-05"}]
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-04-30", suspended_days: 24}
+  answer: "Your contract ends on 30 April 2027: {suspended_days} days of illness extended the notice period."
+
+# ----------------------------------------------------------------- swiss-vacation-days
+# CO art. 329a: 5 weeks up to age 20, then 4 weeks; pro rata for part of a year.
+# Art. 329b: absence without fault: 1/12 per full month after the first one.
+- skill: swiss-vacation-days
+  lang: fr
+  # 25 x 10/12 = 20.83 days, minus 10 taken = 10.83
+  query: "Mon contrat prévoit 25 jours de vacances. J'ai été malade 3 mois en 2027 et j'ai déjà pris 10 jours. Combien m'en reste-t-il ?"
+  extract: {year: 2027, contract_days: 25, no_fault_months: 3, days_taken: 10}
+  expect: {net_entitlement_days: 20.833333333333332, remaining_days: 10.833333333333334}
+  answer: "Il vous reste {remaining_days} jours de vacances."
+
+- skill: swiss-vacation-days
+  lang: de
+  # 4 weeks x 5 days = 20 days x 9/12 = 15
+  query: "Ich habe am 1. April 2027 angefangen. Wie viele Ferientage habe ich 2027 mindestens?"
+  extract: {year: 2027, start: "2027-04-01"}
+  expect: {entitlement_days: 15}
+  answer: "Sie haben 2027 mindestens {entitlement_days} Ferientage."
+
+- skill: swiss-vacation-days
+  lang: it
+  # Age 19: 5 weeks x 4 days = 20
+  query: "Ho 19 anni e lavoro 4 giorni alla settimana. Quanti giorni di vacanza mi spettano nel 2027?"
+  extract: {year: 2027, age: 19, days_per_week: 4}
+  expect: {entitlement_days: 20, weeks: 5}
+  answer: "Le spettano {entitlement_days} giorni di vacanza."
+
+- skill: swiss-vacation-days
+  lang: en
+  # Age 45: 4 weeks x 5 days = 20
+  query: "I am 45 and work 5 days a week. What is my legal minimum of holiday days for 2027?"
+  extract: {year: 2027, age: 45, days_per_week: 5}
+  expect: {entitlement_days: 20, weeks: 4}
+  answer: "Your legal minimum is {entitlement_days} days of holidays in 2027."
+
+# ----------------------------------------------------------------- car-cost
+# Yearly cost = (price - resale) / years + km / 100 x consumption x price + fixed costs.
+- skill: car-cost
+  lang: fr
+  # 3000 + 700 x 1.90 + 1000 + 300 + 800 = 6430 a year = 535.83 a month
+  query: "Voiture achetée 30 000 francs, revendue 12 000 francs après 6 ans, 10 000 km par an, 7 litres aux 100 km à 1,90 franc le litre, assurance 1 000 francs, impôt 300 francs et entretien 800 francs par an : combien me coûte-t-elle par mois ?"
+  extract: {purchase_price: 30000, resale_value: 12000, years: 6, km_per_year: 10000, consumption_per_100km: 7, energy_price: 1.9, insurance_per_year: 1000, tax_per_year: 300, maintenance_per_year: 800}
+  expect: {yearly_cost: 6430, monthly_cost: 535.83}
+  answer: "Votre voiture coûte environ CHF {monthly_cost} par mois."
+
+- skill: car-cost
+  lang: de
+  # 5000 + 2700 x 0.25 + 1200 + 400 = 7275 a year = 606.25 a month
+  query: "Elektroauto für 50'000 Franken, Restwert 25'000 Franken nach 5 Jahren, 15'000 km pro Jahr, 18 kWh pro 100 km zu 0.25 Franken, Versicherung 1'200 und Unterhalt 400 Franken pro Jahr. Was kostet es im Monat?"
+  extract: {purchase_price: 50000, resale_value: 25000, years: 5, km_per_year: 15000, consumption_per_100km: 18, energy_price: 0.25, insurance_per_year: 1200, maintenance_per_year: 400}
+  expect: {yearly_cost: 7275, monthly_cost: 606.25}
+  answer: "Das Auto kostet rund CHF {monthly_cost} pro Monat."
+
+- skill: car-cost
+  lang: it
+  # 3000 + 720 x 1.80 + 900 + 250 + 700 = 6146 a year = 512.17 a month
+  query: "Auto da 20'000 franchi, rivenduta a 8'000 dopo 4 anni, 12'000 km all'anno, 6 litri ogni 100 km a 1,80 franchi al litro, assicurazione 900, imposta 250 e manutenzione 700 franchi all'anno: quanto costa al mese?"
+  extract: {purchase_price: 20000, resale_value: 8000, years: 4, km_per_year: 12000, consumption_per_100km: 6, energy_price: 1.8, insurance_per_year: 900, tax_per_year: 250, maintenance_per_year: 700}
+  expect: {yearly_cost: 6146, monthly_cost: 512.17}
+  answer: "L'auto costa circa CHF {monthly_cost} al mese."
+
+- skill: car-cost
+  lang: en
+  # 3000 + 440 x 2.00 + 1100 + 600 = 5580 a year = 465 a month
+  query: "A car bought for CHF 35,000 and sold for CHF 14,000 after 7 years, 8,000 km a year at 5.5 litres per 100 km and CHF 2.00 a litre, insurance CHF 1,100 and maintenance CHF 600 a year. What does it cost per month?"
+  extract: {purchase_price: 35000, resale_value: 14000, years: 7, km_per_year: 8000, consumption_per_100km: 5.5, energy_price: 2.0, insurance_per_year: 1100, maintenance_per_year: 600}
+  expect: {yearly_cost: 5580, monthly_cost: 465}
+  answer: "The car costs about CHF {monthly_cost} a month."
+
+# ----------------------------------------------------------------- swiss-lamal-deductible
+# Yearly cost = premiums + costs up to the deductible + 10 % of the rest, capped at
+# CHF 700 (children: CHF 350) (OAMal art. 93 and 103).
+- skill: swiss-lamal-deductible
+  lang: fr
+  # 300: 5000 + 300 + 70 = 5370; 2500: 3700 + 1000 = 4700
+  query: "Prime annuelle de 5 000 francs avec la franchise de 300 francs, ou de 3 700 francs avec la franchise de 2 500 francs. Je prévois 1 000 francs de frais médicaux. Quelle franchise choisir ?"
+  extract: {options: [{deductible: 300, premium: 5000}, {deductible: 2500, premium: 3700}], expected_costs: 1000}
+  expect: {best_deductible: 2500, best_total: 4700}
+  answer: "La franchise de 2 500 francs revient le moins cher : CHF {best_total} par an."
+
+- skill: swiss-lamal-deductible
+  lang: de
+  # Monthly premiums x 12: 300: 5040 + 300 + 270 = 5610; 1500: 4200 + 1500 + 150 = 5850
+  query: "Meine Prämie beträgt 420 Franken pro Monat mit Franchise 300 oder 350 Franken pro Monat mit Franchise 1'500. Ich erwarte 3'000 Franken Arztkosten. Welche Franchise lohnt sich?"
+  extract: {options: [{deductible: 300, premium: 420}, {deductible: 1500, premium: 350}], premium_period: month, expected_costs: 3000}
+  expect: {best_deductible: 300, best_total: 5610}
+  answer: "Die Franchise 300 ist am günstigsten: CHF {best_total} pro Jahr."
+
+- skill: swiss-lamal-deductible
+  lang: it
+  # No costs: 300: 4500; 2500: 3400
+  query: "Premio annuo di 4'500 franchi con franchigia 300 oppure 3'400 franchi con franchigia 2'500, senza spese mediche previste. Quale franchigia conviene?"
+  extract: {options: [{deductible: 300, premium: 4500}, {deductible: 2500, premium: 3400}], expected_costs: 0}
+  expect: {best_deductible: 2500, best_total: 3400}
+  answer: "Conviene la franchigia di 2'500 franchi: CHF {best_total} all'anno."
+
+- skill: swiss-lamal-deductible
+  lang: en
+  # Child: 0: 1200 + 150 = 1350; 600: 900 + 600 + 90 = 1590
+  query: "For my child, the yearly premium is CHF 1,200 with a deductible of 0 or CHF 900 with a deductible of 600. We expect CHF 1,500 of medical costs. Which deductible is cheaper?"
+  extract: {options: [{deductible: 0, premium: 1200}, {deductible: 600, premium: 900}], expected_costs: 1500, child: true}
+  expect: {best_deductible: 0, best_total: 1350}
+  answer: "The deductible of 0 is cheaper: CHF {best_total} a year."
+
+# ----------------------------------------------------------------- swiss-mortgage-affordability
+# Bank practice: 5 % imputed interest on the loan, amortisation of the loan above two
+# thirds of the price within 15 years, 1 % running costs, at most a third of gross
+# income, at least 20 % equity. Max price P: 0.06 P + P/45 - E (0.05 + 1/15) <= I / 3.
+- skill: swiss-mortgage-affordability
+  lang: fr
+  # 37500 + 5555.56 + 10000 = 53055.56 / 180000 = 0.29475
+  query: "Pouvons-nous acheter une maison à 1 000 000 francs avec 250 000 francs de fonds propres et un revenu brut de 180 000 francs par an ?"
+  extract: {price: 1000000, equity: 250000, gross_income: 180000}
+  expect: {burden_ratio: 0.2947530864, affordable: true}
+  answer: "Les charges représentent {burden_ratio} de votre revenu."
+
+- skill: swiss-mortgage-affordability
+  lang: de
+  # (140000 / 3 + 300000 x 0.116667) / 0.082222 = 993243.24 (equity allows 1.5 million)
+  query: "Mit 300'000 Franken Eigenkapital und einem Bruttoeinkommen von 140'000 Franken pro Jahr: Wie teuer darf unser Haus höchstens sein?"
+  extract: {equity: 300000, gross_income: 140000}
+  expect: {max_price: 993243.24, max_price_limited_by: income}
+  answer: "Ihr Haus darf höchstens CHF {max_price} kosten."
+
+- skill: swiss-mortgage-affordability
+  lang: it
+  # Equity 100000 / 600000 = 16.7 % < 20 %; costs 25000 + 6666.67 + 6000 = 37666.67
+  query: "Un appartamento da 600'000 franchi con 100'000 franchi di fondi propri e un reddito lordo di 100'000 franchi all'anno: è sostenibile?"
+  extract: {price: 600000, equity: 100000, gross_income: 100000}
+  expect: {equity_ok: false, affordable: false, burden_ratio: 0.3766666667}
+  answer: "No: i costi sarebbero {burden_ratio} del reddito e i fondi propri non bastano."
+
+- skill: swiss-mortgage-affordability
+  lang: en
+  # Income would allow 1023648.65, but 20 % equity caps the price at 150000 / 0.2
+  query: "With CHF 150,000 of equity and a gross household income of CHF 200,000 a year, what is the most expensive home we can buy?"
+  extract: {equity: 150000, gross_income: 200000}
+  expect: {max_price: 750000, max_price_limited_by: equity}
+  answer: "At most CHF {max_price}, limited by your equity."
+
+# ----------------------------------------------------------------- swiss-pillar-3a
+# 2027 limits: CHF 7,373 with a pension fund; without, 20 % of earned income up to 36,864.
+- skill: swiss-pillar-3a
+  lang: fr
+  query: "Je suis salarié avec une caisse de pension et je verse le maximum au 3e pilier en 2027. Mon taux marginal d'imposition est de 25 %. Combien d'impôts j'économise ?"
+  extract: {year: 2027, has_pension_fund: true, marginal_tax_rate: 0.25}
+  expect: {deductible_amount: 7373, tax_saving: 1843.25}
+  answer: "Vous économisez environ CHF {tax_saving} d'impôts."
+
+- skill: swiss-pillar-3a
+  lang: de
+  # 20 % of 200000 = 40000, capped at 36864; x 35 % = 12902.40
+  query: "Selbständig ohne Pensionskasse, Erwerbseinkommen 200'000 Franken im Jahr 2027, Grenzsteuersatz 35 %: Wie viel Steuern spare ich mit der Säule 3a?"
+  extract: {year: 2027, has_pension_fund: false, earned_income: 200000, marginal_tax_rate: 0.35}
+  expect: {deductible_amount: 36864, tax_saving: 12902.4}
+  answer: "Sie sparen rund CHF {tax_saving} Steuern."
+
+- skill: swiss-pillar-3a
+  lang: it
+  # 5000 x 28 % = 1400
+  query: "Ho una cassa pensione e verso 5'000 franchi nel pilastro 3a nel 2027, con un'aliquota marginale del 28 %. Quanto risparmio di imposte?"
+  extract: {year: 2027, has_pension_fund: true, contribution: 5000, marginal_tax_rate: 0.28}
+  expect: {deductible_amount: 5000, tax_saving: 1400}
+  answer: "Risparmia circa CHF {tax_saving} di imposte."
+
+- skill: swiss-pillar-3a
+  lang: en
+  # 20 % of 60000 = 12000; x 20 % = 2400
+  query: "I am self-employed with no pension fund and earn CHF 60,000 in 2027. My marginal tax rate is 20 %. How much tax do I save with the maximum pillar 3a payment?"
+  extract: {year: 2027, has_pension_fund: false, earned_income: 60000, marginal_tax_rate: 0.2}
+  expect: {deductible_amount: 12000, tax_saving: 2400}
+  answer: "You save about CHF {tax_saving} in tax."
