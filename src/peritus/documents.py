@@ -131,7 +131,8 @@ def _read_pdf(data: bytes) -> list[str]:
             raise InputValidationError("The PDF is encrypted")
         if len(reader.pages) > MAX_PAGES:
             raise InputValidationError(f"The PDF has more than {MAX_PAGES} pages")
-        pages, total = [], 0
+        pages: list[str] = []
+        total = 0
         for page in reader.pages:
             text = (page.extract_text() or "").strip()
             total += len(text)
@@ -164,7 +165,7 @@ def _read_csv(text: str) -> tuple[str, list[str], list[list[str]]]:
         raise InputValidationError(f"Cannot read the CSV: {exc}") from exc
     if len(header) > MAX_COLUMNS:
         raise InputValidationError(f"The CSV has more than {MAX_COLUMNS} columns")
-    rows = []
+    rows: list[list[str]] = []
     try:
         read = list(_bounded(reader))
     except csv.Error as exc:
@@ -194,8 +195,12 @@ def read_document(name: str, data: bytes) -> Document:
     if len(data) > MAX_BYTES:
         raise InputValidationError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB")
     kind = _kind(name, data)
-    base = {"name": name, "kind": kind, "size": len(data)}
-    base["sha256"] = hashlib.sha256(data).hexdigest()
+    base: dict[str, Any] = {
+        "name": name,
+        "kind": kind,
+        "size": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
     if kind == "pdf":
         pages = _read_pdf(data)
         text = "\n\n".join(f"[page {i}]\n{p}" for i, p in enumerate(pages, 1))
@@ -268,7 +273,7 @@ def _decimal(doc: Document, col: int) -> str:
     return csvdata._decimal_style([r[col] for r in doc.rows], doc.delimiter or ",")
 
 
-def _table_fill(doc: Document, form: Form, field: FormField) -> tuple[list, list] | None:
+def _table_fill(doc: Document, form: Form, field: FormField) -> tuple[list[Any], list[Any]] | None:
     columns = {c.name: _column(doc.header, c) for c in field.fields or []}
     required = [c.name for c in field.fields or [] if c.required]
     if not all(columns.get(name) is not None for name in required):
@@ -298,7 +303,7 @@ def _table_fill(doc: Document, form: Form, field: FormField) -> tuple[list, list
     return rows, sources
 
 
-def _list_fill(doc: Document, field: FormField) -> tuple[list, FieldSource] | None:
+def _list_fill(doc: Document, field: FormField) -> tuple[list[Any], FieldSource] | None:
     i = _column(doc.header, field)
     if i is None:
         return None
@@ -331,12 +336,12 @@ def _form_fill(doc: Document, form: Form) -> DocumentFill | None:
             values[f.name], more = filled
             sources += more
         elif f.type == "number_list":
-            filled = _list_fill(doc, f)
-            if filled is None:
+            listed = _list_fill(doc, f)
+            if listed is None:
                 if f.required:
                     return None
                 continue
-            values[f.name], source = filled
+            values[f.name], source = listed
             sources.append(source)
     if not values:
         return None

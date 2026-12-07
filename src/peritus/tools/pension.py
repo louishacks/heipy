@@ -340,14 +340,15 @@ def verify(params: VerifyInput) -> Verification:
         full = min(max(low if y <= 36 * m else high, m), 2 * m)
         monthly = full * req.contribution_years / FULL_YEARS
         checks.append(check("ahv_monthly", monthly, c.ahv_monthly, Tolerance(absolute=0.005)))
-        checks.append(
-            check(
-                "ahv_annual_with_13th",
-                monthly * 13,
-                c.ahv_annual_with_13th,
-                Tolerance(absolute=0.005),
+        if c.ahv_annual_with_13th is not None:
+            checks.append(
+                check(
+                    "ahv_annual_with_13th",
+                    monthly * 13,
+                    c.ahv_annual_with_13th,
+                    Tolerance(absolute=0.005),
+                )
             )
-        )
     if c.bvg_capital_at_retirement is not None and c.bvg_years is not None:
         age = req.age if req.age is not None else p.year - (req.birth_year or p.year)
         n = c.bvg_years
@@ -380,14 +381,15 @@ def verify(params: VerifyInput) -> Verification:
                 Tolerance(absolute=0.005),
             )
         )
-        checks.append(
-            check(
-                "bvg_annual_pension",
-                total * Fraction(68, 1000),
-                c.bvg_annual_pension,
-                Tolerance(absolute=0.005),
+        if c.bvg_annual_pension is not None:
+            checks.append(
+                check(
+                    "bvg_annual_pension",
+                    total * Fraction(68, 1000),
+                    c.bvg_annual_pension,
+                    Tolerance(absolute=0.005),
+                )
             )
-        )
     return verification(checks, "independent recomputation with exact fractions")
 
 

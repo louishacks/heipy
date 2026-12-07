@@ -192,7 +192,7 @@ def _profile_column(
                 "median": _r(median),
                 "q3": _r(q3),
                 "max": _r(arr.max()),
-                "sum": _r(arr.sum()),
+                "sum": _r(float(arr.sum())),
             },
         )
         aligned = [None if v.strip().lower() in MISSING else _to_number(v, decimal) for v in raw]

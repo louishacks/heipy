@@ -17,7 +17,7 @@
 
 ## Development
 
-- `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`.
+- `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`, `uv run mypy` (strict).
 - Code lives in `src/peritus/`: `skills.py` (loading/validation), `tools/` (registry, primitives),
   `workflow.py` (references + executor), `rules.py` (dated rule tables), `verify.py`
   (independent-recomputation kit), `normalize.py` (values read in requests), `grounding.py`

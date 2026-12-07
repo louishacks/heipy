@@ -224,7 +224,8 @@ class _Exact:
 
     def ev(self, n: Node) -> Fraction:
         if n.kind == "num":
-            return n.value
+            value: Fraction = n.value
+            return value
         if n.kind == "var":
             if n.value not in self.variables:
                 raise ToolError(f"Unknown variable '{n.value}'")

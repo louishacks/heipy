@@ -64,7 +64,7 @@ async def probe(adapter: ModelAdapter, *, redact: Redactor | None = None) -> dic
 
     if isinstance(adapter, OpenAICompatAdapter):
 
-        async def models() -> tuple[dict, None]:
+        async def models() -> tuple[dict[str, Any], None]:
             ids = await adapter.list_models()
             return {
                 "ok": True,
@@ -75,7 +75,7 @@ async def probe(adapter: ModelAdapter, *, redact: Redactor | None = None) -> dic
 
         await run("list_models", models())
 
-    async def chat() -> tuple[dict, Usage]:
+    async def chat() -> tuple[dict[str, Any], Usage]:
         r = await adapter.generate(_req("Reply with exactly the word OK.", 5))
         return {
             "ok": "OK" in r.text.upper(),
@@ -89,7 +89,7 @@ async def probe(adapter: ModelAdapter, *, redact: Redactor | None = None) -> dic
 
     if isinstance(adapter, OpenAICompatAdapter):
 
-        async def native_json() -> tuple[dict, Usage]:
+        async def native_json() -> tuple[dict[str, Any], Usage]:
             fmt = {
                 "type": "json_schema",
                 "json_schema": {"name": "probe", "schema": PROBE_SCHEMA, "strict": True},
@@ -110,7 +110,7 @@ async def probe(adapter: ModelAdapter, *, redact: Redactor | None = None) -> dic
 
         await run("json_schema", native_json())
 
-        async def tools() -> tuple[dict, Usage]:
+        async def tools() -> tuple[dict[str, Any], Usage]:
             message, r = await adapter.chat(
                 _req("What is 2 + 3? Use the add tool.", 100), tools=[ADD_TOOL], tool_choice="auto"
             )
@@ -131,7 +131,7 @@ async def probe(adapter: ModelAdapter, *, redact: Redactor | None = None) -> dic
 
         await run("tool_calling", tools())
 
-    async def prompt_json() -> tuple[dict, Usage]:
+    async def prompt_json() -> tuple[dict[str, Any], Usage]:
         r = await ModelAdapter.generate_structured(adapter, _req(PROBE_PROMPT), PROBE_SCHEMA)
         return {"ok": True, "attempts": r.attempts, "data": r.data}, r.usage
 

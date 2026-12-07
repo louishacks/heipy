@@ -126,7 +126,7 @@ def _snapshot(code: str, language: str) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     with path.open("rb") as raw, gzip.open(raw, "rt", encoding="utf-8") as fh:
-        data = json.load(fh)
+        data: dict[str, Any] = json.load(fh)
     data["_index"] = {a["number"]: a for a in data["articles"]}
     return data
 
@@ -145,7 +145,7 @@ def article_numbers(code: str, language: str = "fr", *, in_force: bool = False) 
 
 def article(code: str, number: str, language: str = "fr") -> Article:
     """The text of one article, word for word, from the pinned snapshot."""
-    code = ABBREVIATIONS.get(code, code)  # type: ignore[assignment]
+    code = ABBREVIATIONS.get(code, code)
     if code not in CODES:
         raise ToolError(f"Unknown code '{code}' (expected CC, CO or CP)")
     snap = _snapshot(code, language)

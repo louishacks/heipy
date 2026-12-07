@@ -266,7 +266,8 @@ def _payload(req: CheckInput, account: str, ref: str) -> str:
         )
     except ValueError as exc:  # should not happen after the checks above
         raise ToolError(f"QR-bill payload could not be built: {exc}") from exc
-    return bill.qr_data()
+    payload: str = bill.qr_data()
+    return payload
 
 
 def create_reference(req: ReferenceInput) -> QrBillResult:

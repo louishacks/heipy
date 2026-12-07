@@ -178,7 +178,9 @@ class _BodyTooLarge(Exception):
     pass
 
 
-async def _json(send: Send, status: int, detail: str, headers: list | None = None) -> None:
+async def _json(
+    send: Send, status: int, detail: str, headers: list[tuple[bytes, bytes]] | None = None
+) -> None:
     body = json.dumps({"detail": detail}).encode()
     await send(
         {
