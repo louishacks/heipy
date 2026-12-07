@@ -1,0 +1,205 @@
+{
+  "$defs": {
+    "Point": {
+      "properties": {
+        "period": {
+          "description": "Year.",
+          "maximum": 3000,
+          "minimum": 1000,
+          "title": "Period",
+          "type": "integer"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "period",
+        "value"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "region": {
+      "title": "Region",
+      "type": "string"
+    },
+    "measure": {
+      "default": "Permanent resident population (st\u00e4ndige Wohnbev\u00f6lkerung)",
+      "title": "Measure",
+      "type": "string"
+    },
+    "unit": {
+      "default": "persons",
+      "title": "Unit",
+      "type": "string"
+    },
+    "series": {
+      "items": {
+        "$ref": "#/$defs/Point"
+      },
+      "title": "Series",
+      "type": "array"
+    },
+    "available_years": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Available Years",
+      "type": "array"
+    },
+    "table_title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Table Title"
+    },
+    "table_updated": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Table Updated"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "region",
+    "series",
+    "available_years",
+    "sources"
+  ],
+  "title": "PopulationSeries",
+  "type": "object"
+}

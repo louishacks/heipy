@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "region": {
+      "default": "Schweiz",
+      "description": "'Schweiz' for Switzerland, or a canton name.",
+      "enum": [
+        "Schweiz",
+        "Z\u00fcrich",
+        "Bern / Berne",
+        "Luzern",
+        "Uri",
+        "Schwyz",
+        "Obwalden",
+        "Nidwalden",
+        "Glarus",
+        "Zug",
+        "Fribourg / Freiburg",
+        "Solothurn",
+        "Basel-Stadt",
+        "Basel-Landschaft",
+        "Schaffhausen",
+        "Appenzell Ausserrhoden",
+        "Appenzell Innerrhoden",
+        "St. Gallen",
+        "Graub\u00fcnden / Grigioni / Grischun",
+        "Aargau",
+        "Thurgau",
+        "Ticino",
+        "Vaud",
+        "Valais / Wallis",
+        "Neuch\u00e2tel",
+        "Gen\u00e8ve",
+        "Jura"
+      ],
+      "title": "Region",
+      "type": "string"
+    },
+    "start_year": {
+      "anyOf": [
+        {
+          "maximum": 2100,
+          "minimum": 1900,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "First year; default: earliest.",
+      "title": "Start Year"
+    },
+    "end_year": {
+      "anyOf": [
+        {
+          "maximum": 2100,
+          "minimum": 1900,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last year; default: latest.",
+      "title": "End Year"
+    }
+  },
+  "title": "PopulationInput",
+  "type": "object"
+}

@@ -1,0 +1,89 @@
+{
+  "properties": {
+    "start_period": {
+      "title": "Start Period",
+      "type": "integer"
+    },
+    "end_period": {
+      "title": "End Period",
+      "type": "integer"
+    },
+    "start_value": {
+      "title": "Start Value",
+      "type": "number"
+    },
+    "end_value": {
+      "title": "End Value",
+      "type": "number"
+    },
+    "points": {
+      "title": "Points",
+      "type": "integer"
+    },
+    "change": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Change"
+    },
+    "percent_change": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Decimal: 0.05 = 5 %.",
+      "title": "Percent Change"
+    },
+    "cagr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Compound annual growth rate, decimal.",
+      "title": "Cagr"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    }
+  },
+  "required": [
+    "start_period",
+    "end_period",
+    "start_value",
+    "end_value",
+    "points",
+    "change",
+    "percent_change",
+    "cagr",
+    "unit",
+    "method",
+    "caveats"
+  ],
+  "title": "SeriesChange",
+  "type": "object"
+}

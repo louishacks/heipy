@@ -1,0 +1,44 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/change.json
+languages: [en]
+permissions:
+  network: true
+  filesystem: false
+tools:
+  - bfs.population
+  - stats.series_change
+result: change
+workflow:
+  - id: population
+    tool: bfs.population
+    input: "${inputs}"
+    timeout_s: 90
+    retries: 1
+
+  - id: check_population
+    validate:
+      schema: schemas/population.json
+      data: "${population.output}"
+
+  - id: change
+    tool: stats.series_change
+    input:
+      series: "${population.output.series}"
+      unit: "${population.output.unit}"
+    timeout_s: 5
+
+  - id: check_change
+    validate:
+      schema: outputs
+      data: "${change.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, population, change]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

@@ -343,6 +343,71 @@ def verify(params: VerifyInput) -> Verification:
     )
 
 
+# --------------------------------------------------------------------------- series
+
+
+class Point(BaseModel):
+    period: Annotated[int, Field(ge=1000, le=3000, description="Year.")]
+    value: Number
+
+
+class SeriesInput(_Input):
+    series: Annotated[list[Point], Field(min_length=1, max_length=1000)]
+    unit: str = ""
+
+
+class SeriesChange(BaseModel):
+    start_period: int
+    end_period: int
+    start_value: float
+    end_value: float
+    points: int
+    change: float | None
+    percent_change: float | None = Field(description="Decimal: 0.05 = 5 %.")
+    cagr: float | None = Field(description="Compound annual growth rate, decimal.")
+    unit: str
+    method: str
+    caveats: list[str]
+
+
+def series_change(params: SeriesInput) -> SeriesChange:
+    """Change between the first and last point of a yearly series, and its CAGR."""
+    periods = [p.period for p in params.series]
+    if periods != sorted(periods) or len(set(periods)) != len(periods):
+        raise ToolError("The series must have strictly increasing years")
+    first, last = params.series[0], params.series[-1]
+    years = last.period - first.period
+    caveats = []
+    expected = years + 1
+    if len(periods) != expected:
+        caveats.append(f"The series has gaps: {len(periods)} of {expected} years.")
+    change = pct = cagr = None
+    if years > 0:
+        change = _r(last.value - first.value)
+        if first.value > 0:
+            pct = _r(last.value / first.value - 1)
+            if last.value >= 0:
+                cagr = _r((last.value / first.value) ** (1 / years) - 1)
+        else:
+            caveats.append("Relative change is undefined because the start value is not positive.")
+    else:
+        caveats.append("A single year: there is no change to compute.")
+    return SeriesChange(
+        start_period=first.period,
+        end_period=last.period,
+        start_value=first.value,
+        end_value=last.value,
+        points=len(periods),
+        change=change,
+        percent_change=pct,
+        cagr=cagr,
+        unit=params.unit,
+        method="change = end - start; percent = end / start - 1; "
+        "CAGR = (end / start) ^ (1 / years) - 1",
+        caveats=caveats,
+    )
+
+
 # --------------------------------------------------------------------------- registration
 
 
@@ -357,3 +422,8 @@ def register(registry: ToolRegistry) -> None:
         description="Recompute the headline statistic of a stats.analyze result independently.",
         kind=ValueKind.VALIDATED,
     )(verify)
+    registry.tool(
+        "stats.series_change",
+        description="Absolute change, percent change and CAGR between the first and last "
+        "years of a yearly series; checks order and reports gaps.",
+    )(series_change)
