@@ -1,0 +1,212 @@
+{
+ "server": "swiss_statistics",
+ "server_version": "0.9.0",
+ "tool": "bfs_population",
+ "arguments": {
+  "params": {
+   "region": "Schweiz",
+   "breakdown": "total"
+  }
+ },
+ "recorded_at": "2026-12-07T10:23:50.779250+00:00",
+ "result": {
+  "error": null,
+  "hint": null,
+  "table_id": "px-x-0102010000_101",
+  "title": "Ständige und nichtständige Wohnbevölkerung nach Jahr, Kanton (-) / Bezirk (>>) / Gemeinde (......), Bevölkerungstyp, Staatsangehörigkeit (Kategorie), Geschlecht und Alter",
+  "source": "BFS - Statistik der Bevölkerung und der Haushalte - © BFS",
+  "updated": "2011-08-22T12:26:00Z",
+  "language": "de",
+  "dimensions": [
+   {
+    "id": "Jahr",
+    "label": "Jahr",
+    "n_values": 16
+   },
+   {
+    "id": "Kanton (-) / Bezirk (>>) / Gemeinde (......)",
+    "label": "Kanton (-) / Bezirk (>>) / Gemeinde (......)",
+    "n_values": 1
+   },
+   {
+    "id": "Bevölkerungstyp",
+    "label": "Bevölkerungstyp",
+    "n_values": 1
+   },
+   {
+    "id": "Staatsangehörigkeit (Kategorie)",
+    "label": "Staatsangehörigkeit (Kategorie)",
+    "n_values": 1
+   },
+   {
+    "id": "Geschlecht",
+    "label": "Geschlecht",
+    "n_values": 1
+   },
+   {
+    "id": "Alter",
+    "label": "Alter",
+    "n_values": 1
+   }
+  ],
+  "rows_total": 16,
+  "rows_returned": 16,
+  "truncated": false,
+  "rows": [
+   {
+    "Jahr": "2010",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 7870134
+   },
+   {
+    "Jahr": "2011",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 7954662
+   },
+   {
+    "Jahr": "2012",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8039060
+   },
+   {
+    "Jahr": "2013",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8139631
+   },
+   {
+    "Jahr": "2014",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8237666
+   },
+   {
+    "Jahr": "2015",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8327126
+   },
+   {
+    "Jahr": "2016",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8419550
+   },
+   {
+    "Jahr": "2017",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8484130
+   },
+   {
+    "Jahr": "2018",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8544527
+   },
+   {
+    "Jahr": "2019",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8606033
+   },
+   {
+    "Jahr": "2020",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8670300
+   },
+   {
+    "Jahr": "2021",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8738791
+   },
+   {
+    "Jahr": "2022",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8815385
+   },
+   {
+    "Jahr": "2023",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 8962258
+   },
+   {
+    "Jahr": "2024",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 9051029
+   },
+   {
+    "Jahr": "2025",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "Schweiz",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 9127125
+   }
+  ],
+  "note": "Ständige Wohnbevölkerung. Für Schulraumplanung empfiehlt sich breakdown='age' für Altersgruppen 0-18.",
+  "cantons_compared": null,
+  "canton_variable": null,
+  "topic": null,
+  "topic_description": null,
+  "canton": null,
+  "canton_filter": null,
+  "region": "Schweiz",
+  "breakdown": "total",
+  "year": null
+ }
+}

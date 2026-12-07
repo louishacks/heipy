@@ -1,0 +1,212 @@
+{
+ "server": "swiss_statistics",
+ "server_version": "0.9.0",
+ "tool": "bfs_population",
+ "arguments": {
+  "params": {
+   "region": "Genève",
+   "breakdown": "total"
+  }
+ },
+ "recorded_at": "2026-12-07T10:26:38.473227+00:00",
+ "result": {
+  "error": null,
+  "hint": null,
+  "table_id": "px-x-0102010000_101",
+  "title": "Ständige und nichtständige Wohnbevölkerung nach Jahr, Kanton (-) / Bezirk (>>) / Gemeinde (......), Bevölkerungstyp, Staatsangehörigkeit (Kategorie), Geschlecht und Alter",
+  "source": "BFS - Statistik der Bevölkerung und der Haushalte - © BFS",
+  "updated": "2011-08-22T12:26:00Z",
+  "language": "de",
+  "dimensions": [
+   {
+    "id": "Jahr",
+    "label": "Jahr",
+    "n_values": 16
+   },
+   {
+    "id": "Kanton (-) / Bezirk (>>) / Gemeinde (......)",
+    "label": "Kanton (-) / Bezirk (>>) / Gemeinde (......)",
+    "n_values": 1
+   },
+   {
+    "id": "Bevölkerungstyp",
+    "label": "Bevölkerungstyp",
+    "n_values": 1
+   },
+   {
+    "id": "Staatsangehörigkeit (Kategorie)",
+    "label": "Staatsangehörigkeit (Kategorie)",
+    "n_values": 1
+   },
+   {
+    "id": "Geschlecht",
+    "label": "Geschlecht",
+    "n_values": 1
+   },
+   {
+    "id": "Alter",
+    "label": "Alter",
+    "n_values": 1
+   }
+  ],
+  "rows_total": 16,
+  "rows_returned": 16,
+  "truncated": false,
+  "rows": [
+   {
+    "Jahr": "2010",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 457715
+   },
+   {
+    "Jahr": "2011",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 460534
+   },
+   {
+    "Jahr": "2012",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 463101
+   },
+   {
+    "Jahr": "2013",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 469433
+   },
+   {
+    "Jahr": "2014",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 477385
+   },
+   {
+    "Jahr": "2015",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 484736
+   },
+   {
+    "Jahr": "2016",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 489524
+   },
+   {
+    "Jahr": "2017",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 495249
+   },
+   {
+    "Jahr": "2018",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 499480
+   },
+   {
+    "Jahr": "2019",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 504128
+   },
+   {
+    "Jahr": "2020",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 506343
+   },
+   {
+    "Jahr": "2021",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 509448
+   },
+   {
+    "Jahr": "2022",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 514114
+   },
+   {
+    "Jahr": "2023",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 524410
+   },
+   {
+    "Jahr": "2024",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 531102
+   },
+   {
+    "Jahr": "2025",
+    "Kanton (-) / Bezirk (>>) / Gemeinde (......)": "- Genève",
+    "Bevölkerungstyp": "Ständige Wohnbevölkerung",
+    "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit (Kategorie) - Total",
+    "Geschlecht": "Geschlecht - Total",
+    "Alter": "Alter - Total",
+    "Wert": 537084
+   }
+  ],
+  "note": "Ständige Wohnbevölkerung. Für Schulraumplanung empfiehlt sich breakdown='age' für Altersgruppen 0-18.",
+  "cantons_compared": null,
+  "canton_variable": null,
+  "topic": null,
+  "topic_description": null,
+  "canton": null,
+  "canton_filter": null,
+  "region": "Genève",
+  "breakdown": "total",
+  "year": null
+ }
+}
