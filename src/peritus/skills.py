@@ -84,8 +84,9 @@ class FieldText(BaseModel):
 
 
 class SkillTranslation(BaseModel):
-    """Display text of a skill in one language (`translations.yaml`). Shown to people only:
-    the model, routing and results keep the skill's own (English) text."""
+    """Display text of a skill in one language (`translations.yaml`). Shown to people; the
+    model and results keep the skill's own (English) text. The routing shortlist also
+    matches words of the titles, descriptions and operation names."""
 
     model_config = ConfigDict(extra="forbid")
     title: str | None = None

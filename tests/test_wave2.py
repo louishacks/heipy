@@ -11,7 +11,7 @@ import pytest
 from peritus import Runtime, SkillRegistry
 from peritus.bench import resolve
 from peritus.errors import ToolError
-from peritus.tools import default_registry, employment, household, workdays
+from peritus.tools import default_registry, employment, family, household, workdays
 
 ROOT = Path(__file__).resolve().parents[1]
 D = dt.date
@@ -234,6 +234,78 @@ def test_car_with_interest() -> None:
     assert household.verify_car(household.CarVerifyInput(request=req, computed=r)).consistent
 
 
+def test_rent_or_buy_by_hand() -> None:
+    req = household.RentBuyRequest(
+        price=1_000_000,
+        equity=200_000,
+        monthly_rent=2800,
+        years=10,
+        mortgage_rate=0.015,
+        return_on_equity=0.03,
+        price_growth=0.01,
+        rent_growth=0.01,
+        purchase_costs=30_000,
+    )
+    r = household.rent_or_buy(req)
+    # 800,000 x 1.5 % + 1 % maintenance + 200,000 x 3 % = 12,000 + 10,000 + 6,000
+    assert r.owning_first_year == 28_000
+    # 280,000 + 30,000 - 1,000,000 x (1.01^10 - 1) = 310,000 - 104,622.13
+    assert r.value_change == 104_622.13 and r.owning_total == 205_377.87
+    assert r.renting_first_year == 33_600 and r.renting_total == 351_530.34
+    assert r.cheaper == "buy" and r.result == 146_152.47
+    assert household.verify_rent_or_buy(
+        household.RentBuyVerifyInput(request=req, computed=r)
+    ).consistent
+
+
+def test_rent_or_buy_rejects_equity_above_price() -> None:
+    with pytest.raises(ValueError):
+        household.RentBuyRequest(price=100, equity=200, monthly_rent=1, mortgage_rate=0.01)
+
+
+@pytest.mark.parametrize(
+    ("request_", "monthly", "birth"),
+    [
+        # GE: 311 (first child), 415 training (second), 411 (third, from the third child);
+        # the newborn is the third child, so the higher birth amount 3,073.
+        (
+            {"canton": "GE", "children": [{"age": 10}, {"age": 17, "in_training": True},
+                                          {"age": 0}], "births": 1},
+            [311, 415, 411],
+            3073,
+        ),
+        ({"canton": "ZH", "children": [{"age": 13}, {"age": 5}]}, [268, 215], None),
+        # VD twins: 1,617 x 2 = 3,234 per child for a multiple birth.
+        ({"canton": "VD", "children": [{"age": 0}, {"age": 0}], "births": 2}, [322, 322], 6468),
+        ({"canton": "ZG", "children": [{"age": 19, "in_training": True}]}, [385], None),
+        ({"canton": "BE", "children": [{"age": 18}, {"age": 16, "in_training": True}]},
+         [0, 310], None),
+        ({"canton": "SZ", "children": [{"age": 0}], "births": 1}, [230], 1000),
+    ],
+)  # fmt: skip
+def test_family_allowances_from_the_ofas_table(
+    request_: dict[str, object], monthly: list[int], birth: int | None
+) -> None:
+    req = family.FamilyRequest.model_validate(request_)
+    r = family.allowances(req)
+    assert [c.monthly for c in r.children] == monthly
+    assert r.monthly_total == sum(monthly) and r.yearly_total == 12 * sum(monthly)
+    assert (r.birth_allowance or None) == birth
+    assert family.verify(family.FamilyVerifyInput(request=req, computed=r)).consistent
+
+
+def test_family_allowances_refuse_an_unpinned_year() -> None:
+    req = family.FamilyRequest(canton="BE", year=2027, children=[family.Child(age=1)])
+    with pytest.raises(ToolError, match="not pinned yet"):
+        family.allowances(req)
+
+
+def test_every_canton_pays_at_least_the_federal_minimum() -> None:
+    for canton, rates in family.RATES_2026.items():
+        assert rates.child >= 215 and rates.training >= 268, canton
+    assert len(family.RATES_2026) == 26
+
+
 # --------------------------------------------------------------------------- skills
 
 MODELS = {
@@ -244,6 +316,8 @@ MODELS = {
     "swiss-lamal-deductible": (household.LamalRequest, household.LamalResult),
     "swiss-pillar-3a": (household.Pillar3aRequest, household.Pillar3aResult),
     "car-cost": (household.CarRequest, household.CarResult),
+    "rent-or-buy": (household.RentBuyRequest, household.RentBuyResult),
+    "swiss-family-allowances": (family.FamilyRequest, family.FamilyResult),
 }
 
 
@@ -336,3 +410,48 @@ async def test_task_agrees_with_the_skill(task_id: str) -> None:
     assert result.status == "success", result.error
     got = resolve(result.data, t["peritus"]["path"])
     assert abs(got - t["expected"]["value"]) <= t["expected"]["abs_tol"], (got, t["expected"])
+
+
+# --------------------------------------------------------------------------- wave 2b
+
+TASKS_B = {
+    t["id"]: t
+    for t in map(json.loads, (ROOT / "benchmarks" / "tasks-wave2b.jsonl").open(encoding="utf-8"))
+}
+INPUTS_B: dict[str, dict[str, object]] = {
+    "w2b-fin-01": {"operation": "payment", "target_amount": 50000, "present_value": 5000,
+                   "annual_rate": 0.02, "years": 5},
+    "w2b-fin-02": {"operation": "payment", "purpose": "loan_repayment", "present_value": 30000,
+                   "annual_rate": 0.05, "years": 4},
+    "w2b-fin-03": {"operation": "payment", "target_amount": 12000, "annual_rate": 0, "years": 2},
+    "w2b-rb-01": {"price": 1000000, "equity": 200000, "monthly_rent": 2800, "years": 10,
+                  "mortgage_rate": 0.015, "return_on_equity": 0.03, "price_growth": 0.01,
+                  "rent_growth": 0.01, "purchase_costs": 30000},
+    "w2b-rb-02": {"price": 800000, "equity": 160000, "monthly_rent": 2000, "years": 10,
+                  "mortgage_rate": 0.02},
+    "w2b-fa-01": {"canton": "VD", "children": [{"age": 17, "in_training": True}, {"age": 9},
+                                               {"age": 4}]},
+    "w2b-fa-02": {"canton": "ZH", "children": [{"age": 13}, {"age": 5}]},
+    "w2b-fa-03": {"canton": "TI", "children": [{"age": 3}]},
+}  # fmt: skip
+
+
+def test_every_wave2b_task_has_inputs() -> None:
+    scored = {k for k, t in TASKS_B.items() if t["expected"]["value"] is not None}
+    assert scored == set(INPUTS_B)
+
+
+@pytest.mark.parametrize("task_id", sorted(INPUTS_B))
+async def test_wave2b_task_agrees_with_the_skill(task_id: str) -> None:
+    t = TASKS_B[task_id]
+    result = await runtime().run_skill(t["peritus"]["skill"], INPUTS_B[task_id])
+    assert result.status == "success", result.error
+    got = resolve(result.data, t["peritus"]["path"])
+    assert abs(got - t["expected"]["value"]) <= t["expected"]["abs_tol"], (got, t["expected"])
+
+
+async def test_family_allowances_skill_refuses_2027() -> None:
+    result = await runtime().run_skill(
+        "swiss-family-allowances", {"canton": "GE", "year": 2027, "children": [{"age": 3}]}
+    )
+    assert result.status != "success"

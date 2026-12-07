@@ -1,0 +1,36 @@
+fr:
+  title: Puis-je me payer ce logement ?
+  description: Charges annuelles d'un achat immobilier, part du revenu brut et prix maximal selon la pratique bancaire et les règles de l'Association suisse des banquiers.
+  fields:
+    price: {label: Prix d'achat, description: "Sans prix, le prix maximal est calculé."}
+    equity: Fonds propres
+    gross_income: {label: Revenu brut annuel, description: "Revenu brut du ménage par an."}
+    imputed_rate: {label: Taux théorique, description: "Taux d'intérêt théorique (pratique : 5 %)."}
+    running_cost_rate: {label: Frais d'entretien, description: "Part du prix par an (pratique : 1 %)."}
+    max_burden: {label: Charge maximale, description: "Part maximale du revenu brut (un tiers)."}
+    amortisation_years: {label: Années d'amortissement, description: "Pour ramener le prêt aux deux tiers de la valeur."}
+    min_equity_ratio: {label: Fonds propres minimaux, description: "Part du prix (20 %)."}
+de:
+  title: Kann ich mir dieses Eigenheim leisten?
+  description: Jährliche Kosten eines Wohnungskaufs, Anteil am Bruttoeinkommen und maximaler Kaufpreis nach Bankpraxis und den Regeln der Schweizerischen Bankiervereinigung.
+  fields:
+    price: {label: Kaufpreis, description: "Ohne Preis wird der maximale Preis berechnet."}
+    equity: Eigenmittel
+    gross_income: {label: Bruttoeinkommen pro Jahr, description: "Bruttoeinkommen des Haushalts pro Jahr."}
+    imputed_rate: {label: Kalkulatorischer Zins, description: "Kalkulatorischer Zinssatz (Praxis: 5 %)."}
+    running_cost_rate: {label: Nebenkosten und Unterhalt, description: "Anteil am Preis pro Jahr (Praxis: 1 %)."}
+    max_burden: {label: Maximale Tragbarkeit, description: "Höchster Anteil am Bruttoeinkommen (ein Drittel)."}
+    amortisation_years: {label: Amortisationsjahre, description: "Bis die Hypothek zwei Drittel des Werts erreicht."}
+    min_equity_ratio: {label: Mindest-Eigenmittel, description: "Anteil am Preis (20 %)."}
+it:
+  title: Posso permettermi questa casa?
+  description: Costi annui di un acquisto immobiliare, quota del reddito lordo e prezzo massimo secondo la prassi bancaria e le regole dell'Associazione svizzera dei banchieri.
+  fields:
+    price: {label: Prezzo d'acquisto, description: "Senza prezzo, viene calcolato il prezzo massimo."}
+    equity: Fondi propri
+    gross_income: {label: Reddito lordo annuo, description: "Reddito lordo dell'economia domestica all'anno."}
+    imputed_rate: {label: Tasso teorico, description: "Tasso d'interesse teorico (prassi: 5 %)."}
+    running_cost_rate: {label: Spese di manutenzione, description: "Quota del prezzo all'anno (prassi: 1 %)."}
+    max_burden: {label: Onere massimo, description: "Quota massima del reddito lordo (un terzo)."}
+    amortisation_years: {label: Anni di ammortamento, description: "Per ridurre l'ipoteca a due terzi del valore."}
+    min_equity_ratio: {label: Fondi propri minimi, description: "Quota del prezzo (20 %)."}

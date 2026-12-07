@@ -49,6 +49,8 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-lamal-deductible` | Yearly cost of each LAMal deductible for expected medical costs, break-even | OAMal art. 93 and 103; premiums given by the person |
 | `swiss-pillar-3a` | Pillar 3a maximum deduction of the year and the tax saving at a given marginal rate | pinned OPP 3 limits (2025-2027) |
 | `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
+| `rent-or-buy` | Cost of owning a home against renting a similar one over a horizon | none (computed) |
+| `swiss-family-allowances` | Child, training and birth allowances of a canton | OFAS table 2026 (pinned) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded

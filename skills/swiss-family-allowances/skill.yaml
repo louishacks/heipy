@@ -1,0 +1,60 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - family.allowances
+  - family.verify
+result: compare
+workflow:
+  - id: compare
+    tool: family.allowances
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${compare.output}"
+
+  - id: verify
+    tool: family.verify
+    input:
+      request: "${inputs}"
+      computed: "${compare.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, compare]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
+lexicon:
+  - {field: canton, value: VD, source: "canton names", terms: [Vaud, vaudois, Waadt, Lausanne]}
+  - {field: canton, value: GE, source: "canton names", terms: [Genève, genevois, Genf, Geneva, Ginevra]}
+  - {field: canton, value: ZH, source: "canton names", terms: [Zurich, Zürich, Zurigo]}
+  - {field: canton, value: TI, source: "canton names", terms: [Ticino, Tessin, Lugano, Bellinzona]}
+  - {field: canton, value: BE, source: "canton names", terms: [Berne, Bern, Berna]}
+  - {field: canton, value: FR, source: "canton names", terms: [Fribourg, Freiburg, Friburgo]}
+  - {field: canton, value: NE, source: "canton names", terms: [Neuchâtel, Neuenburg]}
+  - {field: canton, value: VS, source: "canton names", terms: [Valais, Wallis, Vallese, Sion]}
+  - {field: canton, value: JU, source: "canton names", terms: [Jura, Delémont]}
+  - {field: canton, value: BS, source: "canton names", terms: [Bâle-Ville, Basel-Stadt]}
+  - {field: canton, value: LU, source: "canton names", terms: [Lucerne, Luzern]}
+  - {field: canton, value: SG, source: "canton names", terms: [Saint-Gall, St. Gallen]}
+  - {field: canton, value: AG, source: "canton names", terms: [Argovie, Aargau]}
+  - {field: canton, value: GR, source: "canton names", terms: [Grisons, Graubünden, Grigioni]}
+  - {field: canton, value: TG, source: "canton names", terms: [Thurgovie, Thurgau]}
+  - {field: canton, value: SO, source: "canton names", terms: [Soleure, Solothurn]}

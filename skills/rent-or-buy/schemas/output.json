@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "RentBuyYear": {
+      "properties": {
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        },
+        "owning": {
+          "title": "Owning",
+          "type": "number"
+        },
+        "renting": {
+          "title": "Renting",
+          "type": "number"
+        }
+      },
+      "required": [
+        "year",
+        "owning",
+        "renting"
+      ],
+      "title": "RentBuyYear",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "loan": {
+      "title": "Loan",
+      "type": "number"
+    },
+    "owning_first_year": {
+      "description": "Interest, maintenance and lost return.",
+      "title": "Owning First Year",
+      "type": "number"
+    },
+    "renting_first_year": {
+      "title": "Renting First Year",
+      "type": "number"
+    },
+    "owning_total": {
+      "description": "All owning costs over the horizon, plus purchase costs, minus the change in value.",
+      "title": "Owning Total",
+      "type": "number"
+    },
+    "renting_total": {
+      "title": "Renting Total",
+      "type": "number"
+    },
+    "value_change": {
+      "title": "Value Change",
+      "type": "number"
+    },
+    "difference": {
+      "description": "renting_total - owning_total (> 0: buying costs less).",
+      "title": "Difference",
+      "type": "number"
+    },
+    "cheaper": {
+      "enum": [
+        "buy",
+        "rent",
+        "equal"
+      ],
+      "title": "Cheaper",
+      "type": "string"
+    },
+    "result": {
+      "title": "Result",
+      "type": "number"
+    },
+    "yearly": {
+      "items": {
+        "$ref": "#/$defs/RentBuyYear"
+      },
+      "title": "Yearly",
+      "type": "array"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "loan",
+    "owning_first_year",
+    "renting_first_year",
+    "owning_total",
+    "renting_total",
+    "value_change",
+    "difference",
+    "cheaper",
+    "result",
+    "yearly",
+    "display",
+    "assumptions"
+  ],
+  "title": "RentBuyResult",
+  "type": "object"
+}

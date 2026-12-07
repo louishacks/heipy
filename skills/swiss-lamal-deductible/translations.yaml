@@ -1,0 +1,39 @@
+fr:
+  title: Quelle franchise LAMal choisir ?
+  description: Compare les franchises de l'assurance de base - primes annuelles, franchise et quote-part de 10 % pour les frais attendus, et seuil de rentabilité entre les options.
+  fields:
+    options: {label: Offres, description: "Une ligne par franchise avec sa prime."}
+    options.deductible: Franchise
+    options.premium: Prime
+    premium_period: Primes par
+    expected_costs: {label: Frais médicaux attendus, description: "Frais par an ; sans eux, seuls les seuils sont calculés."}
+    child: Enfant (moins de 19 ans)
+  choices:
+    month: Mois
+    year: Année
+de:
+  title: Welche Franchise bei der Grundversicherung?
+  description: Vergleicht Franchisen der Grundversicherung - Jahresprämien, Franchise und 10 % Selbstbehalt für die erwarteten Kosten, und die Gewinnschwelle zwischen den Varianten.
+  fields:
+    options: {label: Angebote, description: "Eine Zeile pro Franchise mit ihrer Prämie."}
+    options.deductible: Franchise
+    options.premium: Prämie
+    premium_period: Prämien pro
+    expected_costs: {label: Erwartete Gesundheitskosten, description: "Kosten pro Jahr; ohne sie werden nur die Schwellen berechnet."}
+    child: Kind (unter 19)
+  choices:
+    month: Monat
+    year: Jahr
+it:
+  title: Quale franchigia LAMal scegliere?
+  description: Confronta le franchigie dell'assicurazione di base - premi annui, franchigia e aliquota del 10 % per i costi attesi, e soglia di convenienza tra le opzioni.
+  fields:
+    options: {label: Offerte, description: "Una riga per franchigia con il suo premio."}
+    options.deductible: Franchigia
+    options.premium: Premio
+    premium_period: Premi per
+    expected_costs: {label: Costi medici attesi, description: "Costi all'anno; senza di essi si calcolano solo le soglie."}
+    child: Bambino (meno di 19 anni)
+  choices:
+    month: Mese
+    year: Anno

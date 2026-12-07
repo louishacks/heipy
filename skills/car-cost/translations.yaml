@@ -1,0 +1,45 @@
+fr:
+  title: Combien me coûte vraiment ma voiture par mois ?
+  description: Amortissement, carburant ou électricité, assurance, impôt, entretien et autres frais, intérêts en option, par mois et par kilomètre.
+  fields:
+    purchase_price: Prix d'achat
+    resale_value: {label: Valeur de revente, description: "Valeur attendue à la revente."}
+    years: Années d'utilisation
+    km_per_year: Kilomètres par an
+    consumption_per_100km: {label: Consommation aux 100 km, description: "Litres (ou kWh) aux 100 km."}
+    energy_price: {label: Prix de l'énergie, description: "Prix du litre (ou du kWh) en CHF."}
+    insurance_per_year: Assurance par an
+    tax_per_year: Impôt par an
+    maintenance_per_year: {label: Entretien par an, description: "Service, pneus, réparations."}
+    other_per_year: {label: Autres frais par an, description: "Parking, vignette, nettoyage..."}
+    interest_rate: {label: Taux d'intérêt, description: "Sur le capital moyen (prêt ou rendement perdu)."}
+de:
+  title: Was kostet mein Auto wirklich pro Monat?
+  description: Wertverlust, Treibstoff oder Strom, Versicherung, Steuer, Unterhalt und weitere Kosten, Zins optional, pro Monat und pro Kilometer.
+  fields:
+    purchase_price: Kaufpreis
+    resale_value: {label: Wiederverkaufswert, description: "Erwarteter Wert beim Verkauf."}
+    years: Nutzungsjahre
+    km_per_year: Kilometer pro Jahr
+    consumption_per_100km: {label: Verbrauch pro 100 km, description: "Liter (oder kWh) pro 100 km."}
+    energy_price: {label: Energiepreis, description: "Preis pro Liter (oder kWh) in CHF."}
+    insurance_per_year: Versicherung pro Jahr
+    tax_per_year: Steuer pro Jahr
+    maintenance_per_year: {label: Unterhalt pro Jahr, description: "Service, Reifen, Reparaturen."}
+    other_per_year: {label: Weitere Kosten pro Jahr, description: "Parkplatz, Vignette, Reinigung..."}
+    interest_rate: {label: Zinssatz, description: "Auf dem durchschnittlichen Kapital (Kredit oder entgangene Rendite)."}
+it:
+  title: Quanto mi costa davvero l'auto al mese?
+  description: Ammortamento, carburante o elettricità, assicurazione, imposta, manutenzione e altre spese, interessi facoltativi, al mese e al chilometro.
+  fields:
+    purchase_price: Prezzo d'acquisto
+    resale_value: {label: Valore di rivendita, description: "Valore atteso alla vendita."}
+    years: Anni di utilizzo
+    km_per_year: Chilometri all'anno
+    consumption_per_100km: {label: Consumo per 100 km, description: "Litri (o kWh) per 100 km."}
+    energy_price: {label: Prezzo dell'energia, description: "Prezzo al litro (o al kWh) in CHF."}
+    insurance_per_year: Assicurazione all'anno
+    tax_per_year: Imposta all'anno
+    maintenance_per_year: {label: Manutenzione all'anno, description: "Servizio, pneumatici, riparazioni."}
+    other_per_year: {label: Altre spese all'anno, description: "Parcheggio, vignetta, pulizia..."}
+    interest_rate: {label: Tasso d'interesse, description: "Sul capitale medio (prestito o rendimento perso)."}

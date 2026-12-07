@@ -22,14 +22,14 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 5 | How much tax does a 3rd pillar save? | `swiss-pillar-3a` | done (wave 2), reduced | 3a maxima pinned (7,373 / 36,864 in 2027); the saving needs the person's marginal rate, since cantonal tax needs ESTV permission |
 | 6 | My net salary from my gross | `swiss-payroll` | done | 2027 parameters added in wave 1 |
 | 7 | Can I afford this home? | `swiss-mortgage-affordability` | done (wave 2) | equity, imputed rate, amortisation and one-third rule of bank practice, sources named as practice, not law |
-| 8 | Rent or buy over 20 years? | new | wave 2 | reuses the finance tools |
+| 8 | Rent or buy over 20 years? | `rent-or-buy` | done (wave 2) | user cost: interest, maintenance, lost return on equity, purchase costs and value change against the rent; taxes and imputed rental value left out, said so |
 | 9 | Notice period: until when? | `swiss-notice-period` | done (wave 2) | CO art. 335b, 335c, 336c; counted back from the term (BGE 134 III 354); void notice and suspension by illness |
 | 10 | How many holiday days are left? | `swiss-vacation-days` | done (wave 2) | CO art. 329a (4 weeks, 5 up to 20), pro rata by months, reductions of art. 329b |
-| 11 | Family allowances and parental leave in my canton | new | wave 2 | federal minimums pinned; cantonal amounts from the yearly OFAS table; EO maternity and paternity rules |
+| 11 | Family allowances and parental leave in my canton | `swiss-family-allowances` | done (wave 2), reduced | 26 cantons from the OFAS 2026 table (state 2025-12-12): age and third-child amounts, birth allowances. The 2027 table was not published on 2026-12-07: 2027 is refused until added. EO maternity and paternity leave not yet |
 | 12 | Has my purchasing power fallen? | new workflow | wave 2 | CPI from `swiss-economic-indicators` and the inflation adjustment of `financial-calculator` |
 | 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |
 | 14 | How many working days until...? | `swiss-working-days` | done (wave 2) | `holidays` package (MIT), public holidays of the 26 cantons; helpers in `peritus.tools.workdays` for other deadline tools |
-| 15 | How much to save a month for a goal? | `financial-calculator` | wave 2 | add the "payment for a target" operation if missing |
+| 15 | How much to save a month for a goal? | `financial-calculator` | done (wave 2) | operation `payment`: savings goal or loan instalment, checked by a closed form |
 | 16 | Convert and compare prices in CHF | `chf-exchange-rates` | done, wave 2 extension | annual averages today; daily SNB rates next |
 | 17 | Read and explain a bill or statement PDF | documents infrastructure | wave 3, reduced | figures extracted with their page, sums rechecked by Python; the explanation is labelled generated |
 | 18 | My commune in figures | `swiss-demographics` | wave 2 | cantons today; communes through BFS STAT-TAB |
