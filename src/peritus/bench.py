@@ -158,7 +158,6 @@ PUBLIC_PARAMS = (
     "MODEL_ID",
     "MODEL_EFFORT",
     "MODEL_STRUCTURED_OUTPUT",
-    "MODEL_BASE_URL",
     "MODEL_PRICE_INPUT_PER_MTOK",
     "MODEL_PRICE_OUTPUT_PER_MTOK",
     "MODEL_PRICE_CURRENCY",
@@ -349,7 +348,8 @@ async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """Hash of the task file with LF line endings, so Windows checkouts give the same id."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:

@@ -1,0 +1,32 @@
+{
+ "server": "snb_api",
+ "server_version": "http",
+ "tool": "get",
+ "arguments": {
+  "path": "cube/amarbma/data/json/en",
+  "params": {
+   "dimSel": "D0(T1)",
+   "fromDate": "2028-01",
+   "toDate": "2029-12"
+  }
+ },
+ "recorded_at": "2026-12-07T14:22:36.502530+00:00",
+ "result": {
+  "timeseries": [
+   {
+    "header": [
+     {
+      "dim": "Overview",
+      "dimItem": "Jobless rate - Total"
+     }
+    ],
+    "metadata": {
+     "key": "EPB@SNB.amarbma{T1}",
+     "frequency": "P1M",
+     "scale": ""
+    },
+    "values": []
+   }
+  ]
+ }
+}

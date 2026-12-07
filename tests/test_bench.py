@@ -201,3 +201,37 @@ def test_cli_bench_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_cli_bench_rejects_bad_config() -> None:
     result = CliRunner().invoke(app, ["bench", "run", "--config", "nofile"])
     assert result.exit_code == 1 and "name=envfile" in result.output
+
+
+def test_task_hash_ignores_line_endings(tmp_path: Path) -> None:
+    from peritus.bench import _sha256
+
+    (tmp_path / "lf").write_bytes(b"a\nb\n")
+    (tmp_path / "crlf").write_bytes(b"a\r\nb\r\n")
+    assert _sha256(tmp_path / "lf") == _sha256(tmp_path / "crlf")
+
+
+RUN = ROOT / "benchmarks" / "results" / "20261207T140950Z-6efced"
+
+
+async def test_published_run_replays_from_recordings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every data task of the published run gives the expected value from the recordings,
+    using the inputs Claude extracted in that run. No model is called."""
+    monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
+    monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
+    rows = [json.loads(x) for x in (RUN / "results.jsonl").read_text().splitlines()]
+    inputs = {
+        r["task"]: r["inputs"]
+        for r in rows
+        if r["config"] == "claude" and r["mode"] == "peritus" and r["inputs"]
+    }
+    rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), None)
+    checked = 0
+    for task in load_tasks(TASKS):
+        if task.expected.value is None or task.id not in inputs:
+            continue
+        result = await rt.run_skill(task.peritus.skill, inputs[task.id], explain=False)
+        value = resolve(result.data, task.peritus.path) * task.peritus.scale
+        assert is_correct(task.expected, value), task.id
+        checked += 1
+    assert checked == 32

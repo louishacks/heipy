@@ -1,0 +1,254 @@
+{
+  "run_id": "20261207T140950Z-6efced",
+  "started_at": "2026-12-07T14:09:50.916674+00:00",
+  "finished_at": "2026-12-07T14:23:06.334573+00:00",
+  "peritus_version": "0.1.0.dev0",
+  "task_file": "benchmarks\\tasks.jsonl",
+  "task_file_sha256": "2fc8d12970dc74ccc636de0f30026330fc064f40545dd57f057bfc5e6c461e03",
+  "tasks": 36,
+  "modes": [
+    "bare",
+    "peritus"
+  ],
+  "configs": {
+    "apertus": {
+      "MODEL_PROVIDER": "infomaniak",
+      "MODEL_ID": "swiss-ai/Apertus-v1.5-70B",
+      "MODEL_STRUCTURED_OUTPUT": "prompt",
+      "MODEL_PRICE_INPUT_PER_MTOK": "0.70",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "2.50",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "5"
+    },
+    "claude": {
+      "MODEL_PROVIDER": "anthropic",
+      "MODEL_ID": "claude-opus-5-5",
+      "MODEL_EFFORT": "medium",
+      "MODEL_PRICE_INPUT_PER_MTOK": "4",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "20",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "5"
+    }
+  },
+  "budget_exhausted": [],
+  "bare_system_prompt": "Answer the user's question with a single number. You have no tools and no internet access. If the question asks about the future, or lacks information needed to compute an answer, set answer to null. Units: amounts of money in CHF; rates, growth and changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF per unit of foreign currency; amounts asked in billions in billions. Keep the explanation to one or two sentences.",
+  "bare_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "unit": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "unit",
+      "explanation"
+    ],
+    "additionalProperties": false
+  },
+  "data_mode": "record",
+  "results": [
+    {
+      "config": "apertus",
+      "mode": "bare",
+      "tasks": 36,
+      "correct": 6,
+      "errors": 0,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 1
+        },
+        "statistics": {
+          "tasks": 6,
+          "correct": 1
+        },
+        "demographics": {
+          "tasks": 6,
+          "correct": 0
+        },
+        "inflation": {
+          "tasks": 4,
+          "correct": 0
+        },
+        "unemployment": {
+          "tasks": 3,
+          "correct": 0
+        },
+        "gdp": {
+          "tasks": 2,
+          "correct": 0
+        },
+        "exchange_rates": {
+          "tasks": 3,
+          "correct": 0
+        },
+        "abstain": {
+          "tasks": 4,
+          "correct": 4
+        }
+      },
+      "routing": null,
+      "cost": 0.011433,
+      "currency": "CHF",
+      "accuracy": 0.1667,
+      "latency_ms_median": 1229.0
+    },
+    {
+      "config": "apertus",
+      "mode": "peritus",
+      "tasks": 36,
+      "correct": 30,
+      "errors": 1,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 5
+        },
+        "statistics": {
+          "tasks": 6,
+          "correct": 6
+        },
+        "demographics": {
+          "tasks": 6,
+          "correct": 4
+        },
+        "inflation": {
+          "tasks": 4,
+          "correct": 3
+        },
+        "unemployment": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "gdp": {
+          "tasks": 2,
+          "correct": 2
+        },
+        "exchange_rates": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "abstain": {
+          "tasks": 4,
+          "correct": 4
+        }
+      },
+      "routing": {
+        "checked": 32,
+        "ok": 32
+      },
+      "cost": 0.052685,
+      "currency": "CHF",
+      "accuracy": 0.8333,
+      "latency_ms_median": 2327.3
+    },
+    {
+      "config": "claude",
+      "mode": "bare",
+      "tasks": 36,
+      "correct": 32,
+      "errors": 0,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 8
+        },
+        "statistics": {
+          "tasks": 6,
+          "correct": 6
+        },
+        "demographics": {
+          "tasks": 6,
+          "correct": 4
+        },
+        "inflation": {
+          "tasks": 4,
+          "correct": 4
+        },
+        "unemployment": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "gdp": {
+          "tasks": 2,
+          "correct": 0
+        },
+        "exchange_rates": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "abstain": {
+          "tasks": 4,
+          "correct": 4
+        }
+      },
+      "routing": null,
+      "cost": 0.264692,
+      "currency": "CHF",
+      "accuracy": 0.8889,
+      "latency_ms_median": 4033.6
+    },
+    {
+      "config": "claude",
+      "mode": "peritus",
+      "tasks": 36,
+      "correct": 33,
+      "errors": 1,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 8
+        },
+        "statistics": {
+          "tasks": 6,
+          "correct": 6
+        },
+        "demographics": {
+          "tasks": 6,
+          "correct": 5
+        },
+        "inflation": {
+          "tasks": 4,
+          "correct": 3
+        },
+        "unemployment": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "gdp": {
+          "tasks": 2,
+          "correct": 2
+        },
+        "exchange_rates": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "abstain": {
+          "tasks": 4,
+          "correct": 3
+        }
+      },
+      "routing": {
+        "checked": 32,
+        "ok": 32
+      },
+      "cost": 0.453404,
+      "currency": "CHF",
+      "accuracy": 0.9167,
+      "latency_ms_median": 3453.4
+    }
+  ]
+}

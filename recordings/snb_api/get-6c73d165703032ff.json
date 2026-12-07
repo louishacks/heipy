@@ -1,0 +1,70 @@
+{
+ "server": "snb_api",
+ "server_version": "http",
+ "tool": "get",
+ "arguments": {
+  "path": "cube/gdprpq/data/json/en",
+  "params": {
+   "dimSel": "D0(WMF),D1(BBIP)",
+   "fromDate": "2023-Q1",
+   "toDate": "2024-Q4"
+  }
+ },
+ "recorded_at": "2026-12-07T14:21:21.826050+00:00",
+ "result": {
+  "timeseries": [
+   {
+    "header": [
+     {
+      "dim": "Value/Change",
+      "dimItem": "Value, in CHF millions"
+     },
+     {
+      "dim": "Expenditure",
+      "dimItem": "Gross domestic product (GDP)"
+     }
+    ],
+    "metadata": {
+     "key": "EPB@SNB.gdprpq{WMF,BBIP}",
+     "frequency": "P3M",
+     "scale": "",
+     "unit": "Reference year 2020"
+    },
+    "values": [
+     {
+      "date": "2023-Q1",
+      "value": 196998.267632731
+     },
+     {
+      "date": "2023-Q2",
+      "value": 196336.494391731
+     },
+     {
+      "date": "2023-Q3",
+      "value": 196995.293740896
+     },
+     {
+      "date": "2023-Q4",
+      "value": 198105.302674679
+     },
+     {
+      "date": "2024-Q1",
+      "value": 198059.594777555
+     },
+     {
+      "date": "2024-Q2",
+      "value": 199836.827079814
+     },
+     {
+      "date": "2024-Q3",
+      "value": 200829.718339398
+     },
+     {
+      "date": "2024-Q4",
+      "value": 201611.179382893
+     }
+    ]
+   }
+  ]
+ }
+}

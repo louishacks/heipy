@@ -21,7 +21,8 @@
 ## In progress
 - Phase 5 — Benchmark engine
   - Done: Anthropic adapter (Claude, official SDK, native JSON schema, budget), 36 tasks with independently derived expected values, `peritus bench run` (bare vs Peritus, deterministic grading, versioned JSON/Markdown results). See [docs/benchmarks.md](docs/benchmarks.md).
-  - Next: live run, Apertus and Claude Opus 5.5 (budget CHF 5), results published.
+  - Done: first live run (Apertus 6→30/36 with Peritus, Claude Opus 5.5 32→33/36; CHF 0.78 total), results and failures in docs/benchmarks.md.
+  - Next: fix what the run found (year ranges in the grounding check, BFS timeout retries, unused numbers in a request, extraction refusals as clarification), then re-run.
 
 ## Later
 - Phase 6 — FastAPI API and web Playground.

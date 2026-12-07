@@ -1,0 +1,69 @@
+{
+ "server": "snb_api",
+ "server_version": "http",
+ "tool": "get",
+ "arguments": {
+  "path": "cube/gdpap/data/json/en",
+  "params": {
+   "dimSel": "D0(WMF),D1(BBIP)",
+   "fromDate": "2023-Q1",
+   "toDate": "2024-Q4"
+  }
+ },
+ "recorded_at": "2026-12-07T14:21:32.408323+00:00",
+ "result": {
+  "timeseries": [
+   {
+    "header": [
+     {
+      "dim": "Value/Change",
+      "dimItem": "Value, in CHF millions"
+     },
+     {
+      "dim": "Expenditure",
+      "dimItem": "Gross domestic product (GDP)"
+     }
+    ],
+    "metadata": {
+     "key": "EPB@SNB.gdpap{WMF,BBIP}",
+     "frequency": "P3M",
+     "scale": ""
+    },
+    "values": [
+     {
+      "date": "2023-Q1",
+      "value": 209241.606567553
+     },
+     {
+      "date": "2023-Q2",
+      "value": 208427.51017566
+     },
+     {
+      "date": "2023-Q3",
+      "value": 209097.426535151
+     },
+     {
+      "date": "2023-Q4",
+      "value": 210598.82496065
+     },
+     {
+      "date": "2024-Q1",
+      "value": 211856.846577772
+     },
+     {
+      "date": "2024-Q2",
+      "value": 214356.642762479
+     },
+     {
+      "date": "2024-Q3",
+      "value": 216655.345605492
+     },
+     {
+      "date": "2024-Q4",
+      "value": 218239.273304495
+     }
+    ]
+   }
+  ]
+ }
+}

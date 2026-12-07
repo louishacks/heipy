@@ -63,4 +63,61 @@ and the usage ledger.
 
 ## Results
 
-No live run yet.
+### Run 20261207T140950Z-6efced — 2026-12-07
+
+Files: [`benchmarks/results/20261207T140950Z-6efced/`](../benchmarks/results/20261207T140950Z-6efced/)
+(`results.jsonl`, `summary.json`, `summary.md`). Run on a Windows PC, data mode `record`,
+14 minutes. The task file hash in the summary (`2fc8d129…`) was computed on the Windows
+checkout (CRLF); the same file with LF endings hashes to `5b20a35c…`. Hashes are now
+computed on LF-normalised content.
+
+| Config | Mode | Correct | Routing | Cost (CHF) | Median latency |
+|---|---|---|---|---|---|
+| Apertus v1.5 70B | bare | 6/36 (17%) | n/a | 0.011 | 1.2 s |
+| Apertus v1.5 70B | Peritus | 30/36 (83%) | 32/32 | 0.053 | 2.3 s |
+| Claude Opus 5.5 | bare | 32/36 (89%) | n/a | 0.265 | 4.0 s |
+| Claude Opus 5.5 | Peritus | 33/36 (92%) | 32/32 | 0.453 | 3.5 s |
+
+Costs use the configured prices (Claude's USD list prices entered as CHF).
+
+**What the numbers say**
+
+- For Apertus, Peritus is the difference between unusable and useful: 6 → 30 correct.
+  Bare Apertus declined 16 of 32 answerable questions, mostly treating 2023–2025 data as
+  "future", and got most arithmetic wrong (for example a mean of 15 instead of 16.375).
+- Claude Opus 5.5 alone is already strong (32/36). Peritus adds one task net: +2 on GDP
+  and +1 on Geneva population, which Claude did not know, but −1 on demographics (data
+  source timeout), −1 on inflation (Peritus bug) and −1 on an abstain task (extraction
+  error). This is a small, noisy difference on 36 tasks.
+- With Peritus, Apertus (CHF 0.05) comes within 3 tasks of Claude with Peritus
+  (CHF 0.45), at about a ninth of the cost.
+- Routing was perfect for both models: 32/32 answerable tasks went to the right skill,
+  and the 4 decline tasks were not forced into a skill.
+- Every value Peritus returned for a data task was exact. Its failures were no answer or
+  a clarification request, except one silent wrong answer (fin-08 below).
+
+**Failures with Peritus (published as found)**
+
+| Task | Config | What happened | Cause |
+|---|---|---|---|
+| dem-01 | both | BFS STAT-TAB timed out three times (~117 s) | data source; retry policy too short |
+| dem-02 | Apertus | same timeout | data source |
+| inf-04 | both | asked for clarification on "over 2020-2024" | **Peritus bug**: the grounding check reads "2020-2024" as 2020 and −2024, so 2024 looks invented |
+| fin-08 | Apertus | chose compound interest and ignored the monthly CHF 300 deposits: CHF 42,274 instead of 122,461 | model extraction; the grounding check does not notice a number in the request that no input uses |
+| fin-04 | Apertus | used compound interest with principal 0 instead of present value; Peritus asked for clarification | model extraction, safely caught |
+| fin-03 | Apertus | no JSON after three attempts | model extraction |
+| abs-04 | Claude | declined to produce JSON for "how much will my investment be worth?" | counted as an error, although declining is the right behaviour; Peritus should turn this into a clarification request |
+
+**Bare-model failures**
+
+- Claude bare: Geneva population 2025 and its CAGR (estimated, off by 1–2 %), real GDP
+  growth 2024 (1.3 % recalled vs 1.51 % in the current SNB data, which includes later
+  revisions), nominal GDP 2024 (834 vs 861 bn). Claude flagged each of these as estimates.
+- Apertus bare: wrong compound-interest and statistics arithmetic, declines on all
+  2023–2025 data, and a 2010 population of 5.85 million (actual 7.87 million).
+
+**Reproducibility**
+
+All 32 data tasks replay offline from `recordings/` with the inputs extracted in this
+run and give the expected values (`tests/test_bench.py`). Model answers themselves are
+not replayable.

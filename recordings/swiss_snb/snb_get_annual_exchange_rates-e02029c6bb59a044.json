@@ -1,0 +1,18 @@
+{
+ "server": "swiss_snb",
+ "server_version": "0.5.0",
+ "tool": "snb_get_annual_exchange_rates",
+ "arguments": {
+  "params": {
+   "currencies": [
+    "EUR1"
+   ],
+   "from_year": "2024",
+   "to_year": "2024"
+  }
+ },
+ "recorded_at": "2026-12-07T14:21:47.054877+00:00",
+ "result": {
+  "text": "## SNB Wechselkurse (Jahresdurchschnitte) — 1 Zeitreihe(n)\n\n**Europa - EUR 1.-** | Letzter Jahreswert: **0.95238 CHF** (2024)\n\n```json\n{\n  \"cube_id\": \"devkua\",\n  \"description\": \"SNB Wechselkurse – Jahresdurchschnitte (CHF-Gegenwert)\",\n  \"source\": \"https://data.snb.ch\",\n  \"currencies_returned\": 1,\n  \"timeseries\": [\n    {\n      \"currency\": \"Europa - EUR 1.-\",\n      \"unit\": \"Kurse von 11 Uhr in CHF\",\n      \"key\": \"EPB@SNB.devkua{EUR1}\",\n      \"values\": [\n        {\n          \"date\": \"2024\",\n          \"value\": 0.95238\n        }\n      ]\n    }\n  ]\n}\n```"
+ }
+}
