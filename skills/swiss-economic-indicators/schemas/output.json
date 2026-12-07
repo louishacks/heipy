@@ -1,13 +1,14 @@
 {
   "$defs": {
-    "YearChange": {
+    "YearValue": {
       "properties": {
         "year": {
           "title": "Year",
           "type": "integer"
         },
-        "average": {
-          "title": "Average",
+        "value": {
+          "description": "Annual mean or sum of the periods.",
+          "title": "Value",
           "type": "number"
         },
         "change": {
@@ -19,26 +20,35 @@
               "type": "null"
             }
           ],
-          "description": "Decimal change of the annual average: 0.01 = 1 %.",
+          "description": "Decimal change from the previous year: 0.01 = 1 %.",
           "title": "Change"
         }
       },
       "required": [
         "year",
-        "average",
+        "value",
         "change"
       ],
-      "title": "YearChange",
+      "title": "YearValue",
       "type": "object"
     }
   },
   "properties": {
     "years": {
       "items": {
-        "$ref": "#/$defs/YearChange"
+        "$ref": "#/$defs/YearValue"
       },
       "title": "Years",
       "type": "array"
+    },
+    "aggregation": {
+      "title": "Aggregation",
+      "type": "string"
+    },
+    "headline": {
+      "description": "Which figure answers the question: 'change' or 'value'.",
+      "title": "Headline",
+      "type": "string"
     },
     "average_change": {
       "anyOf": [
@@ -55,6 +65,10 @@
     "latest_year": {
       "title": "Latest Year",
       "type": "integer"
+    },
+    "latest_value": {
+      "title": "Latest Value",
+      "type": "number"
     },
     "latest_change": {
       "anyOf": [
@@ -85,13 +99,16 @@
   },
   "required": [
     "years",
+    "aggregation",
+    "headline",
     "average_change",
     "latest_year",
+    "latest_value",
     "latest_change",
     "unit",
     "method",
     "caveats"
   ],
-  "title": "AnnualChange",
+  "title": "AnnualAggregate",
   "type": "object"
 }

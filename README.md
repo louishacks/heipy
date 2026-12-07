@@ -33,7 +33,7 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | numbers in the request |
 | `csv-data-analyzer` | Profile a CSV file (types, statistics, missing values, correlations) | local file |
 | `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
-| `swiss-economic-indicators` | Annual inflation from the monthly CPI | BFS CPI via `swiss-snb-mcp` |
+| `swiss-economic-indicators` | Inflation, unemployment rate, real GDP growth, nominal GDP by year | BFS and SECO via the SNB data portal |
 | `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded

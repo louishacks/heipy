@@ -12,7 +12,7 @@ import pytest
 
 from peritus import Runtime, SkillRegistry
 from peritus.tools import ToolRegistry, data, finance, stats, swiss
-from peritus.tools.gateway import McpGateway
+from peritus.tools.gateway import DataGateway
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +21,7 @@ def replay_runtime() -> Runtime:
     tools = ToolRegistry()
     for module in (finance, stats, data):
         module.register(tools)
-    swiss.register(tools, McpGateway(mode="replay", recordings_dir=ROOT / "recordings"))
+    swiss.register(tools, DataGateway(mode="replay", recordings_dir=ROOT / "recordings"))
     return Runtime(SkillRegistry.discover(ROOT / "skills"), tools, None)
 
 
@@ -56,7 +56,8 @@ async def test_swiss_inflation_replay() -> None:
     """Expected values: the live run of 2026-12-07. Rounded to one decimal, 2020-2024 match
     the annual inflation published by the BFS (-0.7, 0.6, 2.8, 2.1, 1.1 %)."""
     result = await replay_runtime().run_skill(
-        "swiss-economic-indicators", {"start_year": 2020, "end_year": 2025}
+        "swiss-economic-indicators",
+        {"indicator": "inflation", "start_year": 2020, "end_year": 2025},
     )
     assert result.status == "success", result.error
     changes = {y["year"]: y["change"] for y in result.data["years"]}
@@ -80,6 +81,7 @@ async def test_swiss_inflation_replay() -> None:
     }
     [source] = result.sources
     assert source.dataset_id == "plkopr" and "Dezember 2025 = 100" in source.title
+    assert "BFS" in source.institution
 
 
 async def test_eur_chf_replay() -> None:

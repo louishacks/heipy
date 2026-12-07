@@ -16,7 +16,7 @@
   - Done: `McpGateway` for pinned `swiss-statistics-mcp` 0.9.0 and `swiss-snb-mcp` 0.5.0 over stdio, with live, record and replay modes; real replies recorded on 2026-12-07 and replayed in tests ([docs/swiss-data.md](docs/swiss-data.md)).
   - Done: skills `swiss-demographics` (BFS population), `swiss-economic-indicators` v0.1 (annual inflation from the monthly CPI), `chf-exchange-rates` (SNB annual averages), `statistical-analysis`, `csv-data-analyzer`.
   - Found live: both servers report failures inside successful replies; BFS STAT-TAB often times out on the first query; `bfs_search_tables` finds nothing; swiss-snb-mcp truncates cube data at 8000 characters and rejects `lang` sent as a string. All handled and documented.
-  - Open: GDP and unemployment (not available through the two MCP servers; decision pending on direct official APIs).
+  - Done: GDP (real and nominal) and the SECO unemployment rate through the SNB data portal API (allow-listed direct calls), since the MCP servers cannot deliver them.
 
 ## Next
 - Phase 5 — Benchmark engine.
@@ -27,5 +27,4 @@
 
 ## Open inputs
 - Frontier model and budget for comparisons (needed for Phase 5).
-- Source for GDP and unemployment (direct SNB/SECO APIs, or wait for MCP server fixes).
 - Name checks: GitHub, domains, Swissreg.

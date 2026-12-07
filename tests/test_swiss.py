@@ -17,7 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from peritus import Runtime, SkillRegistry
 from peritus.errors import ToolError
 from peritus.tools import ToolRegistry, data, finance, stats, swiss
-from peritus.tools.gateway import SERVERS, McpGateway
+from peritus.tools.gateway import SERVERS, DataGateway
 from peritus.tools.stats import SeriesInput, series_change
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +54,7 @@ def fake_bfs() -> MCPServer:
 
 def runtime(tmp_path: Path, mode: str = "record") -> Runtime:
     server = fake_bfs()
-    gateway = McpGateway(
+    gateway = DataGateway(
         mode=mode,
         recordings_dir=tmp_path,
         servers=SERVERS,
@@ -167,13 +167,13 @@ def fake_snb(calls: list[dict]) -> MCPServer:
         months = [p for p in _months(params["from_date"], params["to_date"]) if p <= "2026-01"]
         level = {
             "header": [{"dim": "Übersicht", "dimItem": "Landesindex – Synthetisch = 100"}],
-            "metadata": {"key": "plkopr.LD", "frequency": "P1M", "unit": "Punkte"},
+            "metadata": {"key": "EPB@SNB.plkopr{LD2010100}", "frequency": "P1M", "scale": ""},
             # Synthetic: flat within a year, +1 % each year from 2018.
             "values": [{"date": p, "value": 100 * 1.01 ** (int(p[:4]) - 2018)} for p in months],
         }
         change = {
             "header": [{"dim": "Übersicht", "dimItem": "Veränderung ggü. Vorjahresmonat in %"}],
-            "metadata": {"key": "plkopr.VVP", "frequency": "P1M", "unit": "%"},
+            "metadata": {"key": "EPB@SNB.plkopr{VVP}", "frequency": "P1M", "scale": ""},
             "values": [{"date": p, "value": 1.0} for p in months],
         }
         return _markdown({"timeseries": [level, change]}, truncated=params["from_date"] < "2016")
@@ -198,13 +198,14 @@ def fake_snb(calls: list[dict]) -> MCPServer:
     return server
 
 
-def snb_runtime(tmp_path: Path, calls: list[dict]) -> Runtime:
+def snb_runtime(tmp_path: Path, calls: list[dict], http=None) -> Runtime:
     server = fake_snb(calls)
-    gateway = McpGateway(
+    gateway = DataGateway(
         mode="record",
         recordings_dir=tmp_path,
         servers=SERVERS,
         connect=lambda spec: Client(server),
+        http_transport=http,
         now=lambda: NOW,
     )
     tools = ToolRegistry()
@@ -260,20 +261,27 @@ async def test_exchange_rate_change(tmp_path: Path) -> None:
 
 
 def test_annual_average_change_needs_complete_years() -> None:
-    from peritus.tools.stats import AnnualChangeInput, annual_average_change
+    from peritus.tools.stats import AnnualAggregateInput, annual_aggregate
 
     obs = [{"period": f"2024-{m:02d}", "value": 100} for m in range(1, 12)]
     obs += [{"period": "2025-01", "value": 101}]
     with pytest.raises(ToolError, match="No complete year"):
-        annual_average_change(AnnualChangeInput(observations=obs))
+        annual_aggregate(AnnualAggregateInput(observations=obs))
+    quarters = [
+        {"period": f"{y}-Q{q}", "value": 10.0 * (y - 2022)}
+        for y in (2023, 2024)
+        for q in range(1, 5)
+    ]
+    result = annual_aggregate(AnnualAggregateInput(observations=quarters, aggregation="sum"))
+    assert [(y.year, y.value, y.change) for y in result.years] == [(2024, 80.0, 1.0)]
 
 
 @pytest.mark.parametrize(
     ("skill", "name", "model"),
     [
-        ("swiss-economic-indicators", "input.json", swiss.CpiInput),
-        ("swiss-economic-indicators", "cpi.json", swiss.MonthlySeries),
-        ("swiss-economic-indicators", "output.json", stats.AnnualChange),
+        ("swiss-economic-indicators", "input.json", swiss.IndicatorInput),
+        ("swiss-economic-indicators", "series.json", swiss.IndicatorSeries),
+        ("swiss-economic-indicators", "output.json", stats.AnnualAggregate),
         ("chf-exchange-rates", "input.json", swiss.ExchangeRateInput),
         ("chf-exchange-rates", "rates.json", swiss.AnnualSeries),
         ("chf-exchange-rates", "output.json", stats.SeriesChange),
@@ -282,3 +290,77 @@ def test_annual_average_change_needs_complete_years() -> None:
 def test_snb_skill_schemas_match(skill: str, name: str, model: type) -> None:
     on_disk = json.loads((ROOT / "skills" / skill / "schemas" / name).read_text())
     assert on_disk == model.model_json_schema()
+
+
+def snb_api(requests: list[str]):
+    """Fake SNB data portal API (synthetic values)."""
+    import httpx
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(str(request.url))
+        cube = request.url.path.split("/")[3]
+        if cube == "amarbma":
+            values = [
+                {"date": f"{y}-{m:02d}", "value": 2.0 + (y - 2022) * 0.1}
+                for y in (2022, 2023, 2024)
+                for m in range(1, 13)
+            ]
+            ts = {
+                "header": [{"dim": "Overview", "dimItem": "Jobless rate - Total"}],
+                "metadata": {"key": "EPB@SNB.amarbma{T1}", "frequency": "P1M", "scale": ""},
+                "values": values,
+            }
+        else:
+            values = [
+                {"date": f"{y}-Q{q}", "value": 100.0 * 1.02 ** (y - 2022)}
+                for y in (2022, 2023, 2024)
+                for q in range(1, 5)
+            ]
+            ts = {
+                "header": [
+                    {"dim": "Value/Change", "dimItem": "Value, in CHF millions"},
+                    {"dim": "Expenditure", "dimItem": "Gross domestic product (GDP)"},
+                ],
+                "metadata": {"key": f"EPB@SNB.{cube}{{WMF,BBIP}}", "frequency": "P3M", "scale": ""},
+                "values": values,
+            }
+        if "VVP" in request.url.params.get("dimSel", ""):
+            ts = None  # unknown items are silently ignored by the real API
+        return httpx.Response(200, json={"timeseries": [ts] if ts else []})
+
+    return httpx.MockTransport(handler)
+
+
+async def test_unemployment_is_the_annual_mean_rate(tmp_path: Path) -> None:
+    requests: list[str] = []
+    rt = snb_runtime(tmp_path, [], snb_api(requests))
+    result = await rt.run_skill(
+        "swiss-economic-indicators",
+        {"indicator": "unemployment", "start_year": 2023, "end_year": 2024},
+    )
+    assert result.status == "success", result.error
+    assert requests == [
+        "https://data.snb.ch/api/cube/amarbma/data/json/en?dimSel=D0%28T1%29&fromDate=2022-01&toDate=2024-12"
+    ]
+    assert [(y["year"], y["value"]) for y in result.data["years"]] == [(2023, 2.1), (2024, 2.2)]
+    assert result.data["headline"] == "value"
+    [source] = result.sources
+    assert source.dataset_id == "amarbma" and "SECO" in source.institution
+
+
+async def test_real_gdp_growth_sums_quarters(tmp_path: Path) -> None:
+    rt = snb_runtime(tmp_path, [], snb_api([]))
+    result = await rt.run_skill(
+        "swiss-economic-indicators", {"indicator": "gdp_real", "start_year": 2023, "end_year": 2024}
+    )
+    assert result.status == "success", result.error
+    years = result.data["years"]
+    assert years[0]["value"] == pytest.approx(408.0)
+    assert all(y["change"] == pytest.approx(0.02) for y in years)
+    assert result.data["headline"] == "change"
+    assert result.sources[0].dataset_id == "gdprpq"
+
+
+def test_missing_series_is_an_error() -> None:
+    with pytest.raises(ToolError, match="expected one series"):
+        swiss.series_observations([{"timeseries": []}], "EPB@SNB.gdpap{VVP,BBIP}", "gdpap")

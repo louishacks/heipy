@@ -6,7 +6,7 @@ from mcp import Client
 from mcp.server.mcpserver import MCPServer
 
 from peritus.errors import ToolError
-from peritus.tools.gateway import McpGateway, McpMode, McpServer, Recording, recording_key
+from peritus.tools.gateway import DataGateway, McpMode, McpServer, Recording, recording_key
 
 FAKE = McpServer(name="fake", package="fake-mcp", version="1.0.0", launch="")
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
@@ -34,7 +34,7 @@ def gateway(tmp_path, mode, calls=None):
             calls.append(spec.name)
         return Client(server)
 
-    return McpGateway(
+    return DataGateway(
         mode=mode,
         recordings_dir=tmp_path,
         servers={"fake": FAKE},
@@ -90,11 +90,11 @@ def test_key_ignores_argument_order():
 def test_from_env(monkeypatch, tmp_path):
     monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
     monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(tmp_path))
-    gw = McpGateway.from_env()
+    gw = DataGateway.from_env()
     assert gw.mode is McpMode.REPLAY and gw.recordings_dir == tmp_path
     monkeypatch.setenv("PERITUS_MCP_MODE", "sometimes")
     with pytest.raises(ToolError, match="live, record or replay"):
-        McpGateway.from_env()
+        DataGateway.from_env()
 
 
 def test_unreadable_recording(tmp_path):
@@ -105,6 +105,65 @@ def test_unreadable_recording(tmp_path):
 
 
 async def test_pinned_version_is_enforced(tmp_path):
-    gw = McpGateway(mode="live", recordings_dir=tmp_path, servers={"fake": FAKE})
+    gw = DataGateway(mode="live", recordings_dir=tmp_path, servers={"fake": FAKE})
     with pytest.raises(ToolError, match="must be version 1.0.0"):
         await gw.call("fake", "population", ARGS)
+
+
+# --------------------------------------------------------------------------- official APIs
+
+import httpx  # noqa: E402
+
+from peritus.tools.gateway import OfficialApi  # noqa: E402
+
+API = {"snb_api": OfficialApi(name="snb_api", base_url="https://data.snb.ch/api")}
+
+
+def http_gateway(tmp_path, mode, handler):
+    return DataGateway(
+        mode=mode,
+        recordings_dir=tmp_path,
+        servers={},
+        apis=API,
+        http_transport=httpx.MockTransport(handler),
+        now=lambda: NOW,
+    )
+
+
+async def test_fetch_json_record_and_replay(tmp_path):
+    seen = []
+
+    def handler(request):
+        seen.append(str(request.url))
+        return httpx.Response(200, json={"timeseries": []})
+
+    params = {"dimSel": "D0(WMF)"}
+    rec = await http_gateway(tmp_path, "record", handler).fetch_json(
+        "snb_api", "cube/gdpap/data/json/en", params
+    )
+    assert seen == ["https://data.snb.ch/api/cube/gdpap/data/json/en?dimSel=D0%28WMF%29"]
+    assert rec.result == {"timeseries": []}
+    replayed = await http_gateway(tmp_path, "replay", handler).fetch_json(
+        "snb_api", "cube/gdpap/data/json/en", params
+    )
+    assert replayed == rec and len(seen) == 1
+
+
+@pytest.mark.parametrize("path", ["", "/etc", "../x", "https://evil.example/x"])
+async def test_fetch_json_rejects_bad_paths(tmp_path, path):
+    gw = http_gateway(tmp_path, "live", lambda r: httpx.Response(200, json={}))
+    with pytest.raises(ToolError, match="Invalid API path"):
+        await gw.fetch_json("snb_api", path, {})
+
+
+async def test_fetch_json_only_allow_listed_apis(tmp_path):
+    gw = http_gateway(tmp_path, "live", lambda r: httpx.Response(200, json={}))
+    with pytest.raises(ToolError, match="Unknown official API"):
+        await gw.fetch_json("elsewhere", "x", {})
+
+
+async def test_fetch_json_http_errors(tmp_path):
+    gw = http_gateway(tmp_path, "live", lambda r: httpx.Response(503))
+    with pytest.raises(ToolError, match="HTTP 503") as exc:
+        await gw.fetch_json("snb_api", "cube/x/data/json/en", {})
+    assert exc.value.retryable

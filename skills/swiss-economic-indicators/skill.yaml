@@ -6,38 +6,40 @@ permissions:
   network: true
   filesystem: false
 tools:
-  - snb.cpi_monthly
-  - stats.annual_average_change
-result: inflation
+  - snb.economic_indicator
+  - stats.annual_aggregate
+result: annual
 workflow:
-  - id: cpi
-    tool: snb.cpi_monthly
+  - id: series
+    tool: snb.economic_indicator
     input: "${inputs}"
     timeout_s: 120
     retries: 1
 
-  - id: check_cpi
+  - id: check_series
     validate:
-      schema: schemas/cpi.json
-      data: "${cpi.output}"
+      schema: schemas/series.json
+      data: "${series.output}"
 
-  - id: inflation
-    tool: stats.annual_average_change
+  - id: annual
+    tool: stats.annual_aggregate
     input:
-      observations: "${cpi.output.observations}"
+      observations: "${series.output.observations}"
+      aggregation: "${series.output.aggregation}"
+      headline: "${series.output.headline}"
       start_year: "${inputs.start_year}"
-      unit: "${cpi.output.unit}"
+      unit: "${series.output.unit}"
     timeout_s: 5
 
-  - id: check_inflation
+  - id: check_annual
     validate:
       schema: outputs
-      data: "${inflation.output}"
+      data: "${annual.output}"
 
   - id: explain
     llm:
       prompt: prompts/explain.md
-      context: [inputs, inflation]
+      context: [inputs, annual]
       temperature: 0
       max_tokens: 400
     timeout_s: 60

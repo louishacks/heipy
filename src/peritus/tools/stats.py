@@ -408,47 +408,57 @@ def series_change(params: SeriesInput) -> SeriesChange:
     )
 
 
-class MonthValue(BaseModel):
-    period: Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+class PeriodValue(BaseModel):
+    period: Annotated[str, Field(pattern=r"^\d{4}-((0[1-9]|1[0-2])|Q[1-4])$")]
     value: Number
 
 
-class AnnualChangeInput(_Input):
-    observations: Annotated[list[MonthValue], Field(min_length=12, max_length=12 * 100)]
+class AnnualAggregateInput(_Input):
+    observations: Annotated[list[PeriodValue], Field(min_length=4, max_length=12 * 100)]
+    aggregation: Literal["mean", "sum"] = "mean"
+    headline: Literal["change", "value"] = "change"
     start_year: int | None = Field(default=None, description="First year to report.")
     unit: str = ""
 
 
-class YearChange(BaseModel):
+class YearValue(BaseModel):
     year: int
-    average: float
-    change: float | None = Field(description="Decimal change of the annual average: 0.01 = 1 %.")
+    value: float = Field(description="Annual mean or sum of the periods.")
+    change: float | None = Field(description="Decimal change from the previous year: 0.01 = 1 %.")
 
 
-class AnnualChange(BaseModel):
-    years: list[YearChange]
+class AnnualAggregate(BaseModel):
+    years: list[YearValue]
+    aggregation: str
+    headline: str = Field(description="Which figure answers the question: 'change' or 'value'.")
     average_change: float | None = Field(description="Mean of the yearly changes, decimal.")
     latest_year: int
+    latest_value: float
     latest_change: float | None
     unit: str
     method: str
     caveats: list[str]
 
 
-def annual_average_change(params: AnnualChangeInput) -> AnnualChange:
-    """Annual averages of a monthly series and the change of each annual average.
+def annual_aggregate(params: AnnualAggregateInput) -> AnnualAggregate:
+    """Annual mean or sum of a monthly or quarterly series, and its yearly change.
 
-    This is how the annual inflation rate is defined: the change of the annual average
-    CPI. Only complete years (12 months) are used; incomplete years are reported.
+    Annual inflation is the change of the annual mean CPI; annual GDP is the sum of the
+    quarters. Only complete years (12 months or 4 quarters) are used; others are reported.
     """
-    by_year: dict[int, dict[int, float]] = {}
+    by_year: dict[int, dict[str, float]] = {}
+    kinds = {"Q" if "Q" in o.period else "M" for o in params.observations}
+    if len(kinds) != 1:
+        raise ToolError("Mixed monthly and quarterly periods")
+    per_year = 4 if kinds == {"Q"} else 12
     for obs in params.observations:
-        year, month = int(obs.period[:4]), int(obs.period[5:])
-        if month in by_year.setdefault(year, {}):
+        year, sub = int(obs.period[:4]), obs.period[5:]
+        if sub in by_year.setdefault(year, {}):
             raise ToolError(f"Two values for {obs.period}")
-        by_year[year][month] = obs.value
-    complete = {y: sum(m.values()) / 12 for y, m in by_year.items() if len(m) == 12}
-    incomplete = sorted(y for y, m in by_year.items() if len(m) != 12)
+        by_year[year][sub] = obs.value
+    combine = (lambda v: sum(v) / per_year) if params.aggregation == "mean" else sum
+    complete = {y: combine(list(p.values())) for y, p in by_year.items() if len(p) == per_year}
+    incomplete = sorted(y for y, p in by_year.items() if len(p) != per_year)
     caveats = (
         [f"Incomplete years left out: {', '.join(map(str, incomplete))}."] if incomplete else []
     )
@@ -459,22 +469,26 @@ def annual_average_change(params: AnnualChangeInput) -> AnnualChange:
             continue
         prev = complete.get(y - 1)
         change = _r(complete[y] / prev - 1) if prev else None
-        years.append(YearChange(year=y, average=_r(complete[y]), change=change))
+        years.append(YearValue(year=y, value=_r(complete[y]), change=change))
     if not years:
         raise ToolError("No complete year in the requested range")
-    if years[0].change is None:
+    if years[0].change is None and params.headline == "change":
         caveats.append(
             f"No change for {years[0].year}: the previous year is incomplete or missing."
         )
     changes = [y.change for y in years if y.change is not None]
-    return AnnualChange(
+    unit = "months" if per_year == 12 else "quarters"
+    return AnnualAggregate(
         years=years,
+        aggregation=params.aggregation,
+        headline=params.headline,
         average_change=_r(sum(changes) / len(changes)) if changes else None,
         latest_year=years[-1].year,
+        latest_value=years[-1].value,
         latest_change=years[-1].change,
         unit=params.unit,
-        method="annual average = mean of the 12 monthly values; "
-        "change = average(year) / average(year - 1) - 1; computed from unrounded values",
+        method=f"annual value = {params.aggregation} of the {per_year} {unit}; "
+        "change = value(year) / value(year - 1) - 1; computed from unrounded values",
         caveats=caveats,
     )
 
@@ -499,7 +513,7 @@ def register(registry: ToolRegistry) -> None:
         "years of a yearly series; checks order and reports gaps.",
     )(series_change)
     registry.tool(
-        "stats.annual_average_change",
-        description="Annual averages of a monthly series and the yearly change of those "
-        "averages (e.g. annual inflation from a monthly price index).",
-    )(annual_average_change)
+        "stats.annual_aggregate",
+        description="Annual mean or sum of a monthly or quarterly series and the yearly change "
+        "(e.g. annual inflation from a monthly price index, annual GDP from quarters).",
+    )(annual_aggregate)

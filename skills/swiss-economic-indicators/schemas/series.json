@@ -1,9 +1,9 @@
 {
   "$defs": {
-    "MonthPoint": {
+    "Observation": {
       "properties": {
         "period": {
-          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+          "pattern": "^\\d{4}-((0[1-9]|1[0-2])|Q[1-4])$",
           "title": "Period",
           "type": "string"
         },
@@ -16,7 +16,7 @@
         "period",
         "value"
       ],
-      "title": "MonthPoint",
+      "title": "Observation",
       "type": "object"
     },
     "Source": {
@@ -125,6 +125,10 @@
     }
   },
   "properties": {
+    "indicator": {
+      "title": "Indicator",
+      "type": "string"
+    },
     "measure": {
       "title": "Measure",
       "type": "string"
@@ -133,9 +137,33 @@
       "title": "Unit",
       "type": "string"
     },
+    "frequency": {
+      "enum": [
+        "monthly",
+        "quarterly"
+      ],
+      "title": "Frequency",
+      "type": "string"
+    },
+    "aggregation": {
+      "enum": [
+        "mean",
+        "sum"
+      ],
+      "title": "Aggregation",
+      "type": "string"
+    },
+    "headline": {
+      "enum": [
+        "change",
+        "value"
+      ],
+      "title": "Headline",
+      "type": "string"
+    },
     "observations": {
       "items": {
-        "$ref": "#/$defs/MonthPoint"
+        "$ref": "#/$defs/Observation"
       },
       "title": "Observations",
       "type": "array"
@@ -149,11 +177,15 @@
     }
   },
   "required": [
+    "indicator",
     "measure",
     "unit",
+    "frequency",
+    "aggregation",
+    "headline",
     "observations",
     "sources"
   ],
-  "title": "MonthlySeries",
+  "title": "IndicatorSeries",
   "type": "object"
 }

@@ -1,15 +1,27 @@
 {
   "additionalProperties": false,
   "properties": {
+    "indicator": {
+      "default": "inflation",
+      "description": "inflation (CPI), unemployment (registered rate), gdp_real (real GDP growth) or gdp_nominal (GDP in CHF).",
+      "enum": [
+        "inflation",
+        "unemployment",
+        "gdp_real",
+        "gdp_nominal"
+      ],
+      "title": "Indicator",
+      "type": "string"
+    },
     "start_year": {
-      "description": "First year of annual inflation.",
+      "description": "First year to report.",
       "maximum": 2100,
       "minimum": 1900,
       "title": "Start Year",
       "type": "integer"
     },
     "end_year": {
-      "description": "Last year of annual inflation.",
+      "description": "Last year to report.",
       "maximum": 2100,
       "minimum": 1900,
       "title": "End Year",
@@ -20,6 +32,6 @@
     "start_year",
     "end_year"
   ],
-  "title": "CpiInput",
+  "title": "IndicatorInput",
   "type": "object"
 }

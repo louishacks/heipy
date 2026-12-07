@@ -1,14 +1,17 @@
-"""Calls to pinned MCP servers, with recording and replay.
+"""Calls to pinned MCP servers and allow-listed official APIs, with recording and replay.
 
 Swiss data comes from existing MCP servers (`swiss-statistics-mcp`, `swiss-snb-mcp`), run
 as local stdio subprocesses at a pinned version. Registered tools call them through
-`McpGateway`; skills never talk to an MCP server directly.
+`DataGateway`; skills never talk to an MCP server directly.
 
 Three modes (`PERITUS_MCP_MODE`):
 
 - `live`: call the server.
 - `record`: call the server and save each result under the recordings directory.
 - `replay`: never start a server; answer from the recordings, or fail.
+
+Where the MCP servers cannot deliver a series, `fetch_json` calls an official JSON API
+directly: GET only, allow-listed base URLs, bounded timeout and size, same recordings.
 
 Tests and benchmarks run in `replay`, so they are offline and reproducible. A recording
 stores the server version, the tool, the arguments, the time of the call and the result.
@@ -67,6 +70,21 @@ SERVERS: dict[str, McpServer] = {
 }
 
 
+@dataclass(frozen=True)
+class OfficialApi:
+    """An official HTTP API that tools may call directly (GET, JSON only)."""
+
+    name: str
+    base_url: str  # https://host/path, without a trailing slash
+
+
+APIS: dict[str, OfficialApi] = {
+    a.name: a for a in (OfficialApi(name="snb_api", base_url="https://data.snb.ch/api"),)
+}
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+HTTP_TIMEOUT_S = 30.0
+
+
 class McpMode(StrEnum):
     LIVE = "live"
     RECORD = "record"
@@ -107,7 +125,7 @@ def _stdio_connect(server: McpServer) -> AbstractAsyncContextManager[Any]:
     return Client(StdioServerParameters(command=sys.executable, args=["-c", server.launch]))
 
 
-class McpGateway:
+class DataGateway:
     def __init__(
         self,
         *,
@@ -115,16 +133,20 @@ class McpGateway:
         recordings_dir: Path | str = DEFAULT_RECORDINGS,
         servers: dict[str, McpServer] | None = None,
         connect: Connect | None = None,
+        apis: dict[str, OfficialApi] | None = None,
+        http_transport: Any = None,
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.mode = McpMode(mode)
         self.recordings_dir = Path(recordings_dir)
         self.servers = servers if servers is not None else SERVERS
+        self.apis = apis if apis is not None else APIS
         self._connect = connect or _stdio_connect
+        self._http_transport = http_transport  # httpx transport, for tests
         self._now = now or (lambda: datetime.now(UTC))
 
     @classmethod
-    def from_env(cls, base_dir: Path | None = None) -> McpGateway:
+    def from_env(cls, base_dir: Path | None = None) -> DataGateway:
         mode = os.environ.get("PERITUS_MCP_MODE", McpMode.LIVE.value).strip().lower()
         try:
             mode = McpMode(mode)
@@ -168,6 +190,50 @@ class McpGateway:
         # Replies are checked after the connection is closed, so a ToolError is not
         # wrapped in the client's exception group.
         return [self._recorded(spec, tool, a, r) for a, r in zip(arguments, replies, strict=True)]
+
+    async def fetch_json(self, api: str, path: str, params: dict[str, str]) -> Recording:
+        """GET `<base_url>/<path>?<params>` from an allow-listed official API."""
+        spec = self.apis.get(api)
+        if spec is None:
+            raise ToolError(f"Unknown official API '{api}'")
+        if not path or path.startswith("/") or ".." in path or "://" in path:
+            raise ToolError(f"Invalid API path '{path}'")
+        arguments = {"path": path, "params": params}
+        if self.mode is McpMode.REPLAY:
+            return self._replay(api, "get", arguments)
+
+        import httpx
+
+        url = f"{spec.base_url}/{path}"
+        try:
+            async with httpx.AsyncClient(
+                timeout=HTTP_TIMEOUT_S, follow_redirects=False, transport=self._http_transport
+            ) as client:
+                response = await client.get(url, params=params)
+        except httpx.HTTPError as exc:
+            raise ToolError(f"{api}: {type(exc).__name__}: {exc}", retryable=True) from exc
+        if response.status_code != 200:
+            raise ToolError(
+                f"{api}: HTTP {response.status_code} for {path}",
+                retryable=response.status_code in (429, 500, 502, 503, 504),
+            )
+        if len(response.content) > MAX_RESPONSE_BYTES:
+            raise ToolError(f"{api}: response larger than {MAX_RESPONSE_BYTES} bytes")
+        try:
+            payload = response.json()
+        except ValueError:
+            raise ToolError(f"{api}: response is not JSON") from None
+        recording = Recording(
+            server=api,
+            server_version="http",
+            tool="get",
+            arguments=arguments,
+            recorded_at=self._now(),
+            result=payload if isinstance(payload, dict) else {"data": payload},
+        )
+        if self.mode is McpMode.RECORD:
+            recording.save(self.recording_path(api, "get", arguments))
+        return recording
 
     def _replay(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording:
         path = self.recording_path(server, tool, arguments)
