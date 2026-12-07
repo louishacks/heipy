@@ -30,6 +30,8 @@ from peritus.workflow import Step
 
 SKILL_FILE = "SKILL.md"
 EXTENSION_FILE = "skill.yaml"
+TRANSLATIONS_FILE = "translations.yaml"  # optional: titles and form labels in fr/de/it/en
+UI_LANGUAGES = ("fr", "de", "it", "en")
 
 # Agent Skills specification limits (mirrors the reference validator `skills-ref`).
 ALLOWED_FRONTMATTER = {
@@ -75,6 +77,25 @@ class SkillSpec(BaseModel):
     documents: dict[Literal["csv", "pdf", "text"], str] = Field(default_factory=dict)
 
 
+class FieldText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str | None = None
+    description: str | None = None
+
+
+class SkillTranslation(BaseModel):
+    """Display text of a skill in one language (`translations.yaml`). Shown to people only:
+    the model, routing and results keep the skill's own (English) text."""
+
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = None
+    description: str | None = None
+    operations: dict[str, str] = Field(default_factory=dict)  # operation -> title
+    # field name ("amount") or path in a table/group ("sales.amount") -> label, or text
+    fields: dict[str, FieldText | str] = Field(default_factory=dict)
+    choices: dict[str, str] = Field(default_factory=dict)  # choice value -> label
+
+
 class Skill(BaseModel):
     """A loaded, validated skill."""
 
@@ -91,6 +112,7 @@ class Skill(BaseModel):
     spec: SkillSpec = Field(default_factory=SkillSpec)
     input_schema: dict[str, Any] | None = None
     output_schema: dict[str, Any] | None = None
+    translations: dict[str, SkillTranslation] = Field(default_factory=dict)
 
     @property
     def level(self) -> SkillLevel:
@@ -280,6 +302,20 @@ def load_skill(skill_dir: Path) -> Skill:
         else:
             errors.extend(_check_workflow(spec))
 
+    translations: dict[str, SkillTranslation] = {}
+    tr_file = skill_dir / TRANSLATIONS_FILE
+    if tr_file.is_file():
+        try:
+            raw_tr = yaml.safe_load(tr_file.read_text(encoding="utf-8")) or {}
+            if not isinstance(raw_tr, dict):
+                raise ValueError("expected a mapping of languages")
+            for lang, text in raw_tr.items():
+                if lang not in UI_LANGUAGES:
+                    raise ValueError(f"unknown language '{lang}' (use {', '.join(UI_LANGUAGES)})")
+                translations[lang] = SkillTranslation.model_validate(text or {})
+        except (yaml.YAMLError, ValueError, ValidationError) as exc:
+            errors.append(f"Invalid {TRANSLATIONS_FILE}: {exc}")
+
     input_schema = output_schema = None
     try:
         input_schema = _load_schema(skill_dir, spec.inputs, "inputs")
@@ -319,6 +355,7 @@ def load_skill(skill_dir: Path) -> Skill:
         spec=spec,
         input_schema=input_schema,
         output_schema=output_schema,
+        translations=translations,
     )
 
 

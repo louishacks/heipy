@@ -1,0 +1,18 @@
+fr:
+  title: Calculatrice exacte
+  description: Calculs exacts sur vos nombres (sommes, produits, pourcentages, puissances, racines, arrondis), en fractions exactes.
+  fields:
+    expression: {label: Calcul, description: "Nombres (10'000 ou 2.5), + - * / ^, parenthèses, x% (= x/100), variables, round(x, chiffres), abs, min, max, sqrt."}
+    variables: Variables
+de:
+  title: Exakter Rechner
+  description: Exakte Rechnungen mit Ihren Zahlen (Summen, Produkte, Prozente, Potenzen, Wurzeln, Rundungen), mit exakten Brüchen.
+  fields:
+    expression: {label: Rechnung, description: "Zahlen (10'000 oder 2.5), + - * / ^, Klammern, x% (= x/100), Variablen, round(x, Stellen), abs, min, max, sqrt."}
+    variables: Variablen
+it:
+  title: Calcolatrice esatta
+  description: Calcoli esatti sui vostri numeri (somme, prodotti, percentuali, potenze, radici, arrotondamenti), con frazioni esatte.
+  fields:
+    expression: {label: Calcolo, description: "Numeri (10'000 o 2.5), + - * / ^, parentesi, x% (= x/100), variabili, round(x, cifre), abs, min, max, sqrt."}
+    variables: Variabili

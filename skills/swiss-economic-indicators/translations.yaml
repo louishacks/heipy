@@ -1,0 +1,36 @@
+fr:
+  title: Indicateurs économiques suisses
+  description: Inflation (indice des prix à la consommation), taux de chômage, croissance du PIB réel et PIB nominal par année, d'après les statistiques officielles.
+  fields:
+    indicator: Indicateur
+    start_year: Année de départ
+    end_year: Année finale
+  choices:
+    inflation: Inflation (IPC)
+    unemployment: Taux de chômage
+    gdp_real: Croissance du PIB réel
+    gdp_nominal: PIB nominal
+de:
+  title: Schweizer Wirtschaftsindikatoren
+  description: Teuerung (Landesindex der Konsumentenpreise), Arbeitslosenquote, reales BIP-Wachstum und nominales BIP nach Jahr, aus amtlichen Statistiken.
+  fields:
+    indicator: Indikator
+    start_year: Anfangsjahr
+    end_year: Endjahr
+  choices:
+    inflation: Teuerung (LIK)
+    unemployment: Arbeitslosenquote
+    gdp_real: Reales BIP-Wachstum
+    gdp_nominal: Nominales BIP
+it:
+  title: Indicatori economici svizzeri
+  description: Inflazione (indice dei prezzi al consumo), tasso di disoccupazione, crescita del PIL reale e PIL nominale per anno, da statistiche ufficiali.
+  fields:
+    indicator: Indicatore
+    start_year: Anno iniziale
+    end_year: Anno finale
+  choices:
+    inflation: Inflazione (IPC)
+    unemployment: Tasso di disoccupazione
+    gdp_real: Crescita del PIL reale
+    gdp_nominal: PIL nominale

@@ -1,0 +1,39 @@
+fr:
+  title: Combien de jours ouvrables jusqu'à... ?
+  description: Compter les jours ouvrables entre deux dates, ou trouver la date un nombre de jours ouvrables après ou avant une date, sans les week-ends ni les jours fériés du canton.
+  operations:
+    count: Compter les jours ouvrables
+    add: Ajouter des jours ouvrables
+  fields:
+    canton: {label: Canton, description: "Code du canton à deux lettres, par ex. VD, ZH, TI."}
+    extra_holidays: {label: Autres jours de congé, description: "Jours à ne pas compter (congés de l'entreprise ou d'usage)."}
+    extra_holidays.date: Date
+    start: Date de départ
+    end: Date de fin
+    days: {label: Jours ouvrables, description: "Nombre à ajouter (négatif : à rebours)."}
+de:
+  title: Wie viele Arbeitstage bis...?
+  description: Arbeitstage zwischen zwei Daten zählen oder das Datum eine Anzahl Arbeitstage nach oder vor einem Datum finden, ohne Wochenenden und kantonale Feiertage.
+  operations:
+    count: Arbeitstage zählen
+    add: Arbeitstage hinzufügen
+  fields:
+    canton: {label: Kanton, description: "Zweistelliger Kantonscode, z. B. VD, ZH, TI."}
+    extra_holidays: {label: Weitere freie Tage, description: "Nicht zu zählende Tage (Betriebs- oder ortsübliche Feiertage)."}
+    extra_holidays.date: Datum
+    start: Startdatum
+    end: Enddatum
+    days: {label: Arbeitstage, description: "Anzahl hinzuzufügender Tage (negativ: rückwärts)."}
+it:
+  title: Quanti giorni lavorativi fino a...?
+  description: Contare i giorni lavorativi tra due date, o trovare la data un certo numero di giorni lavorativi dopo o prima di una data, senza fine settimana né festivi del cantone.
+  operations:
+    count: Contare i giorni lavorativi
+    add: Aggiungere giorni lavorativi
+  fields:
+    canton: {label: Cantone, description: "Codice del cantone a due lettere, ad es. VD, ZH, TI."}
+    extra_holidays: {label: Altri giorni di congedo, description: "Giorni da non contare (festivi aziendali o d'uso)."}
+    extra_holidays.date: Data
+    start: Data d'inizio
+    end: Data di fine
+    days: {label: Giorni lavorativi, description: "Numero da aggiungere (negativo: a ritroso)."}

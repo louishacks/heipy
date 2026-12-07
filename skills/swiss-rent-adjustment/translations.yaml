@@ -1,0 +1,60 @@
+fr:
+  title: Mon loyer peut-il baisser ?
+  description: Baisse ou hausse de loyer admise selon le taux hypothécaire de référence depuis la dernière fixation du loyer, avec 40 % du renchérissement et les hausses de coûts, et une lettre de demande de baisse prête à envoyer.
+  fields:
+    net_rent: {label: Loyer net, description: "Loyer net mensuel actuel, sans les charges."}
+    basis_rate: {label: Taux de référence du loyer, description: "Taux de référence sur lequel repose le loyer (bail ou dernière modification)."}
+    basis_date: {label: Date de fixation du loyer, description: "Date de la dernière fixation du loyer ; donne le taux de base s'il n'est pas connu."}
+    date: {label: Date de l'adaptation, description: "Par défaut : aujourd'hui."}
+    cpi_basis: {label: IPC à la fixation, description: "Indice des prix à la consommation (points) lors de la fixation du loyer."}
+    cpi_current: {label: IPC actuel, description: "Indice des prix à la consommation (points) aujourd'hui, même base."}
+    general_cost_rate: {label: Hausse générale des coûts (par an), description: "Taux forfaitaire annuel que le bailleur peut faire valoir, s'il est connu (demande la date de fixation)."}
+    language: {label: Langue, description: "Langue de la lettre."}
+    tenant_name: Nom du locataire
+    landlord_name: Nom du bailleur
+    property_address: Adresse du logement
+  choices:
+    fr: Français
+    de: Allemand
+    it: Italien
+    en: Anglais
+de:
+  title: Kann meine Miete sinken?
+  description: Zulässige Mietzinssenkung oder -erhöhung nach dem hypothekarischen Referenzzinssatz seit der letzten Festsetzung, mit 40 % der Teuerung und allgemeinen Kostensteigerungen, und ein versandbereites Herabsetzungsbegehren.
+  fields:
+    net_rent: {label: Nettomiete, description: "Aktuelle monatliche Nettomiete ohne Nebenkosten."}
+    basis_rate: {label: Referenzzinssatz der Miete, description: "Referenzzinssatz, auf dem die Miete beruht (Mietvertrag oder letzte Anpassung)."}
+    basis_date: {label: Datum der Festsetzung, description: "Datum der letzten Mietzinsfestsetzung; ergibt den Basissatz, wenn er nicht bekannt ist."}
+    date: {label: Datum der Anpassung, description: "Standard: heute."}
+    cpi_basis: {label: LIK bei Festsetzung, description: "Landesindex der Konsumentenpreise (Punkte) bei der Festsetzung."}
+    cpi_current: {label: LIK aktuell, description: "Landesindex der Konsumentenpreise (Punkte) heute, gleiche Basis."}
+    general_cost_rate: {label: Allgemeine Kostensteigerung (pro Jahr), description: "Jährliche Pauschale, die der Vermieter geltend machen kann, falls bekannt (braucht das Datum der Festsetzung)."}
+    language: {label: Sprache, description: "Sprache des Briefs."}
+    tenant_name: Name der Mieterin oder des Mieters
+    landlord_name: Name der Vermieterschaft
+    property_address: Adresse der Wohnung
+  choices:
+    fr: Französisch
+    de: Deutsch
+    it: Italienisch
+    en: Englisch
+it:
+  title: La mia pigione può scendere?
+  description: Riduzione o aumento della pigione ammesso secondo il tasso ipotecario di riferimento dall'ultima fissazione, con il 40 % del rincaro e gli aumenti dei costi, e una lettera di richiesta di riduzione pronta da inviare.
+  fields:
+    net_rent: {label: Pigione netta, description: "Pigione netta mensile attuale, senza spese accessorie."}
+    basis_rate: {label: Tasso di riferimento della pigione, description: "Tasso di riferimento su cui si basa la pigione (contratto o ultima modifica)."}
+    basis_date: {label: Data di fissazione, description: "Data dell'ultima fissazione della pigione; dà il tasso di base se non è noto."}
+    date: {label: Data dell'adeguamento, description: "Predefinito: oggi."}
+    cpi_basis: {label: IPC alla fissazione, description: "Indice dei prezzi al consumo (punti) alla fissazione della pigione."}
+    cpi_current: {label: IPC attuale, description: "Indice dei prezzi al consumo (punti) oggi, stessa base."}
+    general_cost_rate: {label: Aumento generale dei costi (all'anno), description: "Tasso forfettario annuo che il locatore può far valere, se noto (richiede la data di fissazione)."}
+    language: {label: Lingua, description: "Lingua della lettera."}
+    tenant_name: Nome del conduttore
+    landlord_name: Nome del locatore
+    property_address: Indirizzo dell'abitazione
+  choices:
+    fr: Francese
+    de: Tedesco
+    it: Italiano
+    en: Inglese

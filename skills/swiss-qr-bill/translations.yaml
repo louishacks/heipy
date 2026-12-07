@@ -1,0 +1,75 @@
+fr:
+  title: QR-facture suisse
+  description: Contrôler les données de paiement d'une QR-facture (IBAN ou QR-IBAN, référence QR ou RF, montant, adresses) et générer son code QR, ou créer une référence avec ses chiffres de contrôle.
+  operations:
+    check: Contrôler une QR-facture
+    create_reference: Créer une référence
+  fields:
+    account: {label: Compte, description: "IBAN ou QR-IBAN du créancier (CH ou LI)."}
+    creditor: {label: Créancier, description: "Adresse structurée (type S), seul type admis depuis le 21.11.2025."}
+    debtor: {label: Débiteur, description: "Adresse structurée (type S), seul type admis depuis le 21.11.2025."}
+    name: Nom
+    street: Rue
+    building_number: Numéro
+    postal_code: NPA
+    town: Localité
+    country: {label: Pays, description: "Code ISO 3166 à deux lettres."}
+    amount: {label: Montant, description: "Laisser vide pour un montant ouvert."}
+    currency: Monnaie
+    reference: {label: Référence, description: "Référence QR (27 chiffres), référence RF, ou vide."}
+    message: {label: Communication, description: "Communication non structurée (140 caractères au plus)."}
+    kind: {label: Type de référence, description: "QR : référence QR pour un QR-IBAN ; SCOR : référence créancier (ISO 11649)."}
+    base: {label: Votre numéro, description: "Jusqu'à 26 chiffres pour QR, jusqu'à 21 lettres ou chiffres pour SCOR."}
+  choices:
+    qrr: Référence QR
+    scor: Référence créancier (RF)
+de:
+  title: Schweizer QR-Rechnung
+  description: Zahlungsdaten einer QR-Rechnung prüfen (IBAN oder QR-IBAN, QR- oder RF-Referenz, Betrag, Adressen) und den QR-Code erzeugen, oder eine Referenz mit Prüfziffern erstellen.
+  operations:
+    check: QR-Rechnung prüfen
+    create_reference: Referenz erstellen
+  fields:
+    account: {label: Konto, description: "IBAN oder QR-IBAN des Zahlungsempfängers (CH oder LI)."}
+    creditor: {label: Zahlungsempfänger, description: "Strukturierte Adresse (Typ S), seit 21.11.2025 der einzige zulässige Typ."}
+    debtor: {label: Zahlungspflichtiger, description: "Strukturierte Adresse (Typ S), seit 21.11.2025 der einzige zulässige Typ."}
+    name: Name
+    street: Strasse
+    building_number: Hausnummer
+    postal_code: PLZ
+    town: Ort
+    country: {label: Land, description: "Zweistelliger ISO-3166-Code."}
+    amount: {label: Betrag, description: "Leer lassen für einen offenen Betrag."}
+    currency: Währung
+    reference: {label: Referenz, description: "QR-Referenz (27 Ziffern), RF-Referenz oder leer."}
+    message: {label: Mitteilung, description: "Unstrukturierte Mitteilung (höchstens 140 Zeichen)."}
+    kind: {label: Referenzart, description: "QR: QR-Referenz für eine QR-IBAN; SCOR: Creditor Reference (ISO 11649)."}
+    base: {label: Ihre Nummer, description: "Bis 26 Ziffern für QR, bis 21 Buchstaben oder Ziffern für SCOR."}
+  choices:
+    qrr: QR-Referenz
+    scor: Creditor Reference (RF)
+it:
+  title: QR-fattura svizzera
+  description: Verificare i dati di pagamento di una QR-fattura (IBAN o QR-IBAN, riferimento QR o RF, importo, indirizzi) e generare il codice QR, o creare un riferimento con le cifre di controllo.
+  operations:
+    check: Verificare una QR-fattura
+    create_reference: Creare un riferimento
+  fields:
+    account: {label: Conto, description: "IBAN o QR-IBAN del creditore (CH o LI)."}
+    creditor: {label: Creditore, description: "Indirizzo strutturato (tipo S), unico tipo ammesso dal 21.11.2025."}
+    debtor: {label: Debitore, description: "Indirizzo strutturato (tipo S), unico tipo ammesso dal 21.11.2025."}
+    name: Nome
+    street: Via
+    building_number: Numero civico
+    postal_code: NPA
+    town: Località
+    country: {label: Paese, description: "Codice ISO 3166 a due lettere."}
+    amount: {label: Importo, description: "Lasciare vuoto per un importo aperto."}
+    currency: Valuta
+    reference: {label: Riferimento, description: "Riferimento QR (27 cifre), riferimento RF, o vuoto."}
+    message: {label: Comunicazione, description: "Comunicazione non strutturata (al massimo 140 caratteri)."}
+    kind: {label: Tipo di riferimento, description: "QR: riferimento QR per un QR-IBAN; SCOR: Creditor Reference (ISO 11649)."}
+    base: {label: Il vostro numero, description: "Fino a 26 cifre per QR, fino a 21 lettere o cifre per SCOR."}
+  choices:
+    qrr: Riferimento QR
+    scor: Creditor Reference (RF)
