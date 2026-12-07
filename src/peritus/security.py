@@ -10,7 +10,8 @@ rate limits (see docs/deployment-security.md).
   and never logged.
 - Rate limits: a sliding window of one minute per client (the API key when there is one,
   otherwise the client address). `/prefill*` calls the model and has a lower limit.
-  Limits live in the memory of one process: with several workers, each counts on its own.
+  By default limits live in the memory of one process; with several workers or instances,
+  set `PERITUS_API_RATE_LIMIT_REDIS_URL` to share them through Redis.
 - Body size: requests larger than `max_body_bytes` get 413, counted while the body is
   received, so a missing or false Content-Length does not get around it.
 - Headers: `Cache-Control: no-store` (no copy of a result in a browser or proxy cache),
@@ -25,13 +26,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import math
 import threading
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 Scope = dict[str, Any]
 Message = dict[str, Any]
@@ -85,6 +87,7 @@ class SecuritySettings:
     public_rate_limit_per_minute: int = 600  # public routes (UI files, health)
     max_body_bytes: int = 11 * 1024 * 1024  # an upload of 10 MB plus the multipart frame
     keep_traces: bool = False  # write run traces (with the person's values) to disk
+    redis_url: str | None = field(default=None, repr=False)  # may hold a password
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> SecuritySettings:
@@ -103,6 +106,7 @@ class SecuritySettings:
             ),
             max_body_bytes=_int(env, "PERITUS_API_MAX_BODY_BYTES", cls.max_body_bytes),
             keep_traces=_flag(env, "PERITUS_API_KEEP_TRACES"),
+            redis_url=(env.get("PERITUS_API_RATE_LIMIT_REDIS_URL") or "").strip() or None,
         )
 
     @property
@@ -143,6 +147,9 @@ class RateLimiter:
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _calls: int = 0
 
+    async def check(self, bucket: str, client: str, limit: int) -> float | None:
+        return self.hit(bucket, client, limit)
+
     def hit(self, bucket: str, client: str, limit: int) -> float | None:
         """Record one request. None when allowed, else the seconds to wait."""
         if limit <= 0:
@@ -166,10 +173,74 @@ class RateLimiter:
             del self._hits[key]
 
 
+class Limiter(Protocol):
+    async def check(self, bucket: str, client: str, limit: int) -> float | None:
+        """Record one request. None when allowed, else the seconds to wait."""
+        ...
+
+
+class RedisRateLimiter:
+    """Fixed window of 60 seconds per (bucket, client), shared through Redis.
+
+    For several workers or instances (`PERITUS_API_RATE_LIMIT_REDIS_URL`, extra `redis`).
+    One INCR and one EXPIRE per request and bucket; keys hold only the bucket, the hashed
+    client id and the minute. If Redis cannot be reached, the request is let through (the
+    model budget cap still bounds spending) and a `rate_limit.backend_error` event is logged.
+    A fixed window can let up to twice the limit through around a minute boundary.
+    """
+
+    def __init__(
+        self,
+        client: Any,
+        *,
+        window_s: int = 60,
+        prefix: str = "peritus:rl",
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self.client = client
+        self.window_s = window_s
+        self.prefix = prefix
+        self.clock = clock
+
+    @classmethod
+    def from_url(cls, url: str) -> RedisRateLimiter:
+        try:
+            from redis.asyncio import Redis
+        except ImportError as exc:  # optional dependency
+            raise ValueError(
+                "PERITUS_API_RATE_LIMIT_REDIS_URL needs the 'redis' extra (uv sync --extra redis)"
+            ) from exc
+        return cls(Redis.from_url(url, socket_timeout=0.5, socket_connect_timeout=0.5))
+
+    async def check(self, bucket: str, client: str, limit: int) -> float | None:
+        if limit <= 0:
+            return None
+        now = self.clock()
+        window = int(now // self.window_s)
+        key = f"{self.prefix}:{bucket}:{_digest(client)}:{window}"
+        try:
+            pipe = self.client.pipeline(transaction=True)
+            pipe.incr(key)
+            pipe.expire(key, self.window_s * 2)
+            count, _ = await pipe.execute()
+        except Exception as exc:  # fail open: availability over strictness, budget still caps
+            from peritus import log
+
+            log.event("rate_limit.backend_error", level=logging.WARNING, error=type(exc).__name__)
+            return None
+        if int(count) > limit:
+            return max((window + 1) * self.window_s - now, 0.0)
+        return None
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def client_id(scope: Scope, key: str | None) -> str:
     """Who is counted: a hash of the API key, else the client address (no raw key kept)."""
     if key:
-        return "key:" + hashlib.sha256(key.encode()).hexdigest()[:16]
+        return "key:" + _digest(key)
     client = scope.get("client")
     return "ip:" + (client[0] if client else "unknown")
 
@@ -201,11 +272,17 @@ class SecurityMiddleware:
     """ASGI middleware applying `SecuritySettings` before any route runs."""
 
     def __init__(
-        self, app: ASGIApp, settings: SecuritySettings, limiter: RateLimiter | None = None
+        self, app: ASGIApp, settings: SecuritySettings, limiter: Limiter | None = None
     ) -> None:
         self.app = app
         self.settings = settings
-        self.limiter = limiter or RateLimiter()
+        if limiter is None:
+            limiter = (
+                RedisRateLimiter.from_url(settings.redis_url)
+                if settings.redis_url
+                else RateLimiter()
+            )
+        self.limiter: Limiter = limiter
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -235,7 +312,7 @@ class SecurityMiddleware:
             if path.startswith(MODEL_PREFIX):
                 limits.append(("model", s.model_rate_limit_per_minute))
         for bucket, limit in limits:
-            wait = self.limiter.hit(bucket, who, limit)
+            wait = await self.limiter.check(bucket, who, limit)
             if wait is not None:
                 retry = str(max(1, math.ceil(wait))).encode()
                 await _json(

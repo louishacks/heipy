@@ -46,9 +46,11 @@ Last reviewed: 2026-12-07.
 
 ## Known limits (accepted for now)
 
-- Rate limits live in one process's memory. Several workers or replicas each count on
-  their own, and a restart resets them. A shared store (Redis) or a limit at the reverse
-  proxy is needed for a multi-instance deployment.
+- By default rate limits live in one process's memory: several workers or replicas each
+  count on their own, and a restart resets them. Set `PERITUS_API_RATE_LIMIT_REDIS_URL`
+  to share them; the Redis limiter fails open when Redis is down (the budget cap still
+  bounds model spending) and its fixed window can let up to twice the limit through
+  around a minute boundary.
 - Behind a reverse proxy, the client address is the proxy's unless uvicorn runs with
   `--proxy-headers --forwarded-allow-ips=<proxy address>`. Without it, all visitors share
   one rate-limit bucket.

@@ -49,7 +49,7 @@ from peritus import catalog, documents, ics, letter_templates, letters, log, pre
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
-from peritus.security import SecurityMiddleware, SecuritySettings, privacy_info
+from peritus.security import Limiter, SecurityMiddleware, SecuritySettings, privacy_info
 from peritus.skills import Skill
 from peritus.workflow import ExplainStyle
 
@@ -117,6 +117,7 @@ def create_app(
     web: bool = True,
     security: SecuritySettings | None = None,
     privacy: dict[str, Any] | None = None,
+    rate_limiter: Limiter | None = None,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -125,7 +126,7 @@ def create_app(
         version="0.1.0",
     )
     # Added first, so CORS (added after) wraps it: a 401 or 429 still carries CORS headers.
-    api.add_middleware(SecurityMiddleware, settings=security)
+    api.add_middleware(SecurityMiddleware, settings=security, limiter=rate_limiter)
     if cors_origins:
         api.add_middleware(
             CORSMiddleware,
