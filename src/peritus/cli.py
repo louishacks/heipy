@@ -218,7 +218,9 @@ def bench_run(
         ),
     ],
     tasks: Annotated[Path, typer.Option("--tasks")] = Path("benchmarks/tasks.jsonl"),
-    modes: Annotated[str, typer.Option("--modes", help="bare, peritus or both")] = "bare,peritus",
+    modes: Annotated[
+        str, typer.Option("--modes", help="Comma-separated: bare, peritus, explained")
+    ] = "bare,peritus",
     only: Annotated[
         str | None, typer.Option("--only", help="Comma-separated task ids or categories.")
     ] = None,

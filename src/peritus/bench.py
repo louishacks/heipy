@@ -8,6 +8,8 @@
 - Mode `bare`: the model answers alone, as JSON `{answer, unit, explanation}`.
   Mode `peritus`: `Runtime.run(query, explain=False)`; the model routes and extracts inputs,
   Python computes, data comes from MCP servers and official APIs.
+  Mode `explained`: the same with the model's explanation, to measure the number check of
+  generated text: each row keeps the answer and every text the check rejected.
 - Grading is deterministic: absolute or relative tolerance, or abstention.
 - Tasks run in the outer loop and configurations in the inner loop, so if a budget runs
   out every configuration has covered the same tasks.
@@ -38,8 +40,8 @@ from peritus.models.budget import BudgetExceededError
 from peritus.runtime import Runtime
 from peritus.trace import Usage
 
-Mode = Literal["bare", "peritus"]
-MODES: tuple[Mode, ...] = ("bare", "peritus")
+Mode = Literal["bare", "peritus", "explained"]
+MODES: tuple[Mode, ...] = ("bare", "peritus", "explained")
 ABSTAIN_STATUSES = ("no_match", "needs_clarification", "failed")
 CONFIG_KEYS = ("MODEL_", "ANTHROPIC_")
 
@@ -202,8 +204,8 @@ async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
     }
 
 
-async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
-    result = await config.runtime.run(task.query, explain=False)
+async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False) -> dict[str, Any]:
+    result = await config.runtime.run(task.query, explain=explain)
     # Provider failures (HTTP errors, timeouts, budget). A reply that is not valid JSON is
     # model behaviour: the runtime turns it into a clarification request, graded as such.
     model_failures = [
@@ -211,7 +213,7 @@ async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
         for st in result.trace.steps
         if st.type == "llm"
         and st.status == "failed"
-        and not (st.error or "").startswith("StructuredOutputError")
+        and not (st.error or "").startswith(("StructuredOutputError", "OutputValidationError"))
     ]
     if any(e.startswith("BudgetExceededError") for e in model_failures):
         raise BudgetExceededError(model_failures[0])
@@ -228,7 +230,17 @@ async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
             value = None if raw is None else raw * task.peritus.scale
         except (KeyError, IndexError, TypeError) as exc:
             error = f"value not found in result: {exc}"
+    extra: dict[str, Any] = {}
+    if explain:
+        llm = [st for st in result.trace.steps if st.type == "llm" and st.id != "answer"]
+        explain_steps = [st for st in llm if not st.id.startswith("route_")]
+        extra = {
+            "answer": result.answer,
+            "explain_status": explain_steps[-1].status if explain_steps else None,
+            "rejected": [r for st in explain_steps for r in st.rejected],
+        }
     return {
+        **extra,
         "value": value,
         "status": status,
         "skill": skill,
@@ -240,9 +252,14 @@ async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
     }
 
 
+async def run_explained(config: BenchConfig, task: Task) -> dict[str, Any]:
+    return await run_peritus(config, task, explain=True)
+
+
 RUNNERS: dict[str, Callable[[BenchConfig, Task], Any]] = {
     "bare": run_bare,
     "peritus": run_peritus,
+    "explained": run_explained,
 }
 
 
@@ -389,6 +406,14 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
         g["cost"] += row.get("cost") or 0.0
         g["currency"] = g["currency"] or row.get("currency")
         g["latency_ms"].append(row["latency_ms"])
+        if row["mode"] == "explained":
+            nc = g.setdefault(
+                "number_check", {"answers": 0, "first_rejected": 0, "dropped": 0, "missing": 0}
+            )
+            nc["answers"] += int(bool(row.get("answer")))
+            nc["first_rejected"] += int(bool(row.get("rejected")))
+            nc["dropped"] += int(len(row.get("rejected") or []) >= 2)
+            nc["missing"] += int(not row.get("answer") and row["status"] in ("success", "partial"))
     for g in groups.values():
         g["accuracy"] = round(g["correct"] / g["tasks"], 4) if g["tasks"] else None
         lat = sorted(g.pop("latency_ms"))
@@ -421,6 +446,17 @@ def summary_markdown(summary: dict[str, Any]) -> str:
             f"| {g['config']} | {g['mode']} | {g['correct']}/{g['tasks']} | "
             f"{g['accuracy']:.0%} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms |"
         )
+    checked = [g for g in results if g.get("number_check")]
+    if checked:
+        lines += ["", "## Number check of explanations", ""]
+        lines.append("| Config | Answers kept | Rewritten once | Dropped | No answer (any cause) |")
+        lines.append("|---|---|---|---|---|")
+        for g in checked:
+            nc = g["number_check"]
+            lines.append(
+                f"| {g['config']} | {nc['answers']} | {nc['first_rejected'] - nc['dropped']} | "
+                f"{nc['dropped']} | {nc['missing']} |"
+            )
     lines += ["", "## By category", ""]
     lines.append("| Config | Mode | " + " | ".join(categories) + " |")
     lines.append("|---|---|" + "---|" * len(categories))

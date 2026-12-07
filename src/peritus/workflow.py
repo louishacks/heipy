@@ -180,6 +180,7 @@ class StepOutcome(BaseModel):
     sources: list[Source] = Field(default_factory=list)
     usage: Usage | None = None
     model: str | None = None
+    rejected: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class WorkflowRun(BaseModel):
@@ -279,6 +280,7 @@ class WorkflowExecutor:
                 st.duration_ms = clock.ms
                 st.status = "failed"
                 st.error = self.redact(f"{type(exc).__name__}: {exc}")
+                st.rejected = self.redact(getattr(exc, "rejected", []))
                 if step.optional:
                     run.optional_failures.append(step.id)
                     continue
@@ -287,6 +289,7 @@ class WorkflowExecutor:
 
             st.duration_ms = clock.ms
             st.usage, st.model = outcome.usage, outcome.model
+            st.rejected = self.redact(outcome.rejected)
             if outcome.usage:
                 trace.usage = trace.usage.add(outcome.usage)
             st.output_preview = self.redact(preview(outcome.output))
@@ -371,34 +374,38 @@ class WorkflowExecutor:
             )
         response = await self.model.generate(model_request)
         usage = response.usage
+        rejected: list[dict[str, Any]] = []
         if spec.check_numbers:
             unsupported = unsupported_numbers(response.text, context, request)
             if unsupported:
+                rejected.append({"text": response.text, "unsupported": unsupported})
                 listed = ", ".join(unsupported)
-                model_request = model_request.model_copy(
-                    update={
-                        "messages": [
-                            *model_request.messages,
-                            Message(role="assistant", content=response.text),
-                            Message(
-                                role="user",
-                                content=f"These figures are not in the data: {listed}. Rewrite the "
-                                "answer using only figures that appear in the data, exactly as "
-                                "written there. Reply with the answer only.",
-                            ),
-                        ]
-                    }
+                retry = [
+                    *model_request.messages,
+                    Message(role="assistant", content=response.text),
+                    Message(
+                        role="user",
+                        content=f"These figures are not in the data: {listed}. Rewrite the "
+                        "answer using only figures that appear in the data, exactly as "
+                        "written there. Reply with the answer only.",
+                    ),
+                ]
+                response = await self.model.generate(
+                    model_request.model_copy(update={"messages": retry})
                 )
-                response = await self.model.generate(model_request)
                 usage = usage.add(response.usage)
                 unsupported = unsupported_numbers(response.text, context, request)
                 if unsupported:
+                    rejected.append({"text": response.text, "unsupported": unsupported})
                     raise OutputValidationError(
-                        f"Generated text has figures not found in the data: {', '.join(unsupported)}"
+                        "Generated text has figures not found in the data: "
+                        + ", ".join(unsupported),
+                        rejected=rejected,
                     )
         return StepOutcome(
             output=response.text,
             kind=ValueKind.GENERATED,
             usage=usage,
             model=response.model,
+            rejected=rejected,
         )
