@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en]
+permissions:
+  network: true
+  filesystem: false
+tools:
+  - snb.cpi_monthly
+  - stats.annual_average_change
+result: inflation
+workflow:
+  - id: cpi
+    tool: snb.cpi_monthly
+    input: "${inputs}"
+    timeout_s: 120
+    retries: 1
+
+  - id: check_cpi
+    validate:
+      schema: schemas/cpi.json
+      data: "${cpi.output}"
+
+  - id: inflation
+    tool: stats.annual_average_change
+    input:
+      observations: "${cpi.output.observations}"
+      start_year: "${inputs.start_year}"
+      unit: "${cpi.output.unit}"
+    timeout_s: 5
+
+  - id: check_inflation
+    validate:
+      schema: outputs
+      data: "${inflation.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, inflation]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

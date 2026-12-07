@@ -408,6 +408,77 @@ def series_change(params: SeriesInput) -> SeriesChange:
     )
 
 
+class MonthValue(BaseModel):
+    period: Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+    value: Number
+
+
+class AnnualChangeInput(_Input):
+    observations: Annotated[list[MonthValue], Field(min_length=12, max_length=12 * 100)]
+    start_year: int | None = Field(default=None, description="First year to report.")
+    unit: str = ""
+
+
+class YearChange(BaseModel):
+    year: int
+    average: float
+    change: float | None = Field(description="Decimal change of the annual average: 0.01 = 1 %.")
+
+
+class AnnualChange(BaseModel):
+    years: list[YearChange]
+    average_change: float | None = Field(description="Mean of the yearly changes, decimal.")
+    latest_year: int
+    latest_change: float | None
+    unit: str
+    method: str
+    caveats: list[str]
+
+
+def annual_average_change(params: AnnualChangeInput) -> AnnualChange:
+    """Annual averages of a monthly series and the change of each annual average.
+
+    This is how the annual inflation rate is defined: the change of the annual average
+    CPI. Only complete years (12 months) are used; incomplete years are reported.
+    """
+    by_year: dict[int, dict[int, float]] = {}
+    for obs in params.observations:
+        year, month = int(obs.period[:4]), int(obs.period[5:])
+        if month in by_year.setdefault(year, {}):
+            raise ToolError(f"Two values for {obs.period}")
+        by_year[year][month] = obs.value
+    complete = {y: sum(m.values()) / 12 for y, m in by_year.items() if len(m) == 12}
+    incomplete = sorted(y for y, m in by_year.items() if len(m) != 12)
+    caveats = (
+        [f"Incomplete years left out: {', '.join(map(str, incomplete))}."] if incomplete else []
+    )
+    start = params.start_year if params.start_year is not None else min(complete, default=0) + 1
+    years = []
+    for y in sorted(complete):
+        if y < start:
+            continue
+        prev = complete.get(y - 1)
+        change = _r(complete[y] / prev - 1) if prev else None
+        years.append(YearChange(year=y, average=_r(complete[y]), change=change))
+    if not years:
+        raise ToolError("No complete year in the requested range")
+    if years[0].change is None:
+        caveats.append(
+            f"No change for {years[0].year}: the previous year is incomplete or missing."
+        )
+    changes = [y.change for y in years if y.change is not None]
+    return AnnualChange(
+        years=years,
+        average_change=_r(sum(changes) / len(changes)) if changes else None,
+        latest_year=years[-1].year,
+        latest_change=years[-1].change,
+        unit=params.unit,
+        method="annual average = mean of the 12 monthly values; "
+        "change = average(year) / average(year - 1) - 1; computed from unrounded values",
+        caveats=caveats,
+    )
+
+
 # --------------------------------------------------------------------------- registration
 
 
@@ -427,3 +498,8 @@ def register(registry: ToolRegistry) -> None:
         description="Absolute change, percent change and CAGR between the first and last "
         "years of a yearly series; checks order and reports gaps.",
     )(series_change)
+    registry.tool(
+        "stats.annual_average_change",
+        description="Annual averages of a monthly series and the yearly change of those "
+        "averages (e.g. annual inflation from a monthly price index).",
+    )(annual_average_change)

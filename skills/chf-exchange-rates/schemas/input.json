@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "currency": {
+      "default": "EUR",
+      "description": "Foreign currency, ISO code.",
+      "enum": [
+        "EUR",
+        "USD",
+        "GBP",
+        "JPY",
+        "CNY",
+        "CAD",
+        "AUD",
+        "NZD",
+        "SGD",
+        "HKD",
+        "KRW",
+        "MYR",
+        "THB",
+        "NOK",
+        "SEK",
+        "DKK",
+        "CZK",
+        "HUF",
+        "PLN",
+        "TRY",
+        "RUB",
+        "ZAR",
+        "BRL",
+        "MXN",
+        "ARS",
+        "XDR"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "start_year": {
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Start Year",
+      "type": "integer"
+    },
+    "end_year": {
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "End Year",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "start_year",
+    "end_year"
+  ],
+  "title": "ExchangeRateInput",
+  "type": "object"
+}

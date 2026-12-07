@@ -142,46 +142,56 @@ class McpGateway:
         )
 
     async def call(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording:
+        return (await self.call_many(server, tool, [arguments]))[0]
+
+    async def call_many(
+        self, server: str, tool: str, arguments: list[dict[str, Any]]
+    ) -> list[Recording]:
+        """Calls to one tool. In live and record modes they share one server process."""
         spec = self.servers.get(server)
         if spec is None:
             raise ToolError(f"Unknown MCP server '{server}'")
-        path = self.recording_path(server, tool, arguments)
-
         if self.mode is McpMode.REPLAY:
-            if not path.is_file():
-                raise ToolError(
-                    f"No recording for {server}.{tool} with these arguments ({path}). "
-                    "Record it with PERITUS_MCP_MODE=record."
-                )
-            return Recording.load(path)
+            return [self._replay(server, tool, args) for args in arguments]
 
-        result = await self._call_live(spec, tool, arguments)
-        recording = Recording(
-            server=server,
-            server_version=spec.version,
-            tool=tool,
-            arguments=arguments,
-            recorded_at=self._now(),
-            result=result,
-        )
-        if self.mode is McpMode.RECORD:
-            recording.save(path)
-        return recording
-
-    async def _call_live(
-        self, server: McpServer, tool: str, arguments: dict[str, Any]
-    ) -> dict[str, Any]:
+        replies = []
         try:
-            async with self._connect(server) as client:
-                reply = await client.call_tool(tool, arguments)
+            async with self._connect(spec) as client:
+                for args in arguments:
+                    replies.append(await client.call_tool(tool, args))
         except ToolError:
             raise
         except Exception as exc:  # transport, process or protocol failure
             raise ToolError(
-                f"MCP call {server.name}.{tool} failed: {type(exc).__name__}: {exc}",
-                retryable=True,
+                f"MCP call {server}.{tool} failed: {type(exc).__name__}: {exc}", retryable=True
             ) from exc
-        return _result_payload(server.name, tool, reply)
+        # Replies are checked after the connection is closed, so a ToolError is not
+        # wrapped in the client's exception group.
+        return [self._recorded(spec, tool, a, r) for a, r in zip(arguments, replies, strict=True)]
+
+    def _replay(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording:
+        path = self.recording_path(server, tool, arguments)
+        if not path.is_file():
+            raise ToolError(
+                f"No recording for {server}.{tool} with these arguments ({path}). "
+                "Record it with PERITUS_MCP_MODE=record."
+            )
+        return Recording.load(path)
+
+    def _recorded(
+        self, spec: McpServer, tool: str, arguments: dict[str, Any], reply: Any
+    ) -> Recording:
+        recording = Recording(
+            server=spec.name,
+            server_version=spec.version,
+            tool=tool,
+            arguments=arguments,
+            recorded_at=self._now(),
+            result=_result_payload(spec.name, tool, reply),
+        )
+        if self.mode is McpMode.RECORD:
+            recording.save(self.recording_path(spec.name, tool, arguments))
+        return recording
 
 
 @dataclass(frozen=True)
@@ -226,7 +236,11 @@ class Recording:
 
 
 def _result_payload(server: str, tool: str, reply: Any) -> dict[str, Any]:
-    """The JSON object a tool returned: structured content, or JSON text content."""
+    """The tool's reply as a JSON object.
+
+    Structured content or JSON text is returned as is. Other text (some servers answer in
+    Markdown) is returned as `{"text": ...}` for the calling tool to parse.
+    """
     texts = [getattr(block, "text", "") for block in (getattr(reply, "content", None) or [])]
     if getattr(reply, "is_error", False):
         message = " ".join(t for t in texts if t).strip() or "unknown error"
@@ -235,19 +249,17 @@ def _result_payload(server: str, tool: str, reply: Any) -> dict[str, Any]:
     structured = getattr(reply, "structured_content", None)
     if isinstance(structured, dict):
         # Servers wrap non-object returns as {"result": ...}.
-        if set(structured) == {"result"} and isinstance(structured["result"], dict):
-            return structured["result"]
+        if set(structured) == {"result"}:
+            inner = structured["result"]
+            if isinstance(inner, dict):
+                return inner
+            if isinstance(inner, str):
+                return {"text": inner}
         return structured
 
     text = "".join(texts).strip()
     try:
         payload = json.loads(text)
     except ValueError:
-        raise ToolError(
-            f"MCP tool {server}.{tool} returned non-JSON content: {text[:200]!r}"
-        ) from None
-    if not isinstance(payload, dict):
-        raise ToolError(
-            f"MCP tool {server}.{tool} returned {type(payload).__name__}, not an object"
-        )
-    return payload
+        return {"text": text}
+    return payload if isinstance(payload, dict) else {"text": text}

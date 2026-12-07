@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "start_year": {
+      "description": "First year of annual inflation.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Start Year",
+      "type": "integer"
+    },
+    "end_year": {
+      "description": "Last year of annual inflation.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "End Year",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "start_year",
+    "end_year"
+  ],
+  "title": "CpiInput",
+  "type": "object"
+}

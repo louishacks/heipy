@@ -7,8 +7,10 @@ computed or generated here.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Callable
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -88,7 +90,9 @@ class PopulationSeries(BaseModel):
 def _rows(result: dict, tool: str) -> list[dict]:
     if result.get("error"):
         hint = f" ({result['hint']})" if result.get("hint") else ""
-        raise ToolError(f"BFS ({tool}): {result['error']}{hint}", retryable=False)
+        # STAT-TAB often times out on the first, uncached query; a retry usually works.
+        timeout = "Zeitüberschreitung" in result["error"] or "timeout" in result["error"].lower()
+        raise ToolError(f"BFS ({tool}): {result['error']}{hint}", retryable=timeout)
     rows = result.get("rows")
     if not isinstance(rows, list) or not rows:
         raise ToolError(f"BFS ({tool}) returned no rows")
@@ -157,6 +161,251 @@ def make_population(gateway: Callable[[], McpGateway]):
     return population
 
 
+# --------------------------------------------------------------------------- SNB
+
+SNB_PORTAL = "https://data.snb.ch"
+SNB_INSTITUTION = "Swiss National Bank (SNB)"
+SNB_LICENCE = "SNB data portal terms of use (https://data.snb.ch); cite the SNB as the source"
+CPI_CUBE = "plkopr"
+CPI_SERIES_PREFIX = "Landesindex"  # D0 item of plkopr, e.g. "Landesindex – Dezember 2025 = 100"
+CPI_WINDOW_YEARS = 2  # swiss-snb-mcp cuts cube data at 8000 characters
+_JSON_BLOCK = re.compile(r"```json\n(.*?)\n```", re.DOTALL)
+
+Currency = Literal[
+    "EUR",
+    "USD",
+    "GBP",
+    "JPY",
+    "CNY",
+    "CAD",
+    "AUD",
+    "NZD",
+    "SGD",
+    "HKD",
+    "KRW",
+    "MYR",
+    "THB",
+    "NOK",
+    "SEK",
+    "DKK",
+    "CZK",
+    "HUF",
+    "PLN",
+    "TRY",
+    "RUB",
+    "ZAR",
+    "BRL",
+    "MXN",
+    "ARS",
+    "XDR",
+]
+PER_100 = {
+    "JPY",
+    "CNY",
+    "HKD",
+    "KRW",
+    "MYR",
+    "THB",
+    "NOK",
+    "SEK",
+    "DKK",
+    "CZK",
+    "HUF",
+    "PLN",
+    "TRY",
+    "BRL",
+    "MXN",
+}
+
+
+def snb_payload(result: dict[str, Any], tool: str) -> dict[str, Any]:
+    """The JSON block of a swiss-snb-mcp reply (they answer in Markdown)."""
+    if "text" not in result:
+        return result
+    text = str(result["text"])
+    if text.startswith("Error"):
+        raise ToolError(f"SNB ({tool}): {text[:300]}", retryable="timed out" in text)
+    if "(truncated" in text:
+        raise ToolError(f"SNB ({tool}): the server truncated its reply; use a narrower range")
+    match = _JSON_BLOCK.search(text)
+    if not match:
+        raise ToolError(f"SNB ({tool}): no data in the reply: {text[:200]!r}")
+    try:
+        return json.loads(match.group(1))
+    except ValueError as exc:
+        raise ToolError(f"SNB ({tool}): unreadable data block: {exc}") from exc
+
+
+class MonthPoint(BaseModel):
+    period: Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+    value: float
+
+
+class CpiInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start_year: Year = Field(description="First year of annual inflation.")
+    end_year: Year = Field(description="Last year of annual inflation.")
+
+    @model_validator(mode="after")
+    def _ordered(self) -> CpiInput:
+        if self.start_year > self.end_year:
+            raise ValueError("start_year must not be after end_year")
+        if self.end_year - self.start_year > 40:
+            raise ValueError("at most 40 years at a time")
+        return self
+
+
+class MonthlySeries(BaseModel):
+    measure: str
+    unit: str
+    observations: list[MonthPoint]
+    sources: list[Source]
+
+
+def cpi_observations(payloads: list[dict[str, Any]]) -> tuple[str, str, list[MonthPoint]]:
+    """Monthly values of the CPI level series from plkopr cube payloads."""
+    label, unit, points = "", "", {}
+    for payload in payloads:
+        matches = [
+            ts
+            for ts in payload.get("timeseries", [])
+            if any(
+                str(h.get("dimItem", "")).startswith(CPI_SERIES_PREFIX)
+                for h in ts.get("header", [])
+            )
+        ]
+        if len(matches) != 1:
+            raise ToolError(
+                f"SNB {CPI_CUBE}: expected one '{CPI_SERIES_PREFIX}' series, found {len(matches)}"
+            )
+        ts = matches[0]
+        name = " | ".join(str(h.get("dimItem", "")) for h in ts.get("header", []))
+        if label and name != label:
+            raise ToolError(
+                f"SNB {CPI_CUBE}: the index base changed between windows ({label} / {name})"
+            )
+        label, unit = name, str(ts.get("metadata", {}).get("unit", "") or "index")
+        for v in ts.get("values", []):
+            if v.get("value") is None:
+                continue
+            period = str(v["date"])[:7]
+            if period in points and points[period] != float(v["value"]):
+                raise ToolError(f"SNB {CPI_CUBE}: two values for {period}")
+            points[period] = float(v["value"])
+    return label, unit, [MonthPoint(period=p, value=x) for p, x in sorted(points.items())]
+
+
+def make_cpi(gateway: Callable[[], McpGateway]):
+    async def cpi_monthly(params: CpiInput) -> MonthlySeries:
+        """Monthly Swiss consumer price index (CPI) from the SNB data portal, from January
+        of the year before `start_year` (needed for the first annual change)."""
+        first = params.start_year - 1
+        windows = [
+            (y, min(y + CPI_WINDOW_YEARS - 1, params.end_year))
+            for y in range(first, params.end_year + 1, CPI_WINDOW_YEARS)
+        ]
+        arguments = [
+            {
+                "params": {
+                    "cube_id": CPI_CUBE,
+                    "from_date": f"{a}-01",
+                    "to_date": f"{b}-12",
+                    "lang": "de",
+                }
+            }
+            for a, b in windows
+        ]
+        recordings = await gateway().call_many("swiss_snb", "snb_get_cube_data", arguments)
+        payloads = [snb_payload(r.result, "snb_get_cube_data") for r in recordings]
+        label, unit, points = cpi_observations(payloads)
+        if not points:
+            raise ToolError(f"SNB has no CPI values for {first}-{params.end_year}")
+        source = Source(
+            url=f"{SNB_PORTAL}/api/cube/{CPI_CUBE}",
+            institution=SNB_INSTITUTION,
+            dataset_id=CPI_CUBE,
+            title=f"Swiss consumer price index (BFS), as published by the SNB: {label}",
+            retrieved_at=min(r.recorded_at for r in recordings),
+            period=f"{points[0].period} to {points[-1].period}",
+            units=unit,
+            licence=SNB_LICENCE,
+        )
+        return MonthlySeries(measure=label, unit=unit, observations=points, sources=[source])
+
+    return cpi_monthly
+
+
+class ExchangeRateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    currency: Currency = Field(default="EUR", description="Foreign currency, ISO code.")
+    start_year: Year
+    end_year: Year
+
+    @model_validator(mode="after")
+    def _ordered(self) -> ExchangeRateInput:
+        if self.start_year > self.end_year:
+            raise ValueError("start_year must not be after end_year")
+        return self
+
+
+class AnnualSeries(BaseModel):
+    measure: str
+    unit: str
+    series: list[Point]
+    sources: list[Source]
+
+
+def make_exchange_rates(gateway: Callable[[], McpGateway]):
+    async def exchange_rates(params: ExchangeRateInput) -> AnnualSeries:
+        """Annual average exchange rate of a currency in CHF (SNB cube devkua)."""
+        per = 100 if params.currency in PER_100 else 1
+        snb_id = f"{params.currency}{per}"
+        arguments = {
+            "params": {
+                "currencies": [snb_id],
+                "from_year": str(params.start_year),
+                "to_year": str(params.end_year),
+                "lang": "de",
+            }
+        }
+        recording = await gateway().call("swiss_snb", "snb_get_annual_exchange_rates", arguments)
+        payload = snb_payload(recording.result, "snb_get_annual_exchange_rates")
+        series = payload.get("timeseries") or []
+        if len(series) != 1:
+            raise ToolError(
+                f"SNB: expected one exchange-rate series for {snb_id}, found {len(series)}"
+            )
+        values = [
+            Point(period=int(str(v["date"])[:4]), value=float(v["value"]))
+            for v in series[0].get("values", [])
+            if v.get("value") is not None
+            and params.start_year <= int(str(v["date"])[:4]) <= params.end_year
+        ]
+        if not values:
+            raise ToolError(
+                f"SNB has no annual {params.currency} rate for {params.start_year}-{params.end_year}"
+            )
+        unit = f"CHF per {per} {params.currency}"
+        source = Source(
+            url=f"{SNB_PORTAL}/api/cube/devkua",
+            institution=SNB_INSTITUTION,
+            dataset_id="devkua",
+            title=f"Foreign exchange rates, annual averages: {series[0].get('currency', snb_id)}",
+            retrieved_at=recording.recorded_at,
+            period=f"{values[0].period}-{values[-1].period}",
+            units=unit,
+            licence=SNB_LICENCE,
+        )
+        return AnnualSeries(
+            measure=f"Annual average exchange rate, {params.currency} in CHF",
+            unit=unit,
+            series=values,
+            sources=[source],
+        )
+
+    return exchange_rates
+
+
 def register(registry: ToolRegistry, gateway: McpGateway | None = None) -> None:
     def current() -> McpGateway:
         return gateway or McpGateway.from_env()
@@ -168,3 +417,17 @@ def register(registry: ToolRegistry, gateway: McpGateway | None = None) -> None:
         kind=ValueKind.RETRIEVED,
         network=True,
     )(make_population(current))
+    registry.tool(
+        "snb.cpi_monthly",
+        description="Monthly Swiss consumer price index from the SNB data portal (cube plkopr, "
+        "via swiss-snb-mcp), from January of the year before start_year.",
+        kind=ValueKind.RETRIEVED,
+        network=True,
+    )(make_cpi(current))
+    registry.tool(
+        "snb.exchange_rates_annual",
+        description="Annual average exchange rate of a currency in CHF (SNB cube devkua, via "
+        "swiss-snb-mcp).",
+        kind=ValueKind.RETRIEVED,
+        network=True,
+    )(make_exchange_rates(current))

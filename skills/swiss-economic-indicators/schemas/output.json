@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "YearChange": {
+      "properties": {
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        },
+        "average": {
+          "title": "Average",
+          "type": "number"
+        },
+        "change": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Decimal change of the annual average: 0.01 = 1 %.",
+          "title": "Change"
+        }
+      },
+      "required": [
+        "year",
+        "average",
+        "change"
+      ],
+      "title": "YearChange",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "years": {
+      "items": {
+        "$ref": "#/$defs/YearChange"
+      },
+      "title": "Years",
+      "type": "array"
+    },
+    "average_change": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Mean of the yearly changes, decimal.",
+      "title": "Average Change"
+    },
+    "latest_year": {
+      "title": "Latest Year",
+      "type": "integer"
+    },
+    "latest_change": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Latest Change"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    }
+  },
+  "required": [
+    "years",
+    "average_change",
+    "latest_year",
+    "latest_change",
+    "unit",
+    "method",
+    "caveats"
+  ],
+  "title": "AnnualChange",
+  "type": "object"
+}
