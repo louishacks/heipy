@@ -45,6 +45,7 @@
 
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
+- Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — FastAPI API and web Playground.
 - Phase 7 — Open-source release.
 
