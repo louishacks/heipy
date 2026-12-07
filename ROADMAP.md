@@ -31,6 +31,9 @@
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
+## Runtime hardening
+- Done: strict mypy in CI (and the latent bugs it found), an in-memory cache of live MCP/API answers (`PERITUS_CACHE_TTL_S`), a deadline on MCP calls, structured JSON log events without request content (`peritus.log`), a 200-run concurrency check, [architecture](docs/architecture.md) and [writing a skill](docs/writing-a-skill.md) docs.
+
 ## Generic primitives
 - Done: `peritus.rules` (dated, sourced rule tables with staleness notes; VAT and payroll use them), `peritus.verify` (exact fractions, named tolerances, common `Verification`), built-in `verified` workflow schema replacing five identical copies.
 - Done: primitives for request understanding and reliable answers (Louis's priorities 1, 4, 7): `peritus.normalize` (numbers, percentages, amounts, dates, quarters, year ranges, relative periods in fr/de/it/en; fed to extraction and grounding, no change on the 147 recorded extractions), `calc.evaluate` + skill `exact-calculator` (own parser, exact fractions, 50-digit check), `peritus.grounding` (every figure of a generated answer must be in the data or the request; one rewrite, then dropped).

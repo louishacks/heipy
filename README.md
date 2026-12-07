@@ -104,8 +104,14 @@ CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 `peritus ask "How much is CHF 10'000 after 20 years at 5 %?"` (automatic routing, needs a
 model), `peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
 
+Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
+prints one JSON line per run on stderr, without the content of requests;
+`PERITUS_CACHE_TTL_S` sets how long live Swiss data answers are reused (default one hour).
+
 ## Documentation
 
+- [Architecture](docs/architecture.md): layers, one run step by step, time limits, cache, logs
+- [Writing a skill](docs/writing-a-skill.md): a worked example, from tool to tests
 - [Skill format](docs/skill-format.md)
 - [Model providers](docs/models.md)
 - [Swiss data through MCP](docs/swiss-data.md)
