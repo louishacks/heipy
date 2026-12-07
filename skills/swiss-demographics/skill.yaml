@@ -14,7 +14,7 @@ workflow:
     tool: bfs.population
     input: "${inputs}"
     timeout_s: 90
-    retries: 1
+    retries: 3
 
   - id: check_population
     validate:

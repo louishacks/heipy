@@ -169,6 +169,8 @@ SNB_LICENCE = "SNB data portal terms of use (https://data.snb.ch); cite the SNB 
 CPI_CUBE = "plkopr"
 CPI_SERIES_PREFIX = "Landesindex"  # D0 item of plkopr, e.g. "Landesindex – Dezember 2025 = 100"
 CPI_WINDOW_YEARS = 2  # swiss-snb-mcp cuts cube data at 8000 characters
+# swiss-snb-mcp 0.5.0 validates inputs in strict mode and rejects "lang" sent as a JSON
+# string (it expects its Language enum). Its default language, German, is used instead.
 _JSON_BLOCK = re.compile(r"```json\n(.*?)\n```", re.DOTALL)
 
 Currency = Literal[
@@ -310,7 +312,6 @@ def make_cpi(gateway: Callable[[], McpGateway]):
                     "cube_id": CPI_CUBE,
                     "from_date": f"{a}-01",
                     "to_date": f"{b}-12",
-                    "lang": "de",
                 }
             }
             for a, b in windows
@@ -365,7 +366,6 @@ def make_exchange_rates(gateway: Callable[[], McpGateway]):
                 "currencies": [snb_id],
                 "from_year": str(params.start_year),
                 "to_year": str(params.end_year),
-                "lang": "de",
             }
         }
         recording = await gateway().call("swiss_snb", "snb_get_annual_exchange_rates", arguments)

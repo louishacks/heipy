@@ -160,6 +160,7 @@ def fake_snb(calls: list[dict]) -> MCPServer:
 
     @server.tool()
     def snb_get_cube_data(params: dict) -> str:
+        assert "lang" not in params  # rejected by the real server in strict mode
         calls.append(params)
         if params["from_date"] < "2015":
             return "Error: SNB API returned HTTP 404."
@@ -179,6 +180,7 @@ def fake_snb(calls: list[dict]) -> MCPServer:
 
     @server.tool()
     def snb_get_annual_exchange_rates(params: dict) -> str:
+        assert "lang" not in params
         values = [{"date": str(y), "value": 1.2 - 0.02 * (y - 2015)} for y in range(2015, 2026)]
         return _markdown(
             {
