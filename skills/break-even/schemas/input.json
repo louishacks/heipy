@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "fixed_costs": {
+      "description": "Fixed costs of the period.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Fixed Costs",
+      "type": "number"
+    },
+    "price": {
+      "description": "Selling price per unit.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000.0,
+      "title": "Price",
+      "type": "number"
+    },
+    "variable_cost": {
+      "description": "Variable cost per unit.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Variable Cost",
+      "type": "number"
+    },
+    "target_profit": {
+      "default": 0,
+      "description": "Profit wanted for the period.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Target Profit",
+      "type": "number"
+    },
+    "expected_units": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Units"
+    }
+  },
+  "required": [
+    "fixed_costs",
+    "price",
+    "variable_cost"
+  ],
+  "title": "BreakEvenRequest",
+  "type": "object"
+}
