@@ -192,3 +192,38 @@ def test_unsupported_answers(text: str, flagged: list[str]) -> None:
 def test_request_numbers_are_allowed() -> None:
     assert unsupported_numbers("Pour 15 ans…", DATA) == ["15"]
     assert unsupported_numbers("Pour 15 ans…", DATA, request="sur 15 ans") == []
+
+
+def test_names_lengths_and_defaults_are_not_unused_values() -> None:
+    # Found live (2026-12-07): these requests were sent back for clarification.
+    qrr = {"operation": "create_reference", "kind": "qrr", "base": "0" * 21 + "12345"}
+    query = (
+        f"Chiffre de contrôle de la référence QR dont les 26 premiers chiffres sont {qrr['base']} ?"
+    )
+    assert unused_numbers(qrr, query) == []
+    scor = {"operation": "create_reference", "kind": "scor", "base": "INV2026001"}
+    assert unused_numbers(scor, "Check digits of the ISO 11649 reference for INV2026001?") == []
+    assert unused_numbers({"rate": 0.081}, "LTVA art. 25: 8,1 %") == []
+    salary = {"gross_salary": 6500}
+    query = "Salaire brut de CHF 6'500 par mois, 12 salaires"
+    assert unused_numbers(salary, query) == [12]
+    assert unused_numbers(salary, query, defaults={"salaries_per_year": 12}) == []
+    assert unused_numbers({"x": "AB"}, "3 items for AB") == [3]  # short strings don't count
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (2023, dt.date(2023, 12, 31)),
+        ("2026", dt.date(2026, 12, 31)),
+        ("2026-02", dt.date(2026, 2, 28)),
+        ("2024-12", dt.date(2024, 12, 31)),
+        ("2026-06-30T12:30:00", dt.date(2026, 6, 30)),
+        ("2026-06-30", dt.date(2026, 6, 30)),
+    ],
+)
+def test_lenient_dates(value: object, expected: dt.date) -> None:
+    # Found live: a year alone was read by Pydantic as a Unix timestamp and refused.
+    from peritus.tools import vat
+
+    assert vat.rules(vat.RulesInput(date=value)).date == expected

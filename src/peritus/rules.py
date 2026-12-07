@@ -22,12 +22,40 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
+from typing import Annotated, Any, Generic, TypeVar
+
+from pydantic import BeforeValidator
 
 from peritus.errors import ToolError
 from peritus.result import Source
 
 T = TypeVar("T")
+
+
+def _lenient_date(value: Any) -> Any:
+    """A year (2026 or "2026") -> 31 December; "2026-06" -> last day of the month;
+    a date-time -> its date. Without this, Pydantic reads 2026 as a Unix timestamp."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, dt.datetime):
+        return value.date()
+    text = str(value).strip() if isinstance(value, int | str) else None
+    if text is None:
+        return value
+    if len(text) == 4 and text.isdigit():
+        return dt.date(int(text), 12, 31)
+    if len(text) == 7 and text[4] == "-" and text[:4].isdigit() and text[5:].isdigit():
+        y, m = int(text[:4]), int(text[5:])
+        if 1 <= m <= 12:
+            nxt = dt.date(y + (m == 12), m % 12 + 1, 1)
+            return nxt - dt.timedelta(days=1)
+    if len(text) > 10 and text[10] in "T " and text[:4].isdigit():
+        return text[:10]
+    return value
+
+
+# A date as models tend to write it: also a year, a year-month or a date-time.
+LenientDate = Annotated[dt.date, BeforeValidator(_lenient_date)]
 
 FEDLEX = "Swiss Confederation, Fedlex (Federal Chancellery)"
 OFFICIAL_TEXT = "Official text, not protected by copyright (art. 5 URG/LDA)"

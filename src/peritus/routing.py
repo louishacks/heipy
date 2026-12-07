@@ -96,6 +96,8 @@ _NUMBER = re.compile(
 
 # A number written right after a letter ("n-1", "Q4", "CO2") is part of a name.
 _ATTACHED = re.compile(r"[^\W\d_]-?$")
+# A number after a standard or law prefix ("ISO 11649", "SR 641.20", "art. 25") is a name.
+_NAMED = re.compile(r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\.)\s*$")
 
 
 def numbers_in(text: str, *, standalone: bool = False) -> list[float]:
@@ -227,7 +229,12 @@ def _digit_strings(value: Any) -> list[str]:
     return []
 
 
-def unused_numbers(inputs: Any, query: str, today: dt.date | None = None) -> list[float]:
+def unused_numbers(
+    inputs: Any,
+    query: str,
+    today: dt.date | None = None,
+    defaults: dict[str, Any] | None = None,
+) -> list[float]:
     """Values stated in the request that no extracted input uses.
 
     A value the user gave but the inputs ignore usually means the wrong operation was
@@ -236,11 +243,22 @@ def unused_numbers(inputs: Any, query: str, today: dt.date | None = None) -> lis
     A whole number also counts as used when its digits appear in a text input, such as a
     group of an IBAN, a payment reference or a postal code. A date counts as used when an
     input holds it (ISO) or its year; a period when its first and last years are used.
-    Numbers written right after a letter ("Q4", "CO2", "n-1") are names, not values.
+    Numbers written right after a letter ("Q4", "CO2", "n-1") or after a standard or law
+    prefix ("ISO 11649", "art. 25") are names, not values. Schema defaults count as used
+    ("12 salaries" when 12 is the default), and so does the length of a text input ("the
+    first 26 digits" of a 26-digit reference).
     """
-    used = _numbers_of(inputs)
+    used = _numbers_of(inputs) + [
+        float(v)
+        for v in (defaults or {}).values()
+        if isinstance(v, int | float) and not isinstance(v, bool)
+    ]
     texts = [d for d in _digit_strings(inputs) if d]
     strings = _strings_of(inputs)
+    # Lengths of references and digit strings in the inputs ("the first 26 digits").
+    lengths = {float(len(t)) for t in strings if len(t) >= 5 and t.isalnum()} | {
+        float(len(d)) for d in texts if len(d) >= 5
+    }
 
     def number_used(n: float) -> bool:
         return any(_close(u, n) or _close(u, n / 100) for u in used)
@@ -257,7 +275,7 @@ def unused_numbers(inputs: Any, query: str, today: dt.date | None = None) -> lis
 
     unused: list[float] = []
     for m in normalize.find(query, today):
-        if m.relative or _ATTACHED.search(query, 0, m.start):
+        if m.relative or _ATTACHED.search(query, 0, m.start) or _NAMED.search(query, 0, m.start):
             continue  # "today", "Q2" without a year: implied, not stated
         if m.kind == "date" and m.date is not None:
             if not (any(m.date.isoformat() in s for s in strings) or year_used(m.date)):
@@ -266,6 +284,8 @@ def unused_numbers(inputs: Any, query: str, today: dt.date | None = None) -> lis
             unused += [float(d.year) for d in {m.period_start, m.period_end} if not year_used(d)]
         elif m.value is not None:
             if m.kind == "percent" and number_used(m.value * 100):
+                continue
+            if m.kind == "number" and m.value in lengths:
                 continue
             if not number_used(m.value) and not in_text(m):
                 unused.append(m.value * 100 if m.kind == "percent" else m.value)
@@ -385,7 +405,7 @@ class Router:
                 "Please provide them."
             )
             return decision
-        unused = unused_numbers(inputs, query, self.today)
+        unused = unused_numbers(inputs, query, self.today, _defaults(skill.input_schema))
         if unused:
             # One more extraction, told which numbers it left out; then clarify if needed.
             retry = await self._step(
@@ -395,7 +415,7 @@ class Router:
                 retry, query, _defaults(skill.input_schema), self.today
             ):
                 inputs = retry
-                unused = unused_numbers(inputs, query, self.today)
+                unused = unused_numbers(inputs, query, self.today, _defaults(skill.input_schema))
             if unused:
                 shown = ", ".join(f"{n:g}" for n in unused)
                 decision.status, decision.inputs = "needs_clarification", inputs

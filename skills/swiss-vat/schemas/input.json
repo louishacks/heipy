@@ -14,7 +14,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
@@ -61,7 +61,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
@@ -121,7 +121,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
@@ -168,7 +168,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
@@ -215,7 +215,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
@@ -260,7 +260,7 @@
             }
           ],
           "default": null,
-          "description": "Date of the supply or end of the period; default: today.",
+          "description": "Date of the supply or end of the period (a year alone means its 31 December); default: today.",
           "title": "Date"
         },
         "operation": {
