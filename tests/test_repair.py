@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -203,3 +204,95 @@ async def test_invented_zero_gets_a_guided_retry() -> None:
     guidance = model.requests[2].messages[-2].content
     assert "not in the request: principal" in guidance and "not even 0" in guidance
     assert "- present_value(" in guidance
+
+
+# --------------------------------------------------------------------------- run F misses
+
+HOLDOUT = {
+    t["id"]: t
+    for t in map(
+        json.loads, (SKILLS.parent / "benchmarks" / "tasks-holdout.jsonl").open(encoding="utf-8")
+    )
+}
+
+
+def test_request_dates_and_fill() -> None:
+    from peritus.repair import fill_date, request_dates, without_operation
+
+    assert request_dates("Rechnung vom Februar 2026") == [dt.date(2026, 2, 28)]
+    assert request_dates("In 2022 a hotel invoice") == [dt.date(2022, 12, 31)]
+    assert request_dates("le 15 janvier 2026, CHF 1'250") == [dt.date(2026, 1, 15)]
+    schema = SkillRegistry.discover(SKILLS).get("swiss-vat").input_schema
+    inputs = {"operation": "extract_vat", "amount": 540, "category": "accommodation"}
+    filled, notes = fill_date(schema, inputs, HOLDOUT["h-vat-03"]["query"])
+    assert filled["date"] == "2022-12-31" and notes == ["date: 2022-12-31 read in the request"]
+    # Two dates, or a date already given: left alone.
+    assert fill_date(schema, inputs, "Between 2021 and March 2023")[1] == []
+    given = {**inputs, "date": "2021-05-01"}
+    assert fill_date(schema, given, HOLDOUT["h-vat-03"]["query"]) == (given, [])
+    fin = SkillRegistry.discover(SKILLS).get("financial-calculator").input_schema
+    narrowed = without_operation(fin, "compound_interest")
+    assert "compound_interest" not in operations_listing(narrowed)
+    assert "compound_interest" not in narrowed["discriminator"]["mapping"]
+    assert without_operation(fin, "nope") is None
+
+
+@pytest.mark.parametrize(
+    ("task_id", "extracted"),
+    [
+        # Apertus's own inputs in run F (20261207T210519Z-670173), first extraction.
+        ("h-vat-02", {"operation": "extract_vat", "amount": 412.5, "category": "normal"}),
+        ("h-vat-03", {"operation": "extract_vat", "amount": 540, "category": "accommodation"}),
+        (
+            "h-vat-05",
+            {"operation": "registration_check", "annual_turnover": 85000, "nonprofit": False},
+        ),
+        ("h-pay-02", {"gross_salary": 24000, "year": 2026, "salaries_per_year": 12}),
+        ("h-calc-01", {"expression": "(1'250.40 + 389.75) × 3 − 412.15"}),
+    ],
+)
+async def test_run_f_inputs_now_give_the_expected_value(task_id: str, extracted: dict) -> None:
+    task = HOLDOUT[task_id]
+    rt, _ = runtime([select(task["peritus"]["skill"]), json.dumps(extracted)])
+    result = await rt.run(task["query"], explain=False)
+    assert result.status == "success", result.answer
+    value = result.data
+    for key in task["peritus"]["path"]:
+        value = value[key]
+    assert value == pytest.approx(task["expected"]["value"], abs=task["expected"]["abs_tol"] + 1e-9)
+
+
+async def test_same_wrong_operation_twice_then_another_operation() -> None:
+    # Run F, h-fin-01: compound_interest with principal 0, repeated on the guided retry.
+    wrong = {
+        "operation": "compound_interest",
+        "principal": 0,
+        "annual_rate": 0.03,
+        "years": 30,
+        "compounding_per_year": 12,
+    }
+    right = {
+        "operation": "future_value",
+        "annual_rate": 0.03,
+        "years": 30,
+        "periodic_payment": 250,
+        "payments_per_year": 12,
+    }
+    task = HOLDOUT["h-fin-01"]
+    rt, model = runtime(
+        [select("financial-calculator"), json.dumps(wrong), json.dumps(wrong), json.dumps(right)]
+    )
+    result = await rt.run(task["query"], explain=False)
+    assert result.status == "success"
+    assert result.data["result"] == pytest.approx(task["expected"]["value"], abs=1)
+    last_schema = model.requests[3].messages[1].content
+    assert (
+        '"compound_interest"'
+        not in last_schema.split("Input JSON Schema:")[1].split("<request>")[0]
+    )
+
+
+def test_german_compounds_match_long_nouns_only() -> None:
+    lex = vat_lexicon()
+    assert lexicon_matches(lex, "Zeitungsabo vom Februar")["category"][0] == "reduced"
+    assert "category" not in lexicon_matches(lex, "Buchhaltung und Buchungen")

@@ -50,3 +50,17 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Terms that fix an input when the request contains them (peritus.repair). Terms for both
+# values ("CHF 7'000 par mois ... salaire net annuel") leave the field to the model.
+lexicon:
+  - field: period
+    value: year
+    source: "wording of the request: an annual salary"
+    terms: [salaire annuel, par an, par année, Jahreslohn, Jahresgehalt, Jahressalär, pro Jahr,
+            annual salary, per year, a year, yearly salary, salario annuo, all'anno]
+  - field: period
+    value: month
+    source: "wording of the request: a monthly salary"
+    terms: [salaire mensuel, par mois, Monatslohn, Monatsgehalt, pro Monat, monatlich,
+            monthly, per month, a month, salario mensile, al mese]

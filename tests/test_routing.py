@@ -122,8 +122,11 @@ async def test_invented_values_trigger_clarification() -> None:
     result = await rt.run("What does CHF 10'000 become at 5%?")
     assert result.status == "needs_clarification"
     assert "years" in result.answer
-    # One guided re-extraction (the mock repeats the same inputs), then nothing is computed.
-    assert result.data is None and len(model.requests) == 3
+    # A guided re-extraction, then one without the operation (the mock repeats itself, so
+    # its replies are refused), then nothing is computed.
+    assert result.data is None
+    steps = [s.id for s in result.trace.steps]
+    assert "route_extract_repair" in steps and "route_extract_other_operation" in steps
     assert "not in the request: years" in model.requests[2].messages[-2].content
 
 

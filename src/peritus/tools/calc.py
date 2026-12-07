@@ -46,9 +46,17 @@ class Node:
     args: tuple[Node, ...] = ()
 
 
+# Typographic forms copied from requests (run F: "(1'250.40 + 389.75) × 3 − 412.15").
+_TYPOGRAPHY = str.maketrans(
+    {"\u2212": "-", "\u2013": "-", "\u00b7": "*", "\u22c5": "*", "\u2019": "'",
+     "\u00a0": " ", "\u202f": " ", "\u2009": " "}
+)  # fmt: skip
+
+
 def tokenize(text: str) -> list[tuple[str, str]]:
     if len(text) > MAX_CHARS:
         raise ToolError(f"Expression longer than {MAX_CHARS} characters")
+    text = text.translate(_TYPOGRAPHY)
     tokens, pos = [], 0
     text = text.rstrip()
     while pos < len(text):

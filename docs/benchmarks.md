@@ -230,6 +230,25 @@ for a text field) and dropped none.
 Any fix made from these misses is tuned to this set: a later score on it is no longer a
 held-out measure.
 
+## Third task set
+
+[`benchmarks/tasks-third.jsonl`](../benchmarks/tasks-third.jsonl): 31 questions generated
+by [`benchmarks/make_third_tasks.py`](../benchmarks/make_third_tasks.py), committed
+(08287cf) after run F and before the fixes drawn from it, to measure them blind: finance
+(8), VAT (7), payroll (5), QR-bill (3), statistics (3), calculator (2), 3 to decline.
+`tests/test_third.py` checks the expected values against the skills given correct inputs.
+
+Fixes made from run F, after that commit:
+- the date of a request is read by Python when the model leaves the date input out;
+- a guided retry that keeps the same failed operation is followed by one extraction on
+  the schema without that operation;
+- a payroll lexicon (`period`: annual or monthly wording) and German compounds in lexicons
+  (`Zeitung` matches `Zeitungsabo`);
+- the calculator accepts typographic minus signs, middle dots and right apostrophes.
+
+Replayed with Apertus's own run F inputs, h-vat-02, -03, -05, h-pay-02 and h-calc-01 now
+give the expected values (`tests/test_repair.py`); the finance retries depend on the model.
+
 ### Runs of 2026-12-07 evening (Peritus 309e779)
 
 Run on Louis's PC; Apertus v1.5 70B (Infomaniak, `json_schema`, through a temporary copy
