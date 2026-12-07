@@ -431,7 +431,7 @@ function renderGrid() {
     const hay = normalizeText(`${c.name} ${c.title} ${c.description} ${categoryLabel(c.category)}`);
     return words.every((w) => hay.includes(w));
   });
-  if (!visible.length) return h("p", { class: "notice" }, state.skills.length ? t("library.empty") : t("library.none"));
+  if (!visible.length) return h("p", { class: "notice" }, state.skills.length ? t("library.empty") : state.skillsError || t("library.none"));
   const sorted = visible.slice().sort((a, b) => categoryLabel(a.category).localeCompare(categoryLabel(b.category), state.lang) || a.title.localeCompare(b.title, state.lang));
   return h("ul", { class: "cards" }, sorted.map((c) => h("li", {}, skillCard(c))));
 }
@@ -1077,7 +1077,11 @@ async function apiBlob(path, json) {
     openKeyDialog();
     throw new ApiError(401, t("error.auth"));
   }
-  if (res.status === 429) throw new ApiError(429, t("error.rate"));
+  if (res.status === 429) {
+    const wait = Number.parseInt(res.headers.get("Retry-After") || "", 10);
+    throw new ApiError(429, Number.isFinite(wait) ? t("error.rate_wait", { s: wait }) : t("error.rate"));
+  }
+  if (res.status === 413) throw new ApiError(413, t("error.too_large"));
   const detail = body && body.detail !== undefined ? body.detail : null;
   throw new ApiError(res.status, typeof detail === "string" ? detail : t("error.generic"), detail);
 }
@@ -1427,8 +1431,11 @@ async function boot() {
   }
   try {
     state.skills = await api(`/skills?lang=${state.lang}`);
-  } catch {
+    state.skillsError = null;
+  } catch (err) {
     state.skills = [];
+    // Say why (access key needed, too many requests...) rather than a bare failure.
+    state.skillsError = err instanceof ApiError && err.status ? err.message : null;
   }
   try {
     state.letters = await api("/letters");

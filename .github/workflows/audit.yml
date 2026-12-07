@@ -1,0 +1,29 @@
+name: Dependency audit
+
+# Known vulnerabilities in the locked dependencies (all extras and groups). Runs when the
+# lock file changes, every week and on demand, so a newly published advisory fails this
+# workflow instead of unrelated pull requests.
+
+on:
+  push:
+    branches: [main]
+    paths: [uv.lock, pyproject.toml, .github/workflows/audit.yml]
+  pull_request:
+    paths: [uv.lock, pyproject.toml, .github/workflows/audit.yml]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Export the locked dependencies (all extras and groups, with hashes)
+        run: uv export --frozen --all-extras --all-groups --no-emit-project --format requirements-txt -o requirements-audit.txt
+      - name: Audit against the PyPI advisory database
+        run: uvx pip-audit==2.10.1 -r requirements-audit.txt --require-hashes --disable-pip --progress-spinner off
