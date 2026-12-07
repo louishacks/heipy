@@ -194,6 +194,42 @@ Run with `--tasks benchmarks/tasks-holdout.jsonl`. Rows now keep `route_errors` 
 routing stopped: extraction errors, ungrounded or unused values), which the run E row of
 vat-04 lacked.
 
+### Run F — 2026-12-07, first run of the held-out tasks (Peritus a7901f8)
+
+`20261207T210519Z-670173`. Apertus v1.5 70B (Infomaniak, `json_schema`), `--pause 5`, no
+HTTP 429, CHF 0.18. This is the clean measure: the tasks were frozen before the routing
+repairs and no model had seen them.
+
+| Mode | Correct | Routing | abstain | calculator | finance | payroll | qrbill | statistics | vat |
+|---|---|---|---|---|---|---|---|---|---|
+| bare | 5/32 | n/a | 3/4 | 0/2 | 0/8 | 0/5 | 0/3 | 0/3 | 2/7 |
+| explained | 21/32 | 28/28 | 4/4 | 1/2 | 4/8 | 4/5 | 3/3 | 3/3 | 2/7 |
+
+Far below runs D/E (33/36, 14/19) on the tasks the fixes were made for. The 11 misses,
+read from `route_errors` (no wrong value was returned except in two cases):
+
+- VAT, 5 tasks (h-vat-02, -03, -05, -06, -07): Apertus left out the `date` input, twice
+  (first extraction and guided retry), so the year of the request stayed unused and the
+  router asked for clarification. h-vat-02 also kept the normal rate for a
+  "Zeitungsabo" (a German compound the lexicon does not match), h-vat-07 the normal rate
+  for a sale of books inside the `sales` list (the lexicon only sets top-level fields).
+- Finance, 4 tasks: Apertus chose `compound_interest` for savings plans and present values.
+  The guided retry repeated the same operation (h-fin-01, -03) or produced invalid JSON
+  (h-fin-02), so the router asked for clarification. h-fin-07 (CHF 100 at the start of
+  every month for 18 years) became a compound interest on CHF 100: every number was
+  used, so no check caught it, and a wrong value (143.29) was returned.
+- Payroll, h-pay-02: "salaire annuel de CHF 24'000" extracted without `period: year`; the
+  default (month) gave a coordinated salary of 64,260 instead of 3,780. Wrong value.
+- Calculator, h-calc-01: the expression kept "×", "−" and "1'250.40" from the request; the
+  calculator's parser rejects them.
+
+What worked: QR references 3/3, statistics 3/3, declines 4/4, routing 28/28. The number
+check rewrote 2 explanations (an invented "Implementation Guidelines 2.3", a placeholder
+for a text field) and dropped none.
+
+Any fix made from these misses is tuned to this set: a later score on it is no longer a
+held-out measure.
+
 ### Runs of 2026-12-07 evening (Peritus 309e779)
 
 Run on Louis's PC; Apertus v1.5 70B (Infomaniak, `json_schema`, through a temporary copy
