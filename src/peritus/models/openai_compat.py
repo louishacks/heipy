@@ -12,6 +12,7 @@ method of the base class is used. Native tool calling is never used by workflows
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from typing import Any, Literal
@@ -60,6 +61,7 @@ class OpenAICompatAdapter(ModelAdapter):
         timeout_s: float = 120.0,
         client: httpx.AsyncClient | None = None,
         provider: str = "openai-compatible",
+        rate_limit_retries: int = 3,
     ) -> None:
         if not base_url.startswith("https://") and not base_url.startswith("http://localhost"):
             raise ModelError("MODEL_BASE_URL must use https:// (or http://localhost for local)")
@@ -71,23 +73,44 @@ class OpenAICompatAdapter(ModelAdapter):
         self.provider = provider
         self._api_key = api_key
         self._client = client or httpx.AsyncClient(timeout=timeout_s)
+        self.rate_limit_retries = rate_limit_retries
+        self._sleep = asyncio.sleep  # replaced in tests
+
+    @staticmethod
+    def _rate_limit_wait(resp: httpx.Response, attempt: int) -> float:
+        """Seconds to wait after HTTP 429: Retry-After when given, else 2, 4, 8 s; at most 30."""
+        try:
+            wait = float(resp.headers.get("retry-after", ""))
+        except ValueError:
+            wait = 2.0 * 2**attempt
+        return min(max(wait, 0.0), 30.0)
 
     # ----------------------------------------------------------------- HTTP
 
     async def _request(self, method: str, path: str, body: dict | None = None) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self._api_key}", "Accept": "application/json"}
-        try:
-            resp = await self._client.request(
-                method, f"{self.base_url}{path}", json=body, headers=headers
-            )
-        except httpx.TimeoutException as exc:
-            raise ModelError(f"{self.provider}: request timed out", retryable=True) from exc
-        except httpx.HTTPError as exc:
-            raise ModelError(f"{self.provider}: network error: {exc}", retryable=True) from exc
+        attempt = 0
+        while True:
+            try:
+                resp = await self._client.request(
+                    method, f"{self.base_url}{path}", json=body, headers=headers
+                )
+            except httpx.TimeoutException as exc:
+                raise ModelError(f"{self.provider}: request timed out", retryable=True) from exc
+            except httpx.HTTPError as exc:
+                raise ModelError(f"{self.provider}: network error: {exc}", retryable=True) from exc
+            if resp.status_code != 429 or attempt >= self.rate_limit_retries:
+                break
+            # Rate limit (seen live on Infomaniak, level 1): wait and send again.
+            await self._sleep(self._rate_limit_wait(resp, attempt))
+            attempt += 1
         if resp.status_code >= 400:
             detail = (
                 resp.text[:500].replace(self._api_key, "***") if self._api_key else resp.text[:500]
             )
+            limits = {k: v for k, v in resp.headers.items() if k.lower().startswith("x-ratelimit")}
+            if resp.status_code == 429 and limits:
+                detail += f" (after {attempt} retries; limits: {limits})"
             raise ModelError(
                 f"{self.provider}: HTTP {resp.status_code}: {detail}",
                 retryable=resp.status_code in _RETRYABLE_STATUS,

@@ -225,6 +225,9 @@ def bench_run(
         str | None, typer.Option("--only", help="Comma-separated task ids or categories.")
     ] = None,
     out: Annotated[Path, typer.Option("--out")] = Path("benchmarks/results"),
+    pause: Annotated[
+        float, typer.Option("--pause", min=0, max=120, help="Seconds between two tasks.")
+    ] = 0.0,
 ) -> None:
     """Run the benchmark and write results.jsonl, summary.json and summary.md."""
     from peritus import bench
@@ -248,6 +251,7 @@ def bench_run(
                 out,
                 task_file=tasks,
                 log=typer.echo,
+                pause_s=pause,
             )
         )
     except (PeritusError, ValueError) as exc:

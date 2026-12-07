@@ -265,7 +265,7 @@ async def test_explained_mode_records_the_number_check(tmp_path: Path) -> None:
     )
     row = json.loads((run_dir / "results.jsonl").read_text())
     assert row["correct"] is True and row["answer"] == "It grows to CHF 26'532.98."
-    assert row["explain_status"] == "success"
+    assert row["explain_status"] == "success" and row["explain_error"] is None
     assert row["rejected"] == [{"text": "It grows to CHF 27'000.", "unsupported": ["CHF 27'000"]}]
     summary = json.loads((run_dir / "summary.json").read_text())
     assert summary["results"][0]["number_check"] == {
