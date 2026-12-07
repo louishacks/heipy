@@ -42,6 +42,7 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-qr-bill` | Check QR-bill data and build its payload; create QR / RF references | none (check digits computed) |
 | `swiss-law-lookup` | Exact text of an article of the CC, CO or CP (fr/de/it), with its citation | pinned Fedlex snapshot |
 | `swiss-rent-adjustment` | Rent change allowed by the reference mortgage rate (and 40 % of inflation), with a reduction request letter in fr/de/it/en | pinned BWO/OFL reference rate history |
+| `swiss-working-days` | Working days between two dates or N working days after a date, by canton | public holidays of the 26 cantons (`holidays` package) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
