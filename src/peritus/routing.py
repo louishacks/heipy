@@ -10,13 +10,15 @@ Deliberately simple and auditable:
    validated, bounded repairs).
 4. Repair (`peritus.repair`): identifiers (QR references, IBANs, long digit runs) are
    copied from the request by Python, and the skill's lexicon sets fields its terms fix
-   ("livres" -> reduced VAT rate).
+   ("livres" -> reduced VAT rate), and a date input left out is read in the request.
 5. Ground: every number in the extracted inputs must appear in the request (5 % may
    appear as 0.05), and every identifier must be one of the request's.
 6. Check use: every number the user stated must be used by some input, except numbers in
    answer-format instructions ("réponds 1 pour oui").
 7. If 5 or 6 fails, extraction runs once more, told what is wrong and which operations
-   the schema offers; if it still fails, the router asks for clarification.
+   the schema offers. If the retry keeps the same operation and still fails, a last
+   extraction runs on the schema without that operation. If that fails too, the router
+   asks for clarification.
 
 The model only selects and extracts. Validation and grounding are deterministic.
 """
@@ -432,6 +434,21 @@ class Router:
                 retry_missing, retry_unused = self._check(decision, query, skill, retry)
                 if not retry_missing:
                     inputs, missing, unused = retry, retry_missing, retry_unused
+            # Still wrong with the same operation: one last extraction that may not use it.
+            failed_op = inputs.get("operation") if isinstance(inputs, dict) else None
+            same = retry is None or retry.get("operation") == failed_op
+            narrowed = repair.without_operation(skill.input_schema, str(failed_op))
+            if (missing or unused) and same and narrowed is not None:
+                other = await self._step(
+                    decision,
+                    "route_extract_other_operation",
+                    self._extract(query, skill, inputs, unused, missing, schema=narrowed),
+                )
+                if other is not None:
+                    other = self._repair(decision, query, skill, other)
+                    other_missing, other_unused = self._check(decision, query, skill, other)
+                    if not other_missing and not other_unused:
+                        inputs, missing, unused = other, [], []
         if missing:
             decision.status = "needs_clarification"
             decision.inputs = inputs
@@ -458,7 +475,8 @@ class Router:
         clock = Stopwatch()
         inputs, changed, _ = repair.restore_identifiers(inputs, query)
         inputs, notes = repair.apply_lexicon(skill.spec.lexicon, skill.input_schema, inputs, query)
-        notes = [f"{p}: identifier copied from the request" for p in changed] + notes
+        inputs, dated = repair.fill_date(skill.input_schema, inputs, query, self.today)
+        notes = [f"{p}: identifier copied from the request" for p in changed] + notes + dated
         if notes:
             decision.steps.append(
                 StepTrace(
@@ -603,13 +621,15 @@ class Router:
         previous: dict | None = None,
         unused: list[float] | None = None,
         missing: list[str] | None = None,
+        schema: dict[str, Any] | None = None,
     ) -> tuple[dict, Usage, int, list[str]]:
+        schema = schema or skill.input_schema
         messages = [
             Message(role="system", content=EXTRACT_SYSTEM),
             Message(
                 role="user",
                 content=f"Skill: {skill.name}: {skill.description}\n\n"
-                f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
+                f"Input JSON Schema:\n{compact_schema(schema)}"
                 f"\n\n<request>\n{query}\n</request>" + self._hints(query, skill),
             ),
         ]
@@ -623,7 +643,7 @@ class Router:
             if unused:
                 shown = ", ".join(f"{n:g}" for n in unused)
                 issues.append(f"The request also states {shown}, which none of these values use.")
-            listing = repair.operations_listing(skill.input_schema)
+            listing = repair.operations_listing(schema)
             if listing:
                 issues.append(
                     "Choose the operation whose fields match exactly the values the user gave "
@@ -643,5 +663,5 @@ class Router:
             temperature=0,
             max_tokens=500,
         )
-        out = await self.model.generate_structured(request, skill.input_schema or {})
+        out = await self.model.generate_structured(request, schema or {})
         return out.data, out.usage, out.attempts, out.rejected

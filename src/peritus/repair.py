@@ -12,15 +12,22 @@ reading the request, not from the computation:
   input (`livres` -> `category: reduced`, `sans but lucratif` -> `nonprofit: true`). When the
   request contains terms for exactly one value of a field, and the chosen operation has that
   field, Python sets it. Apertus used the standard VAT rate for "uniquement des livres".
+- Dates read by Python. When the chosen operation has one date input, the model left it
+  out, and the request names exactly one date, month, quarter or year, Python fills it
+  (a period gives its last day, a year its 31 December). Run F: Apertus omitted the date
+  of 5 VAT requests, twice each.
 - Operations of a schema, listed for guided re-extraction (see `peritus.routing`).
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from peritus import normalize
 
 MIN_ID_DIGITS = 10
 _DIGIT_RUN = re.compile(
@@ -94,6 +101,11 @@ def restore_identifiers(inputs: Any, query: str) -> tuple[Any, list[str], list[s
 
 
 def _term_pattern(term: str) -> re.Pattern[str]:
+    """Whole words with plural endings. A capitalised term of 5 letters or more (a German
+    noun) also starts a compound: `Zeitung` matches `Zeitungsabo` (run F, h-vat-02), while
+    `Buch` does not match `Buchhaltung`."""
+    if term[:1].isupper() and len(term) >= 5 and term.isalpha():
+        return re.compile(r"(?<!\w)" + re.escape(term), re.I)
     return re.compile(r"(?<!\w)" + re.escape(term) + _PLURAL + r"(?!\w)", re.I)
 
 
@@ -171,3 +183,96 @@ def operations_listing(schema: dict[str, Any] | None) -> str:
         ]
         lines.append(f"- {name}({', '.join(fields)})")
     return "\n".join(lines)
+
+
+YEARS = (1900, 2100)
+
+
+def request_dates(query: str, today: dt.date | None = None) -> list[dt.date]:
+    """Distinct dates a request names: a date, the last day of a month, quarter or year
+    range, or the 31 December of a year written alone."""
+    found: list[dt.date] = []
+    for m in normalize.find(query, today):
+        if m.relative:
+            continue
+        if m.kind == "date" and m.date is not None:
+            d = m.date
+        elif m.kind == "period" and m.period_end is not None:
+            d = m.period_end
+        elif (
+            m.kind == "number"
+            and m.value is not None
+            and m.value == int(m.value)
+            and YEARS[0] <= m.value <= YEARS[1]
+        ):
+            d = dt.date(int(m.value), 12, 31)
+        else:
+            continue
+        if d not in found:
+            found.append(d)
+    return found
+
+
+def _is_date(prop: Any) -> bool:
+    if not isinstance(prop, dict):
+        return False
+    if prop.get("format") == "date":
+        return True
+    return any(_is_date(b) for b in prop.get("anyOf", []) + prop.get("oneOf", []))
+
+
+def date_fields(schema: dict[str, Any] | None, inputs: dict[str, Any]) -> list[str]:
+    """Date inputs of the operation chosen in `inputs` (or of a plain schema)."""
+    ops = operations_of(schema)
+    if ops:
+        op = ops.get(str(inputs.get("operation")))
+        props = op["properties"] if op else {}
+    else:
+        props = (schema or {}).get("properties") or {}
+    return [name for name, prop in props.items() if _is_date(prop)]
+
+
+def fill_date(
+    schema: dict[str, Any] | None, inputs: Any, query: str, today: dt.date | None = None
+) -> tuple[Any, list[str]]:
+    """Inputs with their one date field filled from the request when the model left it
+    out, and a note per change."""
+    if not isinstance(inputs, dict):
+        return inputs, []
+    fields = date_fields(schema, inputs)
+    if len(fields) != 1 or inputs.get(fields[0]) not in (None, ""):
+        return inputs, []
+    dates = request_dates(query, today)
+    if len(dates) != 1:
+        return inputs, []
+    return {**inputs, fields[0]: dates[0].isoformat()}, [
+        f"{fields[0]}: {dates[0].isoformat()} read in the request"
+    ]
+
+
+def without_operation(schema: dict[str, Any] | None, operation: str) -> dict[str, Any] | None:
+    """The schema with one operation removed from its top-level union, or None when that
+    would leave fewer than one operation (or the schema has no operations)."""
+    if not schema or operation not in operations_of(schema) or len(operations_of(schema)) < 2:
+        return None
+    defs = schema.get("$defs", {})
+
+    def op_of(branch: Any) -> str | None:
+        node = branch
+        ref = branch.get("$ref") if isinstance(branch, dict) else None
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            node = defs.get(ref.removeprefix("#/$defs/"), {})
+        const = ((node or {}).get("properties") or {}).get("operation", {})
+        return str(const["const"]) if isinstance(const, dict) and "const" in const else None
+
+    out = dict(schema)
+    if defs:
+        out["$defs"] = {k: v for k, v in defs.items() if op_of(v) != operation}
+    for key in ("oneOf", "anyOf"):
+        if key in out:
+            out[key] = [b for b in out[key] if op_of(b) != operation]
+    if isinstance(out.get("discriminator"), dict):
+        disc = dict(out["discriminator"])
+        disc["mapping"] = {k: v for k, v in (disc.get("mapping") or {}).items() if k != operation}
+        out["discriminator"] = disc
+    return out if operations_of(out) else None

@@ -59,9 +59,15 @@ lexicon:
 ```
 
 Terms match whole words, case-insensitive, with common plural endings (`livre` matches
-`livres`, not `livraison`). When a request has terms for exactly one value of a field, the
+`livres`, not `livraison`). A capitalised term of 5 letters or more also starts a German
+compound (`Zeitung` matches `Zeitungsabo`; `Buch` does not match `Buchhaltung`). Only
+top-level fields are set, never fields inside lists. When a request has terms for exactly one value of a field, the
 router shows that to the extraction model and then sets the field itself, at the top level
-of the inputs, if the chosen operation has it. Terms for two values of a field ("books and
+of the inputs, if the chosen operation has it.
+
+The router also fills a date input the model left out: when the chosen operation has
+exactly one date field and the request names exactly one date, month, quarter or year,
+that date is used (a period gives its last day, a year its 31 December). Terms for two values of a field ("books and
 a restaurant meal") leave the field to the model. Each change is in the `route_repair`
 trace step.
 
