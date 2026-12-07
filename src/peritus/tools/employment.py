@@ -389,7 +389,7 @@ def _reduction(req: VacationRequest) -> Fraction:
         months += req.fault_months
     months += max(0, req.no_fault_months - 1)
     months += max(0, req.pregnancy_months - 2)
-    return min(months, 12) / 12
+    return min(months, Fraction(12)) / 12
 
 
 def vacation(params: VacationRequest) -> VacationResult:

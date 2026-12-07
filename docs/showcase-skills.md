@@ -23,8 +23,8 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 6 | My net salary from my gross | `swiss-payroll` | done | 2027 parameters added in wave 1 |
 | 7 | Can I afford this home? | new | wave 2 | equity, imputed rate, amortisation and one-third rule of bank practice, sources named as practice, not law |
 | 8 | Rent or buy over 20 years? | new | wave 2 | reuses the finance tools |
-| 9 | Notice period: until when? | new | wave 2 | CO art. 335a-335c, 336c protection periods; date arithmetic |
-| 10 | How many holiday days are left? | new | wave 2 | CO art. 329a (4 weeks, 5 under 20), pro rata |
+| 9 | Notice period: until when? | `swiss-notice-period` | done (wave 2) | CO art. 335b, 335c, 336c; counted back from the term (BGE 134 III 354); void notice and suspension by illness |
+| 10 | How many holiday days are left? | `swiss-vacation-days` | done (wave 2) | CO art. 329a (4 weeks, 5 up to 20), pro rata by months, reductions of art. 329b |
 | 11 | Family allowances and parental leave in my canton | new | wave 2 | federal minimums pinned; cantonal amounts from the yearly OFAS table; EO maternity and paternity rules |
 | 12 | Has my purchasing power fallen? | new workflow | wave 2 | CPI from `swiss-economic-indicators` and the inflation adjustment of `financial-calculator` |
 | 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |
