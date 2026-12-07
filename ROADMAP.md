@@ -45,7 +45,10 @@
 
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
-- Phase 6 — FastAPI API and web Playground.
+- Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
+  - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).
+  - Not measured live yet: pre-fill from PDFs with Apertus.
+  - Next: the Playground UI on this API; translated form labels (fr/de/it); CSV column mapping by the person; authentication and rate limits before any public deployment.
 - Phase 7 — Open-source release.
 
 ## Open inputs

@@ -44,6 +44,12 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
 replies offline: see [docs/swiss-data.md](docs/swiss-data.md).
 
+## Skill library API
+
+Every skill is also a form, generated from its input schema. The model chooses the skill and
+pre-fills the form from a sentence or a document (CSV, PDF); the person confirms, then Python
+computes. See [docs/library.md](docs/library.md) (`uv run --extra api uvicorn peritus.api:app`).
+
 ## Quickstart (development)
 
 ```bash

@@ -47,6 +47,7 @@ All keys are optional; unknown keys are rejected.
 | `workflow` | list of steps (below) |
 | `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
 | `lexicon` | terms of a request that fix an input value (below) |
+| `documents` | document kinds passed whole to one input, e.g. `{csv: text}` ([library](library.md)) |
 
 ### Lexicon
 
@@ -82,7 +83,7 @@ with `"unit": "ratio"` is shown as a percentage; `from_display` converts typed p
 back with decimal arithmetic. `title`, `description`, `default` and bounds become the
 label, help text, initial value and limits. `peritus form <skill>` prints the forms and
 `peritus validate` refuses a schema that cannot become one (recursive `$ref`, lists of
-lists).
+lists). See [library.md](library.md) for drafts, documents and the HTTP API.
 
 ## Levels
 
