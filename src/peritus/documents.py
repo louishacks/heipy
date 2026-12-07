@@ -13,6 +13,12 @@ Deterministic fills, tried first:
 
 Otherwise the text goes to the model, bounded by `MAX_MODEL_CHARS`; a longer document is
 refused rather than cut. Scanned PDFs (no text layer) are refused too: there is no OCR.
+
+Uploads are untrusted. The bytes are only parsed in memory, never written, rendered or
+executed: a PDF is reduced to its text layer (scripts, forms, attachments and links are
+ignored), any parser failure becomes an `InputValidationError`, and sizes are bounded
+(bytes, pages, extracted text, rows, columns). The file name is reduced to a short base
+name, since it is echoed back to the person and given to the model.
 """
 
 from __future__ import annotations
@@ -36,6 +42,9 @@ Kind = Literal["csv", "pdf", "text"]
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 50
 MAX_ROWS = 10_000
+MAX_COLUMNS = 500
+MAX_TEXT_CHARS = 2_000_000  # text extracted from one PDF
+MAX_NAME = 120
 MAX_MODEL_CHARS = 12_000  # text of a document the extraction model may read
 SUFFIXES: dict[str, Kind] = {
     ".csv": "csv",
@@ -83,6 +92,19 @@ def _decode(data: bytes) -> str:
     raise InputValidationError("Cannot decode the file (tried UTF-8 and Windows-1252)")
 
 
+def safe_name(name: str | None) -> str:
+    """A displayable base name: no directories, no control characters, bounded length."""
+    base = re.split(r"[\\/]", name or "")[-1]
+    base = "".join(ch for ch in base if ch.isprintable()).strip().lstrip(".")
+    if not base:
+        return "upload"
+    if len(base) > MAX_NAME:
+        _, dot, suffix = base.rpartition(".")
+        keep = suffix if dot and len(suffix) <= 8 else ""
+        base = base[: MAX_NAME - len(keep) - 1] + ("." + keep if keep else "")
+    return base
+
+
 def _kind(name: str, data: bytes) -> Kind:
     if data.startswith(b"%PDF-"):
         return "pdf"
@@ -109,9 +131,21 @@ def _read_pdf(data: bytes) -> list[str]:
             raise InputValidationError("The PDF is encrypted")
         if len(reader.pages) > MAX_PAGES:
             raise InputValidationError(f"The PDF has more than {MAX_PAGES} pages")
-        pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        pages, total = [], 0
+        for page in reader.pages:
+            text = (page.extract_text() or "").strip()
+            total += len(text)
+            if total > MAX_TEXT_CHARS:
+                raise InputValidationError(
+                    f"The PDF has more than {MAX_TEXT_CHARS:,} characters of text"
+                )
+            pages.append(text)
+    except InputValidationError:
+        raise
     except PdfReadError as exc:
         raise InputValidationError(f"Cannot read the PDF: {exc}") from exc
+    except Exception as exc:  # untrusted input: any parser failure is a refused file
+        raise InputValidationError("Cannot read the PDF (damaged or unsupported)") from exc
     if not any(pages):
         raise InputValidationError(
             "The PDF has no text layer (a scan?). Text recognition (OCR) is not supported."
@@ -124,9 +158,18 @@ def _read_csv(text: str) -> tuple[str, list[str], list[list[str]]]:
         raise InputValidationError("The CSV is empty")
     delimiter = csvdata._sniff_delimiter(text[:20_000])
     reader = csv.reader(io.StringIO(text), delimiter=delimiter)
-    header = [h.strip() for h in next(reader, [])]
+    try:
+        header = [h.strip() for h in next(reader, [])]
+    except csv.Error as exc:
+        raise InputValidationError(f"Cannot read the CSV: {exc}") from exc
+    if len(header) > MAX_COLUMNS:
+        raise InputValidationError(f"The CSV has more than {MAX_COLUMNS} columns")
     rows = []
-    for row in reader:
+    try:
+        read = list(_bounded(reader))
+    except csv.Error as exc:
+        raise InputValidationError(f"Cannot read the CSV: {exc}") from exc
+    for row in read:
         if not any(cell.strip() for cell in row):
             continue
         if len(rows) >= MAX_ROWS:
@@ -135,8 +178,17 @@ def _read_csv(text: str) -> tuple[str, list[str], list[list[str]]]:
     return delimiter, header, rows
 
 
+def _bounded(reader: Any) -> Any:
+    # Blank lines do not count towards MAX_ROWS, so stop the reader itself well past it.
+    for i, row in enumerate(reader):
+        if i > 4 * MAX_ROWS:
+            raise InputValidationError(f"The CSV has more than {MAX_ROWS} rows")
+        yield row
+
+
 def read_document(name: str, data: bytes) -> Document:
     """Read an uploaded file. Raises InputValidationError for what cannot be read."""
+    name = safe_name(name)
     if not data:
         raise InputValidationError("The file is empty")
     if len(data) > MAX_BYTES:
@@ -149,6 +201,8 @@ def read_document(name: str, data: bytes) -> Document:
         text = "\n\n".join(f"[page {i}]\n{p}" for i, p in enumerate(pages, 1))
         return Document(**base, text=text, pages=pages)
     text = _decode(data)
+    if "\x00" in text:
+        raise InputValidationError("The file contains binary data: not a CSV or text file")
     if kind == "csv":
         delimiter, header, rows = _read_csv(text)
         return Document(**base, text=text, header=header, rows=rows, delimiter=delimiter)

@@ -1,0 +1,67 @@
+# Deploying the API securely
+
+The defaults suit local use: no API key, generous rate limits. Before exposing the API or
+the Playground on the internet, go through this list.
+
+## Settings
+
+All optional, read from the environment or `.env` (see `.env.example`).
+
+| Variable | Default | Effect |
+|---|---|---|
+| `PERITUS_API_KEYS` | empty (no auth) | Comma-separated keys, 24 characters or more. When set, every route except `/`, `/static/*`, `/health`, `/privacy` and the API docs needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
+| `PERITUS_API_RATE_LIMIT` | 120 | Requests per minute per client on API routes. 0 disables. |
+| `PERITUS_API_MODEL_RATE_LIMIT` | 10 | Requests per minute per client on `/prefill*` (model calls). 0 disables. |
+| `PERITUS_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
+| `PERITUS_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
+| `PERITUS_API_KEEP_TRACES` | off | When on, run traces (with the person's values) are written to `PERITUS_TRACES_DIR`. Leave off in production. |
+| `PERITUS_API_CORS_ORIGINS` | empty | Browser origins allowed to call the API from another origin. Not needed when the Playground is served by the API itself. |
+| `MODEL_BUDGET` | empty | Spending cap for model calls. Set it on any public deployment with a paid model. |
+| `PERITUS_OPERATOR`, `PERITUS_PRIVACY_CONTACT`, `PERITUS_HOSTING_LOCATION`, `MODEL_DATA_LOCATION` | empty | Declared by the operator and shown by `GET /privacy` (see [privacy.md](privacy.md)). |
+
+A client is identified by its API key when keys are configured, otherwise by its address.
+
+## Checklist for a public deployment
+
+1. Host in Switzerland if you promise it in the privacy notice, including backups and
+   the temporary directory. Mount the temporary directory as tmpfs so spooled uploads
+   never reach a persistent disk.
+2. Terminate TLS at a reverse proxy and redirect HTTP to HTTPS. Add
+   `Strict-Transport-Security` there.
+3. Run uvicorn without access logs, and pass the proxy's address so rate limits see real
+   clients:
+
+   ```sh
+   uv run --extra api --extra documents uvicorn peritus.api:app \
+     --host 127.0.0.1 --port 8000 --no-access-log \
+     --proxy-headers --forwarded-allow-ips=127.0.0.1
+   ```
+
+   The access log contains query strings (`/skills?q=...` holds the words a person
+   searched) and client addresses. If the reverse proxy logs requests, configure it to
+   log neither query strings nor bodies, and keep its logs only as long as needed for
+   operations.
+4. Run one worker, or move rate limiting to the reverse proxy: the built-in limits count
+   per process.
+5. Set `MODEL_BUDGET` and prices for any paid model. Choose a model provider whose
+   processing location and retention match your privacy notice, and set
+   `MODEL_DATA_LOCATION` accordingly.
+6. Set `PERITUS_API_KEYS` for a private deployment. For an open, free service without
+   accounts, leave it empty and rely on the rate limits and the budget cap.
+7. Never set `PERITUS_API_KEEP_TRACES` in production; leave `PERITUS_TRACES_DIR` empty.
+8. Keep secrets in the host's secret store or a `.env` readable only by the service user,
+   never in Git or in the frontend.
+9. Publish the privacy notice ([privacy-notice.md](privacy-notice.md)) with the operator's
+   details filled in.
+
+## What the code guarantees
+
+- Uploaded files are read in memory and discarded after the request; nothing in the
+  package writes them to disk.
+- The package logs no request content. Model keys are redacted from traces.
+- Responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and a Content-Security-Policy
+  limited to the server's own origin (not on `/docs` and `/redoc`, which load Swagger and
+  ReDoc from a CDN).
+- `GET /privacy` reports what the server keeps and where content goes, from the settings
+  above.

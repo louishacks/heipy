@@ -77,12 +77,13 @@ will map them in the form), OCR, Excel files, several documents at once.
 
 ```bash
 uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app        # configured from .env, like the CLI
+uv run uvicorn peritus.api:app --no-access-log   # configured from .env, like the CLI
 ```
 
 | Method | Path | Does |
 |---|---|---|
 | GET | `/health` | skills loaded, model id or null |
+| GET | `/privacy` | what the server keeps, where content goes (model host, declared locations) |
 | GET | `/skills?category=&q=` | cards (q: keyword search) |
 | GET | `/skills/{name}` | card and forms |
 | GET | `/skills/{name}/form?operation=` | one form |
@@ -91,8 +92,10 @@ uv run uvicorn peritus.api:app        # configured from .env, like the CLI
 | POST | `/skills/{name}/run` | `{values, operation?, as_typed=true, explain=true, request?, proposed?}` -> `{result, inputs, edits}` |
 
 - Keys stay on the server. Each pre-fill costs model calls and is bound by the adapter's
-  `MODEL_BUDGET`. There is no rate limiting or authentication yet: do not expose the API
-  publicly as it is.
+  `MODEL_BUDGET`. Optional API keys (`PERITUS_API_KEYS`, 401 without one), per-client
+  rate limits (429 with `Retry-After`), a request size limit (413) and strict headers come
+  from `peritus.security`; see [deployment-security.md](deployment-security.md) before a
+  public deployment.
 - Skills that read files on the server (`permissions.filesystem`) do not show their `path`
   input, and a run that sends one is refused (403): files come in as uploads.
 - `PERITUS_API_CORS_ORIGINS` (comma-separated) allows a browser front end on another origin.
