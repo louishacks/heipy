@@ -183,8 +183,8 @@ def render_pdf(letter: Letter) -> bytes:
 
     # Fold marks (A4 folded in three for C5/6 envelopes).
     pdf.set_draw_color(160)
-    for y in (105, 210):
-        pdf.line(4, y, 8, y)
+    for fold in (105, 210):
+        pdf.line(4, fold, 8, fold)
 
     pdf.set_font("Helvetica", size=9)
     pdf.set_xy(MARGIN_LEFT, 20)
@@ -192,7 +192,7 @@ def render_pdf(letter: Letter) -> bytes:
         pdf.cell(80, 4.2, line, new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_font("Helvetica", size=FONT_SIZE)
-    y = ADDRESS_Y
+    y = float(ADDRESS_Y)
     if letter.delivery:
         pdf.set_font("Helvetica", style="B", size=9)
         pdf.set_xy(ADDRESS_X, y)
@@ -232,7 +232,7 @@ def render_pdf(letter: Letter) -> bytes:
     for i in range(0, len(letter.signatories), 2):
         y = pdf.get_y()
         for j, name in enumerate(letter.signatories[i : i + 2]):
-            x = MARGIN_LEFT + j * col
+            x: float = MARGIN_LEFT + j * col
             pdf.line(x, y, x + col - 10, y)
             pdf.set_xy(x, y + 1)
             pdf.cell(col - 10, LINE, name)

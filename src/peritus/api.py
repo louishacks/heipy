@@ -39,6 +39,7 @@ from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
 from peritus.skills import Skill
+from peritus.workflow import ExplainStyle
 
 FILE_FIELD = "path"  # input of file-reading skills that names a file on the server
 MAX_UPLOAD = documents.MAX_BYTES
@@ -56,7 +57,7 @@ class RunBody(BaseModel):
     explain: bool = True
     request: str | None = Field(default=None, max_length=4000)  # the person's own words
     proposed: dict[str, Any] | None = None  # the draft's values, to record the edits
-    style: Literal["standard", "simple"] = "standard"  # "simple": explain in plain words
+    style: ExplainStyle = "standard"  # "simple": explain in plain words
 
 
 class ShareBody(BaseModel):
@@ -69,7 +70,7 @@ class ShareBody(BaseModel):
 class OpenShareBody(BaseModel):
     token: str = Field(min_length=3, max_length=share.MAX_TOKEN)
     explain: bool = True
-    style: Literal["standard", "simple"] = "standard"
+    style: ExplainStyle = "standard"
 
 
 class CalendarBody(BaseModel):
@@ -211,7 +212,11 @@ def create_app(runtime: Runtime, *, cors_origins: list[str] | None = None) -> Fa
         return values
 
     async def run_confirmed(
-        name: str, values: dict[str, Any], explain: bool, request: str | None, style: str
+        name: str,
+        values: dict[str, Any],
+        explain: bool,
+        request: str | None,
+        style: ExplainStyle,
     ) -> dict[str, Any]:
         try:
             result = await runtime.run_skill(

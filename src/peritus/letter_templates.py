@@ -202,7 +202,10 @@ def payment_reminder(p: ReminderInput) -> Output:
         raise ValueError("pay_by must be after the letter's date")
     if p.interest is not None and p.interest_from is None:
         raise ValueError("interest needs interest_from")
-    d = lambda x: long_date(x, p.language)  # noqa: E731
+
+    def d(day: dt.date) -> str:
+        return long_date(day, p.language)
+
     values = {
         "invoice": p.invoice,
         "invoice_date": d(p.invoice_date),

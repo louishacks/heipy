@@ -299,11 +299,7 @@ class WorkflowExecutor:
             clock = Stopwatch()
             try:
                 outcome, st.attempts = await run_with_policy(
-<<<<<<< HEAD
-                    lambda step=step: self._execute(skill, step, scope, request, style),
-=======
-                    functools.partial(self._execute, skill, step, scope, request),
->>>>>>> origin/main
+                    functools.partial(self._execute, skill, step, scope, request, style),
                     timeout_s=step.timeout_s,
                     retries=step.retries,
                     retry_delay_s=self._delay(step),

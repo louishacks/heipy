@@ -17,6 +17,7 @@ from peritus.probe import probe as run_probe
 from peritus.runtime import Runtime
 from peritus.skills import load_skill
 from peritus.trace import Redactor
+from peritus.workflow import ExplainStyle
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Peritus skills runtime.")
 
@@ -176,7 +177,7 @@ def run(
         _fail(f"cannot read inputs: {exc}")
     rt = _runtime(skills_dir)
     try:
-        style = "simple" if simple else "standard"
+        style: ExplainStyle = "simple" if simple else "standard"
         result = asyncio.run(rt.run_skill(name, payload, explain=not no_llm, style=style))
     except PeritusError as exc:
         _fail(str(exc))
@@ -224,7 +225,7 @@ def ask(
     """Route a natural-language request to a skill (needs a model), run it, print JSON."""
     rt = _runtime(skills_dir)
     try:
-        style = "simple" if simple else "standard"
+        style: ExplainStyle = "simple" if simple else "standard"
         result = asyncio.run(rt.run(query, explain=not no_llm, style=style))
     except (PeritusError, ValueError) as exc:
         _fail(str(exc))
