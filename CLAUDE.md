@@ -1,0 +1,24 @@
+# Peritus — working principles
+
+- Never use an LLM for an operation a deterministic program can do more reliably.
+- The LLM understands, selects and explains. Python computes and validates. APIs and MCP servers retrieve data.
+- Do not depend on native function calling when the runtime already knows which operation to run.
+- No `eval()`, no execution of model-generated code. Tools must be explicitly registered in the `peritus` package.
+- MVP: skills do not ship their own Python. They reference registered tools only.
+- Skills follow the Agent Skills spec: `SKILL.md` (`name` = directory slug; `metadata` is string→string). Runtime extensions go in an optional `skill.yaml` (inputs, outputs, permissions, tools, workflow).
+- Workflows are sequential only: steps `tool`, `llm`, `validate`; `${inputs.x}` / `${step.output.y}` references; bounded timeouts and retries.
+- Every result separates `retrieved`, `computed` and `generated` values and carries sources (URL, institution, dataset id, retrieval date, period, units, licence).
+- Swiss data comes from pinned MCP servers (`swiss-statistics-mcp`, `swiss-snb-mcp`), with recorded responses for tests and benchmarks.
+- Never hardcode model ids, endpoints or prices. Never put secrets in Git or in the frontend.
+- Never invent data or benchmark results. Publish negative results.
+- Add the minimum code, with tests, and run them. No premature abstractions. No dependency without a reason.
+- The project is independent. Never imply affiliation with Swiss AI, Public AI, Infomaniak or the Apertus institutions.
+- Repo docs are in English.
+
+## Development
+
+- `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`.
+- Code lives in `src/peritus/`: `skills.py` (loading/validation), `tools/` (registry, primitives),
+  `workflow.py` (references + executor), `models/` (adapters), `runtime.py`, `trace.py`, `result.py`, `cli.py`.
+- Skill format reference: `docs/skill-format.md`. Keep it in sync with `skills.py` and `workflow.py`.
+- Update `ROADMAP.md` when a feature is done.

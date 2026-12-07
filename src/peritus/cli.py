@@ -1,0 +1,164 @@
+"""Command-line interface: `peritus list | inspect | validate | run`."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+from peritus.errors import PeritusError, SkillError
+from peritus.runtime import Runtime
+from peritus.skills import load_skill
+
+app = typer.Typer(no_args_is_help=True, add_completion=False, help="Peritus skills runtime.")
+
+SkillsDir = Annotated[
+    Path | None,
+    typer.Option(
+        "--skills-dir", help="Skills directory (default: $PERITUS_SKILLS_DIR or ./skills)."
+    ),
+]
+
+
+def _runtime(skills_dir: Path | None) -> Runtime:
+    env = dict(os.environ)
+    if skills_dir is not None:
+        env["PERITUS_SKILLS_DIR"] = str(skills_dir)
+    try:
+        return Runtime.from_env(env)
+    except PeritusError as exc:
+        _fail(str(exc))
+        raise  # unreachable
+
+
+def _fail(message: str, code: int = 1) -> None:
+    typer.echo(f"error: {message}", err=True)
+    raise typer.Exit(code)
+
+
+def _echo_json(value: Any) -> None:
+    typer.echo(json.dumps(value, indent=2, ensure_ascii=False, default=str))
+
+
+@app.command("list")
+def list_skills(skills_dir: SkillsDir = None) -> None:
+    """List the skills found in the skills directory."""
+    rt = _runtime(skills_dir)
+    skills = rt.list_skills()
+    if not skills and not rt.skills.errors:
+        typer.echo(f"No skills found in {rt.skills.root}")
+    for s in skills:
+        version = f" v{s.version}" if s.version else ""
+        typer.echo(f"{s.name}{version}  [{s.level.value}]  {s.description.splitlines()[0][:80]}")
+    for name in rt.skills.errors:
+        typer.echo(f"{name}  [invalid]  run `peritus validate {name}` for details")
+
+
+@app.command()
+def inspect(name: str, skills_dir: SkillsDir = None) -> None:
+    """Show a skill's metadata, inputs, tools and workflow as JSON."""
+    rt = _runtime(skills_dir)
+    try:
+        s = rt.get_skill(name)
+    except PeritusError as exc:
+        _fail(str(exc))
+    _echo_json(
+        {
+            "name": s.name,
+            "title": s.title,
+            "description": s.description,
+            "level": s.level.value,
+            "version": s.version,
+            "license": s.license,
+            "metadata": s.metadata,
+            "languages": s.spec.languages,
+            "permissions": s.spec.permissions.model_dump(),
+            "tools": s.spec.tools,
+            "inputs": s.input_schema,
+            "outputs": s.output_schema,
+            "workflow": [
+                st.model_dump(by_alias=True, exclude_defaults=True) for st in s.spec.workflow
+            ],
+            "path": str(s.path),
+        }
+    )
+
+
+@app.command()
+def validate(
+    target: Annotated[str, typer.Argument(help="Skill name, or a path to a skill directory.")],
+    skills_dir: SkillsDir = None,
+) -> None:
+    """Validate a skill against the Agent Skills spec and the Peritus extension."""
+    path = Path(target)
+    if path.is_dir():
+        try:
+            skill = load_skill(path)
+        except SkillError as exc:
+            for err in exc.errors:
+                typer.echo(f"  - {err}", err=True)
+            _fail(f"{path.name} is invalid")
+        rt = _runtime(path.parent)
+        rt.skills.add(skill)  # validate this exact directory
+        name = skill.name
+    else:
+        rt, name = _runtime(skills_dir), target
+        try:
+            rt.get_skill(name)
+        except SkillError as exc:
+            for err in exc.errors:
+                typer.echo(f"  - {err}", err=True)
+            _fail(f"{name} is invalid")
+        except PeritusError as exc:
+            _fail(str(exc))
+    problems = rt.validate_skill(name)
+    if problems:
+        for p in problems:
+            typer.echo(f"  - {p}", err=True)
+        _fail(f"{name} cannot run in this runtime")
+    typer.echo(f"{name}: valid")
+
+
+@app.command()
+def run(
+    name: str,
+    input: Annotated[
+        Path | None, typer.Option("--input", "-i", help="JSON file with inputs.")
+    ] = None,
+    inputs: Annotated[str | None, typer.Option("--inputs", help="Inputs as a JSON string.")] = None,
+    no_llm: Annotated[bool, typer.Option("--no-llm", help="Deterministic steps only.")] = False,
+    trace: Annotated[
+        Path | None, typer.Option("--trace", help="Write the trace to this file.")
+    ] = None,
+    skills_dir: SkillsDir = None,
+) -> None:
+    """Run a skill explicitly and print the structured result as JSON."""
+    if input and inputs:
+        _fail("use either --input or --inputs, not both")
+    try:
+        payload = (
+            json.loads(input.read_text(encoding="utf-8"))
+            if input
+            else json.loads(inputs)
+            if inputs
+            else {}
+        )
+    except (OSError, json.JSONDecodeError) as exc:
+        _fail(f"cannot read inputs: {exc}")
+    rt = _runtime(skills_dir)
+    try:
+        result = rt.run_skill_sync(name, payload, explain=not no_llm)
+    except PeritusError as exc:
+        _fail(str(exc))
+    if trace:
+        trace.write_text(result.trace.model_dump_json(indent=2), encoding="utf-8")
+    _echo_json(result.model_dump(mode="json", exclude={"trace"}))
+    if result.status == "failed":
+        raise typer.Exit(2)
+
+
+if __name__ == "__main__":
+    app()

@@ -1,0 +1,119 @@
+# Skill format
+
+A Peritus skill is a valid [Agent Skill](https://agentskills.io/specification): a directory
+with a `SKILL.md`. Peritus adds one optional file, `skill.yaml`. Other agents (Claude Code,
+Codex, Gemini CLI…) ignore it and can still use the skill as plain instructions.
+
+```
+skills/my-skill/
+├── SKILL.md        # required
+├── skill.yaml      # optional Peritus extension
+├── schemas/        # optional JSON Schemas
+├── prompts or *.md # optional prompt files for `llm` steps
+└── references/     # optional documentation
+```
+
+## SKILL.md
+
+Follows the Agent Skills spec exactly:
+
+```markdown
+---
+name: my-skill                 # = directory name; lowercase letters, digits, hyphens
+description: What it does and when to use it (max 1024 chars).
+license: Apache-2.0            # optional
+metadata:                      # optional, strings only
+  title: My Skill
+  version: "0.1.0"
+  category: finance
+---
+Instructions for the model.
+```
+
+Other frontmatter keys are rejected. `metadata` values must be strings (no lists or nesting);
+the frontmatter is read with every scalar as a string, so `version: 1.10` stays `"1.10"`.
+
+## skill.yaml
+
+All keys are optional; unknown keys are rejected.
+
+| Key | Meaning |
+|---|---|
+| `inputs` | JSON Schema (inline or relative path) that run inputs must satisfy |
+| `outputs` | JSON Schema used by `validate: {schema: outputs}` steps |
+| `languages` | languages the skill supports, e.g. `[en, fr, de, it]` |
+| `permissions` | `{network: false, filesystem: false}`; a tool that needs more cannot run |
+| `tools` | ids of registered tools the skill may call |
+| `workflow` | list of steps (below) |
+| `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
+
+## Levels
+
+- **Knowledge**: `SKILL.md` only. `run_skill(name, {"question": ...})` makes one model call
+  with the instructions.
+- **Tool**: declares `tools` but no workflow.
+- **Workflow**: declares `workflow`.
+
+## Workflow steps
+
+Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
+
+```yaml
+- id: compute
+  tool: finance.future_value        # must be listed in `tools` and registered in the runtime
+  input:
+    principal: "${inputs.principal}"
+    years: "${inputs.years}"
+  timeout_s: 30                     # default 30
+  retries: 1                        # 0-3, only for transient errors and timeouts
+
+- id: check
+  validate:
+    schema: outputs                 # "outputs", "inputs" or a JSON file in the skill
+    data: "${compute.output}"
+
+- id: explain
+  llm:
+    prompt: explain.md              # prompt file in the skill directory
+    context: [inputs, compute]      # only these values are sent to the model
+    # schema: {...}                 # optional: ask for validated JSON instead of text
+  optional: true                    # if it fails, deterministic results are still returned
+```
+
+References: `"${inputs.x}"` or `"${step_id.output.field}"`, with list indices as numbers
+(`${rows.output.items.0}`). A value that is exactly one reference keeps its type; references
+inside longer text are inserted as text. There are no expressions, conditions or loops, and
+nothing is evaluated as code. A step can only read inputs and earlier steps.
+
+## Tools
+
+Tools are Python functions registered in the runtime, never shipped by skills (MVP rule):
+
+```python
+from pydantic import BaseModel
+from peritus import ToolRegistry
+
+tools = ToolRegistry()
+
+class Pair(BaseModel):
+    a: float
+    b: float
+
+class Number(BaseModel):
+    value: float
+
+@tools.tool("math.add", description="Add two numbers.")
+def add(p: Pair) -> Number:
+    return Number(value=p.a + p.b)
+```
+
+Options: `kind="computed" | "retrieved" | "validated"`, `network=True`, `filesystem=True`.
+A tool whose output model has a `sources: list[Source]` field contributes those sources to
+the result.
+
+## Validate
+
+```bash
+peritus validate my-skill          # by name, from the skills directory
+peritus validate path/to/my-skill  # any directory
+```
