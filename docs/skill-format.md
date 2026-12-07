@@ -230,3 +230,13 @@ agreement, then (optionally) explain with the model.
 peritus validate my-skill          # by name, from the skills directory
 peritus validate path/to/my-skill  # any directory
 ```
+
+## Test in every language
+
+Each skill needs one end-to-end case per language listed in `languages` (default `[en]`)
+in [`tests/data/e2e_cases.yaml`](../tests/data/e2e_cases.yaml): the request as a person
+would write it, the model's scripted extraction and explanation, and the expected values,
+derived independently of the tools. `tests/test_e2e_languages.py` runs the whole path
+offline (routing repairs and grounding, the workflow, Swiss data from `recordings/`, the
+number check of the explanation) and fails when a skill or a language has no case, or when
+a request needs a second extraction.

@@ -169,12 +169,12 @@ def _defaults(schema: dict[str, Any]) -> dict[str, Any]:
 
 # Frequencies stated in words (en, fr, de, it) and the period counts they imply.
 _FREQUENCIES = {
-    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|monatlich\w*|mensil\w*",
-    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
+    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|pro monat|im monat|al mese|monatlich\w*|mensil\w*",
+    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|par trimestre|pro quartal|al trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
     2: r"semi-?annual\w*|twice a year|semestriel\w*|halbjährlich\w*|semestral\w*",
-    52: r"weekly|per week|(?:every|each) week|chaque semaine|jede woche|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
-    365: r"daily|per day|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
-    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|jährlich\w*|annual\w*|annu\w*",
+    52: r"weekly|per week|(?:every|each) week|chaque semaine|par semaine|jede woche|pro woche|alla settimana|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
+    365: r"daily|per day|par jour|pro tag|al giorno|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
+    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|pro jahr|im jahr|all'anno|jährlich\w*|annual\w*|annu\w*",
 }
 
 
@@ -296,8 +296,9 @@ def unused_numbers(
     A value the user gave but the inputs ignore usually means the wrong operation was
     chosen (e.g. monthly deposits left out of a compound-interest calculation). Values are
     read by the normalizer, so "1,5 Mio" counts as 1500000 and "8,1 %" as 0.081 (or 8.1).
-    A whole number also counts as used when its digits appear in a text input, such as a
-    group of an IBAN, a payment reference or a postal code. A date counts as used when an
+    A value counts as used when it is copied as written into a text input (CSV data), and
+    a whole number also when its digits appear in a text input, such as a group of an
+    IBAN, a payment reference or a postal code. A date counts as used when an
     input holds it (ISO) or its year; a period when its first and last years are used.
     Numbers written right after a letter ("Q4", "CO2", "n-1") or after a standard or law
     prefix ("ISO 11649", "art. 25") are names, not values. Schema defaults count as used
@@ -320,6 +321,8 @@ def unused_numbers(
         return any(_close(u, n) or _close(u, n / 100) for u in used)
 
     def in_text(m: normalize.Mention) -> bool:
+        if m.text.strip() and any(m.text.strip() in s for s in strings):
+            return True  # copied as written into a text input (CSV data, a message)
         n = m.value
         if n is None or n < 0 or n != int(n):
             return False

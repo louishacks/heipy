@@ -1,0 +1,95 @@
+"""Every skill, end to end, in French, German, Italian and English (offline).
+
+Cases are in `tests/data/e2e_cases.yaml`. The model is scripted (selection, extraction,
+explanation); everything else is the real path: routing repairs and grounding, the
+workflow with its tools and checks, Swiss data replayed from `recordings/`, and the number
+check of the explanation.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from peritus import Runtime, SkillRegistry
+from peritus.models import MockAdapter
+from peritus.models.base import ModelRequest
+from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM
+from peritus.tools import ToolRegistry, calc, data, finance, law, payments, payroll, stats, swiss
+from peritus.tools import vat as vat_tools
+from peritus.tools.gateway import DataGateway
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = yaml.safe_load((ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8"))
+LANGUAGES = ("fr", "de", "it", "en")
+
+
+def _tools() -> ToolRegistry:
+    tools = ToolRegistry()
+    for module in (calc, finance, stats, data, vat_tools, payroll, payments, law):
+        module.register(tools)
+    swiss.register(tools, DataGateway(mode="replay", recordings_dir=ROOT / "recordings"))
+    return tools
+
+
+def _model(case: dict[str, Any]) -> MockAdapter:
+    def reply(request: ModelRequest) -> str:
+        system = request.messages[0].content
+        if system.startswith(SELECT_SYSTEM[:40]):
+            return json.dumps({"skill": case["skill"], "confidence": "high", "reason": "test"})
+        if system.startswith(EXTRACT_SYSTEM[:40]):
+            return json.dumps(case["extract"], ensure_ascii=False)
+        return case["answer"]
+
+    return MockAdapter(reply)
+
+
+def _get(value: Any, path: str) -> Any:
+    for part in path.split("."):
+        value = value[int(part)] if isinstance(value, list) else value[part]
+    return value
+
+
+def _id(case: dict[str, Any]) -> str:
+    return f"{case['skill']}-{case['lang']}"
+
+
+def test_every_skill_has_a_case_in_each_of_its_languages() -> None:
+    covered = {(c["skill"], c["lang"]) for c in CASES}
+    missing = sorted(
+        f"{s.name}/{lang}"
+        for s in SkillRegistry.discover(ROOT / "skills").list()
+        for lang in (s.spec.languages or ["en"])
+        if (s.name, lang) not in covered
+    )
+    assert not missing, f"no end-to-end case in tests/data/e2e_cases.yaml for: {missing}"
+    assert {c["lang"] for c in CASES} <= set(LANGUAGES)
+
+
+@pytest.mark.parametrize("case", CASES, ids=_id)
+async def test_end_to_end(case: dict[str, Any]) -> None:
+    model = _model(case)
+    runtime = Runtime(SkillRegistry.discover(ROOT / "skills"), _tools(), model, retry_delay_s=0)
+    result = await runtime.run(case["query"])
+
+    assert result.status == "success", (result.status, result.error, result.answer)
+    assert result.route["skill"] == case["skill"]
+    extractions = [r for r in model.requests if r.messages[0].content.startswith(EXTRACT_SYSTEM)]
+    assert len(extractions) == 1, "the request needed a second extraction"
+    for key, value in (case.get("inputs") or {}).items():
+        assert str(result.route["inputs"].get(key)) == str(value), key
+    for path, expected in case["expect"].items():
+        got = _get(result.data, path)
+        if isinstance(expected, int | float) and not isinstance(expected, bool):
+            assert got == pytest.approx(expected, rel=1e-9, abs=1e-9), path
+        else:
+            assert got == expected, path
+
+    # the explanation passed the number check at the first attempt, placeholders filled
+    assert result.answer and "{" not in result.answer, result.answer
+    explain = next(s for s in result.trace.steps if s.id == "explain")
+    assert explain.status == "success" and not explain.rejected, explain

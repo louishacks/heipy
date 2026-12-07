@@ -49,6 +49,9 @@ def test_numbers_in(text: str, expected: list[float]) -> None:
 def test_implied_frequencies() -> None:
     assert 12.0 in implied_numbers("intérêts composés mensuellement")
     assert 4.0 in implied_numbers("compounded quarterly")
+    assert 12.0 in implied_numbers("300 Franken pro Monat")
+    assert 12.0 in implied_numbers("300 franchi al mese")
+    assert 52.0 in implied_numbers("50 francs par semaine")
     assert implied_numbers("no frequency") == []
 
 
@@ -229,6 +232,9 @@ def test_unused_numbers() -> None:
     # numbers attached to a letter are names, not values
     assert numbers_in("sample (n-1), Q4", standalone=True) == []
     assert unused_numbers({"values": [1, 2]}, "std (n-1) of 1, 2") == []
+    # values copied as written into a text input (CSV data) are used
+    csv = "month,sales\n2026-01,100.5\nA;12,50"
+    assert unused_numbers({"text": csv}, f"Summarise:\n{csv}") == []
 
 
 FIN08 = "I invest CHF 20,000 and add CHF 300 at the end of every month for 15 years at 5 %."
