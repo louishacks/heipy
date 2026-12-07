@@ -14,7 +14,7 @@ import calendar
 import datetime as dt
 import re
 from collections.abc import Callable, Iterator
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -154,43 +154,43 @@ def _safe_date(y: int, m: int, d: int) -> dt.date | None:
 
 # --------------------------------------------------------------------------- rules
 
-Rule = tuple[re.Pattern[str], Callable[[re.Match[str], dt.date | None], dict | None]]
+Rule = tuple[re.Pattern[str], Callable[[re.Match[str], dt.date | None], dict[str, Any] | None]]
 
 
-def _rule(pattern: str) -> Callable[[Callable], Rule]:
-    def wrap(f: Callable) -> Rule:
+def _rule(pattern: str) -> Callable[[Callable[..., Any]], Rule]:
+    def wrap(f: Callable[..., Any]) -> Rule:
         return re.compile(pattern, re.I), f
 
     return wrap
 
 
 @_rule(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
-def _iso(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _iso(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     d = _safe_date(int(m[1]), int(m[2]), int(m[3]))
     return {"kind": "date", "date": d} if d else None
 
 
 @_rule(r"(?<![\d.])(\d{1,2})[./](\d{1,2})[./](\d{4})(?![\d])")
-def _dotted(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _dotted(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     # Day first, as written in Switzerland (31.12.2026, 31/12/2026).
     d = _safe_date(int(m[3]), int(m[2]), int(m[1]))
     return {"kind": "date", "date": d} if d else None
 
 
 @_rule(rf"\b(\d{{1,2}})(?:er|\.)?\s+({_MONTH})\s+({_YEAR})\b")
-def _day_month_year(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _day_month_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     d = _safe_date(int(m[3]), _MONTHS[m[2].lower()], int(m[1]))
     return {"kind": "date", "date": d} if d else None
 
 
 @_rule(rf"\b({_MONTH})\s+(\d{{1,2}}),?\s+({_YEAR})\b")
-def _month_day_year(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _month_day_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     d = _safe_date(int(m[3]), _MONTHS[m[1].lower()], int(m[2]))
     return {"kind": "date", "date": d} if d else None
 
 
 @_rule(rf"\b(?:Q|T)([1-4])[ /]?({_YEAR})\b|\b({_YEAR})[ /-]?Q([1-4])\b")
-def _q_short(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _q_short(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     q, y = (m[1], m[2]) if m[1] else (m[4], m[3])
     start, end = _quarter(int(y), int(q))
     return {"kind": "period", "period_start": start, "period_end": end}
@@ -200,7 +200,7 @@ def _q_short(m: re.Match[str], ref: dt.date | None) -> dict | None:
     rf"\b(?:([1-4])(?:er|e|ème|eme|\.|°|st|nd|rd|th)?|({_ORDINAL}))\s+"
     rf"(?:trimestre|quartal|quarter)(?:\s+(?:de\s+|del\s+|of\s+)?({_YEAR}))?\b"
 )
-def _q_words(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _q_words(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     q = int(m[1]) if m[1] else _ORDINALS[m[2].lower()]
     year = int(m[3]) if m[3] else (ref.year if ref else None)
     if year is None:
@@ -213,7 +213,7 @@ def _q_words(m: re.Match[str], ref: dt.date | None) -> dict | None:
     rf"\b(?:de|entre|von|zwischen|dal|tra|from|between)\s+({_YEAR})\s+"
     rf"(?:à|a|et|bis|und|al|e|to|and)\s+({_YEAR})\b|(?<![\d-])({_YEAR}){_DASH}({_YEAR})(?![\d-])"
 )
-def _year_range(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _year_range(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     a, b = (int(m[1]), int(m[2])) if m[1] else (int(m[3]), int(m[4]))
     if b < a:
         return None
@@ -221,13 +221,13 @@ def _year_range(m: re.Match[str], ref: dt.date | None) -> dict | None:
 
 
 @_rule(rf"\b({_MONTH})\s+({_YEAR})\b")
-def _month_year(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _month_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     start, end = _month(int(m[2]), _MONTHS[m[1].lower()])
     return {"kind": "period", "period_start": start, "period_end": end}
 
 
 def _relative_rule(pattern: str, what: str) -> Rule:
-    def f(m: re.Match[str], ref: dt.date | None) -> dict | None:
+    def f(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
         if ref is None:
             return None
         if what == "today":
@@ -254,7 +254,7 @@ def _relative_rule(pattern: str, what: str) -> Rule:
     rf"(?:(?<![\w])({_CUR})\s*({_NUM})(?:\s*({_SCALE})(?![\w]))?(?:\.[-–—]|[-–—](?!\d))?"
     rf"|({_NUM})(?:\s*({_SCALE})(?![\w]))?(?:\.[-–—])?\s*({_CUR})(?![\w]))"
 )
-def _amount(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _amount(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     cur, num, scale = (m[1], m[2], m[3]) if m[1] else (m[6], m[4], m[5])
     written = parse_number(num)
     value = written * (_SCALES[scale.lower()] if scale else 1)
@@ -267,18 +267,18 @@ def _amount(m: re.Match[str], ref: dt.date | None) -> dict | None:
 
 
 @_rule(rf"({_NUM})\s*(?:%|pour\s?cent|pourcent|prozent|per\s?cento|percent|per\s?cent)(?![\w])")
-def _percent(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _percent(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     return {"kind": "percent", "value": parse_number(m[1]) / 100}
 
 
 @_rule(rf"({_NUM})\s*({_SCALE})(?![\w])")
-def _scaled(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _scaled(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     written = parse_number(m[1])
     return {"kind": "number", "value": written * _SCALES[m[2].lower()], "written": written}
 
 
 @_rule(_NUM)
-def _number(m: re.Match[str], ref: dt.date | None) -> dict | None:
+def _number(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     return {"kind": "number", "value": parse_number(m[0])}
 
 

@@ -523,7 +523,7 @@ class Router:
     ) -> tuple[list[str], list[float]]:
         """Values not found in the request, and values of the request left unused."""
         clock = Stopwatch()
-        defaults = _defaults(skill.input_schema)
+        defaults = _defaults(skill.input_schema or {})
         _, _, unknown_ids = repair.restore_identifiers(inputs, query)
         missing = ungrounded_values(inputs, query, defaults, self.today) + [
             f"{p} (identifier not in the request)" for p in unknown_ids
@@ -565,7 +565,7 @@ class Router:
 
     async def _select(
         self, query: str, candidates: list[Skill]
-    ) -> tuple[dict, Usage, int, list[str]]:
+    ) -> tuple[dict[str, Any], Usage, int, list[str]]:
         """Ask for the skill name as plain text, matched exactly against the candidates.
 
         Measured on Apertus v1.5 70B (Infomaniak, json_schema mode): asked for a JSON
@@ -646,11 +646,11 @@ class Router:
         self,
         query: str,
         skill: Skill,
-        previous: dict | None = None,
+        previous: dict[str, Any] | None = None,
         unused: list[float] | None = None,
         missing: list[str] | None = None,
         schema: dict[str, Any] | None = None,
-    ) -> tuple[dict, Usage, int, list[str]]:
+    ) -> tuple[dict[str, Any], Usage, int, list[str]]:
         schema = schema or skill.input_schema
         messages = [
             Message(role="system", content=EXTRACT_SYSTEM),

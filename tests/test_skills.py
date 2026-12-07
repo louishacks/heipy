@@ -105,6 +105,17 @@ def test_schema_file_reference(tmp_path: Path) -> None:
     assert load_skill(d).input_schema == {"type": "object"}
 
 
+def test_schema_file_must_hold_an_object(tmp_path: Path) -> None:
+    d = write_skill(
+        tmp_path,
+        "boolean",
+        spec={"inputs": "schemas/input.json"},
+        files={"schemas/input.json": "true"},
+    )
+    with pytest.raises(SkillError, match="must be a JSON object"):
+        load_skill(d)
+
+
 def test_paths_cannot_escape_skill_dir(tmp_path: Path) -> None:
     (tmp_path / "secret.json").write_text("{}")
     d = write_skill(tmp_path, "escape", spec={"inputs": "../secret.json"})

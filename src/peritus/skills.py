@@ -198,7 +198,9 @@ def _resolve_inside(root: Path, relative: str) -> Path:
     return target
 
 
-def _load_schema(skill_dir: Path, ref: dict[str, Any] | str | None, label: str) -> dict | None:
+def _load_schema(
+    skill_dir: Path, ref: dict[str, Any] | str | None, label: str
+) -> dict[str, Any] | None:
     if ref is None:
         return None
     if isinstance(ref, str):
@@ -206,9 +208,12 @@ def _load_schema(skill_dir: Path, ref: dict[str, Any] | str | None, label: str) 
         if not path.is_file():
             raise SkillError(f"{label} schema file not found: {ref}")
         try:
-            ref = json.loads(path.read_text(encoding="utf-8"))
+            loaded = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
             raise SkillError(f"{label} schema is not valid JSON: {exc}") from exc
+        if not isinstance(loaded, dict):
+            raise SkillError(f"{label} schema must be a JSON object")
+        ref = loaded
     try:
         Draft202012Validator.check_schema(ref)
     except SchemaError as exc:

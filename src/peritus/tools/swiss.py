@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
@@ -88,7 +88,7 @@ class PopulationSeries(BaseModel):
     sources: list[Source]
 
 
-def _rows(result: dict, tool: str) -> list[dict]:
+def _rows(result: dict[str, Any], tool: str) -> list[dict[str, Any]]:
     if result.get("error"):
         hint = f" ({result['hint']})" if result.get("hint") else ""
         # STAT-TAB often times out on the first, uncached query; a retry usually works.
@@ -102,7 +102,7 @@ def _rows(result: dict, tool: str) -> list[dict]:
     return rows
 
 
-def population_series(result: dict, request: PopulationInput) -> list[Point]:
+def population_series(result: dict[str, Any], request: PopulationInput) -> list[Point]:
     """One point per year from a `bfs_population` (breakdown=total) reply."""
     points: dict[int, float] = {}
     for row in _rows(result, "bfs_population"):
@@ -119,7 +119,9 @@ def population_series(result: dict, request: PopulationInput) -> list[Point]:
     return [Point(period=y, value=v) for y, v in sorted(points.items())]
 
 
-def make_population(gateway: Callable[[], DataGateway]):
+def make_population(
+    gateway: Callable[[], DataGateway],
+) -> Callable[[PopulationInput], Awaitable[PopulationSeries]]:
     async def population(params: PopulationInput) -> PopulationSeries:
         """Yearly permanent resident population of Switzerland or a canton (BFS)."""
         arguments = {"params": {"region": params.region, "breakdown": "total"}}
@@ -233,7 +235,8 @@ def snb_payload(result: dict[str, Any], tool: str) -> dict[str, Any]:
     if not match:
         raise ToolError(f"SNB ({tool}): no data in the reply: {text[:200]!r}")
     try:
-        return json.loads(match.group(1))
+        data: dict[str, Any] = json.loads(match.group(1))
+        return data
     except ValueError as exc:
         raise ToolError(f"SNB ({tool}): unreadable data block: {exc}") from exc
 
@@ -351,7 +354,8 @@ def series_observations(
 
     The SNB API silently ignores unknown dimension items, so a missing series is an error.
     """
-    label, points = "", {}
+    label = ""
+    points: dict[str, float] = {}
     for payload in payloads:
         matches = [
             ts for ts in payload.get("timeseries", []) if ts.get("metadata", {}).get("key") == key
@@ -373,7 +377,7 @@ def series_observations(
     return label, [Observation(period=p, value=x) for p, x in sorted(points.items())]
 
 
-async def _fetch_mcp_cpi(gateway: DataGateway, first: int, last: int) -> list:
+async def _fetch_mcp_cpi(gateway: DataGateway, first: int, last: int) -> list[Any]:
     windows = [
         (y, min(y + CPI_WINDOW_YEARS - 1, last)) for y in range(first, last + 1, CPI_WINDOW_YEARS)
     ]
@@ -385,7 +389,9 @@ async def _fetch_mcp_cpi(gateway: DataGateway, first: int, last: int) -> list:
     return [(r, snb_payload(r.result, "snb_get_cube_data")) for r in recordings]
 
 
-def make_indicator(gateway: Callable[[], DataGateway]):
+def make_indicator(
+    gateway: Callable[[], DataGateway],
+) -> Callable[[IndicatorInput], Awaitable[IndicatorSeries]]:
     async def economic_indicator(params: IndicatorInput) -> IndicatorSeries:
         """Monthly or quarterly values of a Swiss economic indicator from the SNB data portal,
         from the year before `start_year` (needed for the first annual change)."""
@@ -453,7 +459,9 @@ class AnnualSeries(BaseModel):
     sources: list[Source]
 
 
-def make_exchange_rates(gateway: Callable[[], DataGateway]):
+def make_exchange_rates(
+    gateway: Callable[[], DataGateway],
+) -> Callable[[ExchangeRateInput], Awaitable[AnnualSeries]]:
     async def exchange_rates(params: ExchangeRateInput) -> AnnualSeries:
         """Annual average exchange rate of a currency in CHF (SNB cube devkua)."""
         per = 100 if params.currency in PER_100 else 1

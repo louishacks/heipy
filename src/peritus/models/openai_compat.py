@@ -87,7 +87,9 @@ class OpenAICompatAdapter(ModelAdapter):
 
     # ----------------------------------------------------------------- HTTP
 
-    async def _request(self, method: str, path: str, body: dict | None = None) -> dict[str, Any]:
+    async def _request(
+        self, method: str, path: str, body: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self._api_key}", "Accept": "application/json"}
         attempt = 0
         while True:
@@ -117,7 +119,8 @@ class OpenAICompatAdapter(ModelAdapter):
                 status_code=resp.status_code,
             )
         try:
-            return resp.json()
+            data: dict[str, Any] = resp.json()
+            return data
         except json.JSONDecodeError as exc:
             raise ModelError(f"{self.provider}: response is not JSON") from exc
 
@@ -125,7 +128,9 @@ class OpenAICompatAdapter(ModelAdapter):
         data = await self._request("GET", "/models")
         return sorted(m.get("id", "") for m in data.get("data", []) if isinstance(m, dict))
 
-    async def chat(self, request: ModelRequest, **extra: Any) -> tuple[dict, ModelResponse]:
+    async def chat(
+        self, request: ModelRequest, **extra: Any
+    ) -> tuple[dict[str, Any], ModelResponse]:
         if self.budget is not None:
             self.budget.check()
         body: dict[str, Any] = {

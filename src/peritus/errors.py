@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 
 class PeritusError(Exception):
     """Base class for all runtime errors."""
@@ -34,7 +36,7 @@ class ToolError(PeritusError):
 class OutputValidationError(PeritusError):
     """A tool or model output does not match its declared schema."""
 
-    def __init__(self, message: str, *, rejected: list[dict] | None = None) -> None:
+    def __init__(self, message: str, *, rejected: list[dict[str, Any]] | None = None) -> None:
         super().__init__(message)
         self.rejected = rejected or []  # generated texts a check rejected
 
