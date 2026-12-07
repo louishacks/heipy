@@ -17,6 +17,7 @@ def default_registry() -> ToolRegistry:
         stats,
         swiss,
         vat,
+        workdays,
     )
 
     registry = ToolRegistry()
@@ -31,6 +32,7 @@ def default_registry() -> ToolRegistry:
     law.register(registry)
     rent.register(registry)
     pension.register(registry)
+    workdays.register(registry)
     return registry
 
 
