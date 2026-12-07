@@ -6,7 +6,7 @@ Peritus is an open-source runtime that makes open-weight language models more us
 tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
-> **Status:** Phase 5 complete. Six skills, Swiss data from BFS and SNB through pinned MCP
+> **Status:** Phase 5 complete, plus an SME accounting pack (VAT, payroll, QR-bill). Nine skills, Swiss data from BFS and SNB through pinned MCP
 > servers with recorded replies, Apertus via Infomaniak, automatic routing. Measured results:
 > [docs/models.md](docs/models.md). Benchmark (36 tasks): Apertus 6/36 alone, 33/36 with Peritus;
 > Claude Opus 5.5 32/36 alone, 36/36 with Peritus ([docs/benchmarks.md](docs/benchmarks.md)).
@@ -36,6 +36,9 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
 | `swiss-economic-indicators` | Inflation, unemployment rate, real GDP growth, nominal GDP by year | BFS and SECO via the SNB data portal |
 | `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
+| `swiss-vat` | VAT by date: add/extract VAT, effective vs net tax rate method, registration threshold | pinned table of LTVA and ESTV ordinance |
+| `swiss-payroll` | Net salary, employee deductions and employer cost (AHV/IV/EO, ALV, BVG minimum) | pinned table of the federal laws, per year |
+| `swiss-qr-bill` | Check QR-bill data and build its payload; create QR / RF references | none (check digits computed) |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
 replies offline: see [docs/swiss-data.md](docs/swiss-data.md).

@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "Line": {
+      "properties": {
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "base": {
+          "description": "Annual amount the rate applies to.",
+          "title": "Base",
+          "type": "number"
+        },
+        "rate": {
+          "title": "Rate",
+          "type": "number"
+        },
+        "annual": {
+          "title": "Annual",
+          "type": "number"
+        },
+        "per_salary": {
+          "title": "Per Salary",
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "base",
+        "rate",
+        "annual",
+        "per_salary"
+      ],
+      "title": "Line",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "year": {
+      "title": "Year",
+      "type": "integer"
+    },
+    "gross_annual": {
+      "title": "Gross Annual",
+      "type": "number"
+    },
+    "gross_per_salary": {
+      "title": "Gross Per Salary",
+      "type": "number"
+    },
+    "salaries_per_year": {
+      "title": "Salaries Per Year",
+      "type": "integer"
+    },
+    "employee_deductions": {
+      "items": {
+        "$ref": "#/$defs/Line"
+      },
+      "title": "Employee Deductions",
+      "type": "array"
+    },
+    "employer_contributions": {
+      "items": {
+        "$ref": "#/$defs/Line"
+      },
+      "title": "Employer Contributions",
+      "type": "array"
+    },
+    "total_deductions_annual": {
+      "title": "Total Deductions Annual",
+      "type": "number"
+    },
+    "total_deductions_per_salary": {
+      "title": "Total Deductions Per Salary",
+      "type": "number"
+    },
+    "net_annual": {
+      "title": "Net Annual",
+      "type": "number"
+    },
+    "net_per_salary": {
+      "title": "Net Per Salary",
+      "type": "number"
+    },
+    "employer_cost_annual": {
+      "title": "Employer Cost Annual",
+      "type": "number"
+    },
+    "employer_cost_per_salary": {
+      "title": "Employer Cost Per Salary",
+      "type": "number"
+    },
+    "bvg_coordinated_salary": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bvg Coordinated Salary"
+    },
+    "family_allowances_min_per_month": {
+      "title": "Family Allowances Min Per Month",
+      "type": "number"
+    },
+    "result": {
+      "description": "Net salary per salary payment.",
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "year",
+    "gross_annual",
+    "gross_per_salary",
+    "salaries_per_year",
+    "employee_deductions",
+    "employer_contributions",
+    "total_deductions_annual",
+    "total_deductions_per_salary",
+    "net_annual",
+    "net_per_salary",
+    "employer_cost_annual",
+    "employer_cost_per_salary",
+    "bvg_coordinated_salary",
+    "family_allowances_min_per_month",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "PayrollResult",
+  "type": "object"
+}

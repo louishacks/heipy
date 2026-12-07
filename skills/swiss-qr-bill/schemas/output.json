@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "Check": {
+      "properties": {
+        "check": {
+          "title": "Check",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "ok",
+        "message"
+      ],
+      "title": "Check",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "valid": {
+      "title": "Valid",
+      "type": "boolean"
+    },
+    "result": {
+      "description": "check: 'valid' or 'invalid'; create_reference: the reference.",
+      "title": "Result",
+      "type": "string"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "account": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Account"
+    },
+    "account_type": {
+      "anyOf": [
+        {
+          "enum": [
+            "QR-IBAN",
+            "IBAN"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Account Type"
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference"
+    },
+    "reference_type": {
+      "anyOf": [
+        {
+          "enum": [
+            "QRR",
+            "SCOR",
+            "NON"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference Type"
+    },
+    "reference_formatted": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reference Formatted"
+    },
+    "check_digits": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "create_reference: the check digit(s) that were added.",
+      "title": "Check Digits"
+    },
+    "payload": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Text encoded in the Swiss QR Code.",
+      "title": "Payload"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "valid",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "QrBillResult",
+  "type": "object"
+}

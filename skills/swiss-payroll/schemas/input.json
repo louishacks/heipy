@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "description": "A gross salary and the facts the deductions depend on.",
+  "properties": {
+    "gross_salary": {
+      "description": "Gross salary per period (see `period`).",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Gross Salary",
+      "type": "number"
+    },
+    "period": {
+      "default": "month",
+      "enum": [
+        "month",
+        "year"
+      ],
+      "title": "Period",
+      "type": "string"
+    },
+    "salaries_per_year": {
+      "default": 12,
+      "description": "Number of salaries a year (13 with a 13th salary).",
+      "maximum": 14,
+      "minimum": 12,
+      "title": "Salaries Per Year",
+      "type": "integer"
+    },
+    "age": {
+      "anyOf": [
+        {
+          "maximum": 80,
+          "minimum": 15,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "BVG age: calendar year minus year of birth. Without it, no BVG credit.",
+      "title": "Age"
+    },
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Calendar year; default: current year.",
+      "title": "Year"
+    },
+    "accident_nonoccupational_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employee's non-occupational accident premium rate (NBU/AANP), if known.",
+      "title": "Accident Nonoccupational Rate"
+    },
+    "accident_occupational_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employer's occupational accident premium rate (BU/AAP), if known.",
+      "title": "Accident Occupational Rate"
+    },
+    "family_compensation_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employer's cantonal family-allowance contribution rate (FAK/CAF), if known.",
+      "title": "Family Compensation Rate"
+    },
+    "children_under_16": {
+      "default": 0,
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Children Under 16",
+      "type": "integer"
+    },
+    "children_in_training": {
+      "default": 0,
+      "description": "Children aged 16 to 25 in education or training.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Children In Training",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "gross_salary"
+  ],
+  "title": "PayrollRequest",
+  "type": "object"
+}

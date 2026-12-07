@@ -1,0 +1,357 @@
+{
+  "$defs": {
+    "AddVatInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "add_vat",
+          "title": "Operation",
+          "type": "string"
+        },
+        "amount": {
+          "description": "Amount excluding VAT.",
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "category": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "reduced",
+            "accommodation"
+          ],
+          "title": "Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "amount"
+      ],
+      "title": "AddVatInput",
+      "type": "object"
+    },
+    "CompareMethodsInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "compare_methods",
+          "title": "Operation",
+          "type": "string"
+        },
+        "turnover_incl_vat": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Turnover Incl Vat",
+          "type": "number"
+        },
+        "category": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "reduced",
+            "accommodation"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "input_tax": {
+          "default": 0.0,
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Input Tax",
+          "type": "number"
+        },
+        "net_tax_rate": {
+          "exclusiveMaximum": 0.2,
+          "exclusiveMinimum": 0,
+          "title": "Net Tax Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "operation",
+        "turnover_incl_vat",
+        "net_tax_rate"
+      ],
+      "title": "CompareMethodsInput",
+      "type": "object"
+    },
+    "EffectiveMethodInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "effective_method",
+          "title": "Operation",
+          "type": "string"
+        },
+        "sales": {
+          "items": {
+            "$ref": "#/$defs/Sale"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "title": "Sales",
+          "type": "array"
+        },
+        "input_tax": {
+          "default": 0.0,
+          "description": "Deductible input VAT of the period.",
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Input Tax",
+          "type": "number"
+        }
+      },
+      "required": [
+        "operation",
+        "sales"
+      ],
+      "title": "EffectiveMethodInput",
+      "type": "object"
+    },
+    "ExtractVatInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "extract_vat",
+          "title": "Operation",
+          "type": "string"
+        },
+        "amount": {
+          "description": "Amount including VAT.",
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "category": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "reduced",
+            "accommodation"
+          ],
+          "title": "Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "amount"
+      ],
+      "title": "ExtractVatInput",
+      "type": "object"
+    },
+    "NetTaxRateInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "net_tax_rate_method",
+          "title": "Operation",
+          "type": "string"
+        },
+        "turnover_incl_vat": {
+          "description": "Taxable turnover of the period, VAT included.",
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Turnover Incl Vat",
+          "type": "number"
+        },
+        "net_tax_rate": {
+          "description": "Net tax rate approved by the ESTV, as a decimal (0.062 = 6.2 %).",
+          "exclusiveMaximum": 0.2,
+          "exclusiveMinimum": 0,
+          "title": "Net Tax Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "operation",
+        "turnover_incl_vat",
+        "net_tax_rate"
+      ],
+      "title": "NetTaxRateInput",
+      "type": "object"
+    },
+    "RegistrationInput": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date of the supply or end of the period; default: today.",
+          "title": "Date"
+        },
+        "operation": {
+          "const": "registration_check",
+          "title": "Operation",
+          "type": "string"
+        },
+        "annual_turnover": {
+          "description": "Worldwide turnover from taxable supplies.",
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Annual Turnover",
+          "type": "number"
+        },
+        "nonprofit": {
+          "default": false,
+          "description": "Volunteer-run non-profit sports or cultural association, or public-interest organisation (threshold CHF 250,000).",
+          "title": "Nonprofit",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation",
+        "annual_turnover"
+      ],
+      "title": "RegistrationInput",
+      "type": "object"
+    },
+    "Sale": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "category": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "reduced",
+            "accommodation"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "includes_vat": {
+          "default": true,
+          "title": "Includes Vat",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "amount"
+      ],
+      "title": "Sale",
+      "type": "object"
+    }
+  },
+  "description": "One Swiss VAT calculation, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "add_vat": "#/$defs/AddVatInput",
+      "compare_methods": "#/$defs/CompareMethodsInput",
+      "effective_method": "#/$defs/EffectiveMethodInput",
+      "extract_vat": "#/$defs/ExtractVatInput",
+      "net_tax_rate_method": "#/$defs/NetTaxRateInput",
+      "registration_check": "#/$defs/RegistrationInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AddVatInput"
+    },
+    {
+      "$ref": "#/$defs/ExtractVatInput"
+    },
+    {
+      "$ref": "#/$defs/EffectiveMethodInput"
+    },
+    {
+      "$ref": "#/$defs/NetTaxRateInput"
+    },
+    {
+      "$ref": "#/$defs/CompareMethodsInput"
+    },
+    {
+      "$ref": "#/$defs/RegistrationInput"
+    }
+  ],
+  "title": "CalculateRequest"
+}

@@ -1,0 +1,9 @@
+{
+  "operation": "check",
+  "account": "CH44 3199 9123 0008 8901 2",
+  "reference": "21 00000 00003 13947 14300 09017",
+  "amount": 1949.75,
+  "creditor": {"name": "Robert Schneider AG", "street": "Rue du Lac", "building_number": "1268", "postal_code": "2501", "town": "Biel", "country": "CH"},
+  "debtor": {"name": "Pia-Maria Rutschmann-Schnyder", "street": "Grosse Marktgasse", "building_number": "28", "postal_code": "9400", "town": "Rorschach", "country": "CH"},
+  "message": "Order of 15 June 2026"
+}

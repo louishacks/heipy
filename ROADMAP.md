@@ -26,7 +26,13 @@
   - Done: second live run after the fixes: Apertus 6→33/36 with Peritus, Claude 32→36/36, no wrong value returned (CHF 0.77).
   - Next: a fresh, larger task set written before looking at results, to check that the gains generalise.
 
+- SME accounting pack (from [docs/use-cases.md](docs/use-cases.md))
+  - Done: `swiss-vat` (rates by date 2018-2026+, effective and net tax rate methods, the ten net tax rates of SR 641.202.62, registration threshold), `swiss-payroll` (AHV/IV/EO, ALV with its ceiling, BVG legal minimum, family allowance minimums; 2025-2026 parameters), `swiss-qr-bill` (IG 2.3 checks, payload via `qrbill`, QRR/SCOR references). Rules are pinned tables with Fedlex sources, labelled `retrieved`; every result is recomputed independently.
+  - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
+  - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
+
 ## Later
+- Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Phase 6 — FastAPI API and web Playground.
 - Phase 7 — Open-source release.
 
