@@ -20,12 +20,14 @@ The model only selects and extracts. Validation and grounding are deterministic.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from peritus import normalize
 from peritus.errors import ModelError, StructuredOutputError
 from peritus.models.base import Message, ModelAdapter, ModelRequest, extract_json
 from peritus.skills import Skill, SkillLevel
@@ -151,15 +153,28 @@ def implied_numbers(text: str) -> list[float]:
     return [float(n) for n, pattern in _FREQUENCIES.items() if re.search(pattern, lower)]
 
 
-def ungrounded_values(inputs: Any, query: str, defaults: dict[str, Any]) -> list[str]:
-    """Paths of numeric inputs that appear neither in the query (also as a percentage)
-    nor as a frequency stated in words ("monthly" -> 12)."""
+def ungrounded_values(
+    inputs: Any, query: str, defaults: dict[str, Any], today: dt.date | None = None
+) -> list[str]:
+    """Paths of numeric inputs that appear neither in the query (also as a percentage),
+    nor among the values the normalizer reads in it ("1,5 Mio" -> 1500000, "2020-2024" ->
+    2020 and 2024), nor as a frequency stated in words ("monthly" -> 12)."""
     present = numbers_in(query)
-    candidates = present + [n / 100 for n in present] + implied_numbers(query)
+    candidates = (
+        present
+        + [n / 100 for n in present]
+        + implied_numbers(query)
+        + normalize.grounding_values(normalize.find(query, today))
+    )
     missing: list[str] = []
 
     def walk(value: Any, path: str, top: str | None) -> None:
         if isinstance(value, bool):
+            return
+        if isinstance(value, str) and path.split(".")[-1] == EXPRESSION_KEY:
+            for n in numbers_in(value):
+                if n not in EXPRESSION_CONSTANTS and not any(_close(n, c) for c in candidates):
+                    missing.append(f"{path} ({n:g})")
             return
         if isinstance(value, int | float):
             if top is not None and top in defaults and value == defaults[top]:
@@ -177,13 +192,25 @@ def ungrounded_values(inputs: Any, query: str, defaults: dict[str, Any]) -> list
     return missing
 
 
+# An input named "expression" holds arithmetic (calc.evaluate): its numbers are grounded
+# like numeric inputs, except small whole numbers used as structure (round(x, 2), ^2, /100).
+EXPRESSION_KEY = "expression"
+EXPRESSION_CONSTANTS = {float(n) for n in range(13)} | {100.0}
+
+
 def _numbers_of(value: Any) -> list[float]:
     if isinstance(value, bool):
         return []
     if isinstance(value, int | float):
         return [float(value)]
     if isinstance(value, dict):
-        return [n for v in value.values() for n in _numbers_of(v)]
+        return [
+            n
+            for k, v in value.items()
+            for n in (
+                numbers_in(v) if k == EXPRESSION_KEY and isinstance(v, str) else _numbers_of(v)
+            )
+        ]
     if isinstance(value, list):
         return [n for v in value for n in _numbers_of(v)]
     return []
@@ -200,28 +227,59 @@ def _digit_strings(value: Any) -> list[str]:
     return []
 
 
-def unused_numbers(inputs: Any, query: str) -> list[float]:
-    """Numbers stated in the request that no extracted input uses (also as a percentage).
+def unused_numbers(inputs: Any, query: str, today: dt.date | None = None) -> list[float]:
+    """Values stated in the request that no extracted input uses.
 
-    A number the user gave but the inputs ignore usually means the wrong operation was
-    chosen (e.g. monthly deposits left out of a compound-interest calculation). A whole
-    number also counts as used when its digits appear in a text input, such as a group of
-    an IBAN, a payment reference or a postal code.
+    A value the user gave but the inputs ignore usually means the wrong operation was
+    chosen (e.g. monthly deposits left out of a compound-interest calculation). Values are
+    read by the normalizer, so "1,5 Mio" counts as 1500000 and "8,1 %" as 0.081 (or 8.1).
+    A whole number also counts as used when its digits appear in a text input, such as a
+    group of an IBAN, a payment reference or a postal code. A date counts as used when an
+    input holds it (ISO) or its year; a period when its first and last years are used.
+    Numbers written right after a letter ("Q4", "CO2", "n-1") are names, not values.
     """
     used = _numbers_of(inputs)
     texts = [d for d in _digit_strings(inputs) if d]
+    strings = _strings_of(inputs)
 
-    def in_text(n: float) -> bool:
-        if n < 0 or n != int(n):
+    def number_used(n: float) -> bool:
+        return any(_close(u, n) or _close(u, n / 100) for u in used)
+
+    def in_text(m: normalize.Mention) -> bool:
+        n = m.value
+        if n is None or n < 0 or n != int(n):
             return False
-        raw = [m.group() for m in re.finditer(r"\d+", query) if float(m.group()) == n]
-        return any(r in d for r in raw for d in texts)
+        raw = re.sub(r"\D", "", m.text)
+        return bool(raw) and any(raw in d for d in texts)
 
-    return [
-        n
-        for n in numbers_in(query, standalone=True)
-        if not any(_close(u, n) or _close(u, n / 100) for u in used) and not in_text(n)
-    ]
+    def year_used(d: dt.date) -> bool:
+        return number_used(float(d.year)) or any(str(d.year) in s for s in strings)
+
+    unused: list[float] = []
+    for m in normalize.find(query, today):
+        if m.relative or _ATTACHED.search(query, 0, m.start):
+            continue  # "today", "Q2" without a year: implied, not stated
+        if m.kind == "date" and m.date is not None:
+            if not (any(m.date.isoformat() in s for s in strings) or year_used(m.date)):
+                unused.append(float(m.date.year))
+        elif m.kind == "period" and m.period_start and m.period_end:
+            unused += [float(d.year) for d in {m.period_start, m.period_end} if not year_used(d)]
+        elif m.value is not None:
+            if m.kind == "percent" and number_used(m.value * 100):
+                continue
+            if not number_used(m.value) and not in_text(m):
+                unused.append(m.value * 100 if m.kind == "percent" else m.value)
+    return sorted(set(unused), key=unused.index)
+
+
+def _strings_of(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [t for v in value.values() for t in _strings_of(v)]
+    if isinstance(value, list):
+        return [t for v in value for t in _strings_of(v)]
+    return []
 
 
 # --------------------------------------------------------------------------- router
@@ -254,9 +312,16 @@ def compact_schema(schema: Any) -> str:
 
 
 class Router:
-    def __init__(self, model: ModelAdapter, *, max_candidates: int = 12) -> None:
+    def __init__(
+        self, model: ModelAdapter, *, max_candidates: int = 12, today: dt.date | None = None
+    ) -> None:
         self.model = model
         self.max_candidates = max_candidates
+        self._today = today  # fixed in tests; otherwise the current date
+
+    @property
+    def today(self) -> dt.date:
+        return self._today or dt.date.today()
 
     async def route(self, query: str, skills: list[Skill]) -> RouteDecision:
         query = query.strip()
@@ -300,7 +365,7 @@ class Router:
             return decision
 
         clock = Stopwatch()
-        missing = ungrounded_values(inputs, query, _defaults(skill.input_schema))
+        missing = ungrounded_values(inputs, query, _defaults(skill.input_schema), self.today)
         decision.steps.append(
             StepTrace(
                 id="route_ground",
@@ -320,17 +385,17 @@ class Router:
                 "Please provide them."
             )
             return decision
-        unused = unused_numbers(inputs, query)
+        unused = unused_numbers(inputs, query, self.today)
         if unused:
             # One more extraction, told which numbers it left out; then clarify if needed.
             retry = await self._step(
                 decision, "route_extract_unused", self._extract(query, skill, inputs, unused)
             )
             if retry is not None and not ungrounded_values(
-                retry, query, _defaults(skill.input_schema)
+                retry, query, _defaults(skill.input_schema), self.today
             ):
                 inputs = retry
-                unused = unused_numbers(inputs, query)
+                unused = unused_numbers(inputs, query, self.today)
             if unused:
                 shown = ", ".join(f"{n:g}" for n in unused)
                 decision.status, decision.inputs = "needs_clarification", inputs
@@ -414,6 +479,15 @@ class Router:
             rejected + out.rejected,
         )
 
+    def _hints(self, query: str) -> str:
+        found = normalize.find(query, self.today)
+        if not found:
+            return ""
+        return (
+            f"\n\nValues read in the request by a deterministic parser (today is "
+            f"{self.today}; percentages are already decimals):\n{normalize.hints(found)}"
+        )
+
     async def _extract(
         self,
         query: str,
@@ -427,7 +501,7 @@ class Router:
                 role="user",
                 content=f"Skill: {skill.name}: {skill.description}\n\n"
                 f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
-                f"\n\n<request>\n{query}\n</request>",
+                f"\n\n<request>\n{query}\n</request>" + self._hints(query),
             ),
         ]
         if previous is not None and unused:

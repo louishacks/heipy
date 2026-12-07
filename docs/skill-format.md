@@ -78,6 +78,8 @@ Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
     prompt: explain.md              # prompt file in the skill directory
     context: [inputs, compute]      # only these values are sent to the model
     # schema: {...}                 # optional: ask for validated JSON instead of text
+    # check_numbers: true           # default: every figure of a text answer must be in the
+                                    # data or the request; one rewrite, then the step fails
   optional: true                    # if it fails, deterministic results are still returned
 ```
 
@@ -131,6 +133,21 @@ Two modules hold what computing tools share:
   (`HALF_CENTIME`, `EXACT`, or absolute/relative), `check(name, expected, actual, tolerance)`
   and `verification(checks, method, conditions=...)`, which builds the common
   `Verification` output of `*.verify` tools.
+
+Three primitives help the model where it is weakest (understanding the request, not
+computing):
+
+- `peritus.normalize.find(text, reference_date)` reads numbers (Swiss formats, "1,5 Mio"),
+  percentages, amounts with a currency, dates, months, quarters, year ranges and relative
+  periods ("fin du trimestre", "letztes Jahr") in French, German, Italian and English.
+  Routing gives these readings to the extraction prompt and to its grounding checks.
+- `calc.evaluate` / `calc.verify` (skill `exact-calculator`): arithmetic expressions read by
+  a parser written in Peritus (no `eval`), evaluated with fractions and checked with
+  50-digit decimals. An input named `expression` is grounded like numeric inputs: its
+  numbers must appear in the request (whole numbers 0-12 and 100 are allowed as structure).
+- `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
+  text that neither the data nor the request supports, allowing rounding to the precision
+  written and percent/decimal forms. `llm` steps use it by default (`check_numbers`).
 
 A workflow requires that the recomputation agreed with the built-in schema `verified`:
 

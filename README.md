@@ -30,6 +30,7 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 
 | Skill | What it does | Data |
 |---|---|---|
+| `exact-calculator` | Arithmetic expressions evaluated with exact fractions (percentages, powers, rounding), so the model never computes in its head | none (computed) |
 | `financial-calculator` | Compound interest, future/present value, inflation adjustment, CAGR | none (computed) |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | numbers in the request |
 | `csv-data-analyzer` | Profile a CSV file (types, statistics, missing values, correlations) | local file |

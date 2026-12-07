@@ -30,6 +30,7 @@ from peritus.errors import (
     ToolError,
     WorkflowError,
 )
+from peritus.grounding import unsupported_numbers
 from peritus.result import Source, StepOutput, ValueKind
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
 from peritus.verify import VERIFIED_SCHEMA
@@ -60,6 +61,8 @@ class LLMSpec(BaseModel):
     output_schema: dict[str, Any] | None = Field(default=None, alias="schema")
     temperature: float | None = Field(default=None, ge=0, le=2)
     max_tokens: int | None = Field(default=None, gt=0)
+    # Text answers only: every figure must come from the data or the request (one rewrite).
+    check_numbers: bool = True
 
 
 class ValidateSpec(BaseModel):
@@ -367,9 +370,35 @@ class WorkflowExecutor:
                 model=structured.model,
             )
         response = await self.model.generate(model_request)
+        usage = response.usage
+        if spec.check_numbers:
+            unsupported = unsupported_numbers(response.text, context, request)
+            if unsupported:
+                listed = ", ".join(unsupported)
+                model_request = model_request.model_copy(
+                    update={
+                        "messages": [
+                            *model_request.messages,
+                            Message(role="assistant", content=response.text),
+                            Message(
+                                role="user",
+                                content=f"These figures are not in the data: {listed}. Rewrite the "
+                                "answer using only figures that appear in the data, exactly as "
+                                "written there. Reply with the answer only.",
+                            ),
+                        ]
+                    }
+                )
+                response = await self.model.generate(model_request)
+                usage = usage.add(response.usage)
+                unsupported = unsupported_numbers(response.text, context, request)
+                if unsupported:
+                    raise OutputValidationError(
+                        f"Generated text has figures not found in the data: {', '.join(unsupported)}"
+                    )
         return StepOutcome(
             output=response.text,
             kind=ValueKind.GENERATED,
-            usage=response.usage,
+            usage=usage,
             model=response.model,
         )
