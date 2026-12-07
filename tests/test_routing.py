@@ -235,6 +235,10 @@ def test_unused_numbers() -> None:
     # values copied as written into a text input (CSV data) are used
     csv = "month,sales\n2026-01,100.5\nA;12,50"
     assert unused_numbers({"text": csv}, f"Summarise:\n{csv}") == []
+    # names and units: "3e pilier", "Säule 3a", "7 l aux 100 km", "18 kWh/100 km"
+    assert unused_numbers({"r": 0.25}, "3e pilier, Säule 3a, taux 25 %") == []
+    assert unused_numbers({"c": 7, "e": 18}, "7 l aux 100 km, 18 kWh/100 km") == []
+    assert unused_numbers({"a": 5}, "5 apples and 100 pears") == [100]
 
 
 FIN08 = "I invest CHF 20,000 and add CHF 300 at the end of every month for 15 years at 5 %."

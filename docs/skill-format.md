@@ -30,6 +30,11 @@ metadata:                      # optional, strings only
 Instructions for the model.
 ```
 
+`metadata.keywords` (optional) lists words people use for the skill in French, German
+and Italian. When there are more than 12 skills, the router keeps those that share the
+most words with the request (name, title, description, keywords, lexicon terms), so a
+skill described in English needs them to be found from a request in another language.
+
 Other frontmatter keys are rejected. `metadata` values must be strings (no lists or nesting);
 the frontmatter is read with every scalar as a string, so `version: 1.10` stays `"1.10"`.
 

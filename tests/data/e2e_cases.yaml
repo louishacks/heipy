@@ -563,3 +563,141 @@
   extract: {year: 2027, age: 45, days_per_week: 5}
   expect: {entitlement_days: 20, weeks: 4}
   answer: "Your legal minimum is {entitlement_days} days of holidays in 2027."
+
+# ----------------------------------------------------------------- car-cost
+# Yearly cost = (price - resale) / years + km / 100 x consumption x price + fixed costs.
+- skill: car-cost
+  lang: fr
+  # 3000 + 700 x 1.90 + 1000 + 300 + 800 = 6430 a year = 535.83 a month
+  query: "Voiture achetée 30 000 francs, revendue 12 000 francs après 6 ans, 10 000 km par an, 7 litres aux 100 km à 1,90 franc le litre, assurance 1 000 francs, impôt 300 francs et entretien 800 francs par an : combien me coûte-t-elle par mois ?"
+  extract: {purchase_price: 30000, resale_value: 12000, years: 6, km_per_year: 10000, consumption_per_100km: 7, energy_price: 1.9, insurance_per_year: 1000, tax_per_year: 300, maintenance_per_year: 800}
+  expect: {yearly_cost: 6430, monthly_cost: 535.83}
+  answer: "Votre voiture coûte environ CHF {monthly_cost} par mois."
+
+- skill: car-cost
+  lang: de
+  # 5000 + 2700 x 0.25 + 1200 + 400 = 7275 a year = 606.25 a month
+  query: "Elektroauto für 50'000 Franken, Restwert 25'000 Franken nach 5 Jahren, 15'000 km pro Jahr, 18 kWh pro 100 km zu 0.25 Franken, Versicherung 1'200 und Unterhalt 400 Franken pro Jahr. Was kostet es im Monat?"
+  extract: {purchase_price: 50000, resale_value: 25000, years: 5, km_per_year: 15000, consumption_per_100km: 18, energy_price: 0.25, insurance_per_year: 1200, maintenance_per_year: 400}
+  expect: {yearly_cost: 7275, monthly_cost: 606.25}
+  answer: "Das Auto kostet rund CHF {monthly_cost} pro Monat."
+
+- skill: car-cost
+  lang: it
+  # 3000 + 720 x 1.80 + 900 + 250 + 700 = 6146 a year = 512.17 a month
+  query: "Auto da 20'000 franchi, rivenduta a 8'000 dopo 4 anni, 12'000 km all'anno, 6 litri ogni 100 km a 1,80 franchi al litro, assicurazione 900, imposta 250 e manutenzione 700 franchi all'anno: quanto costa al mese?"
+  extract: {purchase_price: 20000, resale_value: 8000, years: 4, km_per_year: 12000, consumption_per_100km: 6, energy_price: 1.8, insurance_per_year: 900, tax_per_year: 250, maintenance_per_year: 700}
+  expect: {yearly_cost: 6146, monthly_cost: 512.17}
+  answer: "L'auto costa circa CHF {monthly_cost} al mese."
+
+- skill: car-cost
+  lang: en
+  # 3000 + 440 x 2.00 + 1100 + 600 = 5580 a year = 465 a month
+  query: "A car bought for CHF 35,000 and sold for CHF 14,000 after 7 years, 8,000 km a year at 5.5 litres per 100 km and CHF 2.00 a litre, insurance CHF 1,100 and maintenance CHF 600 a year. What does it cost per month?"
+  extract: {purchase_price: 35000, resale_value: 14000, years: 7, km_per_year: 8000, consumption_per_100km: 5.5, energy_price: 2.0, insurance_per_year: 1100, maintenance_per_year: 600}
+  expect: {yearly_cost: 5580, monthly_cost: 465}
+  answer: "The car costs about CHF {monthly_cost} a month."
+
+# ----------------------------------------------------------------- swiss-lamal-deductible
+# Yearly cost = premiums + costs up to the deductible + 10 % of the rest, capped at
+# CHF 700 (children: CHF 350) (OAMal art. 93 and 103).
+- skill: swiss-lamal-deductible
+  lang: fr
+  # 300: 5000 + 300 + 70 = 5370; 2500: 3700 + 1000 = 4700
+  query: "Prime annuelle de 5 000 francs avec la franchise de 300 francs, ou de 3 700 francs avec la franchise de 2 500 francs. Je prévois 1 000 francs de frais médicaux. Quelle franchise choisir ?"
+  extract: {options: [{deductible: 300, premium: 5000}, {deductible: 2500, premium: 3700}], expected_costs: 1000}
+  expect: {best_deductible: 2500, best_total: 4700}
+  answer: "La franchise de 2 500 francs revient le moins cher : CHF {best_total} par an."
+
+- skill: swiss-lamal-deductible
+  lang: de
+  # Monthly premiums x 12: 300: 5040 + 300 + 270 = 5610; 1500: 4200 + 1500 + 150 = 5850
+  query: "Meine Prämie beträgt 420 Franken pro Monat mit Franchise 300 oder 350 Franken pro Monat mit Franchise 1'500. Ich erwarte 3'000 Franken Arztkosten. Welche Franchise lohnt sich?"
+  extract: {options: [{deductible: 300, premium: 420}, {deductible: 1500, premium: 350}], premium_period: month, expected_costs: 3000}
+  expect: {best_deductible: 300, best_total: 5610}
+  answer: "Die Franchise 300 ist am günstigsten: CHF {best_total} pro Jahr."
+
+- skill: swiss-lamal-deductible
+  lang: it
+  # No costs: 300: 4500; 2500: 3400
+  query: "Premio annuo di 4'500 franchi con franchigia 300 oppure 3'400 franchi con franchigia 2'500, senza spese mediche previste. Quale franchigia conviene?"
+  extract: {options: [{deductible: 300, premium: 4500}, {deductible: 2500, premium: 3400}], expected_costs: 0}
+  expect: {best_deductible: 2500, best_total: 3400}
+  answer: "Conviene la franchigia di 2'500 franchi: CHF {best_total} all'anno."
+
+- skill: swiss-lamal-deductible
+  lang: en
+  # Child: 0: 1200 + 150 = 1350; 600: 900 + 600 + 90 = 1590
+  query: "For my child, the yearly premium is CHF 1,200 with a deductible of 0 or CHF 900 with a deductible of 600. We expect CHF 1,500 of medical costs. Which deductible is cheaper?"
+  extract: {options: [{deductible: 0, premium: 1200}, {deductible: 600, premium: 900}], expected_costs: 1500, child: true}
+  expect: {best_deductible: 0, best_total: 1350}
+  answer: "The deductible of 0 is cheaper: CHF {best_total} a year."
+
+# ----------------------------------------------------------------- swiss-mortgage-affordability
+# Bank practice: 5 % imputed interest on the loan, amortisation of the loan above two
+# thirds of the price within 15 years, 1 % running costs, at most a third of gross
+# income, at least 20 % equity. Max price P: 0.06 P + P/45 - E (0.05 + 1/15) <= I / 3.
+- skill: swiss-mortgage-affordability
+  lang: fr
+  # 37500 + 5555.56 + 10000 = 53055.56 / 180000 = 0.29475
+  query: "Pouvons-nous acheter une maison à 1 000 000 francs avec 250 000 francs de fonds propres et un revenu brut de 180 000 francs par an ?"
+  extract: {price: 1000000, equity: 250000, gross_income: 180000}
+  expect: {burden_ratio: 0.2947530864, affordable: true}
+  answer: "Les charges représentent {burden_ratio} de votre revenu."
+
+- skill: swiss-mortgage-affordability
+  lang: de
+  # (140000 / 3 + 300000 x 0.116667) / 0.082222 = 993243.24 (equity allows 1.5 million)
+  query: "Mit 300'000 Franken Eigenkapital und einem Bruttoeinkommen von 140'000 Franken pro Jahr: Wie teuer darf unser Haus höchstens sein?"
+  extract: {equity: 300000, gross_income: 140000}
+  expect: {max_price: 993243.24, max_price_limited_by: income}
+  answer: "Ihr Haus darf höchstens CHF {max_price} kosten."
+
+- skill: swiss-mortgage-affordability
+  lang: it
+  # Equity 100000 / 600000 = 16.7 % < 20 %; costs 25000 + 6666.67 + 6000 = 37666.67
+  query: "Un appartamento da 600'000 franchi con 100'000 franchi di fondi propri e un reddito lordo di 100'000 franchi all'anno: è sostenibile?"
+  extract: {price: 600000, equity: 100000, gross_income: 100000}
+  expect: {equity_ok: false, affordable: false, burden_ratio: 0.3766666667}
+  answer: "No: i costi sarebbero {burden_ratio} del reddito e i fondi propri non bastano."
+
+- skill: swiss-mortgage-affordability
+  lang: en
+  # Income would allow 1023648.65, but 20 % equity caps the price at 150000 / 0.2
+  query: "With CHF 150,000 of equity and a gross household income of CHF 200,000 a year, what is the most expensive home we can buy?"
+  extract: {equity: 150000, gross_income: 200000}
+  expect: {max_price: 750000, max_price_limited_by: equity}
+  answer: "At most CHF {max_price}, limited by your equity."
+
+# ----------------------------------------------------------------- swiss-pillar-3a
+# 2027 limits: CHF 7,373 with a pension fund; without, 20 % of earned income up to 36,864.
+- skill: swiss-pillar-3a
+  lang: fr
+  query: "Je suis salarié avec une caisse de pension et je verse le maximum au 3e pilier en 2027. Mon taux marginal d'imposition est de 25 %. Combien d'impôts j'économise ?"
+  extract: {year: 2027, has_pension_fund: true, marginal_tax_rate: 0.25}
+  expect: {deductible_amount: 7373, tax_saving: 1843.25}
+  answer: "Vous économisez environ CHF {tax_saving} d'impôts."
+
+- skill: swiss-pillar-3a
+  lang: de
+  # 20 % of 200000 = 40000, capped at 36864; x 35 % = 12902.40
+  query: "Selbständig ohne Pensionskasse, Erwerbseinkommen 200'000 Franken im Jahr 2027, Grenzsteuersatz 35 %: Wie viel Steuern spare ich mit der Säule 3a?"
+  extract: {year: 2027, has_pension_fund: false, earned_income: 200000, marginal_tax_rate: 0.35}
+  expect: {deductible_amount: 36864, tax_saving: 12902.4}
+  answer: "Sie sparen rund CHF {tax_saving} Steuern."
+
+- skill: swiss-pillar-3a
+  lang: it
+  # 5000 x 28 % = 1400
+  query: "Ho una cassa pensione e verso 5'000 franchi nel pilastro 3a nel 2027, con un'aliquota marginale del 28 %. Quanto risparmio di imposte?"
+  extract: {year: 2027, has_pension_fund: true, contribution: 5000, marginal_tax_rate: 0.28}
+  expect: {deductible_amount: 5000, tax_saving: 1400}
+  answer: "Risparmia circa CHF {tax_saving} di imposte."
+
+- skill: swiss-pillar-3a
+  lang: en
+  # 20 % of 60000 = 12000; x 20 % = 2400
+  query: "I am self-employed with no pension fund and earn CHF 60,000 in 2027. My marginal tax rate is 20 %. How much tax do I save with the maximum pillar 3a payment?"
+  extract: {year: 2027, has_pension_fund: false, earned_income: 60000, marginal_tax_rate: 0.2}
+  expect: {deductible_amount: 12000, tax_saving: 2400}
+  answer: "You save about CHF {tax_saving} in tax."

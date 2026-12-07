@@ -18,7 +18,7 @@ import yaml
 from peritus import Runtime, SkillRegistry
 from peritus.models import MockAdapter
 from peritus.models.base import ModelRequest
-from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM
+from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM, shortlist
 from peritus.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +65,15 @@ def test_every_skill_has_a_case_in_each_of_its_languages() -> None:
     )
     assert not missing, f"no end-to-end case in tests/data/e2e_cases.yaml for: {missing}"
     assert {c["lang"] for c in CASES} <= set(LANGUAGES)
+
+
+@pytest.mark.parametrize("case", CASES, ids=_id)
+def test_word_shortlist_keeps_the_skill_in_every_language(case: dict[str, Any]) -> None:
+    """The router offers the model at most 12 skills, chosen by shared words. Kept to 8
+    here so that the library can grow: a request in German or Italian must still find
+    its skill (`keywords` in SKILL.md metadata hold words in the other languages)."""
+    skills = SkillRegistry.discover(ROOT / "skills").list()
+    assert case["skill"] in [s.name for s in shortlist(case["query"], skills, 8)]
 
 
 @pytest.mark.parametrize("case", CASES, ids=_id)

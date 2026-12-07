@@ -109,10 +109,12 @@ def _words(text: str) -> set[str]:
 
 
 def _profile(skill: Skill) -> str:
-    """What the shortlist compares with a request: name, title, description, lexicon terms."""
+    """What the shortlist compares with a request: name, title, description, the
+    `keywords` metadata (words of requests in other languages) and lexicon terms."""
     title = skill.metadata.get("title", "")
+    keywords = skill.metadata.get("keywords", "")
     terms = " ".join(t for entry in skill.spec.lexicon for t in entry.terms)
-    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {terms}"
+    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms}"
 
 
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
@@ -136,6 +138,11 @@ _NUMBER = re.compile(
 _ATTACHED = re.compile(r"[^\W\d_]-?$")
 # A number after a standard or law prefix ("ISO 11649", "SR 641.20", "art. 25") is a name.
 _NAMED = re.compile(r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\.)\s*$")
+# A number followed by one letter is a name too ("3a", "3e pilier", "2b").
+_LETTERED = re.compile(r"[^\W\d_](?![^\W\d_])")
+# The 100 of a consumption unit ("7 l aux 100 km", "18 kWh/100 km") is not a value.
+_PER_100 = re.compile(r"(?:\bper|\bpro|\bpar|\baux|\bau|\bogni|\bevery|\bje|\bsu|/)\s*$", re.I)
+_KM = re.compile(r"\s*km\b", re.I)
 
 
 def numbers_in(text: str, *, standalone: bool = False) -> list[float]:
@@ -349,6 +356,10 @@ def unused_numbers(
             continue  # "answer 1 for yes": describes the reply
         if m.relative or _ATTACHED.search(query, 0, m.start) or _NAMED.search(query, 0, m.start):
             continue  # "today", "Q2" without a year: implied, not stated
+        if m.kind == "number" and _LETTERED.match(query, m.end):
+            continue  # "pilier 3a", "3e pilier": a name
+        if m.value == 100 and _PER_100.search(query, 0, m.start) and _KM.match(query, m.end):
+            continue  # "per 100 km": part of a unit
         if m.kind == "date" and m.date is not None:
             if not (any(m.date.isoformat() in s for s in strings) or year_used(m.date)):
                 unused.append(float(m.date.year))
