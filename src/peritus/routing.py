@@ -92,6 +92,7 @@ _STOP = frozenset(
     non anche nel nella dal dalla alla allo agli
     de la le du en et au un si se ne je tu il on of to in an at by or is it as be my we us
     im am zu da es er ob di da al lo uno ho ha
+    ich mich mir habe hat haben bin kann muss soll wird werden puis dois suis ai ma posso devo mi io do am
     """.split()  # noqa: SIM905
 )
 

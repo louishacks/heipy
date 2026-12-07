@@ -1,0 +1,91 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "cost": {
+      "description": "Acquisition cost.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "title": "Cost",
+      "type": "number"
+    },
+    "category": {
+      "anyOf": [
+        {
+          "enum": [
+            "residential_building",
+            "residential_building_with_land",
+            "office_building",
+            "office_building_with_land",
+            "hotel_building",
+            "hotel_building_with_land",
+            "industrial_building",
+            "industrial_building_with_land",
+            "high_bay_warehouse",
+            "building_on_third_party_land",
+            "rail_siding",
+            "water_pipes",
+            "tanks_containers",
+            "furniture_fixtures",
+            "transport_without_motor",
+            "production_machines",
+            "motor_vehicles",
+            "shift_machines",
+            "chemical_machines",
+            "office_machines",
+            "it_hardware_software",
+            "control_systems",
+            "safety_measuring",
+            "tools_equipment",
+            "hotel_tableware_linen",
+            "intangible_goodwill"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ESTV category; gives the normal rate.",
+      "title": "Category"
+    },
+    "rate": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rate on the book value, instead of the ESTV rate.",
+      "title": "Rate"
+    },
+    "method": {
+      "default": "declining",
+      "description": "On the book value (declining) or on the cost at half the rate.",
+      "enum": [
+        "declining",
+        "straight_line"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "years": {
+      "default": 5,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Years",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "cost"
+  ],
+  "title": "DepreciationRequest",
+  "type": "object"
+}

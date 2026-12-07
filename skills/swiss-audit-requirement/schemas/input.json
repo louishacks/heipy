@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "YearFigures": {
+      "additionalProperties": false,
+      "properties": {
+        "balance_sheet_total": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Balance Sheet Total",
+          "type": "number"
+        },
+        "revenue": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Revenue",
+          "type": "number"
+        },
+        "full_time_jobs": {
+          "description": "Full-time jobs, yearly average.",
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "title": "Full Time Jobs",
+          "type": "number"
+        }
+      },
+      "required": [
+        "balance_sheet_total",
+        "revenue",
+        "full_time_jobs"
+      ],
+      "title": "YearFigures",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The last two financial years of a company (AG, GmbH, cooperative).",
+  "properties": {
+    "previous_year": {
+      "$ref": "#/$defs/YearFigures"
+    },
+    "last_year": {
+      "$ref": "#/$defs/YearFigures"
+    },
+    "listed_or_bonds": {
+      "default": false,
+      "description": "Listed shares or bond debt.",
+      "title": "Listed Or Bonds",
+      "type": "boolean"
+    },
+    "consolidates": {
+      "default": false,
+      "description": "Must prepare group accounts.",
+      "title": "Consolidates",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "previous_year",
+    "last_year"
+  ],
+  "title": "AuditRequest",
+  "type": "object"
+}

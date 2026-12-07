@@ -1,0 +1,36 @@
+fr:
+  title: Combien d'intérêts moratoires puis-je réclamer ?
+  description: Intérêt moratoire sur une facture impayée - 5 % l'an selon l'art. 104 CO, ou un taux convenu plus élevé, du jour de la demeure au paiement.
+  fields:
+    amount: Montant impayé
+    start: {label: Début de la demeure, description: "Lendemain de l'échéance convenue ou du rappel."}
+    end: {label: Fin, description: "Jour du paiement ou du calcul."}
+    rate: {label: Taux annuel, description: "5 % selon la loi ; plus élevé seulement si convenu."}
+    day_count: Décompte des jours
+  choices:
+    act/365: Jours effectifs / 365
+    30/360: Mois de 30 jours / 360
+de:
+  title: Wie viel Verzugszins kann ich verlangen?
+  description: Verzugszins auf einer unbezahlten Rechnung - 5 % pro Jahr nach Art. 104 OR oder ein höherer vereinbarter Satz, vom Verzug bis zur Zahlung.
+  fields:
+    amount: Unbezahlter Betrag
+    start: {label: Beginn des Verzugs, description: "Tag nach dem vereinbarten Verfalltag oder nach der Mahnung."}
+    end: {label: Ende, description: "Tag der Zahlung oder der Berechnung."}
+    rate: {label: Jahreszins, description: "5 % nach Gesetz; höher nur wenn vereinbart."}
+    day_count: Tageszählung
+  choices:
+    act/365: Effektive Tage / 365
+    30/360: Monate zu 30 Tagen / 360
+it:
+  title: Quanti interessi di mora posso chiedere?
+  description: Interessi di mora su una fattura non pagata - 5 % all'anno secondo l'art. 104 CO, o un tasso convenuto più alto, dalla mora al pagamento.
+  fields:
+    amount: Importo non pagato
+    start: {label: Inizio della mora, description: "Giorno dopo la scadenza convenuta o dopo il sollecito."}
+    end: {label: Fine, description: "Giorno del pagamento o del calcolo."}
+    rate: {label: Tasso annuo, description: "5 % per legge; più alto solo se convenuto."}
+    day_count: Conteggio dei giorni
+  choices:
+    act/365: Giorni effettivi / 365
+    30/360: Mesi di 30 giorni / 360

@@ -1,0 +1,27 @@
+fr:
+  title: Quand serai-je rentable ?
+  description: Seuil de rentabilité - unités et chiffre d'affaires nécessaires pour couvrir les frais fixes, à partir du prix et du coût variable par unité, avec bénéfice visé et marge de sécurité.
+  fields:
+    fixed_costs: Frais fixes
+    price: Prix de vente par unité
+    variable_cost: Coût variable par unité
+    target_profit: Bénéfice visé
+    expected_units: Unités prévues
+de:
+  title: Ab wann bin ich rentabel?
+  description: Break-even - Stückzahl und Umsatz zur Deckung der Fixkosten aus Preis und variablen Kosten pro Stück, mit Gewinnziel und Sicherheitsmarge.
+  fields:
+    fixed_costs: Fixkosten
+    price: Verkaufspreis pro Stück
+    variable_cost: Variable Kosten pro Stück
+    target_profit: Gewinnziel
+    expected_units: Erwartete Stückzahl
+it:
+  title: Quando sarò in pareggio?
+  description: Punto di pareggio - unità e cifra d'affari necessarie per coprire i costi fissi, dal prezzo e dal costo variabile per unità, con utile obiettivo e margine di sicurezza.
+  fields:
+    fixed_costs: Costi fissi
+    price: Prezzo di vendita per unità
+    variable_cost: Costo variabile per unità
+    target_profit: Utile obiettivo
+    expected_units: Unità previste
