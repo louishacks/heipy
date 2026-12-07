@@ -1,0 +1,58 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - pension.parameters
+  - pension.estimate
+  - pension.verify
+result: estimate
+workflow:
+  - id: parameters
+    tool: pension.parameters
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: estimate
+    tool: pension.estimate
+    input:
+      request: "${inputs}"
+      parameters: "${parameters.output}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${estimate.output}"
+
+  - id: verify
+    tool: pension.verify
+    input:
+      request: "${inputs}"
+      parameters: "${parameters.output}"
+      computed: "${estimate.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, parameters, estimate]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+lexicon:
+  - field: sex
+    value: female
+    source: "wording of the request"
+    terms: [née, femme, Frau, woman, donna, nata]

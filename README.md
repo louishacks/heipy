@@ -40,6 +40,9 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-vat` | VAT by date: add/extract VAT, effective vs net tax rate method, registration threshold | pinned table of LTVA and ESTV ordinance |
 | `swiss-payroll` | Net salary, employee deductions and employer cost (AHV/IV/EO, ALV, BVG minimum) | pinned table of the federal laws, per year |
 | `swiss-qr-bill` | Check QR-bill data and build its payload; create QR / RF references | none (check digits computed) |
+| `swiss-law-lookup` | Exact text of an article of the CC, CO or CP (fr/de/it), with its citation | pinned Fedlex snapshot |
+| `swiss-rent-adjustment` | Rent change allowed by the reference mortgage rate (and 40 % of inflation), with a reduction request letter in fr/de/it/en | pinned BWO/OFL reference rate history |
+| `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
 replies offline: see [docs/swiss-data.md](docs/swiss-data.md).

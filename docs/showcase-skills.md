@@ -1,0 +1,83 @@
+# Showcase skills: 30 questions for a first use
+
+The goal: a person or a small company asks an everyday question and gets, in seconds, an
+exact figure with its source. This page tracks the 30 questions chosen for that first
+impression, what each one reuses, and what is built, reduced or left out, and why.
+
+Rules for every skill (see `CLAUDE.md`): Python computes from pinned, dated and sourced rule
+tables; an independent second computation checks the result; benchmark tasks are written
+before the code and before any live run; no advice, and every assumption is repeated.
+
+Status: **done** (merged or in the open wave PR), **wave 2/3** (planned), **reduced** (a
+deterministic part only, with the limit stated), **skipped** (with the reason).
+
+## Citizens
+
+| # | Question | Skill | Status | Notes |
+|---|---|---|---|---|
+| 1 | Can my rent go down? | `swiss-rent-adjustment` | done (wave 1) | BWO/OFL reference rate history since 2008, OBLF art. 13 and 16, letter in fr/de/it/en |
+| 2 | What does my car really cost a month? | new | wave 2 | depreciation, financing, fuel or power use; insurance and cantonal tax entered by the person |
+| 3 | Which LAMal deductible should I choose? | new | wave 2, reduced | break-even between deductibles from premiums the person reads on priminfo.admin.ch; the yearly BAG premium open data can come later |
+| 4 | How much will I get at retirement? | `swiss-pension-estimate` | done (wave 1) | LAVS art. 34 formula, 13th pension, BVG legal minimum, AVS 21 reference ages; an estimate, said so |
+| 5 | How much tax does a 3rd pillar save? | new | wave 2, reduced | 3a maxima pinned (7,373 / 36,864 in 2027); the saving needs the person's marginal rate, since cantonal tax needs ESTV permission |
+| 6 | My net salary from my gross | `swiss-payroll` | done | 2027 parameters added in wave 1 |
+| 7 | Can I afford this home? | new | wave 2 | equity, imputed rate, amortisation and one-third rule of bank practice, sources named as practice, not law |
+| 8 | Rent or buy over 20 years? | new | wave 2 | reuses the finance tools |
+| 9 | Notice period: until when? | new | wave 2 | CO art. 335a-335c, 336c protection periods; date arithmetic |
+| 10 | How many holiday days are left? | new | wave 2 | CO art. 329a (4 weeks, 5 under 20), pro rata |
+| 11 | Family allowances and parental leave in my canton | new | wave 2 | federal minimums pinned; cantonal amounts from the yearly OFAS table; EO maternity and paternity rules |
+| 12 | Has my purchasing power fallen? | new workflow | wave 2 | CPI from `swiss-economic-indicators` and the inflation adjustment of `financial-calculator` |
+| 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |
+| 14 | How many working days until...? | new | wave 2 | `holidays` library, cantonal public holidays |
+| 15 | How much to save a month for a goal? | `financial-calculator` | wave 2 | add the "payment for a target" operation if missing |
+| 16 | Convert and compare prices in CHF | `chf-exchange-rates` | done, wave 2 extension | annual averages today; daily SNB rates next |
+| 17 | Read and explain a bill or statement PDF | documents infrastructure | wave 3, reduced | figures extracted with their page, sums rechecked by Python; the explanation is labelled generated |
+| 18 | My commune in figures | `swiss-demographics` | wave 2 | cantons today; communes through BFS STAT-TAB |
+
+## Small companies
+
+| # | Question | Skill | Status | Notes |
+|---|---|---|---|---|
+| 19 | Create a QR-bill in 30 seconds | `swiss-qr-bill` | done, wave 3 extension | payload and references today; payment part as PDF/SVG in wave 3 |
+| 20 | VAT: effective or net tax rate method? | `swiss-vat` | done | comparison already built |
+| 21 | Total cost of an employee | `swiss-payroll` | done | employer cost; 2027 parameters |
+| 22 | Monthly payslips from a CSV | `swiss-payroll` + documents | wave 3 | one row per employee, PDF payslips |
+| 23 | Must I register for VAT? Do I need an audit? | `swiss-vat` + new | wave 3 | VAT threshold built; audit thresholds of CO art. 727 and opting-out art. 727a |
+| 24 | Late interest on an unpaid invoice and a reminder | new | wave 3 | CO art. 104 (5 %), reminder letter as PDF |
+| 25 | Tax depreciation of my equipment | new | wave 3 | ESTV federal depreciation rates |
+| 26 | Break-even and selling price | new | wave 3 | plain deterministic formulas |
+| 27 | Loan or leasing: the real cost? | new | wave 3 | effective rate (IRR) of both offers |
+| 28 | Analyse my accounting CSV export | `csv-data-analyzer` | wave 3 extension | DuckDB for larger files, monthly trends |
+| 29 | Sole proprietorship, GmbH or AG? | new | wave 3, reduced | a comparison of legal facts (capital, liability, formation, CO art. 773 and 621) without a recommendation |
+| 30 | 12-month cash-flow forecast | new | wave 3 | projection of the inflows and outflows given; no statistical forecast in the first version |
+
+Also approved (Louis, 2026-12-07), after the showcase waves: bank statements (camt.053)
+reconciled with QR-bills, PDF reminders for unpaid invoices, pain.001 payment orders, IBAN
+and bank lookup, Word letters, VAT and AHV deadlines exported to a calendar. Libraries are
+added as optional extras when a skill needs them (Jinja2 and a PDF writer, `holidays`,
+DuckDB, SymPy, ...). `beancount` is GPL-2.0: not a dependency of this Apache-2.0 project.
+
+## Wave 1 (this PR)
+
+- `swiss-payroll`: 2027 parameters (pensions +1.59 %, so BVG entry 23,040, coordination
+  26,880, upper limit 92,160, minimum coordinated 3,840; contribution rates unchanged).
+  Sources: Federal Council press release of 2026-10-02 and the OFAS fact sheet; key figures
+  of the Neuchâtel compensation office for the unchanged rates and the upper limit.
+- `swiss-rent-adjustment`: reference rate table (BWO/OFL, published 2026-12-01: 1.25 % since
+  2025-09-02), increase +3 % per quarter point, reduction 1 - 1/(1 + 0.03 n) (2.91 %, 5.66 %,
+  8.26 %, 10.71 %), optional 40 % of the CPI change and general cost increases, letter
+  template filled by Python (no model).
+- `swiss-pension-estimate`: AHV formula with the 2026 and 2027 minimum pensions, partial
+  pension approximated by years/44, 13th pension, BVG legal minimum with the minimum
+  interest of the year (1.25 % to 2026, 2 % in 2027), conversion 6.8 %, AVS 21 reference ages.
+- Routing: with more than 12 skills, the word-overlap shortlist dropped the financial
+  calculator for a savings question (it counted "how", "much", "for"). It now ignores
+  function words in four languages, compares five-letter stems and also reads each skill's
+  title and lexicon.
+- Benchmark: `benchmarks/tasks-wave1.jsonl` (16 tasks, frozen in its own commit before the
+  code). Not run live: a live run needs Louis's approval.
+
+Known limits: the official AHV tables use income brackets, so the formula can differ from
+the real pension by a few francs; the BVG estimate is the legal minimum, which most
+pension funds exceed; the rent result does not judge local usual rents or the landlord's
+return.

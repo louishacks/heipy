@@ -75,18 +75,41 @@ class RouteDecision(BaseModel):
 _WORD = re.compile(r"[a-zà-ÿ0-9]+", re.I)
 
 
+# Words that say nothing about the subject, in the four languages of requests.
+_STOP = frozenset(
+    """
+    the and for how much many what which with per from are was were this that these those
+    have has had will would can could should does did use when where who whom whose than
+    then into over under about after before between your you our their its not but all any
+    les des une pour est sont que qui dans par sur avec mon mes ton tes son ses nos vos leur
+    leurs combien quel quelle quels quelles comment cette ces aux pas plus moins été être
+    avoir fait faire entre depuis chez elle elles ils nous vous
+    der die das den dem des und für wie viel viele ist sind ein eine einen einem einer mit
+    von vom zum zur bei auf aus nach seit über unter mein meine dein sein ihr ihre wir sie
+    was wer wann welche welcher welches nicht auch noch oder
+    per che del della dei delle con quanto quanti quale quali come sono mio mia suo sua
+    non anche nel nella dal dalla alla allo agli
+    """.split()  # noqa: SIM905
+)
+
+
 def _words(text: str) -> set[str]:
-    return {w for w in _WORD.findall(text.lower()) if len(w) > 2}
+    """Content words, cut to five letters so that "month" meets "monthly"."""
+    return {w[:5] for w in _WORD.findall(text.lower()) if len(w) > 2 and w not in _STOP}
+
+
+def _profile(skill: Skill) -> str:
+    """What the shortlist compares with a request: name, title, description, lexicon terms."""
+    title = skill.metadata.get("title", "")
+    terms = " ".join(t for entry in skill.spec.lexicon for t in entry.terms)
+    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {terms}"
 
 
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
     if len(skills) <= limit:
         return list(skills)
     q = _words(query)
-    scored = sorted(
-        skills,
-        key=lambda s: (-len(q & _words(f"{s.name.replace('-', ' ')} {s.description}")), s.name),
-    )
+    scored = sorted(skills, key=lambda s: (-len(q & _words(_profile(s))), s.name))
     return scored[:limit]
 
 
