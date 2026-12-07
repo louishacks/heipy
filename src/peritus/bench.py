@@ -204,8 +204,14 @@ async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
 
 async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
     result = await config.runtime.run(task.query, explain=False)
+    # Provider failures (HTTP errors, timeouts, budget). A reply that is not valid JSON is
+    # model behaviour: the runtime turns it into a clarification request, graded as such.
     model_failures = [
-        st.error or "" for st in result.trace.steps if st.type == "llm" and st.status == "failed"
+        st.error or ""
+        for st in result.trace.steps
+        if st.type == "llm"
+        and st.status == "failed"
+        and not (st.error or "").startswith("StructuredOutputError")
     ]
     if any(e.startswith("BudgetExceededError") for e in model_failures):
         raise BudgetExceededError(model_failures[0])

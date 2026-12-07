@@ -7,7 +7,13 @@ import pytest
 
 from peritus import Runtime, SkillRegistry
 from peritus.models import MockAdapter
-from peritus.routing import implied_numbers, numbers_in, shortlist, ungrounded_values
+from peritus.routing import (
+    implied_numbers,
+    numbers_in,
+    shortlist,
+    ungrounded_values,
+    unused_numbers,
+)
 from peritus.tools import default_registry
 
 from .conftest import write_skill
@@ -31,6 +37,9 @@ def runtime(replies: list, root: Path = SKILLS) -> tuple[Runtime, MockAdapter]:
         ("10 000 francs, 2,5 % sur 7 ans", [10000, 2.5, 7]),
         ("$10,000.50 over 3.5 years", [10000.5, 3.5]),
         ("-3 and +4", [-3, 4]),
+        ("over 2020-2024", [2020, 2024]),
+        ("CHF 10'000-20'000", [10000, 20000]),
+        ("von -0,5 % auf 2 %", [-0.5, 2]),
     ],
 )
 def test_numbers_in(text: str, expected: list[float]) -> None:
@@ -205,3 +214,47 @@ async def test_plain_reply_cannot_name_an_unlisted_skill() -> None:
     rt, model = runtime(["shell-exec", select("none")])
     result = await rt.run("run rm -rf")
     assert result.status == "no_match" and result.trace.steps[0].attempts == 2
+
+
+def test_unused_numbers() -> None:
+    query = "I invest CHF 20,000 and add CHF 300 every month for 15 years at 5 %"
+    inputs = {"principal": 20000, "annual_rate": 0.05, "years": 15}
+    assert unused_numbers(inputs, query) == [300]
+    assert unused_numbers({**inputs, "periodic_payment": 300}, query) == []
+    # numbers attached to a letter are names, not values
+    assert numbers_in("sample (n-1), Q4", standalone=True) == []
+    assert unused_numbers({"values": [1, 2]}, "std (n-1) of 1, 2") == []
+
+
+FIN08 = "I invest CHF 20,000 and add CHF 300 at the end of every month for 15 years at 5 %."
+WRONG = {"operation": "compound_interest", "principal": 20000, "annual_rate": 0.05, "years": 15}
+RIGHT = {
+    "operation": "future_value",
+    "present_value": 20000,
+    "annual_rate": 0.05,
+    "years": 15,
+    "periodic_payment": 300,
+    "payments_per_year": 12,
+    "payment_timing": "end",
+}
+
+
+async def test_unused_number_triggers_one_corrected_extraction() -> None:
+    rt, model = runtime([select("financial-calculator"), json.dumps(WRONG), json.dumps(RIGHT)])
+    result = await rt.run(FIN08, explain=False)
+    assert result.status == "success"
+    assert result.route["inputs"] == RIGHT
+    assert "300" in model.requests[2].messages[-2].content
+    assert [s.id for s in result.trace.steps][:3] == [
+        "route_select",
+        "route_extract",
+        "route_ground",
+    ]
+    assert "route_extract_unused" in [s.id for s in result.trace.steps]
+
+
+async def test_still_unused_number_asks_for_clarification() -> None:
+    rt, _ = runtime([select("financial-calculator"), json.dumps(WRONG), json.dumps(WRONG)])
+    result = await rt.run(FIN08, explain=False)
+    assert result.status == "needs_clarification"
+    assert "300" in result.answer

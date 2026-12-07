@@ -66,6 +66,7 @@ Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
     years: "${inputs.years}"
   timeout_s: 30                     # default 30
   retries: 1                        # 0-3, only for transient errors and timeouts
+  retry_delay_s: 2                  # optional, 0-60: first wait before a retry, doubled each time
 
 - id: check
   validate:

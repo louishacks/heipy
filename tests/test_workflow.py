@@ -85,3 +85,15 @@ async def test_policy_timeout() -> None:
 
     with pytest.raises(PeritusError, match="timed out"):
         await run_with_policy(slow, timeout_s=0.05, retries=0, retry_delay_s=0)
+
+
+def test_step_retry_delay() -> None:
+    from peritus.trace import Redactor
+    from peritus.workflow import Step, WorkflowExecutor
+
+    step = Step(id="s", tool="x", retries=2, retry_delay_s=15)
+    plain = Step(id="p", tool="x")
+    ex = WorkflowExecutor(None, None, Redactor([]))  # type: ignore[arg-type]
+    assert ex._delay(step) == 15 and ex._delay(plain) == 0.5
+    fast = WorkflowExecutor(None, None, Redactor([]), retry_delay_s=0)  # type: ignore[arg-type]
+    assert fast._delay(step) == 0

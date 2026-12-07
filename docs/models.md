@@ -72,9 +72,13 @@ validate, the adapter falls back to the prompt-based method.
 4. Grounding check, deterministic: every number in the extracted inputs must appear in the
    request (a percentage may become a decimal; "monthly", "quarterly", "daily"… imply
    12, 4, 365…; schema defaults are allowed). Otherwise status `needs_clarification`,
-   with the missing fields named, and nothing runs.
+   with the missing fields named, and nothing runs. "2020-2024" is read as a range.
+5. Use check, deterministic: every number the user wrote must be used by some input
+   (numbers attached to a letter, such as "n-1" or "Q4", are ignored). If one is left
+   out, usually a sign of the wrong operation, extraction runs once more and is told
+   which numbers it ignored; if one is still unused, status `needs_clarification`.
 
-Routing steps (`route_select`, `route_extract`, `route_ground`) appear in the trace with
+Routing steps (`route_select`, `route_extract`, `route_ground`, `route_extract_unused`) appear in the trace with
 their tokens and duration. Prefer `run_skill` when the caller already knows the skill.
 
 ## Budget

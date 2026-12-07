@@ -78,6 +78,8 @@ class Step(BaseModel):
     validate_: ValidateSpec | None = Field(default=None, alias="validate")
     timeout_s: float = Field(default=30.0, gt=0, le=600)
     retries: int = Field(default=0, ge=0, le=3)
+    # first wait before a retry, doubled each time; default: the runtime's (0.5 s)
+    retry_delay_s: float | None = Field(default=None, ge=0, le=60)
     optional: bool = False
 
     @model_validator(mode="after")
@@ -232,6 +234,12 @@ class WorkflowExecutor:
         self.redact = redactor
         self.retry_delay_s = retry_delay_s
 
+    def _delay(self, step: Step) -> float:
+        """A step's own retry delay, unless the runtime disables waiting (delay 0, tests)."""
+        if step.retry_delay_s is None or self.retry_delay_s == 0:
+            return self.retry_delay_s
+        return step.retry_delay_s
+
     async def run(
         self,
         skill: Skill,
@@ -259,7 +267,7 @@ class WorkflowExecutor:
                     lambda step=step: self._execute(skill, step, scope, request),
                     timeout_s=step.timeout_s,
                     retries=step.retries,
-                    retry_delay_s=self.retry_delay_s,
+                    retry_delay_s=self._delay(step),
                     on_attempt=lambda n, st=st: setattr(st, "attempts", n),
                 )
             except Exception as exc:

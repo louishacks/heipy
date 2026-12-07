@@ -235,3 +235,15 @@ async def test_published_run_replays_from_recordings(monkeypatch: pytest.MonkeyP
         assert is_correct(task.expected, value), task.id
         checked += 1
     assert checked == 32
+
+
+async def test_unparsable_extraction_is_a_clarification(tmp_path: Path) -> None:
+    def reply(request: ModelRequest) -> str:
+        if "name of the skill" in request.messages[-1].content:
+            return "financial-calculator"
+        return "I need the amount and the rate."
+
+    vague = ABSTAIN.model_copy(update={"id": "abs-04", "query": "What will my savings be worth?"})
+    run_dir = await run_benchmark([vague], [config("a", MockAdapter(reply))], ["peritus"], tmp_path)
+    row = json.loads((run_dir / "results.jsonl").read_text())
+    assert row["status"] == "needs_clarification" and row["correct"] is True

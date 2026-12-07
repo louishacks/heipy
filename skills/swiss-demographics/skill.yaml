@@ -15,6 +15,8 @@ workflow:
     input: "${inputs}"
     timeout_s: 90
     retries: 3
+    # BFS STAT-TAB keeps computing an aborted query (14-36 s); give it time before retrying
+    retry_delay_s: 15
 
   - id: check_population
     validate:

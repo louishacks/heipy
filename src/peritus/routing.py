@@ -11,6 +11,9 @@ Deliberately simple and auditable:
 4. Ground: every number in the extracted inputs must appear in the request (5 % may
    appear as 0.05). Numbers that were not in the request, and are not schema defaults,
    trigger a clarification question instead of a run.
+5. Check use: every number the user stated must be used by some input. If one is left
+   out (often a sign of the wrong operation), extraction runs once more, told which
+   numbers it ignored; if one is still unused, the router asks for clarification.
 
 The model only selects and extracts. Validation and grounding are deterministic.
 """
@@ -82,14 +85,26 @@ def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
 
 # --------------------------------------------------------------------------- grounding
 
-_NUMBER = re.compile(r"(?<![\w.])[-+]?\d{1,3}(?:[' ’ ,]\d{3})+(?:\.\d+)?|[-+]?\d+(?:[.,]\d+)?")
+# A sign only counts when it does not follow a digit or a word: "2020-2024" is a range.
+_SIGN = r"(?:(?<![\w.])[-+])?"
+_NUMBER = re.compile(
+    _SIGN + r"(?<![\w.])\d{1,3}(?:[' ’ ,]\d{3})+(?:\.\d+)?|" + _SIGN + r"\d+(?:[.,]\d+)?"
+)
 
 
-def numbers_in(text: str) -> list[float]:
+# A number written right after a letter ("n-1", "Q4", "CO2") is part of a name.
+_ATTACHED = re.compile(r"[^\W\d_]-?$")
+
+
+def numbers_in(text: str, *, standalone: bool = False) -> list[float]:
     """Numbers written in `text`, accepting Swiss/English thousands separators
-    (10'000, 10 000, 10,000) and decimal commas (2,5)."""
+    (10'000, 10 000, 10,000) and decimal commas (2,5). In "2020-2024" the dash is a
+    range, not a minus sign. `standalone=True` skips numbers attached to a letter."""
     found: list[float] = []
-    for raw in _NUMBER.findall(text):
+    for match in _NUMBER.finditer(text):
+        if standalone and _ATTACHED.search(text, 0, match.start()):
+            continue
+        raw = match.group()
         token = re.sub(r"[' ’ ]", "", raw)
         if re.fullmatch(r"[-+]?\d{1,3}(,\d{3})+(\.\d+)?", token):
             token = token.replace(",", "")
@@ -122,12 +137,12 @@ def _defaults(schema: dict[str, Any]) -> dict[str, Any]:
 
 # Frequencies stated in words (en, fr, de, it) and the period counts they imply.
 _FREQUENCIES = {
-    12: r"monthly|per month|a month|mensuel\w*|par mois|monatlich\w*|mensil\w*",
-    4: r"quarterly|per quarter|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
+    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|monatlich\w*|mensil\w*",
+    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
     2: r"semi-?annual\w*|twice a year|semestriel\w*|halbjährlich\w*|semestral\w*",
-    52: r"weekly|per week|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
+    52: r"weekly|per week|(?:every|each) week|chaque semaine|jede woche|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
     365: r"daily|per day|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
-    1: r"annual\w*|yearly|per year|a year|annuel\w*|par an|jährlich\w*|annual\w*|annu\w*",
+    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|jährlich\w*|annual\w*|annu\w*",
 }
 
 
@@ -160,6 +175,32 @@ def ungrounded_values(inputs: Any, query: str, defaults: dict[str, Any]) -> list
 
     walk(inputs, "", None)
     return missing
+
+
+def _numbers_of(value: Any) -> list[float]:
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, int | float):
+        return [float(value)]
+    if isinstance(value, dict):
+        return [n for v in value.values() for n in _numbers_of(v)]
+    if isinstance(value, list):
+        return [n for v in value for n in _numbers_of(v)]
+    return []
+
+
+def unused_numbers(inputs: Any, query: str) -> list[float]:
+    """Numbers stated in the request that no extracted input uses (also as a percentage).
+
+    A number the user gave but the inputs ignore usually means the wrong operation was
+    chosen (e.g. monthly deposits left out of a compound-interest calculation).
+    """
+    used = _numbers_of(inputs)
+    return [
+        n
+        for n in numbers_in(query, standalone=True)
+        if not any(_close(u, n) or _close(u, n / 100) for u in used)
+    ]
 
 
 # --------------------------------------------------------------------------- router
@@ -258,6 +299,25 @@ class Router:
                 "Please provide them."
             )
             return decision
+        unused = unused_numbers(inputs, query)
+        if unused:
+            # One more extraction, told which numbers it left out; then clarify if needed.
+            retry = await self._step(
+                decision, "route_extract_unused", self._extract(query, skill, inputs, unused)
+            )
+            if retry is not None and not ungrounded_values(
+                retry, query, _defaults(skill.input_schema)
+            ):
+                inputs = retry
+                unused = unused_numbers(inputs, query)
+            if unused:
+                shown = ", ".join(f"{n:g}" for n in unused)
+                decision.status, decision.inputs = "needs_clarification", inputs
+                decision.clarification = (
+                    f"Your request mentions {shown}, which '{skill.name}' would not use. "
+                    "Please rephrase so that every value has a clear role."
+                )
+                return decision
         decision.status, decision.inputs = "ready", inputs
         return decision
 
@@ -333,17 +393,35 @@ class Router:
             rejected + out.rejected,
         )
 
-    async def _extract(self, query: str, skill: Skill) -> tuple[dict, Usage, int]:
-        request = ModelRequest(
-            messages=[
-                Message(role="system", content=EXTRACT_SYSTEM),
+    async def _extract(
+        self,
+        query: str,
+        skill: Skill,
+        previous: dict | None = None,
+        unused: list[float] | None = None,
+    ) -> tuple[dict, Usage, int, list[str]]:
+        messages = [
+            Message(role="system", content=EXTRACT_SYSTEM),
+            Message(
+                role="user",
+                content=f"Skill: {skill.name}: {skill.description}\n\n"
+                f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
+                f"\n\n<request>\n{query}\n</request>",
+            ),
+        ]
+        if previous is not None and unused:
+            shown = ", ".join(f"{n:g}" for n in unused)
+            messages += [
+                Message(role="assistant", content=json.dumps(previous, ensure_ascii=False)),
                 Message(
                     role="user",
-                    content=f"Skill: {skill.name}: {skill.description}\n\n"
-                    f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
-                    f"\n\n<request>\n{query}\n</request>",
+                    content=f"The request also states {shown}, which none of these values "
+                    "use. Choose the operation and parameters that use every value the user "
+                    "gave, and reply with the corrected JSON only.",
                 ),
-            ],
+            ]
+        request = ModelRequest(
+            messages=messages,
             temperature=0,
             max_tokens=500,
         )
