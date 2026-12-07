@@ -1,0 +1,30 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en]
+permissions:
+  network: false
+  filesystem: true
+tools:
+  - data.csv_profile
+result: profile
+workflow:
+  - id: profile
+    tool: data.csv_profile
+    input: "${inputs}"
+    timeout_s: 60
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${profile.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [profile]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true

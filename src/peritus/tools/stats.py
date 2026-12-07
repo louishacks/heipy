@@ -1,0 +1,359 @@
+"""Deterministic statistics: descriptive statistics, correlation, linear regression and
+comparison of two means.
+
+`analyze` computes with SciPy. `verify` recomputes the headline statistic with plain NumPy
+so a workflow can check numerical consistency. Interpretations and caveats are fixed
+rules, not model output: the model only explains them.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Annotated, Literal
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
+from scipy import stats
+
+from peritus.errors import ToolError
+from peritus.result import ValueKind
+from peritus.tools.registry import ToolRegistry
+
+MAX_POINTS = 100_000
+Number = Annotated[float, Field(allow_inf_nan=False)]
+Values = Annotated[list[Number], Field(min_length=1, max_length=MAX_POINTS)]
+Sample = Annotated[list[Number], Field(min_length=2, max_length=MAX_POINTS)]
+
+ALPHA = 0.05
+CORRELATION_NOT_CAUSATION = "Correlation does not imply causation."
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _Paired(_Input):
+    x: Values
+    y: Values
+    x_label: str = "x"
+    y_label: str = "y"
+
+    @model_validator(mode="after")
+    def _same_length(self) -> _Paired:
+        if len(self.x) != len(self.y):
+            raise ValueError(f"x and y must have the same length ({len(self.x)} != {len(self.y)})")
+        if len(self.x) < 3:
+            raise ValueError("at least 3 pairs are needed")
+        return self
+
+
+class DescribeInput(_Input):
+    operation: Literal["describe"]
+    values: Values
+    label: str = "values"
+
+
+class CorrelationInput(_Paired):
+    operation: Literal["correlation"]
+    method: Literal["pearson", "spearman"] = "pearson"
+
+
+class RegressionInput(_Paired):
+    operation: Literal["regression"]
+
+
+class CompareMeansInput(_Input):
+    operation: Literal["compare_means"]
+    a: Sample
+    b: Sample
+    a_label: str = "a"
+    b_label: str = "b"
+
+
+StatsRequest = Annotated[
+    DescribeInput | CorrelationInput | RegressionInput | CompareMeansInput,
+    Field(discriminator="operation"),
+]
+
+
+class AnalyzeInput(RootModel[StatsRequest]):
+    """One statistical analysis, selected by `operation`."""
+
+
+class StatsResult(BaseModel):
+    operation: str
+    n: int
+    statistics: dict[str, float | None]
+    headline: str = Field(description="Name of the headline statistic in `statistics`.")
+    method: str
+    interpretation: list[str]
+    caveats: list[str]
+
+
+class VerifyInput(BaseModel):
+    request: StatsRequest
+    computed: StatsResult
+
+
+class Verification(BaseModel):
+    consistent: bool
+    statistic: str
+    expected: float | None
+    actual: float | None
+    abs_difference: float | None
+    tolerance: float
+    method: str
+
+
+# --------------------------------------------------------------------------- helpers
+
+
+def _r(x: float | None, digits: int = 10) -> float | None:
+    if x is None or not math.isfinite(x):
+        return None
+    return round(float(x), digits)
+
+
+def _strength(r: float) -> str:
+    a = abs(r)
+    if a < 0.1:
+        return "negligible"
+    if a < 0.3:
+        return "weak"
+    if a < 0.5:
+        return "moderate"
+    if a < 0.7:
+        return "strong"
+    return "very strong"
+
+
+def _significance(p: float | None) -> str:
+    if p is None:
+        return "The p-value could not be computed."
+    verdict = "statistically significant" if p < ALPHA else "not statistically significant"
+    shown = "p < 0.0001" if p < 1e-4 else f"p = {p:.4g}"
+    return f"The result is {verdict} at the 5 % level ({shown})."
+
+
+def _sample_caveats(n: int) -> list[str]:
+    if n < 30:
+        return [f"Small sample (n = {n}): estimates and p-values are uncertain."]
+    return []
+
+
+def _constant(values: list[float]) -> bool:
+    return max(values) == min(values)
+
+
+# --------------------------------------------------------------------------- analyses
+
+
+def _describe(p: DescribeInput) -> StatsResult:
+    v = np.asarray(p.values, dtype=float)
+    n = len(v)
+    q1, median, q3 = np.percentile(v, [25, 50, 75])
+    std = float(np.std(v, ddof=1)) if n > 1 else None
+    return StatsResult(
+        operation="describe",
+        n=n,
+        statistics={
+            "mean": _r(v.mean()),
+            "median": _r(median),
+            "std": _r(std),
+            "min": _r(v.min()),
+            "q1": _r(q1),
+            "q3": _r(q3),
+            "max": _r(v.max()),
+            "sum": _r(v.sum()),
+        },
+        headline="mean",
+        method="Sample statistics; standard deviation with n - 1; quartiles by linear interpolation.",
+        interpretation=[f"{p.label}: {n} values from {_r(v.min())} to {_r(v.max())}."],
+        caveats=_sample_caveats(n) if n > 1 else ["A single value has no spread."],
+    )
+
+
+def _correlation(p: CorrelationInput) -> StatsResult:
+    n = len(p.x)
+    caveats = [CORRELATION_NOT_CAUSATION, *_sample_caveats(n)]
+    if _constant(p.x) or _constant(p.y):
+        return StatsResult(
+            operation="correlation",
+            n=n,
+            statistics={"r": None, "p_value": None},
+            headline="r",
+            method=f"{p.method.title()} correlation",
+            interpretation=["The correlation is undefined because one variable is constant."],
+            caveats=caveats,
+        )
+    if p.method == "pearson":
+        res = stats.pearsonr(p.x, p.y)
+        caveats.append("Pearson's r measures linear association only and is sensitive to outliers.")
+    else:
+        res = stats.spearmanr(p.x, p.y)
+        caveats.append("Spearman's rho measures monotonic association between ranks.")
+    r, pv = float(res.statistic), float(res.pvalue)
+    direction = "positive" if r > 0 else "negative" if r < 0 else "no"
+    return StatsResult(
+        operation="correlation",
+        n=n,
+        statistics={"r": _r(r), "p_value": _r(pv, 12)},
+        headline="r",
+        method=f"{p.method.title()} correlation, two-sided test of r = 0",
+        interpretation=[
+            f"{_strength(r).capitalize()} {direction} association between {p.x_label} "
+            f"and {p.y_label} (r = {r:.3f}).",
+            _significance(pv),
+        ],
+        caveats=caveats,
+    )
+
+
+def _regression(p: RegressionInput) -> StatsResult:
+    n = len(p.x)
+    if _constant(p.x):
+        raise ToolError("x is constant: a regression line is undefined")
+    res = stats.linregress(p.x, p.y)
+    slope, intercept = float(res.slope), float(res.intercept)
+    caveats = [
+        CORRELATION_NOT_CAUSATION,
+        "Assumes a linear relation with independent, homoscedastic errors.",
+        "Predictions outside the observed range of x are extrapolations.",
+        *_sample_caveats(n),
+    ]
+    return StatsResult(
+        operation="regression",
+        n=n,
+        statistics={
+            "slope": _r(slope),
+            "intercept": _r(intercept),
+            "r_squared": _r(float(res.rvalue) ** 2),
+            "p_value": _r(float(res.pvalue), 12),
+            "slope_stderr": _r(float(res.stderr)),
+        },
+        headline="slope",
+        method="Ordinary least squares, two-sided test of slope = 0",
+        interpretation=[
+            f"Each additional unit of {p.x_label} goes with a change of {slope:.4g} in "
+            f"{p.y_label}.",
+            f"The line explains {float(res.rvalue) ** 2 * 100:.1f} % of the variance of "
+            f"{p.y_label}.",
+            _significance(_r(float(res.pvalue), 12)),
+        ],
+        caveats=caveats,
+    )
+
+
+def _compare_means(p: CompareMeansInput) -> StatsResult:
+    res = stats.ttest_ind(p.a, p.b, equal_var=False)
+    t, pv = _r(float(res.statistic)), _r(float(res.pvalue), 12)
+    mean_a, mean_b = float(np.mean(p.a)), float(np.mean(p.b))
+    n = len(p.a) + len(p.b)
+    return StatsResult(
+        operation="compare_means",
+        n=n,
+        statistics={
+            "mean_a": _r(mean_a),
+            "mean_b": _r(mean_b),
+            "difference": _r(mean_a - mean_b),
+            "t": t,
+            "p_value": pv,
+        },
+        headline="difference",
+        method="Welch's two-sample t-test (unequal variances), two-sided",
+        interpretation=[
+            f"Mean of {p.a_label} minus mean of {p.b_label}: {mean_a - mean_b:.4g}.",
+            _significance(pv),
+        ],
+        caveats=[
+            "Assumes independent samples and roughly normal means (large samples help).",
+            "A significant difference says nothing about its cause or its practical size.",
+            *_sample_caveats(min(len(p.a), len(p.b))),
+        ],
+    )
+
+
+def analyze(params: AnalyzeInput) -> StatsResult:
+    """Run one statistical analysis."""
+    p = params.root
+    handlers = {
+        "describe": _describe,
+        "correlation": _correlation,
+        "regression": _regression,
+        "compare_means": _compare_means,
+    }
+    return handlers[p.operation](p)
+
+
+# --------------------------------------------------------------------------- verification
+
+
+def _independent(p: StatsRequest) -> float | None:
+    """The headline statistic, recomputed with plain NumPy formulas."""
+    if isinstance(p, DescribeInput):
+        return float(np.sum(p.values) / len(p.values))
+    if isinstance(p, CompareMeansInput):
+        return float(np.sum(p.a) / len(p.a) - np.sum(p.b) / len(p.b))
+    x, y = np.asarray(p.x, dtype=float), np.asarray(p.y, dtype=float)
+    if isinstance(p, CorrelationInput):
+        if _constant(p.x) or _constant(p.y):
+            return None
+        if p.method == "spearman":
+            x, y = _ranks(x), _ranks(y)
+        dx, dy = x - x.mean(), y - y.mean()
+        return float((dx * dy).sum() / math.sqrt((dx**2).sum() * (dy**2).sum()))
+    dx = x - x.mean()
+    return float((dx * (y - y.mean())).sum() / (dx**2).sum())
+
+
+def _ranks(v: np.ndarray) -> np.ndarray:
+    """Average ranks (ties share the mean rank), without SciPy."""
+    order = np.argsort(v, kind="mergesort")
+    ranks = np.empty(len(v), dtype=float)
+    sorted_v = v[order]
+    i = 0
+    while i < len(v):
+        j = i
+        while j + 1 < len(v) and sorted_v[j + 1] == sorted_v[i]:
+            j += 1
+        ranks[order[i : j + 1]] = (i + j) / 2 + 1
+        i = j + 1
+    return ranks
+
+
+def verify(params: VerifyInput) -> Verification:
+    name = params.computed.headline
+    expected = _r(_independent(params.request))
+    actual = params.computed.statistics.get(name)
+    tolerance = 1e-8 * max(1.0, abs(expected or 0.0))
+    if expected is None or actual is None:
+        diff = None
+        consistent = expected is None and actual is None
+    else:
+        diff = abs(expected - actual)
+        consistent = diff <= tolerance
+    return Verification(
+        consistent=consistent and params.computed.operation == params.request.operation,
+        statistic=name,
+        expected=expected,
+        actual=actual,
+        abs_difference=diff,
+        tolerance=tolerance,
+        method="independent recomputation of the headline statistic (plain NumPy)",
+    )
+
+
+# --------------------------------------------------------------------------- registration
+
+
+def register(registry: ToolRegistry) -> None:
+    registry.tool(
+        "stats.analyze",
+        description="Run one statistical analysis (describe, correlation, regression or "
+        "compare_means), selected by `operation`.",
+    )(analyze)
+    registry.tool(
+        "stats.verify",
+        description="Recompute the headline statistic of a stats.analyze result independently.",
+        kind=ValueKind.VALIDATED,
+    )(verify)

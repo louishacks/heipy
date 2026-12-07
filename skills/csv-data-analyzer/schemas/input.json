@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "CSV file, relative to the data directory.",
+      "title": "Path"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 5242880,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "CSV content, when no file is given.",
+      "title": "Text"
+    },
+    "delimiter": {
+      "anyOf": [
+        {
+          "enum": [
+            ",",
+            ";",
+            "\t",
+            "|"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Delimiter"
+    },
+    "max_rows": {
+      "default": 200000,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Max Rows",
+      "type": "integer"
+    }
+  },
+  "title": "ProfileInput",
+  "type": "object"
+}

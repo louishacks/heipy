@@ -1,0 +1,203 @@
+{
+  "$defs": {
+    "CompareMeansInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "compare_means",
+          "title": "Operation",
+          "type": "string"
+        },
+        "a": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 2,
+          "title": "A",
+          "type": "array"
+        },
+        "b": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 2,
+          "title": "B",
+          "type": "array"
+        },
+        "a_label": {
+          "default": "a",
+          "title": "A Label",
+          "type": "string"
+        },
+        "b_label": {
+          "default": "b",
+          "title": "B Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "a",
+        "b"
+      ],
+      "title": "CompareMeansInput",
+      "type": "object"
+    },
+    "CorrelationInput": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 1,
+          "title": "X",
+          "type": "array"
+        },
+        "y": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 1,
+          "title": "Y",
+          "type": "array"
+        },
+        "x_label": {
+          "default": "x",
+          "title": "X Label",
+          "type": "string"
+        },
+        "y_label": {
+          "default": "y",
+          "title": "Y Label",
+          "type": "string"
+        },
+        "operation": {
+          "const": "correlation",
+          "title": "Operation",
+          "type": "string"
+        },
+        "method": {
+          "default": "pearson",
+          "enum": [
+            "pearson",
+            "spearman"
+          ],
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "operation"
+      ],
+      "title": "CorrelationInput",
+      "type": "object"
+    },
+    "DescribeInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "describe",
+          "title": "Operation",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        },
+        "label": {
+          "default": "values",
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "title": "DescribeInput",
+      "type": "object"
+    },
+    "RegressionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 1,
+          "title": "X",
+          "type": "array"
+        },
+        "y": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 100000,
+          "minItems": 1,
+          "title": "Y",
+          "type": "array"
+        },
+        "x_label": {
+          "default": "x",
+          "title": "X Label",
+          "type": "string"
+        },
+        "y_label": {
+          "default": "y",
+          "title": "Y Label",
+          "type": "string"
+        },
+        "operation": {
+          "const": "regression",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "operation"
+      ],
+      "title": "RegressionInput",
+      "type": "object"
+    }
+  },
+  "description": "One statistical analysis, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "compare_means": "#/$defs/CompareMeansInput",
+      "correlation": "#/$defs/CorrelationInput",
+      "describe": "#/$defs/DescribeInput",
+      "regression": "#/$defs/RegressionInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DescribeInput"
+    },
+    {
+      "$ref": "#/$defs/CorrelationInput"
+    },
+    {
+      "$ref": "#/$defs/RegressionInput"
+    },
+    {
+      "$ref": "#/$defs/CompareMeansInput"
+    }
+  ],
+  "title": "AnalyzeInput"
+}

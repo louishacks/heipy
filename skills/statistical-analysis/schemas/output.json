@@ -1,0 +1,60 @@
+{
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "n": {
+      "title": "N",
+      "type": "integer"
+    },
+    "statistics": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Statistics",
+      "type": "object"
+    },
+    "headline": {
+      "description": "Name of the headline statistic in `statistics`.",
+      "title": "Headline",
+      "type": "string"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "interpretation": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Interpretation",
+      "type": "array"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "n",
+    "statistics",
+    "headline",
+    "method",
+    "interpretation",
+    "caveats"
+  ],
+  "title": "StatsResult",
+  "type": "object"
+}
