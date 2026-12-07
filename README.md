@@ -121,6 +121,8 @@ prints one JSON line per run on stderr, without the content of requests;
 - [Skill format](docs/skill-format.md)
 - [Model providers](docs/models.md)
 - [Swiss data through MCP](docs/swiss-data.md)
+- [Security policy](SECURITY.md), [threat model](docs/threat-model.md), [secure deployment](docs/deployment-security.md)
+- [Data protection (nFADP)](docs/privacy.md) and a [privacy notice template](docs/privacy-notice.md)
 - [Ecosystem review](docs/ecosystem-review.md)
 - [Phase 0 proposal (FR)](docs/phase-0-proposal.md)
 - [Roadmap](ROADMAP.md)

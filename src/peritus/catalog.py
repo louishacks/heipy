@@ -363,7 +363,10 @@ def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:
         title = tr.operations[value.operation]
     elif value.operation is None and tr.title:
         title = tr.title
-    return value.model_copy(update={"title": title, "fields": fields(value.fields, "")})
+    # The form's own description is written in English and has no translation: left out.
+    return value.model_copy(
+        update={"title": title, "description": None, "fields": fields(value.fields, "")}
+    )
 
 
 def translation_problems(skill: Skill) -> list[str]:

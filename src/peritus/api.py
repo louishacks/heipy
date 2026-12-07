@@ -3,6 +3,7 @@
 The API exposes what a client needs to show the library, pre-fill a form and compute:
 
     GET  /health                       skills loaded, model configured or not
+    GET  /privacy                      what the server keeps, where content goes
     GET  /skills?category=&q=&lang=    skill cards (q: keyword search, no model)
     GET  /skills/{name}?lang=          card and forms of one skill (lang: fr, de, it, en)
     GET  /skills/{name}/form?operation=&lang= one form
@@ -24,7 +25,12 @@ Model keys stay on the server (`Runtime.from_env`); the budget cap of the model 
 applies to every pre-fill. Paths to server files are refused: a skill that reads files
 gets its data from an uploaded document instead (`path` inputs are hidden and rejected).
 
-Run with: `uv run --extra api uvicorn peritus.api:app` (configured from `.env`).
+API keys, rate limits, body size and headers come from `peritus.security`
+(`PERITUS_API_*` variables, all optional). The API keeps no content: run traces are off
+unless `PERITUS_API_KEEP_TRACES` is set, uploads are read in memory, nothing is logged.
+
+Run with: `uv run --extra api uvicorn peritus.api:app --no-access-log` (configured from
+`.env`); see docs/deployment-security.md for a public deployment.
 """
 
 from __future__ import annotations
@@ -33,6 +39,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -42,6 +49,7 @@ from peritus import catalog, documents, ics, letter_templates, letters, log, pre
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
+from peritus.security import SecurityMiddleware, SecuritySettings, privacy_info
 from peritus.skills import Skill
 from peritus.workflow import ExplainStyle
 
@@ -103,20 +111,30 @@ def _dump(model: BaseModel) -> dict[str, Any]:
 
 
 def create_app(
-    runtime: Runtime, *, cors_origins: list[str] | None = None, web: bool = True
+    runtime: Runtime,
+    *,
+    cors_origins: list[str] | None = None,
+    web: bool = True,
+    security: SecuritySettings | None = None,
+    privacy: dict[str, Any] | None = None,
 ) -> FastAPI:
+    security = security or SecuritySettings()
     api = FastAPI(
         title="Peritus",
         summary="Skill library: forms, pre-filled drafts and sourced, verified results.",
         version="0.1.0",
     )
+    # Added first, so CORS (added after) wraps it: a 401 or 429 still carries CORS headers.
+    api.add_middleware(SecurityMiddleware, settings=security)
     if cors_origins:
         api.add_middleware(
             CORSMiddleware,
             allow_origins=cors_origins,
             allow_methods=["GET", "POST"],
-            allow_headers=["Content-Type"],
+            allow_headers=["Content-Type", "Authorization", "X-API-Key"],
+            expose_headers=["Retry-After"],
         )
+    privacy = privacy if privacy is not None else privacy_info({}, security)
 
     def skill_or_404(name: str) -> Skill:
         try:
@@ -132,6 +150,10 @@ def create_app(
             "invalid_skills": sorted(runtime.skills.errors),
             "model": runtime.model.model_id if runtime.model is not None else None,
         }
+
+    @api.get("/privacy")
+    def get_privacy() -> dict[str, Any]:
+        return privacy
 
     @api.get("/skills")
     def list_skills(
@@ -203,7 +225,8 @@ def create_app(
             skill_or_404(skill)
         data = await file.read(MAX_UPLOAD + 1)
         try:
-            doc = documents.read_document(file.filename or "upload", data)
+            # Parsing is CPU-bound (PDF): keep it off the event loop.
+            doc = await run_in_threadpool(documents.read_document, file.filename or "upload", data)
             draft = await runtime.prefill_document(
                 doc, instruction=instruction, skill=skill, operation=operation
             )
@@ -353,7 +376,13 @@ def _app_from_env() -> FastAPI:
     env = load_env()
     log.configure(env)
     origins = [o.strip() for o in env.get("PERITUS_API_CORS_ORIGINS", "").split(",") if o.strip()]
-    return create_app(Runtime.from_env(env), cors_origins=origins)
+    security = SecuritySettings.from_env(env)
+    runtime = Runtime.from_env(env)
+    if not security.keep_traces:
+        runtime.traces_dir = None  # traces hold the person's values: not kept by the API
+    return create_app(
+        runtime, cors_origins=origins, security=security, privacy=privacy_info(env, security)
+    )
 
 
 def __getattr__(name: str) -> Any:
