@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from peritus import Runtime, SkillRegistry
+from peritus.models import MockAdapter
+from peritus.routing import implied_numbers, numbers_in, shortlist, ungrounded_values
+from peritus.tools import default_registry
+
+from .conftest import write_skill
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+
+
+def select(skill: str, confidence: str = "high") -> str:
+    return json.dumps({"skill": skill, "confidence": confidence, "reason": "test"})
+
+
+def runtime(replies: list, root: Path = SKILLS) -> tuple[Runtime, MockAdapter]:
+    model = MockAdapter(replies)
+    return Runtime(SkillRegistry.discover(root), default_registry(), model, retry_delay_s=0), model
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("CHF 10'000 at 5% for 20 years", [10000, 5, 20]),
+        ("10 000 francs, 2,5 % sur 7 ans", [10000, 2.5, 7]),
+        ("$10,000.50 over 3.5 years", [10000.5, 3.5]),
+        ("-3 and +4", [-3, 4]),
+    ],
+)
+def test_numbers_in(text: str, expected: list[float]) -> None:
+    assert numbers_in(text) == expected
+
+
+def test_implied_frequencies() -> None:
+    assert 12.0 in implied_numbers("intérêts composés mensuellement")
+    assert 4.0 in implied_numbers("compounded quarterly")
+    assert implied_numbers("no frequency") == []
+
+
+def test_ungrounded_values() -> None:
+    query = "10'000 CHF at 5% for 20 years, compounded monthly"
+    ok = {"principal": 10000, "annual_rate": 0.05, "years": 20, "compounding_per_year": 12}
+    assert ungrounded_values(ok, query, {}) == []
+    invented = {"principal": 10000, "annual_rate": 0.05, "years": 10}
+    assert ungrounded_values(invented, query, {}) == ["years"]
+    # schema defaults are not "invented"
+    assert (
+        ungrounded_values({"compounding_per_year": 1}, "nothing", {"compounding_per_year": 1}) == []
+    )
+    assert ungrounded_values({"rates": [0.01, 0.07]}, "1% then 2%", {}) == ["rates.1"]
+
+
+def test_shortlist_by_word_overlap(tmp_path: Path) -> None:
+    for name, desc in [
+        ("alpha-tool", "weather forecasts"),
+        ("beta-tool", "compound interest"),
+        ("gamma-tool", "population statistics"),
+    ]:
+        write_skill(tmp_path, name, description=desc)
+    skills = SkillRegistry.discover(tmp_path).list()
+    assert [s.name for s in shortlist("compound interest please", skills, 1)] == ["beta-tool"]
+    assert len(shortlist("anything", skills, 5)) == 3
+
+
+async def test_routes_and_runs_financial_calculator() -> None:
+    extracted = {
+        "operation": "compound_interest",
+        "principal": 10000,
+        "annual_rate": 0.05,
+        "years": 20,
+    }
+    rt, model = runtime(
+        [select("financial-calculator"), json.dumps(extracted), "It grows to 26,532.98 CHF."]
+    )
+    result = await rt.run("How much will CHF 10'000 be worth after 20 years at 5% per year?")
+    assert result.status == "success"
+    assert result.data["result"] == 26_532.98
+    assert result.route["skill"] == "financial-calculator"
+    assert result.route["inputs"] == extracted
+    assert [s.id for s in result.trace.steps][:4] == [
+        "route_select",
+        "route_extract",
+        "route_ground",
+        "validate_inputs",
+    ]
+    # selection prompt offered the skill and "none"; the request is fenced as data
+    select_prompt = model.requests[0].messages[1].content
+    assert "financial-calculator" in select_prompt and "<request>" in select_prompt
+
+
+async def test_no_matching_skill_is_not_forced() -> None:
+    rt, model = runtime([select("none")])
+    result = await rt.run("What will the weather be in Bern tomorrow?")
+    assert result.status == "no_match"
+    assert result.data is None and "None of the available skills" in result.answer
+    assert len(model.requests) == 1
+
+
+async def test_invented_values_trigger_clarification() -> None:
+    extracted = {
+        "operation": "compound_interest",
+        "principal": 10000,
+        "annual_rate": 0.05,
+        "years": 10,
+    }
+    rt, model = runtime([select("financial-calculator"), json.dumps(extracted)])
+    result = await rt.run("What does CHF 10'000 become at 5%?")
+    assert result.status == "needs_clarification"
+    assert "years" in result.answer
+    assert result.data is None and len(model.requests) == 2  # nothing was computed
+
+
+async def test_extraction_failure_asks_for_clarification() -> None:
+    rt, _ = runtime([select("financial-calculator"), "no", "still no", "never"])
+    result = await rt.run("Compute something financial")
+    assert result.status == "needs_clarification"
+    assert result.trace.steps[1].status == "failed"
+
+
+async def test_selection_failure_is_no_match() -> None:
+    rt, _ = runtime(["?", "??", "???"])
+    result = await rt.run("anything")
+    assert result.status == "no_match" and result.route["skill"] is None
+
+
+async def test_knowledge_skill_routing(tmp_path: Path) -> None:
+    write_skill(tmp_path, "swiss-federalism", body="Switzerland has 26 cantons.")
+    rt, model = runtime([select("swiss-federalism"), "There are 26 cantons."], tmp_path)
+    result = await rt.run("How many cantons are there?")
+    assert result.status == "success" and result.answer == "There are 26 cantons."
+    assert model.requests[1].messages[1].content == "How many cantons are there?"
+
+
+async def test_query_limits() -> None:
+    rt, _ = runtime([])
+    with pytest.raises(ValueError, match="Empty"):
+        await rt.run("   ")
+    with pytest.raises(ValueError, match="longer than"):
+        await rt.run("x" * 5000)

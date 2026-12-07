@@ -56,7 +56,9 @@ class StepTrace(BaseModel):
 class RunTrace(BaseModel):
     run_id: str
     skill: str
-    status: Literal["running", "success", "partial", "failed"] = "running"
+    status: Literal[
+        "running", "success", "partial", "failed", "no_match", "needs_clarification"
+    ] = "running"
     started_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     duration_ms: float = 0.0
     inputs: Any = None

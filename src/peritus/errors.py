@@ -42,8 +42,11 @@ class WorkflowError(PeritusError):
 class ModelError(PeritusError):
     """The model provider failed or returned an unusable response."""
 
-    def __init__(self, message: str, *, retryable: bool = False) -> None:
+    def __init__(
+        self, message: str, *, retryable: bool = False, status_code: int | None = None
+    ) -> None:
         self.retryable = retryable
+        self.status_code = status_code
         super().__init__(message)
 
 

@@ -239,3 +239,23 @@ async def test_probe_records_failures_without_crashing() -> None:
     assert c["json_schema"]["ok"] is False and "HTTP 400" in c["json_schema"]["error"]
     assert c["tool_calling"]["ok"] is False
     assert report["recommendation"]["MODEL_STRUCTURED_OUTPUT"] == "prompt"
+
+
+def test_provider_schema_drops_discriminator() -> None:
+    from peritus.models.openai_compat import provider_schema
+    from peritus.tools.finance import CalculateInput
+
+    schema = CalculateInput.model_json_schema()
+    assert "discriminator" in json.dumps(schema)
+    assert "discriminator" not in json.dumps(provider_schema(schema))
+
+
+async def test_json_schema_rejected_by_provider_falls_back_to_prompt() -> None:
+    server = FakeServer(
+        [httpx.Response(400, text="unsupported schema"), ok(completion('{"n": 1}'))]
+    )
+    out = await adapter(server, structured_mode="json_schema").generate_structured(
+        REQ, {"type": "object"}
+    )
+    assert out.data == {"n": 1}
+    assert "response_format" not in server.body(1)

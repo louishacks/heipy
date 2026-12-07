@@ -165,6 +165,28 @@ def run(
 
 
 @app.command()
+def ask(
+    query: Annotated[str, typer.Argument(help="A request in natural language.")],
+    no_llm: Annotated[bool, typer.Option("--no-llm", help="Route, but skip explanations.")] = False,
+    trace: Annotated[
+        Path | None, typer.Option("--trace", help="Write the trace to this file.")
+    ] = None,
+    skills_dir: SkillsDir = None,
+) -> None:
+    """Route a natural-language request to a skill (needs a model), run it, print JSON."""
+    rt = _runtime(skills_dir)
+    try:
+        result = asyncio.run(rt.run(query, explain=not no_llm))
+    except (PeritusError, ValueError) as exc:
+        _fail(str(exc))
+    if trace:
+        trace.write_text(result.trace.model_dump_json(indent=2), encoding="utf-8")
+    _echo_json(result.model_dump(mode="json", exclude={"trace"}))
+    if result.status == "failed":
+        raise typer.Exit(2)
+
+
+@app.command()
 def probe(
     out: Annotated[Path | None, typer.Option("--out", help="Also write the report here.")] = None,
 ) -> None:

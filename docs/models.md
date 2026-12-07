@@ -44,8 +44,26 @@ The probe makes five small requests (a few hundred tokens in total):
 5. prompt-based JSON with validation and repairs (the runtime's default path).
 
 Set `MODEL_STRUCTURED_OUTPUT=json_schema` only if check 3 succeeds. Otherwise keep
-`prompt`. In `json_schema` mode, a reply that does not validate still falls back to the
-prompt-based method.
+`prompt`. In `json_schema` mode, the schema sent to the provider drops OpenAPI-only keywords
+(`discriminator`); if the provider rejects the schema (HTTP 400/422) or the reply does not
+validate, the adapter falls back to the prompt-based method.
+
+## Automatic routing
+
+`runtime.run(query)` (CLI: `peritus ask "..."`) needs a model:
+
+1. If there are more than 8 skills, keep the 8 whose name and description share the most
+   words with the request (no embeddings).
+2. The model picks one skill name from an enum, or `none`. `none` returns status
+   `no_match`; nothing runs.
+3. The model fills the skill's input JSON Schema (structured output, validated).
+4. Grounding check, deterministic: every number in the extracted inputs must appear in the
+   request (a percentage may become a decimal; "monthly", "quarterly", "daily"… imply
+   12, 4, 365…; schema defaults are allowed). Otherwise status `needs_clarification`,
+   with the missing fields named, and nothing runs.
+
+Routing steps (`route_select`, `route_extract`, `route_ground`) appear in the trace with
+their tokens and duration. Prefer `run_skill` when the caller already knows the skill.
 
 ## Budget
 

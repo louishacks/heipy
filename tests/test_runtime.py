@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 
 from peritus import Runtime, SkillRegistry, ValueKind
-from peritus.errors import InputValidationError, ModelError, SkillError, SkillNotFoundError
+from peritus.errors import (
+    InputValidationError,
+    ModelError,
+    PeritusError,
+    SkillError,
+    SkillNotFoundError,
+)
 from peritus.models import MockAdapter
 from peritus.tools import ToolRegistry
 from peritus.trace import REDACTED, Redactor
@@ -228,6 +234,6 @@ def test_from_env(tmp_path: Path) -> None:
     assert isinstance(rt.model, MockAdapter)
 
 
-async def test_routing_not_yet_available(tmp_path: Path, tools: ToolRegistry) -> None:
-    with pytest.raises(NotImplementedError, match="Phase 3"):
+async def test_routing_needs_a_model(tmp_path: Path, tools: ToolRegistry) -> None:
+    with pytest.raises(PeritusError, match="needs a model"):
         await runtime(tmp_path, tools).run("Compare Geneva and Zurich")

@@ -16,6 +16,7 @@ from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
 from peritus.result import RunResult, StepOutput, ValueKind
+from peritus.routing import Router
 from peritus.skills import Skill, SkillRegistry
 from peritus.tools import ToolRegistry, default_registry
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, preview
@@ -151,9 +152,55 @@ class Runtime:
     ) -> RunResult:
         return asyncio.run(self.run_skill(name, inputs, explain=explain))
 
-    async def run(self, query: str) -> RunResult:
-        """Automatic routing from a natural-language request (planned for Phase 3)."""
-        raise NotImplementedError("Automatic routing is planned for Phase 3; use run_skill().")
+    async def run(self, query: str, *, explain: bool = True) -> RunResult:
+        """Route a natural-language request to a skill, then run it.
+
+        The model selects a skill (or none) and extracts its inputs; inputs are validated
+        and checked against the request deterministically. If no skill fits, or a value is
+        missing, nothing runs and the result says why (status "no_match" or
+        "needs_clarification"). Prefer `run_skill` when the caller knows the skill.
+        """
+        if self.model is None:
+            raise PeritusError("Automatic routing needs a model (set MODEL_PROVIDER)")
+        clock = Stopwatch()
+        decision = await Router(self.model).route(query, self.skills.list())
+        route = {
+            "skill": decision.skill,
+            "inputs": decision.inputs,
+            "confidence": decision.confidence,
+            "reason": decision.reason,
+            "candidates": decision.candidates,
+        }
+        if decision.status == "ready" and decision.skill is not None:
+            result = await self.run_skill(decision.skill, decision.inputs or {}, explain=explain)
+            result.trace.steps = decision.steps + result.trace.steps
+            result.trace.usage = decision.usage.add(result.trace.usage)
+            result.trace.duration_ms = clock.ms
+            result.route = route
+            self._save_trace(result.trace)
+            return result
+
+        run_id = uuid.uuid4().hex
+        answer = decision.clarification or ("None of the available skills can handle this request.")
+        trace = RunTrace(
+            run_id=run_id,
+            skill=decision.skill or "",
+            status=decision.status,
+            inputs=self.redact(preview({"query": query})),
+            steps=decision.steps,
+            usage=decision.usage,
+            duration_ms=clock.ms,
+            error=decision.reason if decision.status == "no_match" else decision.clarification,
+        )
+        self._save_trace(trace)
+        return RunResult(
+            run_id=run_id,
+            skill=decision.skill or "",
+            status=decision.status,
+            answer=answer,
+            route=route,
+            trace=trace,
+        )
 
     # ----------------------------------------------------------------- helpers
 

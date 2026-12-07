@@ -37,6 +37,16 @@ StructuredMode = Literal["prompt", "json_schema"]
 _RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 
 
+def provider_schema(schema: Any) -> Any:
+    """Copy of a JSON Schema without OpenAPI-only keywords (Pydantic's `discriminator`),
+    which some constrained-decoding backends reject. Validation still uses the original."""
+    if isinstance(schema, dict):
+        return {k: provider_schema(v) for k, v in schema.items() if k != "discriminator"}
+    if isinstance(schema, list):
+        return [provider_schema(v) for v in schema]
+    return schema
+
+
 class OpenAICompatAdapter(ModelAdapter):
     def __init__(
         self,
@@ -81,6 +91,7 @@ class OpenAICompatAdapter(ModelAdapter):
             raise ModelError(
                 f"{self.provider}: HTTP {resp.status_code}: {detail}",
                 retryable=resp.status_code in _RETRYABLE_STATUS,
+                status_code=resp.status_code,
             )
         try:
             return resp.json()
@@ -143,9 +154,19 @@ class OpenAICompatAdapter(ModelAdapter):
             return await super().generate_structured(request, schema)
         response_format = {
             "type": "json_schema",
-            "json_schema": {"name": "result", "schema": _schema_of(schema), "strict": True},
+            "json_schema": {
+                "name": "result",
+                "schema": provider_schema(_schema_of(schema)),
+                "strict": True,
+            },
         }
-        _, response = await self.chat(request, response_format=response_format)
+        try:
+            _, response = await self.chat(request, response_format=response_format)
+        except ModelError as exc:
+            if exc.status_code not in (400, 422):
+                raise
+            # The provider rejected this schema: use the prompt-based method instead.
+            return await super().generate_structured(request, schema)
         try:
             data = _check(extract_json(response.text), schema)
         except (ValueError, ValidationError):

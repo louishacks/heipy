@@ -54,7 +54,8 @@ print(result.trace.steps)              # every step, duration, tokens, errors
 
 CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 `peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`,
-`peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
+`peritus ask "How much is CHF 10'000 after 20 years at 5 %?"` (automatic routing, needs a
+model), `peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
 
 ## Documentation
 
