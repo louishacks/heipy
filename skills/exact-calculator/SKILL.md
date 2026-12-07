@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: math
   level: workflow
+  keywords: "calcul calculer combien font pourcentage de, rechnen berechnen ergibt Prozent von, calcola calcolo quanto fa percentuale di, calculate compute percent of"
 ---
 
 # Exact Calculator

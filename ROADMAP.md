@@ -46,6 +46,10 @@
 - Later candidates: Swiss entities (cantons, OFS commune numbers, NPA, NOGA), other units and currencies, business days and cantonal holidays, table operations, sourced Fedlex citations, single-question clarification.
 - Next: number types and named roundings (centime, 5 centimes), dates and periods (prorata, day counts), `peritus new` and `peritus test` for skill authors; move finance, stats and payments onto the verification kit.
 
+## Quality
+- Done: end-to-end tests of every skill in French, German, Italian and English (44 cases, offline, Swiss data replayed), required for each declared language. They found and fixed: frequencies "pro Monat", "al mese", "par semaine" not read as 12/52 payments; numbers of CSV data pasted in a request reported as unused; German compounds ("Hotelübernachtung", "Bruttojahreslohn") and Italian wordings ("stipendio annuo") missed by the lexicons. Extended to the 20 skills of 2026-12-07 (80 cases), it also found: with more than 12 skills the word shortlist dropped the right skill for Italian and German requests (fixed with `keywords` in SKILL.md metadata, and a test that keeps each case's skill in a shortlist of 8); "7 l aux 100 km" and "pilier 3a" stopped routing as unused numbers.
+- Benchmark tasks in German and Italian (`benchmarks/tasks-languages.jsonl`, 24 tasks, not run).
+
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).

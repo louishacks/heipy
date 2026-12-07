@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: household
   level: workflow
+  keywords: "voiture coût auto kilomètres essence électrique assurance, Auto Fahrzeug Kosten Kilometer Benzin Elektroauto Versicherung, auto macchina costo chilometri benzina elettrica assicurazione, car vehicle cost"
 ---
 
 # What does my car really cost a month?

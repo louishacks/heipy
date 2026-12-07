@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: statistics
   level: workflow
+  keywords: "statistique moyenne médiane écart-type corrélation régression comparer groupes, Statistik Mittelwert Median Standardabweichung Korrelation Regression Gruppen vergleichen, statistica media mediana deviazione correlazione regressione confrontare gruppi, mean median average"
 ---
 
 # Statistical Analysis

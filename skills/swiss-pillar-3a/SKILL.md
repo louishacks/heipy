@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: pensions
   level: workflow
+  keywords: "3e pilier 3a prévoyance déduction impôts économie fiscale, Säule 3a dritte Säule Vorsorge Steuern sparen Abzug, pilastro 3a terzo pilastro previdenza imposte risparmio fiscale, third pillar tax saving"
 ---
 
 # How much tax does a 3rd pillar save?

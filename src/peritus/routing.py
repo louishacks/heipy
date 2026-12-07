@@ -109,10 +109,12 @@ def _words(text: str) -> set[str]:
 
 
 def _profile(skill: Skill) -> str:
-    """What the shortlist compares with a request: name, title, description, lexicon terms."""
+    """What the shortlist compares with a request: name, title, description, the
+    `keywords` metadata (words of requests in other languages) and lexicon terms."""
     title = skill.metadata.get("title", "")
+    keywords = skill.metadata.get("keywords", "")
     terms = " ".join(t for entry in skill.spec.lexicon for t in entry.terms)
-    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {terms}"
+    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms}"
 
 
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
@@ -136,6 +138,11 @@ _NUMBER = re.compile(
 _ATTACHED = re.compile(r"[^\W\d_]-?$")
 # A number after a standard or law prefix ("ISO 11649", "SR 641.20", "art. 25") is a name.
 _NAMED = re.compile(r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\.)\s*$")
+# A number followed by one letter is a name too ("3a", "3e pilier", "2b").
+_LETTERED = re.compile(r"[^\W\d_](?![^\W\d_])")
+# The 100 of a consumption unit ("7 l aux 100 km", "18 kWh/100 km") is not a value.
+_PER_100 = re.compile(r"(?:\bper|\bpro|\bpar|\baux|\bau|\bogni|\bevery|\bje|\bsu|/)\s*$", re.I)
+_KM = re.compile(r"\s*km\b", re.I)
 
 
 def numbers_in(text: str, *, standalone: bool = False) -> list[float]:
@@ -179,12 +186,12 @@ def _defaults(schema: dict[str, Any]) -> dict[str, Any]:
 
 # Frequencies stated in words (en, fr, de, it) and the period counts they imply.
 _FREQUENCIES = {
-    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|monatlich\w*|mensil\w*",
-    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
+    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|pro monat|im monat|al mese|monatlich\w*|mensil\w*",
+    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|par trimestre|pro quartal|al trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
     2: r"semi-?annual\w*|twice a year|semestriel\w*|halbjährlich\w*|semestral\w*",
-    52: r"weekly|per week|(?:every|each) week|chaque semaine|jede woche|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
-    365: r"daily|per day|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
-    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|jährlich\w*|annual\w*|annu\w*",
+    52: r"weekly|per week|(?:every|each) week|chaque semaine|par semaine|jede woche|pro woche|alla settimana|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
+    365: r"daily|per day|par jour|pro tag|al giorno|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
+    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|pro jahr|im jahr|all'anno|jährlich\w*|annual\w*|annu\w*",
 }
 
 
@@ -306,8 +313,9 @@ def unused_numbers(
     A value the user gave but the inputs ignore usually means the wrong operation was
     chosen (e.g. monthly deposits left out of a compound-interest calculation). Values are
     read by the normalizer, so "1,5 Mio" counts as 1500000 and "8,1 %" as 0.081 (or 8.1).
-    A whole number also counts as used when its digits appear in a text input, such as a
-    group of an IBAN, a payment reference or a postal code. A date counts as used when an
+    A value counts as used when it is copied as written into a text input (CSV data), and
+    a whole number also when its digits appear in a text input, such as a group of an
+    IBAN, a payment reference or a postal code. A date counts as used when an
     input holds it (ISO) or its year; a period when its first and last years are used.
     Numbers written right after a letter ("Q4", "CO2", "n-1") or after a standard or law
     prefix ("ISO 11649", "art. 25") are names, not values. Schema defaults count as used
@@ -330,6 +338,8 @@ def unused_numbers(
         return any(_close(u, n) or _close(u, n / 100) for u in used)
 
     def in_text(m: normalize.Mention) -> bool:
+        if m.text.strip() and any(m.text.strip() in s for s in strings):
+            return True  # copied as written into a text input (CSV data, a message)
         n = m.value
         if n is None or n < 0 or n != int(n):
             return False
@@ -346,6 +356,10 @@ def unused_numbers(
             continue  # "answer 1 for yes": describes the reply
         if m.relative or _ATTACHED.search(query, 0, m.start) or _NAMED.search(query, 0, m.start):
             continue  # "today", "Q2" without a year: implied, not stated
+        if m.kind == "number" and _LETTERED.match(query, m.end):
+            continue  # "pilier 3a", "3e pilier": a name
+        if m.value == 100 and _PER_100.search(query, 0, m.start) and _KM.match(query, m.end):
+            continue  # "per 100 km": part of a unit
         if m.kind == "date" and m.date is not None:
             if not (any(m.date.isoformat() in s for s in strings) or year_used(m.date)):
                 unused.append(float(m.date.year))

@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: swiss-data
   level: workflow
+  keywords: "cours de change franc euro dollar devise taux de change, Wechselkurs Franken Euro Dollar Devisen Kurs, cambio tasso di cambio franco euro dollaro valuta, exchange rate currency"
 ---
 
 # CHF Exchange Rates

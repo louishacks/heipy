@@ -1,7 +1,7 @@
 # Peritus runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
-languages: [fr, de, it, en]
+languages: [en, fr, de, it]
 permissions:
   network: false
   filesystem: false
