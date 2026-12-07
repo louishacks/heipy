@@ -94,3 +94,6 @@ published by the BFS (-0.7, 0.6, 2.8, 2.1 and 1.1 %).
 - BFS: free use, the source must be cited, commercial use requires permission
   ([terms of use](https://www.bfs.admin.ch/bfs/en/home/fso/swiss-federal-statistical-office/terms-of-use.html)).
 - SNB: see the terms of the SNB data portal for each cube.
+
+Unemployment computed as the mean of the monthly SECO rates gives 2.0 % (2023) and 2.4 %
+(2024) when rounded, the annual rates published by SECO.

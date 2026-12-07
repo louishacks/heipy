@@ -92,3 +92,30 @@ async def test_eur_chf_replay() -> None:
     assert (result.data["start_value"], result.data["end_value"]) == (1.06811, 0.93703)
     assert result.data["percent_change"] == pytest.approx(-0.1227214425)
     assert result.data["unit"] == "CHF per 1 EUR"
+
+
+async def test_unemployment_replay() -> None:
+    """Rounded, the 2023 and 2024 means match the SECO annual rates (2.0 and 2.4 %)."""
+    result = await replay_runtime().run_skill(
+        "swiss-economic-indicators",
+        {"indicator": "unemployment", "start_year": 2023, "end_year": 2025},
+    )
+    assert result.status == "success", result.error
+    values = {y["year"]: y["value"] for y in result.data["years"]}
+    assert values == pytest.approx({2023: 1.9828826294, 2024: 2.3862365139, 2025: 2.83458553})
+    assert result.sources[0].dataset_id == "amarbma"
+
+
+@pytest.mark.parametrize(
+    ("indicator", "expected"),
+    [
+        ("gdp_real", {2023: 0.0105282872, 2024: 0.0150956715, 2025: 0.016156662}),
+        ("gdp_nominal", {2023: 0.021810842, 2024: 0.0283540984, 2025: 0.0240474574}),
+    ],
+)
+async def test_gdp_replay(indicator: str, expected: dict) -> None:
+    result = await replay_runtime().run_skill(
+        "swiss-economic-indicators", {"indicator": indicator, "start_year": 2023, "end_year": 2025}
+    )
+    assert result.status == "success", result.error
+    assert {y["year"]: y["change"] for y in result.data["years"]} == pytest.approx(expected)
