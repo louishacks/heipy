@@ -10,6 +10,13 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /prefill                      {query, skill?} -> draft (model chooses and fills)
     POST /prefill/document             file (+ instruction, skill, operation) -> draft
     POST /skills/{name}/run            confirmed values -> result with sources
+                                       (style "simple": plain-language explanation)
+    POST /share                        confirmed values -> stateless share token
+    POST /share/open                   token -> the run again, recomputed
+    GET  /letters                      letter templates and their input schemas
+    POST /letters/render               a Letter (from a skill) -> PDF
+    POST /letters/{template}           template values -> PDF (?format=json: letter + notes)
+    POST /calendar                     deadlines -> .ics file
 
 Nothing is computed before the person confirms: `/prefill*` only return drafts, and
 `/run` takes the values as confirmed (typed percentages are converted back to ratios).
@@ -27,19 +34,20 @@ Run with: `uv run --extra api uvicorn peritus.api:app --no-access-log` (configur
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from peritus import catalog, documents, prefill
+from peritus import catalog, documents, ics, letter_templates, letters, prefill, share
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
 from peritus.security import SecurityMiddleware, SecuritySettings, privacy_info
 from peritus.skills import Skill
+from peritus.workflow import ExplainStyle
 
 FILE_FIELD = "path"  # input of file-reading skills that names a file on the server
 MAX_UPLOAD = documents.MAX_BYTES
@@ -57,6 +65,25 @@ class RunBody(BaseModel):
     explain: bool = True
     request: str | None = Field(default=None, max_length=4000)  # the person's own words
     proposed: dict[str, Any] | None = None  # the draft's values, to record the edits
+    style: ExplainStyle = "standard"  # "simple": explain in plain words
+
+
+class ShareBody(BaseModel):
+    skill: str
+    values: dict[str, Any]
+    operation: str | None = None
+    as_typed: bool = True
+
+
+class OpenShareBody(BaseModel):
+    token: str = Field(min_length=3, max_length=share.MAX_TOKEN)
+    explain: bool = True
+    style: ExplainStyle = "standard"
+
+
+class CalendarBody(BaseModel):
+    calendar: str = Field(default="Peritus", min_length=1, max_length=100)
+    deadlines: list[ics.Deadline] = Field(min_length=1, max_length=ics.MAX_DEADLINES)
 
 
 def _reads_files(skill: Skill) -> bool:
@@ -191,29 +218,122 @@ def create_app(
             raise HTTPException(status, str(exc)) from exc
         return public_draft(draft)
 
-    @api.post("/skills/{name}/run")
-    async def run(name: str, body: RunBody) -> dict[str, Any]:
-        skill = skill_or_404(name)
-        values = dict(body.values)
+    def confirmed_values(
+        skill: Skill, values: dict[str, Any], operation: str | None, as_typed: bool
+    ) -> dict[str, Any]:
+        values = dict(values)
         if _reads_files(skill) and values.get(FILE_FIELD) is not None:
             raise HTTPException(403, "Files on the server cannot be read: upload the document")
-        if body.as_typed:
+        if as_typed:
             try:
-                form = catalog.form(skill, body.operation or values.get("operation"))
+                form = catalog.form(skill, operation or values.get("operation"))
             except KeyError as exc:
                 raise HTTPException(422, exc.args[0]) from exc
             values = catalog.from_display(form, values)
         errors = catalog.field_errors(skill.input_schema, values)
         if errors:
             raise HTTPException(422, {"errors": [_dump(e) for e in errors]})
+        return values
+
+    async def run_confirmed(
+        name: str,
+        values: dict[str, Any],
+        explain: bool,
+        request: str | None,
+        style: ExplainStyle,
+    ) -> dict[str, Any]:
         try:
             result = await runtime.run_skill(
-                name, values, explain=body.explain, request=body.request
+                name, values, explain=explain, request=request, style=style
             )
         except PeritusError as exc:
             raise HTTPException(422, str(exc)) from exc
+        return result.model_dump(mode="json")
+
+    @api.post("/skills/{name}/run")
+    async def run(name: str, body: RunBody) -> dict[str, Any]:
+        skill = skill_or_404(name)
+        values = confirmed_values(skill, body.values, body.operation, body.as_typed)
+        result = await run_confirmed(name, values, body.explain, body.request, body.style)
         edits = prefill.edits(body.proposed, values) if body.proposed is not None else None
-        return {"result": result.model_dump(mode="json"), "inputs": values, "edits": edits}
+        return {"result": result, "inputs": values, "edits": edits}
+
+    # ------------------------------------------------------------- share links
+
+    @api.post("/share")
+    def create_share(body: ShareBody) -> dict[str, Any]:
+        skill = skill_or_404(body.skill)
+        if _reads_files(skill):
+            raise HTTPException(422, "Results computed from a file cannot be shared as a link")
+        values = confirmed_values(skill, body.values, body.operation, body.as_typed)
+        try:
+            token = share.encode(skill.name, values)
+        except share.ShareError as exc:
+            raise HTTPException(413, str(exc)) from exc
+        return {"token": token, "fragment": f"share={token}", "inputs": values}
+
+    @api.post("/share/open")
+    async def open_share(body: OpenShareBody) -> dict[str, Any]:
+        try:
+            shared = share.decode(body.token)
+        except share.ShareError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        skill = skill_or_404(shared.skill)
+        if _reads_files(skill):
+            raise HTTPException(422, "Results computed from a file cannot be shared as a link")
+        values = confirmed_values(skill, shared.values, None, as_typed=False)
+        result = await run_confirmed(skill.name, values, body.explain, None, body.style)
+        return {"result": result, "inputs": values, "shared_on": shared.shared_on.isoformat()}
+
+    # ------------------------------------------------------------- letters
+
+    def pdf_response(letter: letters.Letter, filename: str) -> Response:
+        try:
+            pdf = letters.render_pdf(letter)
+        except letters.LetterError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(
+            pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'},
+        )
+
+    @api.get("/letters")
+    def list_letters() -> list[dict[str, Any]]:
+        return [
+            {"name": t.name, "title": t.title, "schema": t.input_model.model_json_schema()}
+            for t in letter_templates.TEMPLATES.values()
+        ]
+
+    @api.post("/letters/render")
+    def render_letter(letter: letters.Letter) -> Response:
+        return pdf_response(letter, "letter")
+
+    @api.post("/letters/{template}", response_model=None)
+    def build_letter(
+        template: str, values: dict[str, Any], format: Literal["pdf", "json"] = "pdf"
+    ) -> Response | dict[str, Any]:
+        if template not in letter_templates.TEMPLATES:
+            raise HTTPException(404, f"Unknown letter template '{template}'")
+        try:
+            out = letter_templates.build(template, values)
+        except ValueError as exc:  # pydantic ValidationError is a ValueError
+            raise HTTPException(422, str(exc)) from exc
+        if format == "json":
+            check = letters.check(out.letter)
+            return {**_dump(out), "check": _dump(check)}
+        return pdf_response(out.letter, template)
+
+    # ------------------------------------------------------------- calendar
+
+    @api.post("/calendar")
+    def calendar(body: CalendarBody) -> Response:
+        text = ics.to_ics(body.deadlines, calendar=body.calendar)
+        return Response(
+            text,
+            media_type="text/calendar; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="deadlines.ics"'},
+        )
 
     return api
 
