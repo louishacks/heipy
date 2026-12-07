@@ -246,7 +246,46 @@ Fixes made from run F, after that commit:
   (`Zeitung` matches `Zeitungsabo`);
 - the calculator accepts typographic minus signs, middle dots and right apostrophes.
 
-Replayed with Apertus's own run F inputs, h-vat-02, -03, -05, h-pay-02 and h-calc-01 now
+### Run G — 2026-12-07, first run of the third set (Peritus cb86094)
+
+`20261207T212725Z-4a42c2`. Apertus v1.5 70B (Infomaniak, `json_schema`), `--pause 5`,
+CHF 0.18. Blind for the fixes above.
+
+| Mode | Correct | Routing | abstain | calculator | finance | payroll | qrbill | statistics | vat |
+|---|---|---|---|---|---|---|---|---|---|
+| bare | 4/31 | n/a | 3/3 | 0/2 | 0/8 | 0/5 | 0/3 | 0/3 | 1/7 |
+| explained | 28/31 | 28/28 | 3/3 | 0/2 | 8/8 | 5/5 | 3/3 | 3/3 | 6/7 |
+
+Misses:
+- t-vat-01: bread taxed at the normal rate (a wrong value, 0.36 instead of 0.12). The
+  VAT lexicon names food in general ("denrées alimentaires", "Lebensmittel"), not bread.
+- t-calc-01, t-calc-02: the expressions kept the request's notation ("17,5 % de 800",
+  "2,875.40"); the calculator's parser refuses decimal commas, comma thousands separators
+  and the word "de". The tool failed, so no value was given.
+
+Number check: 29 explanations kept, 1 rewritten, 0 dropped.
+
+### Confirmation card, measured offline
+
+Question (Louis, 2026-12-07): if Peritus showed the extracted skill and inputs on a card
+for the user to confirm, how many fields would the user have had to correct? Computed
+without new model calls, by comparing each run's final routed inputs with the hand-written
+correct inputs of `tests/test_holdout.py` and `tests/test_third.py`. Schema defaults are
+applied, a missing date counts as today (2026), display-only fields (`label`, `currency`)
+are ignored, and calculator expressions are compared by value. Numeric tasks only:
+
+| Run | Tasks | 0 fields to correct | 1 field | Wrong operation shown |
+|---|---|---|---|---|
+| F (held-out) | 28 | 20 | 4 (VAT category, VAT date 2022, book line in `sales`, payroll period) | 4 (finance) |
+| G (third set) | 28 | 27 | 1 (VAT category for bread) | 0 |
+
+The card's inputs are what the router ended with, after its retries. In run F, 8 numeric tasks
+ended in a clarification question; on a card, 2 of them would have needed no correction
+(the year was the current one), 3 one field and 3 a different operation. The run F
+calculator failure and the 2 of run G had correct meaning: they need a parser fix, not the user.
+Inferred, not measured: whether a user notices a wrong operation name on a card.
+
+ h-vat-02, -03, -05, h-pay-02 and h-calc-01 now
 give the expected values (`tests/test_repair.py`); the finance retries depend on the model.
 
 ### Runs of 2026-12-07 evening (Peritus 309e779)

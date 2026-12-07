@@ -1,0 +1,149 @@
+{
+  "run_id": "20261207T212725Z-4a42c2",
+  "started_at": "2026-12-07T21:27:25.726269+00:00",
+  "finished_at": "2026-12-07T21:37:17.369152+00:00",
+  "peritus_version": "0.1.0.dev0",
+  "task_file": "benchmarks\\tasks-third.jsonl",
+  "task_file_sha256": "344c6e1841040918a50bb17365825e708bb2e222c832d1d8d053d6b4edf11b60",
+  "tasks": 31,
+  "modes": [
+    "bare",
+    "explained"
+  ],
+  "configs": {
+    "apertus": {
+      "MODEL_PROVIDER": "infomaniak",
+      "MODEL_ID": "swiss-ai/Apertus-v1.5-70B",
+      "MODEL_STRUCTURED_OUTPUT": "json_schema",
+      "MODEL_PRICE_INPUT_PER_MTOK": "0.70",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "2.50",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "5"
+    }
+  },
+  "budget_exhausted": [],
+  "bare_system_prompt": "Answer the user's question with a single number. You have no tools and no internet access. If the question asks about the future, or lacks information needed to compute an answer, set answer to null. Units: amounts of money in CHF; rates, growth and changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF per unit of foreign currency; amounts asked in billions in billions. Keep the explanation to one or two sentences.",
+  "bare_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "unit": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "unit",
+      "explanation"
+    ],
+    "additionalProperties": false
+  },
+  "data_mode": "live",
+  "pause_s": 5.0,
+  "results": [
+    {
+      "config": "apertus",
+      "mode": "bare",
+      "tasks": 31,
+      "correct": 4,
+      "errors": 0,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 0
+        },
+        "vat": {
+          "tasks": 7,
+          "correct": 1
+        },
+        "payroll": {
+          "tasks": 5,
+          "correct": 0
+        },
+        "qrbill": {
+          "tasks": 3,
+          "correct": 0
+        },
+        "statistics": {
+          "tasks": 3,
+          "correct": 0
+        },
+        "calculator": {
+          "tasks": 2,
+          "correct": 0
+        },
+        "abstain": {
+          "tasks": 3,
+          "correct": 3
+        }
+      },
+      "routing": null,
+      "cost": 0.01715,
+      "currency": "CHF",
+      "accuracy": 0.129,
+      "latency_ms_median": 2031.3
+    },
+    {
+      "config": "apertus",
+      "mode": "explained",
+      "tasks": 31,
+      "correct": 28,
+      "errors": 0,
+      "by_category": {
+        "finance": {
+          "tasks": 8,
+          "correct": 8
+        },
+        "vat": {
+          "tasks": 7,
+          "correct": 6
+        },
+        "payroll": {
+          "tasks": 5,
+          "correct": 5
+        },
+        "qrbill": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "statistics": {
+          "tasks": 3,
+          "correct": 3
+        },
+        "calculator": {
+          "tasks": 2,
+          "correct": 0
+        },
+        "abstain": {
+          "tasks": 3,
+          "correct": 3
+        }
+      },
+      "routing": {
+        "checked": 28,
+        "ok": 28
+      },
+      "cost": 0.163926,
+      "currency": "CHF",
+      "number_check": {
+        "answers": 29,
+        "first_rejected": 1,
+        "dropped": 0,
+        "missing": 0
+      },
+      "accuracy": 0.9032,
+      "latency_ms_median": 6189.7
+    }
+  ]
+}
