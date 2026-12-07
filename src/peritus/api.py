@@ -38,7 +38,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from peritus import catalog, documents, ics, letter_templates, letters, prefill, share
+from peritus import catalog, documents, ics, letter_templates, letters, log, prefill, share
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
@@ -331,6 +331,7 @@ def create_app(
 
 def _app_from_env() -> FastAPI:
     env = load_env()
+    log.configure(env)
     origins = [o.strip() for o in env.get("PERITUS_API_CORS_ORIGINS", "").split(",") if o.strip()]
     return create_app(Runtime.from_env(env), cors_origins=origins)
 
