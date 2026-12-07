@@ -5,6 +5,33 @@ fr:
     currency: {label: Monnaie, description: "Code ISO de la monnaie étrangère."}
     start_year: Année de départ
     end_year: Année finale
+  choices:
+    "EUR": "euro (EUR)"
+    "USD": "dollar américain (USD)"
+    "GBP": "livre sterling (GBP)"
+    "JPY": "yen japonais (JPY)"
+    "CNY": "yuan chinois (CNY)"
+    "CAD": "dollar canadien (CAD)"
+    "AUD": "dollar australien (AUD)"
+    "NZD": "dollar néo-zélandais (NZD)"
+    "SGD": "dollar de Singapour (SGD)"
+    "HKD": "dollar de Hong Kong (HKD)"
+    "KRW": "won sud-coréen (KRW)"
+    "MYR": "ringgit malaisien (MYR)"
+    "THB": "baht thaïlandais (THB)"
+    "NOK": "couronne norvégienne (NOK)"
+    "SEK": "couronne suédoise (SEK)"
+    "DKK": "couronne danoise (DKK)"
+    "CZK": "couronne tchèque (CZK)"
+    "HUF": "forint hongrois (HUF)"
+    "PLN": "zloty polonais (PLN)"
+    "TRY": "livre turque (TRY)"
+    "RUB": "rouble russe (RUB)"
+    "ZAR": "rand sud-africain (ZAR)"
+    "BRL": "real brésilien (BRL)"
+    "MXN": "peso mexicain (MXN)"
+    "ARS": "peso argentin (ARS)"
+    "XDR": "droit de tirage spécial (FMI) (XDR)"
 de:
   title: Wechselkurse des Frankens
   description: Jahresdurchschnittskurse des Schweizer Frankens gegenüber anderen Währungen von der Schweizerischen Nationalbank und ihre Veränderung zwischen zwei Jahren.
@@ -12,6 +39,33 @@ de:
     currency: {label: Währung, description: "ISO-Code der Fremdwährung."}
     start_year: Anfangsjahr
     end_year: Endjahr
+  choices:
+    "EUR": "Euro (EUR)"
+    "USD": "US-Dollar (USD)"
+    "GBP": "Britisches Pfund (GBP)"
+    "JPY": "Japanischer Yen (JPY)"
+    "CNY": "Chinesischer Yuan (CNY)"
+    "CAD": "Kanadischer Dollar (CAD)"
+    "AUD": "Australischer Dollar (AUD)"
+    "NZD": "Neuseeland-Dollar (NZD)"
+    "SGD": "Singapur-Dollar (SGD)"
+    "HKD": "Hongkong-Dollar (HKD)"
+    "KRW": "Südkoreanischer Won (KRW)"
+    "MYR": "Malaysischer Ringgit (MYR)"
+    "THB": "Thailändischer Baht (THB)"
+    "NOK": "Norwegische Krone (NOK)"
+    "SEK": "Schwedische Krone (SEK)"
+    "DKK": "Dänische Krone (DKK)"
+    "CZK": "Tschechische Krone (CZK)"
+    "HUF": "Ungarischer Forint (HUF)"
+    "PLN": "Polnischer Zloty (PLN)"
+    "TRY": "Türkische Lira (TRY)"
+    "RUB": "Russischer Rubel (RUB)"
+    "ZAR": "Südafrikanischer Rand (ZAR)"
+    "BRL": "Brasilianischer Real (BRL)"
+    "MXN": "Mexikanischer Peso (MXN)"
+    "ARS": "Argentinischer Peso (ARS)"
+    "XDR": "Sonderziehungsrecht (IWF) (XDR)"
 it:
   title: Cambi del franco
   description: Corsi medi annui del franco svizzero rispetto ad altre valute, pubblicati dalla Banca nazionale svizzera, e la loro variazione tra due anni.
@@ -19,3 +73,30 @@ it:
     currency: {label: Valuta, description: "Codice ISO della valuta estera."}
     start_year: Anno iniziale
     end_year: Anno finale
+  choices:
+    "EUR": "euro (EUR)"
+    "USD": "dollaro statunitense (USD)"
+    "GBP": "sterlina britannica (GBP)"
+    "JPY": "yen giapponese (JPY)"
+    "CNY": "yuan cinese (CNY)"
+    "CAD": "dollaro canadese (CAD)"
+    "AUD": "dollaro australiano (AUD)"
+    "NZD": "dollaro neozelandese (NZD)"
+    "SGD": "dollaro di Singapore (SGD)"
+    "HKD": "dollaro di Hong Kong (HKD)"
+    "KRW": "won sudcoreano (KRW)"
+    "MYR": "ringgit malese (MYR)"
+    "THB": "baht thailandese (THB)"
+    "NOK": "corona norvegese (NOK)"
+    "SEK": "corona svedese (SEK)"
+    "DKK": "corona danese (DKK)"
+    "CZK": "corona ceca (CZK)"
+    "HUF": "fiorino ungherese (HUF)"
+    "PLN": "zloty polacco (PLN)"
+    "TRY": "lira turca (TRY)"
+    "RUB": "rublo russo (RUB)"
+    "ZAR": "rand sudafricano (ZAR)"
+    "BRL": "real brasiliano (BRL)"
+    "MXN": "peso messicano (MXN)"
+    "ARS": "peso argentino (ARS)"
+    "XDR": "diritto speciale di prelievo (FMI) (XDR)"
