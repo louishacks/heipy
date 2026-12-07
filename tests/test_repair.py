@@ -1,0 +1,205 @@
+"""Repairs of extracted inputs, from the misses of live runs D and E (2026-12-07)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from peritus import Runtime, SkillRegistry
+from peritus.errors import SkillError
+from peritus.models import MockAdapter
+from peritus.repair import (
+    LexiconEntry,
+    accepts,
+    apply_lexicon,
+    identifiers,
+    lexicon_matches,
+    operations_listing,
+    restore_identifiers,
+)
+from peritus.routing import format_spans, unused_numbers
+from peritus.skills import load_skill
+from peritus.tools import default_registry
+
+from .conftest import write_skill
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+ACCOUNTING = {
+    t["id"]: t
+    for t in map(json.loads, (SKILLS.parent / "benchmarks" / "tasks-accounting.jsonl").open())
+}
+FINANCE = {
+    t["id"]: t for t in map(json.loads, (SKILLS.parent / "benchmarks" / "tasks.jsonl").open())
+}
+
+
+def select(skill: str) -> str:
+    return json.dumps({"skill": skill, "confidence": "high", "reason": "test"})
+
+
+def runtime(replies: list) -> tuple[Runtime, MockAdapter]:
+    model = MockAdapter(replies)
+    registry = SkillRegistry.discover(SKILLS)
+    return Runtime(registry, default_registry(), model, retry_delay_s=0), model
+
+
+# --------------------------------------------------------------------------- identifiers
+
+
+def test_identifiers_in_a_request() -> None:
+    text = (
+        "Pay to CH44 3199 9123 0008 8901 2, reference RF18 5390 0754 7034, "
+        "QR reference 21 00000 00003 13947 14300 09017, amount CHF 1'250'000.00 on 2026-06-30."
+    )
+    assert identifiers(text) == [
+        "CH4431999123000889012",
+        "RF18539007547034",
+        "210000000003139471430009017",
+    ]
+    assert identifiers("CHF 1'250'000.00, 12 345 francs, year 2026") == []
+
+
+def test_mangled_reference_is_restored() -> None:
+    # Live (qr-01): Apertus appended four digits to the 26 it was given.
+    query = ACCOUNTING["qr-01"]["query"]
+    inputs = {
+        "operation": "create_reference",
+        "kind": "qrr",
+        "base": "000000000000000000000123459876",
+    }
+    fixed, changed, unknown = restore_identifiers(inputs, query)
+    assert fixed["base"] == "00000000000000000000012345" and changed == ["base"]
+    assert unknown == []
+    # A correct copy, or a part of a longer identifier, is kept.
+    same, changed, _ = restore_identifiers({"base": "00000000000000000000012345"}, query)
+    assert changed == [] and same["base"] == "00000000000000000000012345"
+
+
+def test_identifier_with_two_candidates_is_not_guessed() -> None:
+    query = "References 11111111111111 and 22222222222222: which is valid?"
+    _, changed, unknown = restore_identifiers({"reference": "33333333333333"}, query)
+    assert changed == [] and unknown == ["reference"]
+
+
+async def test_router_copies_the_reference() -> None:
+    mangled = {
+        "operation": "create_reference",
+        "kind": "qrr",
+        "base": "000000000000000000000123459876",
+    }
+    rt, model = runtime([select("swiss-qr-bill"), json.dumps(mangled)])
+    result = await rt.run(ACCOUNTING["qr-01"]["query"], explain=False)
+    assert result.status == "success" and result.data["check_digits"] == 7
+    assert "00000000000000000000012345 (26 characters)" in model.requests[1].messages[1].content
+    repair = next(s for s in result.trace.steps if s.id == "route_repair")
+    assert repair.output_preview["changes"] == ["base: identifier copied from the request"]
+
+
+# --------------------------------------------------------------------------- lexicon
+
+
+def vat_lexicon() -> list[LexiconEntry]:
+    return SkillRegistry.discover(SKILLS).get("swiss-vat").spec.lexicon
+
+
+def test_lexicon_matches_terms_and_plurals_only() -> None:
+    lex = vat_lexicon()
+    assert lexicon_matches(lex, ACCOUNTING["vat-03"]["query"])["category"][0] == "reduced"
+    assert lexicon_matches(lex, ACCOUNTING["vat-08"]["query"]) == {
+        "nonprofit": (True, "sans but lucratif")
+    }
+    assert lexicon_matches(lex, "Frais de livraison et Buchhaltung") == {}
+    # Terms for two values: left to the model.
+    assert "category" not in lexicon_matches(lex, "Livres et repas au restaurant")
+
+
+def test_lexicon_sets_a_field_only_where_the_operation_has_it() -> None:
+    lex, schema = vat_lexicon(), SkillRegistry.discover(SKILLS).get("swiss-vat").input_schema
+    query = ACCOUNTING["vat-03"]["query"]
+    wrong = {"operation": "extract_vat", "amount": 64.2, "category": "normal", "date": "2026-09-01"}
+    fixed, notes = apply_lexicon(lex, schema, wrong, query)
+    assert fixed["category"] == "reduced" and notes == ["category: 'normal' -> 'reduced' ('livre')"]
+    other = {"operation": "registration_check", "annual_turnover": 64.2}
+    assert apply_lexicon(lex, schema, other, query) == (other, [])
+    assert accepts(schema, {"operation": "registration_check"}, "nonprofit")
+    assert not accepts(schema, {"operation": "nope"}, "category")
+
+
+async def test_router_applies_the_reduced_rate_for_books() -> None:
+    # Live (vat-03): Apertus extracted category "normal" for "uniquement des livres".
+    wrong = {"operation": "extract_vat", "amount": 64.2, "category": "normal", "date": "2026-09-01"}
+    rt, model = runtime([select("swiss-vat"), json.dumps(wrong)])
+    result = await rt.run(ACCOUNTING["vat-03"]["query"], explain=False)
+    assert result.status == "success"
+    assert result.data["result"] == pytest.approx(
+        ACCOUNTING["vat-03"]["expected"]["value"], abs=0.01
+    )
+    assert "'livre' -> category = \"reduced\"" in model.requests[1].messages[1].content
+
+
+async def test_router_marks_a_nonprofit_association() -> None:
+    # Live (vat-08): nonprofit false for a volunteer-run non-profit sports association.
+    wrong = {
+        "operation": "registration_check",
+        "date": "2026",
+        "annual_turnover": 180000,
+        "nonprofit": False,
+    }
+    rt, _ = runtime([select("swiss-vat"), json.dumps(wrong)])
+    result = await rt.run(ACCOUNTING["vat-08"]["query"], explain=False)
+    assert result.status == "success" and result.data["result"] == 0
+
+
+def test_lexicon_field_must_be_an_input(tmp_path: Path) -> None:
+    spec = {
+        "inputs": {"type": "object", "properties": {"x": {"type": "number"}}},
+        "lexicon": [{"field": "category", "value": "reduced", "terms": ["livre"]}],
+    }
+    with pytest.raises(SkillError) as info:
+        load_skill(write_skill(tmp_path, "lex-skill", spec=spec))
+    assert "lexicon: field 'category' is not an input" in str(info.value.errors)
+
+
+# --------------------------------------------------------------------------- format
+
+
+def test_answer_format_clauses() -> None:
+    query = ACCOUNTING["vat-08"]["query"]
+    (start, end), *_ = format_spans(query)
+    assert query[start:end].startswith("Réponds 1 pour oui, 0 pour non")
+    assert format_spans("Round the result to 2 decimals.") == [(0, 30)]
+    assert format_spans("Donne-moi la valeur de CHF 10'000 à 5 % sur 3 ans.") == []
+    # Numbers of the clause are not values of the calculation.
+    inputs = {"operation": "registration_check", "annual_turnover": 180000, "nonprofit": True}
+    assert unused_numbers(inputs, "Turnover CHF 180,000. Answer 2 for yes, 3 for no.") == []
+    assert unused_numbers(inputs, "Turnover CHF 180,000 and 3 shops.") == [3]
+
+
+# --------------------------------------------------------------------------- guided repair
+
+
+def test_operations_listing() -> None:
+    schema = SkillRegistry.discover(SKILLS).get("financial-calculator").input_schema
+    listing = operations_listing(schema)
+    assert "- present_value(currency, future_value*, annual_rate*, years*," in listing
+    assert "- future_value(" in listing and "periodic_payment" in listing
+
+
+async def test_invented_zero_gets_a_guided_retry() -> None:
+    # Live (fin-04): compound_interest with principal 0 instead of present_value.
+    wrong = {"operation": "compound_interest", "principal": 0, "annual_rate": 0.035, "years": 15}
+    right = {
+        "operation": "present_value",
+        "future_value": 100000,
+        "annual_rate": 0.035,
+        "years": 15,
+    }
+    rt, model = runtime([select("financial-calculator"), json.dumps(wrong), json.dumps(right)])
+    result = await rt.run(FINANCE["fin-04"]["query"], explain=False)
+    assert result.status == "success"
+    assert result.data["result"] == pytest.approx(FINANCE["fin-04"]["expected"]["value"], abs=1)
+    guidance = model.requests[2].messages[-2].content
+    assert "not in the request: principal" in guidance and "not even 0" in guidance
+    assert "- present_value(" in guidance

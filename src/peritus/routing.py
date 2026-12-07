@@ -8,12 +8,15 @@ Deliberately simple and auditable:
    pick a skill.
 3. Extract: the model fills the selected skill's input JSON Schema (structured output,
    validated, bounded repairs).
-4. Ground: every number in the extracted inputs must appear in the request (5 % may
-   appear as 0.05). Numbers that were not in the request, and are not schema defaults,
-   trigger a clarification question instead of a run.
-5. Check use: every number the user stated must be used by some input. If one is left
-   out (often a sign of the wrong operation), extraction runs once more, told which
-   numbers it ignored; if one is still unused, the router asks for clarification.
+4. Repair (`peritus.repair`): identifiers (QR references, IBANs, long digit runs) are
+   copied from the request by Python, and the skill's lexicon sets fields its terms fix
+   ("livres" -> reduced VAT rate).
+5. Ground: every number in the extracted inputs must appear in the request (5 % may
+   appear as 0.05), and every identifier must be one of the request's.
+6. Check use: every number the user stated must be used by some input, except numbers in
+   answer-format instructions ("réponds 1 pour oui").
+7. If 5 or 6 fails, extraction runs once more, told what is wrong and which operations
+   the schema offers; if it still fails, the router asks for clarification.
 
 The model only selects and extracts. Validation and grounding are deterministic.
 """
@@ -27,7 +30,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from peritus import normalize
+from peritus import normalize, repair
 from peritus.errors import ModelError, StructuredOutputError
 from peritus.models.base import Message, ModelAdapter, ModelRequest, extract_json
 from peritus.skills import Skill, SkillLevel
@@ -229,6 +232,34 @@ def _digit_strings(value: Any) -> list[str]:
     return []
 
 
+# Answer-format instructions: their numbers describe the reply, not the calculation
+# ("réponds 1 pour oui, 0 pour non", "round to 2 decimals", "Antwort in Prozent").
+_FORMAT_VERB = re.compile(
+    r"\b(r[ée]ponds?|r[ée]pondez|r[ée]ponse|answer|reply|respond|antwort\w*|rispond\w*|"
+    r"risposta|arrondi\w*|round\w*|runde\w*|gerundet|"
+    r"arrotond\w*)\b",
+    re.I,
+)
+_FORMAT_WORD = re.compile(
+    r"\b(oui|non|yes|no|ja|nein|s[iì]|d[ée]cimal\w*|decimal\w*|dezimal\w*|nachkomma\w*|"
+    r"stellen|chiffres?|digits?|places?|centimes?|rappen|negati\w*|n[ée]gati\w*|pour ?cent|"
+    r"percent|prozent|per ?cento)\b",
+    re.I,
+)
+
+
+def format_spans(query: str) -> list[tuple[int, int]]:
+    """Clauses of the request that say how to answer, from a format verb to the end of its
+    sentence, when the clause names a format (yes/no, decimals, percent, sign)."""
+    spans = []
+    for m in _FORMAT_VERB.finditer(query):
+        end = re.search(r"[.?!;\n]|$", query[m.end() :])
+        stop = m.end() + (end.start() if end else 0)
+        if _FORMAT_WORD.search(query, m.end(), stop):
+            spans.append((m.start(), stop))
+    return spans
+
+
 def unused_numbers(
     inputs: Any,
     query: str,
@@ -274,7 +305,10 @@ def unused_numbers(
         return number_used(float(d.year)) or any(str(d.year) in s for s in strings)
 
     unused: list[float] = []
+    formats = format_spans(query)
     for m in normalize.find(query, today):
+        if any(a <= m.start < b for a, b in formats):
+            continue  # "answer 1 for yes": describes the reply
         if m.relative or _ATTACHED.search(query, 0, m.start) or _NAMED.search(query, 0, m.start):
             continue  # "today", "Q2" without a year: implied, not stated
         if m.kind == "date" and m.date is not None:
@@ -286,7 +320,7 @@ def unused_numbers(
             if m.kind == "percent" and number_used(m.value * 100):
                 continue
             if m.kind == "number" and (m.value in lengths or m.value in (0, 1)):
-                continue  # a length ("the first 26 digits"), or 0/1 ("answer 1 for yes")
+                continue  # a length ("the first 26 digits"), or 0/1
             if not number_used(m.value) and not in_text(m):
                 unused.append(m.value * 100 if m.kind == "percent" else m.value)
     return sorted(set(unused), key=unused.index)
@@ -384,19 +418,20 @@ class Router:
             )
             return decision
 
-        clock = Stopwatch()
-        missing = ungrounded_values(inputs, query, _defaults(skill.input_schema), self.today)
-        decision.steps.append(
-            StepTrace(
-                id="route_ground",
-                type="validate",
-                attempts=1,
-                duration_ms=clock.ms,
-                status="failed" if missing else "success",
-                error=f"values not found in the request: {', '.join(missing)}" if missing else None,
-                output_preview={"inputs": inputs, "ungrounded": missing},
+        inputs = self._repair(decision, query, skill, inputs)
+        missing, unused = self._check(decision, query, skill, inputs)
+        if missing or unused:
+            # One guided re-extraction, told what is wrong and which operations exist.
+            retry = await self._step(
+                decision,
+                "route_extract_repair",
+                self._extract(query, skill, inputs, unused, missing),
             )
-        )
+            if retry is not None:
+                retry = self._repair(decision, query, skill, retry)
+                retry_missing, retry_unused = self._check(decision, query, skill, retry)
+                if not retry_missing:
+                    inputs, missing, unused = retry, retry_missing, retry_unused
         if missing:
             decision.status = "needs_clarification"
             decision.inputs = inputs
@@ -405,27 +440,68 @@ class Router:
                 "Please provide them."
             )
             return decision
-        unused = unused_numbers(inputs, query, self.today, _defaults(skill.input_schema))
         if unused:
-            # One more extraction, told which numbers it left out; then clarify if needed.
-            retry = await self._step(
-                decision, "route_extract_unused", self._extract(query, skill, inputs, unused)
+            shown = ", ".join(f"{n:g}" for n in unused)
+            decision.status, decision.inputs = "needs_clarification", inputs
+            decision.clarification = (
+                f"Your request mentions {shown}, which '{skill.name}' would not use. "
+                "Please rephrase so that every value has a clear role."
             )
-            if retry is not None and not ungrounded_values(
-                retry, query, _defaults(skill.input_schema), self.today
-            ):
-                inputs = retry
-                unused = unused_numbers(inputs, query, self.today, _defaults(skill.input_schema))
-            if unused:
-                shown = ", ".join(f"{n:g}" for n in unused)
-                decision.status, decision.inputs = "needs_clarification", inputs
-                decision.clarification = (
-                    f"Your request mentions {shown}, which '{skill.name}' would not use. "
-                    "Please rephrase so that every value has a clear role."
-                )
-                return decision
+            return decision
         decision.status, decision.inputs = "ready", inputs
         return decision
+
+    def _repair(
+        self, decision: RouteDecision, query: str, skill: Skill, inputs: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Identifiers copied from the request and lexicon values (`peritus.repair`)."""
+        clock = Stopwatch()
+        inputs, changed, _ = repair.restore_identifiers(inputs, query)
+        inputs, notes = repair.apply_lexicon(skill.spec.lexicon, skill.input_schema, inputs, query)
+        notes = [f"{p}: identifier copied from the request" for p in changed] + notes
+        if notes:
+            decision.steps.append(
+                StepTrace(
+                    id="route_repair",
+                    type="validate",
+                    attempts=1,
+                    duration_ms=clock.ms,
+                    status="success",
+                    output_preview={"inputs": inputs, "changes": notes},
+                )
+            )
+        return inputs
+
+    def _check(
+        self, decision: RouteDecision, query: str, skill: Skill, inputs: dict[str, Any]
+    ) -> tuple[list[str], list[float]]:
+        """Values not found in the request, and values of the request left unused."""
+        clock = Stopwatch()
+        defaults = _defaults(skill.input_schema)
+        _, _, unknown_ids = repair.restore_identifiers(inputs, query)
+        missing = ungrounded_values(inputs, query, defaults, self.today) + [
+            f"{p} (identifier not in the request)" for p in unknown_ids
+        ]
+        unused = unused_numbers(inputs, query, self.today, defaults)
+        problems = []
+        if missing:
+            problems.append(f"values not found in the request: {', '.join(missing)}")
+        if unused:
+            problems.append(
+                f"values of the request left unused: {', '.join(f'{n:g}' for n in unused)}"
+            )
+        decision.steps.append(
+            StepTrace(
+                id="route_ground",
+                type="validate",
+                attempts=1,
+                duration_ms=clock.ms,
+                status="failed" if problems else "success",
+                error="; ".join(problems) or None,
+                output_preview={"inputs": inputs, "ungrounded": missing, "unused": unused},
+            )
+        )
+        return missing, unused
 
     async def _step(self, decision: RouteDecision, step_id: str, coro: Any) -> Any:
         st = StepTrace(id=step_id, type="llm", model=self.model.model_id)
@@ -499,14 +575,26 @@ class Router:
             rejected + out.rejected,
         )
 
-    def _hints(self, query: str) -> str:
+    def _hints(self, query: str, skill: Skill | None = None) -> str:
+        out = ""
         found = normalize.find(query, self.today)
-        if not found:
-            return ""
-        return (
-            f"\n\nValues read in the request by a deterministic parser (today is "
-            f"{self.today}; percentages are already decimals):\n{normalize.hints(found)}"
-        )
+        if found:
+            out += (
+                f"\n\nValues read in the request by a deterministic parser (today is "
+                f"{self.today}; percentages are already decimals):\n{normalize.hints(found)}"
+            )
+        ids = repair.identifiers(query)
+        if ids:
+            out += "\n\nIdentifiers in the request (copy them exactly):\n" + "\n".join(
+                f"- {i} ({len(i)} characters)" for i in ids
+            )
+        matches = repair.lexicon_matches(skill.spec.lexicon, query) if skill else {}
+        if matches:
+            out += "\n\nTerms of the request that fix a value:\n" + "\n".join(
+                f"- '{term}' -> {field} = {json.dumps(value)}"
+                for field, (value, term) in matches.items()
+            )
+        return out
 
     async def _extract(
         self,
@@ -514,6 +602,7 @@ class Router:
         skill: Skill,
         previous: dict | None = None,
         unused: list[float] | None = None,
+        missing: list[str] | None = None,
     ) -> tuple[dict, Usage, int, list[str]]:
         messages = [
             Message(role="system", content=EXTRACT_SYSTEM),
@@ -521,18 +610,32 @@ class Router:
                 role="user",
                 content=f"Skill: {skill.name}: {skill.description}\n\n"
                 f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
-                f"\n\n<request>\n{query}\n</request>" + self._hints(query),
+                f"\n\n<request>\n{query}\n</request>" + self._hints(query, skill),
             ),
         ]
-        if previous is not None and unused:
-            shown = ", ".join(f"{n:g}" for n in unused)
+        if previous is not None and (unused or missing):
+            issues = []
+            if missing:
+                issues.append(
+                    f"These values are not in the request: {', '.join(missing)}. Never fill a "
+                    "value the user did not give, not even 0."
+                )
+            if unused:
+                shown = ", ".join(f"{n:g}" for n in unused)
+                issues.append(f"The request also states {shown}, which none of these values use.")
+            listing = repair.operations_listing(skill.input_schema)
+            if listing:
+                issues.append(
+                    "Choose the operation whose fields match exactly the values the user gave "
+                    f"(* = required):\n{listing}"
+                )
+            else:
+                issues.append("Use every value the user gave, and only those.")
             messages += [
                 Message(role="assistant", content=json.dumps(previous, ensure_ascii=False)),
                 Message(
                     role="user",
-                    content=f"The request also states {shown}, which none of these values "
-                    "use. Choose the operation and parameters that use every value the user "
-                    "gave, and reply with the corrected JSON only.",
+                    content="\n\n".join(issues) + "\n\nReply with the corrected JSON only.",
                 ),
             ]
         request = ModelRequest(
