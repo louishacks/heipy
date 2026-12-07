@@ -90,7 +90,7 @@ async def test_generate_sends_openai_request_and_reads_usage() -> None:
 async def test_http_errors(status: int, retryable: bool) -> None:
     server = FakeServer([httpx.Response(status, text=f"bad key {KEY}")])
     with pytest.raises(ModelError) as exc:
-        await adapter(server).generate(REQ)
+        await adapter(server, rate_limit_retries=0).generate(REQ)
     assert exc.value.retryable is retryable
     assert KEY not in str(exc.value)  # the key is never echoed back
 
@@ -270,3 +270,33 @@ async def test_rejected_native_reply_is_explained() -> None:
     )
     assert out.attempts == 2
     assert "finish_reason=length" in out.rejected[0] and "reply_chars=0" in out.rejected[0]
+
+
+async def test_rate_limit_waits_and_retries() -> None:
+    waits: list[float] = []
+
+    async def sleep(s: float) -> None:
+        waits.append(s)
+
+    limited = httpx.Response(429, text="Rate limit exceeded")
+    server = FakeServer(
+        [limited, httpx.Response(429, headers={"Retry-After": "7"}), ok(completion("Hi"))]
+    )
+    a = adapter(server)
+    a._sleep = sleep
+    assert (await a.generate(REQ)).text == "Hi"
+    assert waits == [2.0, 7.0] and len(server.requests) == 3
+
+
+async def test_rate_limit_gives_up_with_the_limits() -> None:
+    async def sleep(s: float) -> None:
+        pass
+
+    headers = {"X-RateLimit-Limit-Requests": "30", "Retry-After": "120"}
+    server = FakeServer([httpx.Response(429, headers=headers, text="Rate limit")] * 4)
+    a = adapter(server)
+    a._sleep = sleep
+    with pytest.raises(ModelError, match="after 3 retries") as exc:
+        await a.generate(REQ)
+    assert exc.value.retryable and "x-ratelimit-limit-requests" in str(exc.value).lower()
+    assert a._rate_limit_wait(httpx.Response(429, headers=headers), 0) == 30.0  # capped

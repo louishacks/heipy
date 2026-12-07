@@ -19,6 +19,7 @@ Results: `<out>/<run_id>/results.jsonl`, `summary.json`, `summary.md`.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -237,6 +238,7 @@ async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False)
         extra = {
             "answer": result.answer,
             "explain_status": explain_steps[-1].status if explain_steps else None,
+            "explain_error": explain_steps[-1].error if explain_steps else None,
             "rejected": [r for st in explain_steps for r in st.rejected],
         }
     return {
@@ -283,6 +285,7 @@ async def run_benchmark(
     run_id: str | None = None,
     task_file: Path | None = None,
     log: Callable[[str], None] = lambda _: None,
+    pause_s: float = 0.0,
 ) -> Path:
     """Run every task for every configuration and mode. Returns the run directory."""
     for mode in modes:
@@ -300,6 +303,8 @@ async def run_benchmark(
                 for mode in modes:
                     if config.name in exhausted:
                         continue
+                    if pause_s and rows:
+                        await asyncio.sleep(pause_s)  # stay under provider rate limits
                     row = await _run_one(config, task, mode)
                     if row.get("budget_exceeded"):
                         exhausted.add(config.name)
@@ -324,6 +329,7 @@ async def run_benchmark(
         "bare_system_prompt": BARE_SYSTEM,
         "bare_schema": BARE_SCHEMA,
         "data_mode": os.environ.get("PERITUS_MCP_MODE", "live"),
+        "pause_s": pause_s,
     }
     summary = summarize(rows, meta)
     (run_dir / "summary.json").write_text(

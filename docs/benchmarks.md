@@ -47,7 +47,13 @@ PERITUS_MCP_MODE=record uv run peritus bench run --config apertus=.env --config 
 uv run peritus bench run --config claude=.env.claude --only finance,abs-01 --modes bare
 # with the model's explanation, to measure the number check of generated text
 uv run peritus bench run --config apertus=.env --modes explained
+# Infomaniak rate limits (level 1 answered HTTP 429 to back-to-back calls): pause between tasks
+uv run peritus bench run --config apertus=.env --modes explained --pause 5
 ```
+
+The OpenAI-compatible adapter also waits and retries after HTTP 429 (Retry-After when
+given, else 2, 4, 8 s, at most 30 s, three times) and reports the provider's
+`X-RateLimit-*` headers if it still fails.
 
 Mode `explained` runs Peritus with the explanation step on. Each row also keeps the final
 `answer`, `explain_status` and `rejected` (every text the number check refused, with the
@@ -171,7 +177,7 @@ skills given correct inputs. Run with `--tasks benchmarks/tasks-accounting.jsonl
 Run on Louis's PC; Apertus v1.5 70B (Infomaniak, `json_schema`, through a temporary copy
 of `.env`, since the benchmark reads `MODEL_*` only from the env file) and Claude Opus 5.5
 (effort medium). Total cost CHF 0.89, no budget reached. The figures below are the
-summaries reported from the PC; the result files are not in the repository yet.
+summaries of the result files, committed under `benchmarks/results/`.
 
 Run A `20261207T194521Z-89b438`, accounting tasks, live:
 
@@ -191,9 +197,17 @@ count as used; `LenientDate` reads a year, a year-month or a date-time). Not re-
 
 Run B `20261207T195023Z-8937c5`, Apertus, `explained` mode, the 36 tasks of
 `tasks.jsonl` with recorded data: 19/36, routing 22/32. **Not a quality measure**:
-Infomaniak answered HTTP 429 (rate limit) on 14 of the 36 tasks. Number check: 35 answers
+Infomaniak answered HTTP 429 (rate limit, account level 1) on 14 consecutive tasks, from
+the 22nd on, after about 87,000 tokens in 76 s of back-to-back Apertus calls; the router did
+not retry. Fixed afterwards with retries on 429 and `--pause`. Number check: 35 answers
 kept, 0 rewritten, 0 dropped.
 
 Run C `20261207T195151Z-c8ac01`, Apertus, `explained` mode, accounting tasks: 11/19
 (abstain 2/2, payroll 6/6, qrbill 0/3, vat 3/8). Number check: 15 answers kept, 1
-rewritten, 1 dropped. Whether the dropped answer was wrong is not checked yet.
+rewritten, 1 dropped. Both rejections were real errors in Apertus's own arithmetic, not
+false alarms: for pay-02 it summed the employer contributions it quoted (5,035.00 +
+1,045.00 + 4,819.50) as CHF 10,589.50 instead of 10,899.50, twice, so the answer was
+dropped; for pay-03 it wrote the employer cost as CHF 4'256.00 instead of 42'560.00, and
+the rewrite quoted the data correctly. Across runs B and C no correct figure was rejected.
+In run B, the explanation of inf-02 failed without a rejection, just before the rate-limit
+errors began; the error text was not kept (rows now keep `explain_error`).

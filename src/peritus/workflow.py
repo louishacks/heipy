@@ -30,6 +30,9 @@ from peritus.errors import (
     ToolError,
     WorkflowError,
 )
+from peritus.facts import facts as facts_of
+from peritus.facts import listing as facts_listing
+from peritus.facts import render as render_facts
 from peritus.grounding import unsupported_numbers
 from peritus.result import Source, StepOutput, ValueKind
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
@@ -49,6 +52,13 @@ LLM_GUARDRAILS = (
     "sources or facts that are not in the data. If the data is not enough, say so."
 )
 
+FACTS_INSTRUCTIONS = (
+    "Figures: do not type numbers yourself. Write each figure as its placeholder from "
+    "<facts>, for example {calculate.result}; it will be replaced by the exact value, "
+    "already formatted. Put units and currencies around it in words (CHF {x}). If a figure "
+    "you would like is not listed, leave it out instead of computing it."
+)
+
 
 # --------------------------------------------------------------------------- models
 
@@ -63,6 +73,9 @@ class LLMSpec(BaseModel):
     max_tokens: int | None = Field(default=None, gt=0)
     # Text answers only: every figure must come from the data or the request (one rewrite).
     check_numbers: bool = True
+    # Text answers only: give the model the facts of its data and let it write figures as
+    # {fact_id} placeholders, which Python fills with the exact formatted values.
+    facts: bool = True
 
 
 class ValidateSpec(BaseModel):
@@ -351,6 +364,9 @@ class WorkflowExecutor:
         prompt = skill.read_file(spec.prompt)
         data = json.dumps(context, ensure_ascii=False, indent=2, default=str)
         user = f"{prompt.strip()}\n\n<data>\n{data}\n</data>"
+        found = facts_of(context) if spec.facts and spec.output_schema is None else {}
+        if found:
+            user += f"\n\n<facts>\n{facts_listing(found)}\n</facts>\n\n{FACTS_INSTRUCTIONS}"
         if request:
             user += (
                 "\n\nThe user's original request, for context only. Write your answer in "
@@ -372,38 +388,60 @@ class WorkflowExecutor:
                 usage=structured.usage,
                 model=structured.model,
             )
+
+        def check(raw: str) -> tuple[str, dict[str, Any] | None]:
+            """Rendered text, and what is wrong with it (None when it passes)."""
+            text, unknown = render_facts(raw, found)
+            unsupported = unsupported_numbers(text, context, request) if spec.check_numbers else []
+            if not unknown and not unsupported:
+                return text, None
+            problem: dict[str, Any] = {"text": raw, "unsupported": unsupported}
+            if unknown:
+                problem["unknown_placeholders"] = unknown
+            return text, problem
+
         response = await self.model.generate(model_request)
         usage = response.usage
         rejected: list[dict[str, Any]] = []
-        if spec.check_numbers:
-            unsupported = unsupported_numbers(response.text, context, request)
-            if unsupported:
-                rejected.append({"text": response.text, "unsupported": unsupported})
-                listed = ", ".join(unsupported)
-                retry = [
-                    *model_request.messages,
-                    Message(role="assistant", content=response.text),
-                    Message(
-                        role="user",
-                        content=f"These figures are not in the data: {listed}. Rewrite the "
-                        "answer using only figures that appear in the data, exactly as "
-                        "written there. Reply with the answer only.",
-                    ),
-                ]
-                response = await self.model.generate(
-                    model_request.model_copy(update={"messages": retry})
+        text, problem = check(response.text)
+        if problem:
+            rejected.append(problem)
+            issues = []
+            if problem["unsupported"]:
+                issues.append(
+                    f"these figures are not in the data: {', '.join(problem['unsupported'])}"
                 )
-                usage = usage.add(response.usage)
-                unsupported = unsupported_numbers(response.text, context, request)
-                if unsupported:
-                    rejected.append({"text": response.text, "unsupported": unsupported})
-                    raise OutputValidationError(
-                        "Generated text has figures not found in the data: "
-                        + ", ".join(unsupported),
-                        rejected=rejected,
-                    )
+            if problem.get("unknown_placeholders"):
+                listed = ", ".join("{" + u + "}" for u in problem["unknown_placeholders"])
+                issues.append(f"these placeholders do not exist: {listed}")
+            how = (
+                "Write every figure as a placeholder from <facts>, or leave it out."
+                if found
+                else "Use only figures that appear in the data, exactly as written there."
+            )
+            retry = [
+                *model_request.messages,
+                Message(role="assistant", content=response.text),
+                Message(
+                    role="user",
+                    content=f"Rewrite the answer: {'; '.join(issues)}. {how} "
+                    "Reply with the answer only.",
+                ),
+            ]
+            response = await self.model.generate(
+                model_request.model_copy(update={"messages": retry})
+            )
+            usage = usage.add(response.usage)
+            text, problem = check(response.text)
+            if problem:
+                rejected.append(problem)
+                wrong = problem["unsupported"] + problem.get("unknown_placeholders", [])
+                raise OutputValidationError(
+                    "Generated text has figures not found in the data: " + ", ".join(wrong),
+                    rejected=rejected,
+                )
         return StepOutcome(
-            output=response.text,
+            output=text,
             kind=ValueKind.GENERATED,
             usage=usage,
             model=response.model,

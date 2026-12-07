@@ -80,6 +80,8 @@ Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
     # schema: {...}                 # optional: ask for validated JSON instead of text
     # check_numbers: true           # default: every figure of a text answer must be in the
                                     # data or the request; one rewrite, then the step fails
+    # facts: true                   # default: the model writes figures as {fact_id}
+                                    # placeholders, filled by Python (see below)
   optional: true                    # if it fails, deterministic results are still returned
 ```
 
@@ -148,6 +150,12 @@ computing):
 - `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision
   written and percent/decimal forms. `llm` steps use it by default (`check_numbers`).
+
+- `peritus.facts`: the data of a text `llm` step becomes labelled facts (every number,
+  totals of lists of amounts, percent forms of rates), formatted the Swiss way (42'560.00,
+  8.1 %). The model is asked to write each figure as a placeholder such as
+  `{calculate.net_annual}`; Python replaces it with the exact text. Unknown placeholders
+  and typed figures not found in the data get one rewrite, then the step fails.
 
 A workflow requires that the recomputation agreed with the built-in schema `verified`:
 
