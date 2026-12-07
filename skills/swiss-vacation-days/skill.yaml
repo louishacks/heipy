@@ -1,0 +1,43 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - employment.vacation
+  - employment.verify_vacation
+result: vacation
+workflow:
+  - id: vacation
+    tool: employment.vacation
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${vacation.output}"
+
+  - id: verify
+    tool: employment.verify_vacation
+    input:
+      request: "${inputs}"
+      computed: "${vacation.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, vacation]
+      temperature: 0
+      max_tokens: 300
+    timeout_s: 60
+    retries: 1
+    optional: true

@@ -1,0 +1,55 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - employment.notice_period
+  - employment.verify_notice
+result: notice
+workflow:
+  - id: notice
+    tool: employment.notice_period
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${notice.output}"
+
+  - id: verify
+    tool: employment.verify_notice
+    input:
+      request: "${inputs}"
+      computed: "${notice.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, notice]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+lexicon:
+  - field: terminated_by
+    value: employee
+    source: "wording of the request: the employee resigns"
+    terms: [je démissionne, ma démission, j'ai démissionné, kündige selbst, ich kündige,
+            meine Kündigung, I resign, I quit, my resignation, mi dimetto, le mie dimissioni]
+  - field: terminated_by
+    value: employer
+    source: "wording of the request: the employer dismisses"
+    terms: [me licencie, licencié, licenciement, mon employeur résilie, gekündigt worden,
+            Arbeitgeber kündigt, Entlassung, dismissed, fired, laid off, licenziato, licenziamento]

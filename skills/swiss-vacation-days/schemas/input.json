@@ -1,0 +1,140 @@
+{
+  "additionalProperties": false,
+  "description": "A year of service and the facts the holiday entitlement depends on.",
+  "properties": {
+    "age": {
+      "anyOf": [
+        {
+          "maximum": 80,
+          "minimum": 13,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Age reached in the year (5 weeks up to age 20).",
+      "title": "Age"
+    },
+    "days_per_week": {
+      "default": 5,
+      "description": "Working days per week.",
+      "exclusiveMinimum": 0,
+      "maximum": 7,
+      "title": "Days Per Week",
+      "type": "number"
+    },
+    "contract_weeks": {
+      "anyOf": [
+        {
+          "maximum": 10,
+          "minimum": 4,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Weeks of holidays in the contract, if more than the law.",
+      "title": "Contract Weeks"
+    },
+    "contract_days": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 70,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Holiday days per year in the contract, if stated in days.",
+      "title": "Contract Days"
+    },
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Year; default: this year.",
+      "title": "Year"
+    },
+    "start": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Start, if during the year.",
+      "title": "Start"
+    },
+    "end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "End, if during the year.",
+      "title": "End"
+    },
+    "fault_months": {
+      "default": 0,
+      "description": "Full months absent by the employee's own fault.",
+      "maximum": 12,
+      "minimum": 0,
+      "title": "Fault Months",
+      "type": "integer"
+    },
+    "no_fault_months": {
+      "default": 0,
+      "description": "Full months absent for illness, accident or a legal duty.",
+      "maximum": 12,
+      "minimum": 0,
+      "title": "No Fault Months",
+      "type": "integer"
+    },
+    "pregnancy_months": {
+      "default": 0,
+      "description": "Full months absent because of pregnancy (not maternity leave).",
+      "maximum": 12,
+      "minimum": 0,
+      "title": "Pregnancy Months",
+      "type": "integer"
+    },
+    "days_taken": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Days Taken"
+    }
+  },
+  "title": "VacationRequest",
+  "type": "object"
+}

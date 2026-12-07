@@ -28,6 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import unicodedata
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -84,18 +85,27 @@ _STOP = frozenset(
     les des une pour est sont que qui dans par sur avec mon mes ton tes son ses nos vos leur
     leurs combien quel quelle quels quelles comment cette ces aux pas plus moins été être
     avoir fait faire entre depuis chez elle elles ils nous vous
-    der die das den dem des und für wie viel viele ist sind ein eine einen einem einer mit
-    von vom zum zur bei auf aus nach seit über unter mein meine dein sein ihr ihre wir sie
+    der die das den dem des und fur wie viel viele ist sind ein eine einen einem einer mit
+    von vom zum zur bei auf aus nach seit uber unter mein meine dein sein ihr ihre wir sie
     was wer wann welche welcher welches nicht auch noch oder
     per che del della dei delle con quanto quanti quale quali come sono mio mia suo sua
     non anche nel nella dal dalla alla allo agli
+    de la le du en et au un si se ne je tu il on of to in an at by or is it as be my we us
+    im am zu da es er ob di da al lo uno ho ha
     """.split()  # noqa: SIM905
 )
 
 
+def _fold(text: str) -> str:
+    """Lower case without accents: "Référence" and "reference" are the same word."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
 def _words(text: str) -> set[str]:
-    """Content words, cut to five letters so that "month" meets "monthly"."""
-    return {w[:5] for w in _WORD.findall(text.lower()) if len(w) > 2 and w not in _STOP}
+    """Content words (acronyms such as QR or AVS included), cut to five letters so that
+    "month" meets "monthly"."""
+    return {w[:5] for w in _WORD.findall(_fold(text)) if len(w) > 1 and w not in _STOP}
 
 
 def _profile(skill: Skill) -> str:
