@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "description": "A home price (optional), the equity and the gross household income.",
+  "properties": {
+    "price": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Purchase price; without it, the maximum price is computed.",
+      "title": "Price"
+    },
+    "equity": {
+      "description": "Own funds available.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Equity",
+      "type": "number"
+    },
+    "gross_income": {
+      "description": "Gross yearly household income.",
+      "exclusiveMinimum": 0,
+      "maximum": 100000000.0,
+      "title": "Gross Income",
+      "type": "number"
+    },
+    "imputed_rate": {
+      "default": 0.05,
+      "description": "Imputed interest rate (practice 5 %).",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Imputed Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "running_cost_rate": {
+      "default": 0.01,
+      "description": "Maintenance and running costs, share of the price a year.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Running Cost Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "max_burden": {
+      "default": 0.3333333333333333,
+      "description": "Highest share of gross income (one third).",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Max Burden",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "amortisation_years": {
+      "default": 15,
+      "description": "Years to bring the loan down to two thirds of the value.",
+      "maximum": 40,
+      "minimum": 1,
+      "title": "Amortisation Years",
+      "type": "integer"
+    },
+    "min_equity_ratio": {
+      "default": 0.2,
+      "description": "Equity share required (20 %).",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Min Equity Ratio",
+      "type": "number",
+      "unit": "ratio"
+    }
+  },
+  "required": [
+    "equity",
+    "gross_income"
+  ],
+  "title": "MortgageRequest",
+  "type": "object"
+}

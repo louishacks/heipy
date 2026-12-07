@@ -11,7 +11,7 @@ import pytest
 from peritus import Runtime, SkillRegistry
 from peritus.bench import resolve
 from peritus.errors import ToolError
-from peritus.tools import default_registry, employment, workdays
+from peritus.tools import default_registry, employment, household, workdays
 
 ROOT = Path(__file__).resolve().parents[1]
 D = dt.date
@@ -162,12 +162,88 @@ def test_holiday_reductions() -> None:
     assert left.remaining_days == 8 and left.result == 8
 
 
+# --------------------------------------------------------------------------- household
+
+
+def test_mortgage_burden_and_max_price() -> None:
+    r = household.mortgage(
+        household.MortgageRequest(price=900000, equity=200000, gross_income=150000)
+    )
+    assert r.yearly_costs == 50666.67 and r.affordable is False and r.equity_ok
+    m = household.mortgage(household.MortgageRequest(equity=250000, gross_income=120000))
+    assert m.max_price == 841216.22 and m.max_price_limited_by == "income"
+    # no amortisation piece: price at most 3 x equity
+    low = household.mortgage(household.MortgageRequest(equity=300000, gross_income=80000))
+    assert low.max_price == pytest.approx((80000 / 3 + 0.05 * 300000) / 0.06, abs=0.01)
+    capped = household.mortgage(household.MortgageRequest(equity=50000, gross_income=300000))
+    assert capped.max_price == 250000 and capped.max_price_limited_by == "equity"
+    for req, res in (
+        (household.MortgageRequest(price=900000, equity=200000, gross_income=150000), r),
+        (household.MortgageRequest(equity=50000, gross_income=300000), capped),
+    ):
+        v = household.verify_mortgage(household.MortgageVerifyInput(request=req, computed=res))
+        assert v.consistent, v
+
+
+def test_lamal_rules() -> None:
+    req = household.LamalRequest(
+        options=[{"deductible": 300, "premium": 4800}, {"deductible": 2500, "premium": 3600}],
+        expected_costs=20000,
+    )
+    r = household.lamal(req)
+    assert {o.deductible: o.co_payment for o in r.options} == {300: 700, 2500: 700}
+    assert r.best_deductible == 300 and r.break_even_costs == 1633.33
+    v = household.verify_lamal(household.LamalVerifyInput(request=req, computed=r))
+    assert v.consistent, v
+    with pytest.raises(ValueError, match="not allowed"):
+        household.LamalRequest(
+            options=[{"deductible": 400, "premium": 1}, {"deductible": 300, "premium": 2}]
+        )
+
+
+def test_pillar3a_years() -> None:
+    r = household.pillar3a(household.Pillar3aRequest(year=2026, marginal_tax_rate=0.2))
+    assert r.max_deduction == 7258 and r.tax_saving == 1451.6
+    rich = household.pillar3a(
+        household.Pillar3aRequest(
+            year=2027, has_pension_fund=False, earned_income=500000, marginal_tax_rate=0.4
+        )
+    )
+    assert rich.max_deduction == 36864
+    with pytest.raises(ToolError, match="earned income"):
+        household.pillar3a(
+            household.Pillar3aRequest(year=2027, has_pension_fund=False, marginal_tax_rate=0.3)
+        )
+
+
+def test_car_with_interest() -> None:
+    req = household.CarRequest(
+        purchase_price=45000,
+        resale_value=20000,
+        years=6,
+        km_per_year=12000,
+        consumption_per_100km=17,
+        energy_price=0.3,
+        insurance_per_year=1100,
+        maintenance_per_year=500,
+        interest_rate=0.04,
+    )
+    r = household.car(req)
+    # 25000/6 + 612 + 1600 + 32500 x 4 % = 7678.67 a year
+    assert r.yearly_cost == 7678.67 and r.monthly_cost == 639.89
+    assert household.verify_car(household.CarVerifyInput(request=req, computed=r)).consistent
+
+
 # --------------------------------------------------------------------------- skills
 
 MODELS = {
     "swiss-working-days": (workdays.CalculateInput, workdays.WorkdaysResult),
     "swiss-notice-period": (employment.NoticeRequest, employment.NoticeResult),
     "swiss-vacation-days": (employment.VacationRequest, employment.VacationResult),
+    "swiss-mortgage-affordability": (household.MortgageRequest, household.MortgageResult),
+    "swiss-lamal-deductible": (household.LamalRequest, household.LamalResult),
+    "swiss-pillar-3a": (household.Pillar3aRequest, household.Pillar3aResult),
+    "car-cost": (household.CarRequest, household.CarResult),
 }
 
 
@@ -213,6 +289,33 @@ INPUTS = {
     "w2-va-01": {"year": 2027, "start": "2027-04-01"},
     "w2-va-02": {"year": 2027, "age": 19, "days_per_week": 4},
     "w2-va-03": {"year": 2027, "contract_days": 25, "no_fault_months": 3},
+    "w2-mo-01": {"price": 900000, "equity": 200000, "gross_income": 150000},
+    "w2-mo-02": {"equity": 250000, "gross_income": 120000},
+    "w2-la-01": {
+        "options": [{"deductible": 300, "premium": 4800}, {"deductible": 2500, "premium": 3600}],
+        "expected_costs": 2000,
+    },
+    "w2-la-02": {
+        "options": [{"deductible": 300, "premium": 4800}, {"deductible": 2500, "premium": 3600}],
+    },
+    "w2-p3-01": {"year": 2027, "marginal_tax_rate": 0.3},
+    "w2-p3-02": {
+        "year": 2027,
+        "has_pension_fund": False,
+        "earned_income": 80000,
+        "marginal_tax_rate": 0.25,
+    },
+    "w2-car-01": {
+        "purchase_price": 40000,
+        "resale_value": 16000,
+        "years": 5,
+        "km_per_year": 15000,
+        "consumption_per_100km": 6.5,
+        "energy_price": 1.85,
+        "insurance_per_year": 1200,
+        "tax_per_year": 400,
+        "maintenance_per_year": 1000,
+    },
 }
 
 
