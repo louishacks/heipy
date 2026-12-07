@@ -9,7 +9,8 @@ rules, not model output: the model only explains them.
 from __future__ import annotations
 
 import math
-from typing import Annotated, Literal
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
@@ -165,7 +166,7 @@ def _describe(p: DescribeInput) -> StatsResult:
             "q1": _r(q1),
             "q3": _r(q3),
             "max": _r(v.max()),
-            "sum": _r(v.sum()),
+            "sum": _r(float(v.sum())),
         },
         headline="mean",
         method="Sample statistics; standard deviation with n - 1; quartiles by linear interpolation.",
@@ -187,6 +188,7 @@ def _correlation(p: CorrelationInput) -> StatsResult:
             interpretation=["The correlation is undefined because one variable is constant."],
             caveats=caveats,
         )
+    res: Any
     if p.method == "pearson":
         res = stats.pearsonr(p.x, p.y)
         caveats.append("Pearson's r measures linear association only and is sensitive to outliers.")
@@ -277,7 +279,7 @@ def _compare_means(p: CompareMeansInput) -> StatsResult:
 def analyze(params: AnalyzeInput) -> StatsResult:
     """Run one statistical analysis."""
     p = params.root
-    handlers = {
+    handlers: dict[str, Callable[[Any], StatsResult]] = {
         "describe": _describe,
         "correlation": _correlation,
         "regression": _regression,
@@ -478,7 +480,7 @@ def annual_aggregate(params: AnnualAggregateInput) -> AnnualAggregate:
             continue
         prev = complete.get(y - 1)
         change = _r(complete[y] / prev - 1) if prev else None
-        years.append(YearValue(year=y, value=_r(complete[y]), change=change))
+        years.append(YearValue(year=y, value=round(float(complete[y]), 10), change=change))
     if not years:
         raise ToolError("No complete year in the requested range")
     if years[0].change is None and params.headline == "change":

@@ -35,8 +35,9 @@ def units_of(schema: dict[str, Any] | None) -> dict[str, str]:
     def unit_in(prop: Any) -> str | None:
         if not isinstance(prop, dict):
             return None
-        if isinstance(prop.get("unit"), str):
-            return prop["unit"]
+        unit = prop.get("unit")
+        if isinstance(unit, str):
+            return unit
         for key in ("anyOf", "oneOf", "allOf"):
             for branch in prop.get(key, []):
                 u = unit_in(branch)

@@ -15,6 +15,7 @@ expressions, no conditions and no loops, and nothing is ever evaluated as code.
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import re
 from collections.abc import Awaitable, Callable
@@ -35,7 +36,7 @@ from peritus.facts import listing as facts_listing
 from peritus.facts import render as render_facts
 from peritus.grounding import unsupported_numbers
 from peritus.result import Source, StepOutput, ValueKind
-from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
+from peritus.trace import Redactor, RunTrace, StepTrace, StepType, Stopwatch, Usage, preview
 from peritus.units import units_of
 from peritus.verify import VERIFIED_SCHEMA
 
@@ -115,7 +116,7 @@ class Step(BaseModel):
         return self
 
     @property
-    def type(self) -> str:
+    def type(self) -> StepType:
         return "tool" if self.tool else "llm" if self.llm else "validate"
 
     def references(self) -> set[str]:
@@ -286,11 +287,11 @@ class WorkflowExecutor:
             clock = Stopwatch()
             try:
                 outcome, st.attempts = await run_with_policy(
-                    lambda step=step: self._execute(skill, step, scope, request),
+                    functools.partial(self._execute, skill, step, scope, request),
                     timeout_s=step.timeout_s,
                     retries=step.retries,
                     retry_delay_s=self._delay(step),
-                    on_attempt=lambda n, st=st: setattr(st, "attempts", n),
+                    on_attempt=functools.partial(setattr, st, "attempts"),
                 )
             except Exception as exc:
                 st.duration_ms = clock.ms

@@ -309,7 +309,9 @@ def adjust(params: AdjustInput) -> RentResult:
 
     change = rent * Decimal(total.numerator) / Decimal(total.denominator)
     new = rent + change
-    direction = "none" if cents(change) == 0 else ("reduction" if change < 0 else "increase")
+    direction: Literal["reduction", "increase", "none"] = (
+        "none" if cents(change) == 0 else ("reduction" if change < 0 else "increase")
+    )
     if len(components) > 1:
         notes.append("The partial changes are added, as rent calculators do.")
     notes.append(

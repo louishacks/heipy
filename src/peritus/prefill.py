@@ -287,7 +287,7 @@ def draft_from_decision(
     origin: Origin = "request",
 ) -> Draft:
     """A draft from a routing decision (whatever its status), with provenance and doubts."""
-    base = dict(
+    base: dict[str, Any] = dict(
         query=decision.query,
         skill=decision.skill,
         reason=decision.reason,

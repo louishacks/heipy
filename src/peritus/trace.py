@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import time
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,9 @@ StepType = Literal["tool", "llm", "validate", "input"]
 StepStatus = Literal["success", "failed", "skipped"]
 
 
+_N = TypeVar("_N", int, float)
+
+
 class Usage(BaseModel):
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -29,7 +32,7 @@ class Usage(BaseModel):
     currency: str | None = None
 
     def add(self, other: Usage) -> Usage:
-        def _sum(a: float | None, b: float | None) -> float | None:
+        def _sum(a: _N | None, b: _N | None) -> _N | None:
             return b if a is None else a if b is None else a + b
 
         return Usage(
