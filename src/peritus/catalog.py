@@ -21,7 +21,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
-from peritus.skills import Skill, SkillLevel
+from peritus.skills import FieldText, Skill, SkillLevel
 
 FieldType = Literal[
     "number",
@@ -48,6 +48,7 @@ class FormField(BaseModel):
     description: str | None = None
     default: Any = None
     choices: list[Any] | None = None
+    choice_labels: dict[str, str] | None = None  # translated label of each choice value
     unit: str | None = None  # declared unit of the stored value, e.g. "ratio"
     display: Literal["percent"] | None = None  # how a person reads and types it
     minimum: float | None = None
@@ -279,13 +280,94 @@ def search(query: str, skills: list[Skill], limit: int = 10) -> list[SkillCard]:
     words = {w.lower() for w in _WORD.findall(query)}
     scored = []
     for s in skills:
+        translated = " ".join(
+            f"{t.title or ''} {t.description or ''}" for t in s.translations.values()
+        )
         text = (
             f"{s.name.replace('-', ' ')} {s.title} {s.description} {s.metadata.get('category', '')}"
+            f" {translated}"
         )
         hits = len(words & {w.lower() for w in _WORD.findall(text)})
         if hits:
             scored.append((-hits, s.name, s))
     return [card(s) for _, _, s in sorted(scored)[:limit]]
+
+
+# --------------------------------------------------------------------------- languages
+
+
+def localize_card(skill: Skill, value: SkillCard, lang: str | None) -> SkillCard:
+    """The card with the skill's title and description in `lang`, when translated."""
+    tr = skill.translations.get(lang or "")
+    if tr is None:
+        return value
+    update = {k: v for k, v in (("title", tr.title), ("description", tr.description)) if v}
+    return value.model_copy(update=update)
+
+
+def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:
+    """The form with titles, labels, descriptions and choice labels in `lang`.
+
+    Only display text changes: names, values and the JSON Schema stay as the skill declares
+    them. A field is looked up by its path ("sales.amount"), then by its name ("amount")."""
+    tr = skill.translations.get(lang or "")
+    if tr is None:
+        return value
+
+    def text(path: str, name: str) -> FieldText:
+        found = tr.fields.get(path, tr.fields.get(name))
+        return FieldText(label=found) if isinstance(found, str) else found or FieldText()
+
+    def fields(items: list[FormField], prefix: str) -> list[FormField]:
+        out = []
+        for f in items:
+            path = f"{prefix}{f.name}"
+            t = text(path, f.name)
+            update: dict[str, Any] = {}
+            if t.label:
+                update["label"] = t.label
+            if t.description:
+                update["description"] = t.description
+            if f.choices:
+                labels = {str(c): tr.choices[str(c)] for c in f.choices if str(c) in tr.choices}
+                if labels:
+                    update["choice_labels"] = labels
+            if f.fields:
+                update["fields"] = fields(f.fields, f"{path}.")
+            out.append(f.model_copy(update=update))
+        return out
+
+    title = value.title
+    if value.operation and value.operation in tr.operations:
+        title = tr.operations[value.operation]
+    elif value.operation is None and tr.title:
+        title = tr.title
+    return value.model_copy(update={"title": title, "fields": fields(value.fields, "")})
+
+
+def translation_problems(skill: Skill) -> list[str]:
+    """Names in `translations.yaml` that the skill does not have (checked by the tests)."""
+    paths: set[str] = set()
+    choices: set[str] = set()
+    ops: set[str] = set()
+
+    def walk(items: list[FormField], prefix: str) -> None:
+        for f in items:
+            paths.update({f"{prefix}{f.name}", f.name})
+            choices.update(str(c) for c in f.choices or [])
+            if f.fields:
+                walk(f.fields, f"{prefix}{f.name}.")
+
+    for f in forms(skill):
+        if f.operation:
+            ops.add(f.operation)
+        walk(f.fields, "")
+    problems = []
+    for lang, tr in skill.translations.items():
+        problems += [f"{lang}: unknown field '{k}'" for k in tr.fields if k not in paths]
+        problems += [f"{lang}: unknown choice '{k}'" for k in tr.choices if k not in choices]
+        problems += [f"{lang}: unknown operation '{k}'" for k in tr.operations if k not in ops]
+    return problems
 
 
 # --------------------------------------------------------------------------- values

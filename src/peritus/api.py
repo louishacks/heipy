@@ -3,9 +3,9 @@
 The API exposes what a client needs to show the library, pre-fill a form and compute:
 
     GET  /health                       skills loaded, model configured or not
-    GET  /skills?category=&q=          skill cards (q: keyword search, no model)
-    GET  /skills/{name}                card and forms of one skill
-    GET  /skills/{name}/form?operation= one form
+    GET  /skills?category=&q=&lang=    skill cards (q: keyword search, no model)
+    GET  /skills/{name}?lang=          card and forms of one skill (lang: fr, de, it, en)
+    GET  /skills/{name}/form?operation=&lang= one form
     POST /prefill                      {query, skill?} -> draft (model chooses and fills)
     POST /prefill/document             file (+ instruction, skill, operation) -> draft
     POST /skills/{name}/run            confirmed values -> result with sources
@@ -134,24 +134,37 @@ def create_app(
         }
 
     @api.get("/skills")
-    def list_skills(category: str | None = None, q: str | None = None) -> list[dict[str, Any]]:
+    def list_skills(
+        category: str | None = None, q: str | None = None, lang: str | None = None
+    ) -> list[dict[str, Any]]:
         skills = runtime.list_skills()
         cards = catalog.search(q, skills, limit=50) if q else catalog.catalog(skills)
-        return [_dump(c) for c in cards if category is None or c.category == category]
+        by_name = {s.name: s for s in skills}
+        return [
+            _dump(catalog.localize_card(by_name[c.name], c, lang))
+            for c in cards
+            if category is None or c.category == category
+        ]
 
     @api.get("/skills/{name}")
-    def get_skill(name: str) -> dict[str, Any]:
+    def get_skill(name: str, lang: str | None = None) -> dict[str, Any]:
         skill = skill_or_404(name)
         return {
-            "card": _dump(catalog.card(skill)),
-            "forms": [_dump(_public_form(skill, f)) for f in catalog.forms(skill)],
+            "card": _dump(catalog.localize_card(skill, catalog.card(skill), lang)),
+            "forms": [
+                _dump(_public_form(skill, catalog.localize_form(skill, f, lang)))
+                for f in catalog.forms(skill)
+            ],
         }
 
     @api.get("/skills/{name}/form")
-    def get_form(name: str, operation: str | None = None) -> dict[str, Any]:
+    def get_form(
+        name: str, operation: str | None = None, lang: str | None = None
+    ) -> dict[str, Any]:
         skill = skill_or_404(name)
         try:
-            return _dump(_public_form(skill, catalog.form(skill, operation)))
+            form = catalog.localize_form(skill, catalog.form(skill, operation), lang)
+            return _dump(_public_form(skill, form))
         except KeyError as exc:
             raise HTTPException(404, exc.args[0]) from exc
 

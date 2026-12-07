@@ -1,0 +1,93 @@
+fr:
+  title: Calculatrice financière
+  description: Intérêts composés, valeur future, valeur actuelle, ajustement à l'inflation et taux de croissance annuel moyen, calculés exactement.
+  operations:
+    compound_interest: Intérêts composés
+    future_value: Valeur future
+    present_value: Valeur actuelle
+    inflation_adjustment: Inflation
+    growth_rate: Taux de croissance
+  fields:
+    currency: Monnaie
+    principal: Capital
+    annual_rate: {label: Taux annuel, description: "Entre -99 % et 100 %."}
+    years: {label: Années, description: "Durée en années (fractions admises)."}
+    compounding_per_year: Capitalisations par an
+    present_value: Valeur actuelle
+    future_value: Valeur future
+    periodic_payment: Versement périodique
+    payments_per_year: Versements par an
+    payment_timing: Moment du versement
+    amount: Montant
+    direction: Calcul
+    annual_inflation_rate: {label: Inflation annuelle, description: "Entre -99 % et 100 %."}
+    yearly_rates: {label: Taux d'inflation année par année, description: "Un taux par ligne, à la place de l'inflation annuelle."}
+    start_value: Valeur de départ
+    end_value: Valeur finale
+  choices:
+    end: En fin de période
+    begin: En début de période
+    purchasing_power: Pouvoir d'achat de ce montant plus tard
+    future_cost: Coût futur de ce montant
+de:
+  title: Finanzrechner
+  description: Zinseszins, Endwert, Barwert, Teuerungsanpassung und durchschnittliche jährliche Wachstumsrate, exakt berechnet.
+  operations:
+    compound_interest: Zinseszins
+    future_value: Endwert
+    present_value: Barwert
+    inflation_adjustment: Teuerung
+    growth_rate: Wachstumsrate
+  fields:
+    currency: Währung
+    principal: Kapital
+    annual_rate: {label: Jahreszins, description: "Zwischen -99 % und 100 %."}
+    years: {label: Jahre, description: "Dauer in Jahren (Bruchteile möglich)."}
+    compounding_per_year: Verzinsungen pro Jahr
+    present_value: Barwert
+    future_value: Endwert
+    periodic_payment: Regelmässige Zahlung
+    payments_per_year: Zahlungen pro Jahr
+    payment_timing: Zeitpunkt der Zahlung
+    amount: Betrag
+    direction: Berechnung
+    annual_inflation_rate: {label: Jährliche Teuerung, description: "Zwischen -99 % und 100 %."}
+    yearly_rates: {label: Teuerung Jahr für Jahr, description: "Ein Satz pro Zeile, anstelle der jährlichen Teuerung."}
+    start_value: Anfangswert
+    end_value: Endwert
+  choices:
+    end: Am Ende der Periode
+    begin: Zu Beginn der Periode
+    purchasing_power: Kaufkraft dieses Betrags später
+    future_cost: Künftige Kosten dieses Betrags
+it:
+  title: Calcolatrice finanziaria
+  description: Interesse composto, valore futuro, valore attuale, adeguamento all'inflazione e tasso di crescita annuo medio, calcolati in modo esatto.
+  operations:
+    compound_interest: Interesse composto
+    future_value: Valore futuro
+    present_value: Valore attuale
+    inflation_adjustment: Inflazione
+    growth_rate: Tasso di crescita
+  fields:
+    currency: Valuta
+    principal: Capitale
+    annual_rate: {label: Tasso annuo, description: "Tra -99 % e 100 %."}
+    years: {label: Anni, description: "Durata in anni (frazioni ammesse)."}
+    compounding_per_year: Capitalizzazioni all'anno
+    present_value: Valore attuale
+    future_value: Valore futuro
+    periodic_payment: Versamento periodico
+    payments_per_year: Versamenti all'anno
+    payment_timing: Momento del versamento
+    amount: Importo
+    direction: Calcolo
+    annual_inflation_rate: {label: Inflazione annua, description: "Tra -99 % e 100 %."}
+    yearly_rates: {label: Inflazione anno per anno, description: "Un tasso per riga, al posto dell'inflazione annua."}
+    start_value: Valore iniziale
+    end_value: Valore finale
+  choices:
+    end: A fine periodo
+    begin: A inizio periodo
+    purchasing_power: Potere d'acquisto di questo importo in futuro
+    future_cost: Costo futuro di questo importo

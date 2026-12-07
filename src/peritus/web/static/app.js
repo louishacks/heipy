@@ -287,7 +287,7 @@ async function onAsk(event) {
       const draft = await api("/prefill", { json: { query } });
       handleDraft(draft, query);
     } else {
-      const cards = await api(`/skills?q=${encodeURIComponent(query)}`);
+      const cards = await api(`/skills?q=${encodeURIComponent(query)}&lang=${state.lang}`);
       state.suggestions = { query, cards };
       refreshSuggestions();
       announce(t("home.found", { n: cards.length }));
@@ -433,16 +433,18 @@ function renderGrid() {
 // ------------------------------------------------------------------ skill page
 
 async function renderSkill(main, route) {
-  if (!state.skill || state.skill.card.name !== route.name) {
+  if (!state.skill || state.skill.card.name !== route.name || state.skill.lang !== state.lang) {
     main.replaceChildren(h("p", { class: "notice" }, t("common.loading")));
     try {
-      state.skill = await api(`/skills/${encodeURIComponent(route.name)}`);
+      const keep = state.skill && state.skill.card.name === route.name;
+      state.skill = await api(`/skills/${encodeURIComponent(route.name)}?lang=${state.lang}`);
+      state.skill.lang = state.lang;
+      if (!keep) state.result = null; // a new language keeps the result on screen
     } catch (err) {
       main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
       focusHeading(main);
       return;
     }
-    state.result = null;
   }
   const { card, forms } = state.skill;
   const draft = state.draft && state.draft.skill === card.name ? state.draft : null;
@@ -633,7 +635,8 @@ function renderField(field, value, path, draft) {
   if (field.type === "choice") {
     const options = [];
     if (!field.required || initial === null) options.push(h("option", { value: "" }, field.required ? t("form.choose") : "—"));
-    for (const c of field.choices || []) options.push(h("option", { value: String(c), selected: String(c) === String(initial) }, humanize(c)));
+    const labels = field.choice_labels || {};
+    for (const c of field.choices || []) options.push(h("option", { value: String(c), selected: String(c) === String(initial) }, labels[String(c)] || humanize(c)));
     control = h("select", { ...common, "data-type": "choice" }, options);
     control._choices = field.choices || [];
   } else if (field.type === "number" || field.type === "integer") {
@@ -1055,7 +1058,8 @@ async function renderShare(main, token) {
   }
   const name = opened.result.skill;
   try {
-    state.skill = await api(`/skills/${encodeURIComponent(name)}`);
+    state.skill = await api(`/skills/${encodeURIComponent(name)}?lang=${state.lang}`);
+    state.skill.lang = state.lang;
   } catch (err) {
     main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message));
     return;
@@ -1201,7 +1205,7 @@ async function boot() {
     state.health = null;
   }
   try {
-    state.skills = await api("/skills");
+    state.skills = await api(`/skills?lang=${state.lang}`);
   } catch {
     state.skills = [];
   }
@@ -1221,6 +1225,11 @@ async function start() {
   document.getElementById("lang").addEventListener("change", async (e) => {
     localStorage.setItem(LANG_KEY, e.target.value);
     await loadLanguage(e.target.value);
+    try {
+      state.skills = await api(`/skills?lang=${state.lang}`);
+    } catch {
+      /* keep the cards already shown */
+    }
     await render();
   });
   window.addEventListener("hashchange", () => render());

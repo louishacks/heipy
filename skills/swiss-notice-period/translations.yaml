@@ -1,0 +1,48 @@
+fr:
+  title: Délai de congé - jusqu'à quand ?
+  description: Dernier jour de travail après une démission ou un licenciement, pendant ou après le temps d'essai, avec le délai légal ou convenu et la suspension en cas de maladie ou d'accident (art. 336c CO).
+  fields:
+    employment_start: {label: Début de l'emploi, description: "Premier jour de travail."}
+    notice_received: {label: Congé reçu le, description: "Jour où le congé est parvenu à l'autre partie."}
+    terminated_by: Congé donné par
+    probation_months: {label: Temps d'essai (mois), description: "Temps d'essai en mois (1 sauf accord écrit, 3 au plus)."}
+    notice_months: {label: Délai de congé (mois), description: "Délai convenu par écrit ; par défaut : le délai légal."}
+    end_of_month: {label: Pour la fin d'un mois, description: "Congé seulement pour la fin d'un mois (règle légale)."}
+    incapacities: {label: Incapacités de travail, description: "Périodes de maladie ou d'accident non fautives."}
+    incapacities.start: Du
+    incapacities.end: Au
+  choices:
+    employer: L'employeur
+    employee: L'employé
+de:
+  title: Kündigungsfrist - bis wann?
+  description: Letzter Arbeitstag nach einer Kündigung durch Arbeitnehmer oder Arbeitgeber, in oder nach der Probezeit, mit gesetzlicher oder vereinbarter Frist und Unterbrechung bei Krankheit oder Unfall (Art. 336c OR).
+  fields:
+    employment_start: {label: Stellenantritt, description: "Erster Arbeitstag."}
+    notice_received: {label: Kündigung erhalten am, description: "Tag, an dem die Kündigung bei der anderen Partei eintraf."}
+    terminated_by: Gekündigt durch
+    probation_months: {label: Probezeit (Monate), description: "Probezeit in Monaten (1, ausser schriftlich vereinbart, höchstens 3)."}
+    notice_months: {label: Kündigungsfrist (Monate), description: "Schriftlich vereinbarte Frist; Standard: die gesetzliche."}
+    end_of_month: {label: Auf Monatsende, description: "Kündigung nur auf das Ende eines Monats (gesetzliche Regel)."}
+    incapacities: {label: Arbeitsunfähigkeiten, description: "Unverschuldete Krankheits- oder Unfallzeiten."}
+    incapacities.start: Von
+    incapacities.end: Bis
+  choices:
+    employer: Arbeitgeber
+    employee: Arbeitnehmer
+it:
+  title: Termine di disdetta - fino a quando?
+  description: Ultimo giorno di lavoro dopo una disdetta del dipendente o del datore di lavoro, durante o dopo il periodo di prova, con il termine legale o convenuto e la sospensione per malattia o infortunio (art. 336c CO).
+  fields:
+    employment_start: {label: Inizio del rapporto, description: "Primo giorno di lavoro."}
+    notice_received: {label: Disdetta ricevuta il, description: "Giorno in cui la disdetta è giunta all'altra parte."}
+    terminated_by: Disdetta data da
+    probation_months: {label: Periodo di prova (mesi), description: "Periodo di prova in mesi (1 salvo accordo scritto, al massimo 3)."}
+    notice_months: {label: Termine di disdetta (mesi), description: "Termine convenuto per iscritto; predefinito: quello legale."}
+    end_of_month: {label: Per la fine di un mese, description: "Disdetta solo per la fine di un mese (regola legale)."}
+    incapacities: {label: Incapacità lavorative, description: "Periodi di malattia o infortunio senza colpa."}
+    incapacities.start: Dal
+    incapacities.end: Al
+  choices:
+    employer: Il datore di lavoro
+    employee: Il dipendente
