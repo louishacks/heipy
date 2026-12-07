@@ -38,6 +38,7 @@ class Fact(BaseModel):
     id: str
     value: float | None  # None for dates
     text: str
+    unit: str | None = None  # declared by the tool ("ratio": shown as a percentage)
     derived: str | None = None  # how it was computed, for totals and percent forms
 
 
@@ -82,41 +83,57 @@ def _list_key(item: dict[str, Any], index: int) -> str:
     return str(index)
 
 
-def facts(context: dict[str, Any]) -> dict[str, Fact]:
+def facts(
+    context: dict[str, Any], units: dict[str, dict[str, str]] | None = None
+) -> dict[str, Fact]:
     """Facts of a model step's data, in a stable order. Ids are dotted paths such as
-    `calculate.net_annual` or `calculate.employer_contributions.ahv_iv_eo.annual`."""
+    `calculate.net_annual` or `calculate.employer_contributions.ahv_iv_eo.annual`.
+    `units` gives, per context entry, the units its tool declares by field name
+    (`peritus.units.units_of`); a ratio is then shown only as a percentage."""
     out: dict[str, Fact] = {}
+    declared: dict[str, str] = {}
 
-    def add(fid: str, key: str, value: float, derived: str | None = None) -> None:
+    def add(
+        fid: str, key: str, value: float, derived: str | None = None, unit: str | None = None
+    ) -> None:
         if len(out) >= MAX_FACTS or fid in out:
             return
+        if unit == "ratio":
+            text = f"{_percent(value)} %"
+            out[fid] = Fact(id=fid, value=value, text=text, derived=derived, unit=unit)
+            return
         out[fid] = Fact(id=fid, value=value, text=format_number(key, value), derived=derived)
-        if _RATE.search(key) and abs(value) <= 1 and value != 0:
+        if key not in declared and _RATE.search(key) and abs(value) <= 1 and value != 0:
             pid = f"{fid}_pct"
             if pid not in out and len(out) < MAX_FACTS:
                 out[pid] = Fact(
                     id=pid, value=value * 100, text=_percent(value), derived="in percent"
                 )
 
-    def walk(value: Any, path: str, key: str) -> None:
+    def walk(value: Any, path: str, key: str, inherited: str | None = None) -> None:
         if isinstance(value, bool) or value is None:
             return
+        unit = declared.get(key) or inherited
         if isinstance(value, int | float):
-            add(path, key, float(value))
+            add(path, key, float(value), unit=unit)
         elif isinstance(value, str):
             m = _ISO_DATE.match(value.strip())
             if m and len(out) < MAX_FACTS and path not in out:
                 out[path] = Fact(id=path, value=None, text=m[1])
         elif isinstance(value, dict):
+            # A dict that states its own unit ({"result": 0.05, "unit": "ratio"}).
+            own = value.get("unit") if value.get("unit") == "ratio" else None
             for k, v in value.items():
-                walk(v, f"{path}.{_slug(k)}", str(k))
+                child = own if own and k in ("result", "value") else None
+                walk(v, f"{path}.{_slug(k)}", str(k), child or unit)
         elif isinstance(value, list):
             numbers = [v for v in value if isinstance(v, int | float) and not isinstance(v, bool)]
             if numbers and len(numbers) == len(value):
                 if len(value) <= MAX_LIST:
                     for i, v in enumerate(value):
-                        add(f"{path}.{i}", key, float(v))
-                add(f"{path}.total", key, float(sum(numbers)), derived="sum of the list")
+                        add(f"{path}.{i}", key, float(v), unit=unit)
+                if unit != "ratio":  # rates do not add up
+                    add(f"{path}.total", key, float(sum(numbers)), derived="sum of the list")
                 return
             dicts = [v for v in value if isinstance(v, dict)]
             if dicts and len(dicts) == len(value):
@@ -126,7 +143,7 @@ def facts(context: dict[str, Any]) -> dict[str, Fact]:
                         name = _list_key(item, i)
                         name = name if name not in seen else f"{name}_{i}"
                         seen.add(name)
-                        walk(item, f"{path}.{name}", key)
+                        walk(item, f"{path}.{name}", key, unit)
                 fields = {
                     k
                     for item in dicts
@@ -142,6 +159,8 @@ def facts(context: dict[str, Any]) -> dict[str, Fact]:
                         add(f"{path}.total.{_slug(f)}", f, total, derived=f"sum of {f}")
 
     for name, data in context.items():
+        declared.clear()
+        declared.update((units or {}).get(name, {}))
         walk(data, _slug(name), name)
     return out
 
@@ -180,4 +199,5 @@ def render(text: str, found: dict[str, Fact]) -> tuple[str, list[str]]:
         unknown.append(name)
         return m[0]
 
-    return PLACEHOLDER.sub(sub, text), unknown
+    rendered = PLACEHOLDER.sub(sub, text)
+    return re.sub(r"%(\s*%)+", "%", rendered), unknown  # "{rate} %" with a ratio fact

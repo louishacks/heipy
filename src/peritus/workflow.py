@@ -36,6 +36,7 @@ from peritus.facts import render as render_facts
 from peritus.grounding import unsupported_numbers
 from peritus.result import Source, StepOutput, ValueKind
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
+from peritus.units import units_of
 from peritus.verify import VERIFIED_SCHEMA
 
 if TYPE_CHECKING:
@@ -352,6 +353,22 @@ class WorkflowExecutor:
             output={"valid": True, "schema": spec.schema_ref}, kind=ValueKind.VALIDATED
         )
 
+    def _units(self, skill: Skill, context: dict[str, Any]) -> dict[str, dict[str, str]]:
+        """Units declared per context entry: the skill's input schema for `inputs`, the
+        tool's output model for a tool step."""
+        tools = {step.id: step.tool for step in skill.spec.workflow if step.tool}
+        units: dict[str, dict[str, str]] = {}
+        for name in context:
+            if name == "inputs":
+                units[name] = units_of(skill.input_schema)
+            elif name in tools:
+                try:
+                    model = self.tools.get(tools[name]).output_model
+                except Exception:  # noqa: BLE001 - an unknown tool declares nothing
+                    continue
+                units[name] = units_of(model.model_json_schema())
+        return units
+
     async def _llm(
         self, skill: Skill, spec: LLMSpec, scope: dict[str, Any], request: str | None = None
     ) -> StepOutcome:
@@ -366,7 +383,13 @@ class WorkflowExecutor:
         prompt = skill.read_file(spec.prompt)
         data = json.dumps(context, ensure_ascii=False, indent=2, default=str)
         user = f"{prompt.strip()}\n\n<data>\n{data}\n</data>"
-        found = facts_of(context) if spec.facts and spec.output_schema is None else {}
+        units = self._units(skill, context)
+        found = facts_of(context, units) if spec.facts and spec.output_schema is None else {}
+        ratios = [
+            f.value
+            for f in (found or facts_of(context, units)).values()
+            if f.unit == "ratio" and f.value is not None
+        ]
         if found:
             user += f"\n\n<facts>\n{facts_listing(found)}\n</facts>\n\n{FACTS_INSTRUCTIONS}"
         if request:
@@ -394,7 +417,11 @@ class WorkflowExecutor:
         def check(raw: str) -> tuple[str, dict[str, Any] | None]:
             """Rendered text, and what is wrong with it (None when it passes)."""
             text, unknown = render_facts(raw, found)
-            unsupported = unsupported_numbers(text, context, request) if spec.check_numbers else []
+            unsupported = (
+                unsupported_numbers(text, context, request, ratios=ratios)
+                if spec.check_numbers
+                else []
+            )
             if not unknown and not unsupported:
                 return text, None
             problem: dict[str, Any] = {"text": raw, "unsupported": unsupported}

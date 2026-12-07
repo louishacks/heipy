@@ -26,6 +26,7 @@ from peritus.result import Source, ValueKind
 from peritus.rules import Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money, percent
 from peritus.tools.registry import ToolRegistry
+from peritus.units import RATIO
 from peritus.verify import HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
@@ -107,7 +108,7 @@ PARAMETERS = RuleTable(
 )
 
 Amount = Annotated[float, Field(ge=0, le=1e9)]
-OptionalRate = Annotated[float | None, Field(default=None, ge=0, le=0.1)]
+OptionalRate = Annotated[float | None, Field(default=None, ge=0, le=0.1, json_schema_extra=RATIO)]
 
 
 # --------------------------------------------------------------------------- parameters
@@ -123,15 +124,17 @@ class ParametersInput(BaseModel):
 class AgeCredit(BaseModel):
     min_age: int
     max_age: int
-    rate: float
+    rate: float = Field(json_schema_extra=RATIO)
 
 
 class PayrollParameters(BaseModel):
     year: int
-    ahv_rate: float = Field(description="Per side (employee and employer).")
-    iv_rate: float
-    eo_rate: float
-    alv_rate: float
+    ahv_rate: float = Field(
+        description="Per side (employee and employer).", json_schema_extra=RATIO
+    )
+    iv_rate: float = Field(json_schema_extra=RATIO)
+    eo_rate: float = Field(json_schema_extra=RATIO)
+    alv_rate: float = Field(json_schema_extra=RATIO)
     alv_max_salary: float
     bvg_entry_threshold: float
     bvg_coordination_deduction: float
@@ -211,7 +214,7 @@ class CalculateInput(BaseModel):
 class Line(BaseModel):
     item: str
     base: float = Field(description="Annual amount the rate applies to.")
-    rate: float
+    rate: float = Field(json_schema_extra=RATIO)
     annual: float
     per_salary: float
 

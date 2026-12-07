@@ -46,7 +46,14 @@
         ]
       },
       "title": "Details",
-      "type": "object"
+      "type": "object",
+      "units": {
+        "average_annual_inflation": "ratio",
+        "cagr": "ratio",
+        "cumulative_inflation": "ratio",
+        "rate_per_period": "ratio",
+        "total_change": "ratio"
+      }
     },
     "formula": {
       "title": "Formula",
