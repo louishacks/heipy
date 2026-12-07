@@ -279,10 +279,10 @@ are ignored, and calculator expressions are compared by value. Numeric tasks onl
 | F (held-out) | 28 | 20 | 4 (VAT category, VAT date 2022, book line in `sales`, payroll period) | 4 (finance) |
 | G (third set) | 28 | 27 | 1 (VAT category for bread) | 0 |
 
-The card's inputs are what the router ended with, after its retries. In run F, 9 tasks
-ended in a clarification question; on a card, 4 of them would have needed no correction
-(the year was the current one) and 5 one field or a different operation. The 2
-calculator failures of run G had correct meaning: they need a parser fix, not the user.
+The card's inputs are what the router ended with, after its retries. In run F, 8 numeric tasks
+ended in a clarification question; on a card, 2 of them would have needed no correction
+(the year was the current one), 3 one field and 3 a different operation. The run F
+calculator failure and the 2 of run G had correct meaning: they need a parser fix, not the user.
 Inferred, not measured: whether a user notices a wrong operation name on a card.
 
  h-vat-02, -03, -05, h-pay-02 and h-calc-01 now
