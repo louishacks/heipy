@@ -8,7 +8,8 @@
 ## Next
 - Phase 3 — Model integration
   - Done: OpenAI-compatible adapter (Infomaniak preset), native JSON-schema mode with fallback, budget cap with usage ledger, `.env` loading, `peritus probe`.
-  - Next: run the probe on Apertus via Infomaniak, explanation runs with Apertus, automatic routing (candidate selection + structured parameter extraction + clarification), documented limits with measured latency and tokens.
+  - Done: live probe of Apertus v1.5 70B on Infomaniak (chat, json_schema and tool calling all work; see docs/models.md).
+  - Next: explanation runs with Apertus, automatic routing (candidate selection + structured parameter extraction + clarification), documented limits with measured latency and tokens.
 
 ## Later
 - Phase 4 — MCP client tools; Swiss Demographics, Swiss Economic Indicators, CSV Data Analyzer, Statistical Analysis.

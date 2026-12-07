@@ -59,3 +59,27 @@ ledger to start a new budget.
 
 HTTP 408/409/425/429/5xx, timeouts and network errors are retryable (workflow `retries`);
 other HTTP errors are not. The API key is masked in errors and traces.
+
+## Measured results
+
+### Infomaniak, `swiss-ai/Apertus-v1.5-70B` — probe of 2026-12-07
+
+One run of `peritus probe` (n = 1, so latencies are indicative only):
+
+| Check | Result |
+|---|---|
+| `GET /models` | 10 models served; `swiss-ai/Apertus-v1.5-70B` listed (no Apertus 8B) |
+| Plain chat | OK, 185 ms |
+| Native `json_schema` | accepted, reply valid against the schema, 452 ms |
+| Native tool calling | accepted, correct call `add(a=2, b=3)`, 576 ms |
+| Prompt-based JSON | valid on the first attempt |
+| Cost of the whole probe | 415 input + 83 output tokens, CHF 0.000498 |
+
+Other models listed on that product: `Qwen/Qwen3.5-397B-A17B-FP8`, `Qwen/Qwen3.8-27B-FP8`,
+`google/gemma-4-31B-it`, `mistralai/Ministral-3-14B-Instruct-2512`,
+`mistralai/Mistral-Small-4-119B-2603`, `moonshotai/Kimi-K2.6`, plus embedding models.
+
+Consequences: `MODEL_STRUCTURED_OUTPUT=json_schema` is recommended for Apertus on
+Infomaniak. The base URL scheme `https://api.infomaniak.com/2/ai/<PRODUCT_ID>/openai/v1`
+is confirmed. Prices are still the ones from the ecosystem review, not read from an
+invoice.

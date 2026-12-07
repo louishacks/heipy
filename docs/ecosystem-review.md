@@ -221,6 +221,12 @@ All are compatible with an **Apache-2.0** project licence.
 
 ## 8. Open verifications (to close at the start of Phase 1/3)
 
+**Update 2026-12-07 — closed by a live `peritus probe`** (see [models.md](models.md#measured-results)):
+item 2 (base URL, model id `swiss-ai/Apertus-v1.5-70B`, `json_schema` and `tools` both work with
+Apertus on Infomaniak). Infomaniak serves 10 models on that product, and no Apertus 8B.
+Still open: 1, 3 (whether thinking mode is on is not observable from the probe), 4–7.
+
+
 1. Apertus licence text and AUP on the HF model card.
 2. Infomaniak: real `GET /models` output, exact Apertus id, whether `json_schema` and `tools` work with Apertus
    (a 20-line probe script, run with Louis's token).
