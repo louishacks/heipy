@@ -70,7 +70,11 @@ src/peritus/web/
 Accessibility: semantic landmarks and headings, a skip link, a label for every control,
 descriptions and errors tied with `aria-describedby`, an error summary that takes focus, a live
 region for status, focus moved to the page title on navigation, visible focus, 44 px targets,
-reduced-motion support and contrast checked in both themes.
+reduced-motion support and contrast checked in both themes. An axe-core 4 audit (WCAG 2.1 A/AA
+and best practices) found no violation on the home page, a pre-filled draft, a result with its
+trace, a form with errors and a letter, in light and dark themes (2026-12-08, by hand with
+Playwright; not in CI). The page title follows the page, and values typed in a form are kept when
+the language changes.
 
 ## Not done yet
 

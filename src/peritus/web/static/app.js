@@ -233,6 +233,7 @@ async function render() {
 
 function focusHeading(main) {
   const h1 = main.querySelector("h1");
+  document.title = h1 && parseRoute().view !== "home" ? `${h1.textContent} · Peritus` : "Peritus";
   if (h1) {
     h1.setAttribute("tabindex", "-1");
     h1.focus({ preventScroll: false });
@@ -498,7 +499,9 @@ async function renderSkill(main, route) {
   // Draft values fill the form of the operation they were found for, and no other.
   const shared = state.shared && state.shared.skill === card.name && (state.shared.operation ?? null) === (form.operation ?? null) ? state.shared : null;
   const values = shared ? shared.display : draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
-  const formEl = buildForm(form, values, draft);
+  const typed = state.typed && state.typed.key === formKey(form) ? state.typed.values : null;
+  state.typed = null;
+  const formEl = buildForm(form, typed || values, draft);
   main.replaceChildren(
     head,
     draft ? renderDraftCard(draft) : "",
@@ -568,6 +571,10 @@ function provenanceBadge(src) {
 
 // ------------------------------------------------------------------ form
 
+function formKey(form) {
+  return `${form.skill}/${form.operation ?? ""}`;
+}
+
 function fieldId(path) {
   return `f-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
@@ -589,7 +596,7 @@ function buildForm(form, values, draft, options = {}) {
       h("button", { type: "button", onclick: () => { state.draft = null; state.result = null; render(); } }, t("form.reset")),
     ),
   );
-  el._fields = form.fields;
+  el._form = form;
   return el;
 }
 
@@ -1442,6 +1449,9 @@ async function start() {
   setupKeyDialog();
   if (sessionStorage.getItem(API_KEY)) document.getElementById("key-button").hidden = false;
   document.getElementById("lang").addEventListener("change", async (e) => {
+    // Keep what was typed: the form is rebuilt with labels in the new language.
+    const formEl = document.querySelector("form.skill-form");
+    if (formEl && formEl._form) state.typed = { key: formKey(formEl._form), values: collect(formEl, formEl._form.fields, "", []) };
     localStorage.setItem(LANG_KEY, e.target.value);
     await loadLanguage(e.target.value);
     try {
