@@ -19,21 +19,18 @@ from peritus import Runtime, SkillRegistry
 from peritus.models import MockAdapter
 from peritus.models.base import ModelRequest
 from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM
-from peritus.tools import ToolRegistry, calc, data, finance, law, payments, payroll, stats, swiss
-from peritus.tools import vat as vat_tools
-from peritus.tools.gateway import DataGateway
+from peritus.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = yaml.safe_load((ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8"))
 LANGUAGES = ("fr", "de", "it", "en")
 
 
-def _tools() -> ToolRegistry:
-    tools = ToolRegistry()
-    for module in (calc, finance, stats, data, vat_tools, payroll, payments, law):
-        module.register(tools)
-    swiss.register(tools, DataGateway(mode="replay", recordings_dir=ROOT / "recordings"))
-    return tools
+@pytest.fixture(autouse=True)
+def _replay(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Swiss data from the recordings, never live."""
+    monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
+    monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
 
 
 def _model(case: dict[str, Any]) -> MockAdapter:
@@ -73,7 +70,9 @@ def test_every_skill_has_a_case_in_each_of_its_languages() -> None:
 @pytest.mark.parametrize("case", CASES, ids=_id)
 async def test_end_to_end(case: dict[str, Any]) -> None:
     model = _model(case)
-    runtime = Runtime(SkillRegistry.discover(ROOT / "skills"), _tools(), model, retry_delay_s=0)
+    runtime = Runtime(
+        SkillRegistry.discover(ROOT / "skills"), default_registry(), model, retry_delay_s=0
+    )
     result = await runtime.run(case["query"])
 
     assert result.status == "success", (result.status, result.error, result.answer)

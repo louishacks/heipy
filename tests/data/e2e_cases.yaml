@@ -372,3 +372,115 @@
   inputs: {category: normal, date: "2023-12-01"}
   expect: {result: 129.24, details.vat: 9.24}
   answer: "The VAT is CHF {vat}, so the bill comes to CHF {gross}."
+
+# ----------------------------------------------------------------- swiss-rent-adjustment
+# Reference rate (BWO): 1.75 % from 2023-12-02, 1.50 % from 2025-03-04, 1.25 % from
+# 2025-09-02. OBLF art. 13: +3 % per +0.25 point; a fall of n steps: 1 - 1/(1 + 0.03 n).
+- skill: swiss-rent-adjustment
+  lang: fr
+  # 1850 / 1.06 = 1745.28
+  query: "Mon loyer net de 1 850 francs repose sur un taux de référence de 1,75 %. Quelle baisse puis-je demander au 1er décembre 2026 ?"
+  extract: {net_rent: 1850, basis_rate: 0.0175, date: "2026-12-01"}
+  inputs: {language: fr}
+  expect: {new_rent: 1745.28, quarter_points: -2}
+  answer: "Votre loyer net peut passer à CHF {new_rent}, soit une baisse de CHF {change_amount}."
+
+- skill: swiss-rent-adjustment
+  lang: de
+  # Rate 1.75 % on 2024-01-15: two steps up, +6 %: 1600 x 1.06 = 1696
+  query: "Meine Nettomiete von 1'600 Franken basiert auf einem Referenzzinssatz von 1,25 %. Wie stark darf der Vermieter sie am 15. Januar 2024 erhöhen?"
+  extract: {net_rent: 1600, basis_rate: 0.0125, date: "2024-01-15"}
+  inputs: {language: de, date: "2024-01-15"}
+  expect: {new_rent: 1696, change_amount: 96}
+  answer: "Die Miete darf um CHF {change_amount} auf CHF {new_rent} steigen."
+
+- skill: swiss-rent-adjustment
+  lang: it
+  # Rate 1.25 % in October 2025: one step down: 2000 / 1.03 = 1941.75
+  query: "La mia pigione netta è di 2'000 franchi con un tasso di riferimento dell'1,5 %. Di quanto può scendere a fine ottobre 2025?"
+  extract: {net_rent: 2000, basis_rate: 0.015, date: "2025-10-31"}
+  inputs: {language: it, date: "2025-10-31"}
+  expect: {new_rent: 1941.75, quarter_points: -1}
+  answer: "La pigione può scendere a CHF {new_rent}."
+
+- skill: swiss-rent-adjustment
+  lang: en
+  query: "My net rent is CHF 1,500, based on a reference rate of 1.25 %. How much can my landlord raise it on 15 January 2024?"
+  extract: {net_rent: 1500, basis_rate: 0.0125, date: "2024-01-15"}
+  inputs: {language: en, date: "2024-01-15"}
+  expect: {new_rent: 1590, change_amount: 90}
+  answer: "Your landlord may raise the rent by CHF {change_amount} to CHF {new_rent}."
+
+# ----------------------------------------------------------------- swiss-pension-estimate
+# LAVS art. 34, 2027 minimum pension 1,280: up to 36 x 1280 = 46,080 of average income,
+# 74/100 x 1280 + 13/600 x income; above, 104/100 x 1280 + 8/600 x income; at most 2,560.
+- skill: swiss-pension-estimate
+  lang: fr
+  # 1331.20 + 800 = 2131.20
+  query: "Avec un revenu annuel moyen de 60 000 francs, quelle sera ma rente AVS en 2027 ?"
+  extract: {average_income: 60000, year: 2027}
+  expect: {ahv_monthly: 2131.2, ahv_annual_with_13th: 27705.6}
+  answer: "Votre rente AVS estimée est de CHF {ahv_monthly} par mois."
+
+- skill: swiss-pension-estimate
+  lang: de
+  # 947.20 + 866.67 = 1813.87
+  query: "Wie hoch ist meine AHV-Rente 2027 bei einem durchschnittlichen Jahreseinkommen von 40'000 Franken?"
+  extract: {average_income: 40000, year: 2027}
+  expect: {ahv_monthly: 1813.87}
+  answer: "Ihre geschätzte AHV-Rente beträgt CHF {ahv_monthly} pro Monat."
+
+- skill: swiss-pension-estimate
+  lang: it
+  # AVS 21: women born in 1962 retire at 64 years and 6 months.
+  query: "Sono una donna nata nel 1962: qual è la mia età di riferimento AVS?"
+  extract: {birth_year: 1962, sex: female}
+  expect: {reference_age_years: 64.5}
+  answer: "La sua età di riferimento è di 64 anni e 6 mesi."
+
+- skill: swiss-pension-estimate
+  lang: en
+  # 100,000 is above 72 x 1280 = 92,160: the maximum, 2,560; with the 13th: 33,280
+  query: "What AHV pension would I get in 2027 with an average yearly income of CHF 100,000?"
+  extract: {average_income: 100000, year: 2027}
+  expect: {ahv_monthly: 2560, ahv_annual_with_13th: 33280}
+  answer: "The estimated AHV pension is CHF {ahv_monthly} a month, CHF {ahv_annual_with_13th} a year with the 13th pension."
+
+# ----------------------------------------------------------------- swiss-working-days
+# Counted by hand on a 2027 calendar (Easter 2027: 28 March).
+- skill: swiss-working-days
+  lang: fr
+  # 21 weekdays in May 2027, minus Ascension (6 May) and Whit Monday (17 May)
+  query: "Combien de jours ouvrables y a-t-il dans le canton de Vaud du 1er au 31 mai 2027 ?"
+  extract: {canton: VD, operation: count, start: "2027-05-01", end: "2027-05-31"}
+  inputs: {canton: VD}
+  expect: {working_days: 19}
+  answer: "Il y a {working_days} jours ouvrables dans le canton de Vaud en mai 2027."
+
+- skill: swiss-working-days
+  lang: de
+  # From Monday 20 Dec: 21-24, 27-31 Dec (9), then Monday 3 Jan 2028 (25 Dec, 26 Dec and
+  # 1-2 Jan fall on weekends)
+  query: "Welches Datum ist 10 Arbeitstage nach dem 20. Dezember 2027 im Kanton Zürich?"
+  extract: {canton: ZH, operation: add, start: "2027-12-20", days: 10}
+  inputs: {canton: ZH}
+  expect: {result: "2028-01-03"}
+  answer: "10 Arbeitstage nach dem 20.12.2027 ist der 3. Januar 2028."
+
+- skill: swiss-working-days
+  lang: it
+  # 22 weekdays in June 2027, minus Saints Peter and Paul (Tuesday 29 June)
+  query: "Quanti giorni lavorativi ci sono in Ticino dal 1° al 30 giugno 2027?"
+  extract: {canton: TI, operation: count, start: "2027-06-01", end: "2027-06-30"}
+  inputs: {canton: TI}
+  expect: {working_days: 21}
+  answer: "In Ticino ci sono {working_days} giorni lavorativi a giugno 2027."
+
+- skill: swiss-working-days
+  lang: en
+  # 22 weekdays in September 2027, minus the Jeûne genevois (Thursday 9 September)
+  query: "How many working days are there in Geneva from 1 to 30 September 2027?"
+  extract: {canton: GE, operation: count, start: "2027-09-01", end: "2027-09-30"}
+  inputs: {canton: GE}
+  expect: {working_days: 21}
+  answer: "Geneva has {working_days} working days in September 2027."
