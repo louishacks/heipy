@@ -12,6 +12,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from peritus import catalog
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
@@ -80,6 +81,10 @@ class Runtime:
                 self.tools.check_allowed(self.tools.get(tool_id), skill.spec.permissions)
             except PeritusError as exc:
                 problems.append(str(exc))
+        try:
+            catalog.forms(skill)
+        except ValueError as exc:
+            problems.append(f"Input schema cannot become a form: {exc}")
         return problems
 
     # ----------------------------------------------------------------- execution
