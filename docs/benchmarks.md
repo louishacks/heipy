@@ -40,6 +40,7 @@ for a frontier model? Results are published whether they favour Peritus or not.
 ## Running
 
 ```
+uv sync --extra swissdata --extra anthropic   # MCP servers and the Anthropic SDK
 # Apertus in .env, Claude in .env.claude (see .env.claude.example)
 PERITUS_MCP_MODE=record uv run peritus bench run --config apertus=.env --config claude=.env.claude
 # a subset: ids or categories
