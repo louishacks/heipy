@@ -1,0 +1,43 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - finance.calculate
+  - finance.verify
+result: calculate
+workflow:
+  - id: calculate
+    tool: finance.calculate
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${calculate.output}"
+
+  - id: verify
+    tool: finance.verify
+    input:
+      request: "${inputs}"
+      computed: "${calculate.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: schemas/verification.json
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, calculate]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

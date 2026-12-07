@@ -80,6 +80,9 @@ Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
   optional: true                    # if it fails, deterministic results are still returned
 ```
 
+A tool step's `input` is either a mapping (as above) or one whole reference such as
+`input: "${inputs}"`, which passes all run inputs to the tool.
+
 References: `"${inputs.x}"` or `"${step_id.output.field}"`, with list indices as numbers
 (`${rows.output.items.0}`). A value that is exactly one reference keeps its type; references
 inside longer text are inserted as text. There are no expressions, conditions or loops, and
@@ -108,8 +111,16 @@ def add(p: Pair) -> Number:
 ```
 
 Options: `kind="computed" | "retrieved" | "validated"`, `network=True`, `filesystem=True`.
+Built-in tools are registered in `peritus.tools.default_registry()`; today they are
+`finance.calculate` and `finance.verify`.
 A tool whose output model has a `sources: list[Source]` field contributes those sources to
 the result.
+
+## Example
+
+[`skills/financial-calculator`](../skills/financial-calculator) is the reference
+workflow skill: calculate, validate the output schema, recompute independently, require
+agreement, then (optionally) explain with the model.
 
 ## Validate
 

@@ -1,0 +1,365 @@
+{
+  "$defs": {
+    "CompoundInterestInput": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "compound_interest",
+          "title": "Operation",
+          "type": "string"
+        },
+        "principal": {
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Principal",
+          "type": "number"
+        },
+        "annual_rate": {
+          "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+          "maximum": 1.0,
+          "minimum": -0.99,
+          "title": "Annual Rate",
+          "type": "number"
+        },
+        "years": {
+          "description": "Duration in years (may be fractional).",
+          "exclusiveMinimum": 0,
+          "maximum": 200,
+          "title": "Years",
+          "type": "number"
+        },
+        "compounding_per_year": {
+          "default": 1,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Compounding Per Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "principal",
+        "annual_rate",
+        "years"
+      ],
+      "title": "CompoundInterestInput",
+      "type": "object"
+    },
+    "FutureValueInput": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "future_value",
+          "title": "Operation",
+          "type": "string"
+        },
+        "present_value": {
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Present Value",
+          "type": "number"
+        },
+        "annual_rate": {
+          "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+          "maximum": 1.0,
+          "minimum": -0.99,
+          "title": "Annual Rate",
+          "type": "number"
+        },
+        "years": {
+          "description": "Duration in years (may be fractional).",
+          "exclusiveMinimum": 0,
+          "maximum": 200,
+          "title": "Years",
+          "type": "number"
+        },
+        "periodic_payment": {
+          "default": 0.0,
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Periodic Payment",
+          "type": "number"
+        },
+        "payments_per_year": {
+          "default": 1,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Payments Per Year",
+          "type": "integer"
+        },
+        "payment_timing": {
+          "default": "end",
+          "enum": [
+            "end",
+            "begin"
+          ],
+          "title": "Payment Timing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "present_value",
+        "annual_rate",
+        "years"
+      ],
+      "title": "FutureValueInput",
+      "type": "object"
+    },
+    "GrowthRateInput": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "growth_rate",
+          "title": "Operation",
+          "type": "string"
+        },
+        "start_value": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000000.0,
+          "title": "Start Value",
+          "type": "number"
+        },
+        "end_value": {
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "End Value",
+          "type": "number"
+        },
+        "years": {
+          "anyOf": [
+            {
+              "description": "Duration in years (may be fractional).",
+              "exclusiveMinimum": 0,
+              "maximum": 200,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Years"
+        }
+      },
+      "required": [
+        "operation",
+        "start_value",
+        "end_value"
+      ],
+      "title": "GrowthRateInput",
+      "type": "object"
+    },
+    "InflationInput": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "inflation_adjustment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "amount": {
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "direction": {
+          "default": "purchasing_power",
+          "enum": [
+            "purchasing_power",
+            "future_cost"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "annual_inflation_rate": {
+          "anyOf": [
+            {
+              "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+              "maximum": 1.0,
+              "minimum": -0.99,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annual Inflation Rate"
+        },
+        "years": {
+          "anyOf": [
+            {
+              "description": "Duration in years (may be fractional).",
+              "exclusiveMinimum": 0,
+              "maximum": 200,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Years"
+        },
+        "yearly_rates": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+                "maximum": 1.0,
+                "minimum": -0.99,
+                "type": "number"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Yearly Rates"
+        }
+      },
+      "required": [
+        "operation",
+        "amount"
+      ],
+      "title": "InflationInput",
+      "type": "object"
+    },
+    "PresentValueInput": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "present_value",
+          "title": "Operation",
+          "type": "string"
+        },
+        "future_value": {
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Future Value",
+          "type": "number"
+        },
+        "annual_rate": {
+          "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+          "maximum": 1.0,
+          "minimum": -0.99,
+          "title": "Annual Rate",
+          "type": "number"
+        },
+        "years": {
+          "description": "Duration in years (may be fractional).",
+          "exclusiveMinimum": 0,
+          "maximum": 200,
+          "title": "Years",
+          "type": "number"
+        },
+        "periodic_payment": {
+          "default": 0.0,
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Periodic Payment",
+          "type": "number"
+        },
+        "payments_per_year": {
+          "default": 1,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Payments Per Year",
+          "type": "integer"
+        },
+        "payment_timing": {
+          "default": "end",
+          "enum": [
+            "end",
+            "begin"
+          ],
+          "title": "Payment Timing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "future_value",
+        "annual_rate",
+        "years"
+      ],
+      "title": "PresentValueInput",
+      "type": "object"
+    }
+  },
+  "description": "One financial calculation, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "compound_interest": "#/$defs/CompoundInterestInput",
+      "future_value": "#/$defs/FutureValueInput",
+      "growth_rate": "#/$defs/GrowthRateInput",
+      "inflation_adjustment": "#/$defs/InflationInput",
+      "present_value": "#/$defs/PresentValueInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CompoundInterestInput"
+    },
+    {
+      "$ref": "#/$defs/FutureValueInput"
+    },
+    {
+      "$ref": "#/$defs/PresentValueInput"
+    },
+    {
+      "$ref": "#/$defs/InflationInput"
+    },
+    {
+      "$ref": "#/$defs/GrowthRateInput"
+    }
+  ],
+  "title": "CalculateInput"
+}

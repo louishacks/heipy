@@ -6,8 +6,8 @@ Peritus is an open-source runtime that makes open-weight language models more us
 tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
-> **Status:** Phase 1 (core runtime) complete. No built-in skills or tools yet; the first
-> skill, Financial Calculator, arrives in Phase 2.
+> **Status:** Phase 2. The runtime works end to end with one skill, Financial Calculator.
+> Model providers (Infomaniak, Apertus) arrive in Phase 3.
 >
 > Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
 > Public AI, Infomaniak or the institutions behind Apertus.
@@ -32,15 +32,23 @@ uv run pytest
 uv run peritus --help
 ```
 
+```bash
+uv run peritus list
+uv run peritus run financial-calculator --input examples/compound-interest.json
+```
+
 ```python
+import asyncio
 from peritus import Runtime
 
 runtime = Runtime.from_env()          # reads PERITUS_SKILLS_DIR, MODEL_PROVIDER, ...
-result = await runtime.run_skill("my-skill", inputs={...}, explain=False)
-print(result.data)                     # deterministic result
-print(result.answer)                   # model explanation, if any
-print(result.sources)                  # where retrieved data comes from
-print(result.trace)                    # every step, duration, tokens, errors
+result = asyncio.run(runtime.run_skill(
+    "financial-calculator",
+    inputs={"operation": "compound_interest", "principal": 10000, "annual_rate": 0.05, "years": 20},
+))
+print(result.data["result"])           # 26532.98, computed by Python and verified independently
+print(result.answer)                   # model explanation (None without a model)
+print(result.trace.steps)              # every step, duration, tokens, errors
 ```
 
 CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,

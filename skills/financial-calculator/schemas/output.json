@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "YearBalance": {
+      "properties": {
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        },
+        "balance": {
+          "title": "Balance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "year",
+        "balance"
+      ],
+      "title": "YearBalance",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "result": {
+      "description": "The headline value.",
+      "title": "Result",
+      "type": "number"
+    },
+    "unit": {
+      "description": "Currency code, or 'ratio' for rates.",
+      "title": "Unit",
+      "type": "string"
+    },
+    "details": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Details",
+      "type": "object"
+    },
+    "formula": {
+      "title": "Formula",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/YearBalance"
+      },
+      "title": "Schedule",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "result",
+    "unit",
+    "details",
+    "formula",
+    "assumptions"
+  ],
+  "title": "FinanceResult",
+  "type": "object"
+}

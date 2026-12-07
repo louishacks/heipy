@@ -4,8 +4,12 @@ from peritus.tools.registry import Tool, ToolCall, ToolRegistry
 
 
 def default_registry() -> ToolRegistry:
-    """A registry with every built-in primitive. Primitive libraries are added from Phase 2."""
-    return ToolRegistry()
+    """A registry with every built-in primitive."""
+    from peritus.tools import finance
+
+    registry = ToolRegistry()
+    finance.register(registry)
+    return registry
 
 
 __all__ = ["Tool", "ToolCall", "ToolRegistry", "default_registry"]

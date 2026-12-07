@@ -73,7 +73,7 @@ class Step(BaseModel):
 
     id: str = Field(pattern=STEP_ID)
     tool: str | None = None
-    input: dict[str, Any] = Field(default_factory=dict)
+    input: dict[str, Any] | str = Field(default_factory=dict)  # mapping, or one whole reference
     llm: LLMSpec | None = None
     validate_: ValidateSpec | None = Field(default=None, alias="validate")
     timeout_s: float = Field(default=30.0, gt=0, le=600)
@@ -87,6 +87,8 @@ class Step(BaseModel):
             raise ValueError("a step needs exactly one of `tool`, `llm` or `validate`")
         if self.input and self.tool is None:
             raise ValueError("`input` is only allowed on tool steps")
+        if isinstance(self.input, str) and not _REF.fullmatch(self.input):
+            raise ValueError('a string `input` must be one reference, e.g. "${inputs}"')
         return self
 
     @property
@@ -280,6 +282,8 @@ class WorkflowExecutor:
     async def _execute(self, skill: Skill, step: Step, scope: dict[str, Any]) -> StepOutcome:
         if step.tool:
             payload = resolve(step.input, scope)
+            if not isinstance(payload, dict):
+                raise WorkflowError(f"Input of step '{step.id}' must resolve to an object")
             call = await self.tools.call(step.tool, payload, allowed=skill.spec.permissions)
             return StepOutcome(output=call.output, kind=call.kind, sources=call.sources)
         if step.validate_:

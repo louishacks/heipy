@@ -197,3 +197,25 @@ def test_registry_on_missing_directory(tmp_path: Path) -> None:
 def test_parse_frontmatter_never_builds_objects() -> None:
     data, _ = parse_frontmatter("---\nname: !!python/object:os.system x\ndescription: d\n---\n")
     assert data["name"] == "x"  # BaseLoader ignores tags: no code is constructed
+
+
+def test_string_input_must_be_one_reference(tmp_path: Path) -> None:
+    ok = write_skill(
+        tmp_path,
+        "whole",
+        spec={
+            "tools": ["math.add"],
+            "workflow": [{"id": "x", "tool": "math.add", "input": "${inputs}"}],
+        },
+    )
+    assert load_skill(ok).spec.workflow[0].input == "${inputs}"
+    bad = write_skill(
+        tmp_path,
+        "partial",
+        spec={
+            "tools": ["math.add"],
+            "workflow": [{"id": "x", "tool": "math.add", "input": "a ${inputs}"}],
+        },
+    )
+    with pytest.raises(SkillError, match="must be one reference"):
+        load_skill(bad)
