@@ -97,3 +97,23 @@ def test_labels_cover_every_value_the_api_returns(
 def test_the_form_renders_every_field_type() -> None:
     for ftype in get_args(FieldType):
         assert f'"{ftype}"' in APP_JS, ftype
+
+
+def test_letter_templates_have_forms_and_interface_text() -> None:
+    letters = client().get("/letters").json()
+    assert letters
+    for letter in letters:
+        form = letter["form"]
+        assert form["fields"] and form["schema"]["properties"]
+        for key in ("title", "desc"):
+            assert f"letters.{letter['name']}.{key}" in I18N["fr"]
+        names: list[str] = []
+        stack = list(form["fields"])
+        while stack:
+            f = stack.pop()
+            names.append(str(f["name"]))
+            stack.extend(f.get("fields") or [])
+        missing = sorted({n for n in names if f"letterfield.{n}" not in I18N["fr"]})
+        assert missing == [], letter["name"]
+    lines = [f for x in letters for f in x["form"]["fields"] if f["type"] == "text_list"]
+    assert lines  # address lines and tenants are typed one per line

@@ -32,6 +32,8 @@ Every pre-fill and every explanation is a paid model call bound by `MODEL_BUDGET
 | Result | Headline figure, independent-verification badge, explanation (labelled generated, figures checked), details, formula, assumptions, values used and the fields the person changed, sources (institution, dataset, period, units, retrieval date, licence, link), and the trace: each step, what ran it, its time, and every output labelled retrieved, computed, validated or generated. |
 | Export | "Save as PDF / print" uses the browser's print dialog with a print stylesheet that keeps only the result (trace expanded). "Download the data" saves the result as JSON. |
 | Share | "Share a link" calls `POST /share` and copies `/#share=<token>`; the token stays in the URL fragment. Opening it calls `POST /share/open`, fills the form with the shared values and shows the result recomputed with today's rules ([outputs.md](outputs.md)). |
+| Calendar | A result whose value is a date (a last working day, a deadline) offers "Add to my calendar": `POST /calendar` returns an `.ics` with reminders 7 days and 1 day before. |
+| Letters | A result that drafts a letter (rent reduction request) shows it with copy and download. "Letters ready to send" on the home page opens the letter templates (`GET /letters`, form from their schema): preview with the cited articles checked (`?format=json`) and PDF download. |
 | Explain simply | With a model, runs the same confirmed values again with `style: "simple"` and shows the plain-language explanation. |
 
 ## Languages
@@ -73,6 +75,4 @@ reduced-motion support and contrast checked in both themes.
 ## Not done yet
 
 - Choosing CSV columns by hand when headers do not match field names.
-- Letter and calendar buttons (`/letters`, `/calendar`): they need skill-specific values, so
-  they come with the skills that produce letters and deadlines.
 - Automated browser tests in CI (the UI was checked by hand with Playwright, desktop and mobile).

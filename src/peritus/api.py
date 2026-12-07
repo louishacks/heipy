@@ -297,7 +297,16 @@ def create_app(
     @api.get("/letters")
     def list_letters() -> list[dict[str, Any]]:
         return [
-            {"name": t.name, "title": t.title, "schema": t.input_model.model_json_schema()}
+            {
+                "name": t.name,
+                "title": t.title,
+                "schema": t.input_model.model_json_schema(),
+                "form": _dump(
+                    catalog.form_from_schema(
+                        t.name, t.title, t.input_model.model_json_schema()
+                    )
+                ),
+            }
             for t in letter_templates.TEMPLATES.values()
         ]
 
