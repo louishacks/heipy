@@ -1,0 +1,155 @@
+{
+  "properties": {
+    "year": {
+      "title": "Year",
+      "type": "integer"
+    },
+    "reference_age_years": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "AHV reference age in years (64.5 = 64 years and 6 months).",
+      "title": "Reference Age Years"
+    },
+    "ahv_monthly": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ahv Monthly"
+    },
+    "ahv_annual_with_13th": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ahv Annual With 13Th"
+    },
+    "ahv_scale": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ahv Scale"
+    },
+    "bvg_years": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bvg Years"
+    },
+    "bvg_capital_at_retirement": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bvg Capital At Retirement"
+    },
+    "bvg_annual_pension": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bvg Annual Pension"
+    },
+    "bvg_monthly_pension": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bvg Monthly Pension"
+    },
+    "total_monthly": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "AHV + BVG per month (13th pension aside).",
+      "title": "Total Monthly"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Result"
+    },
+    "display": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Display"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "year",
+    "reference_age_years",
+    "ahv_monthly",
+    "ahv_annual_with_13th",
+    "ahv_scale",
+    "bvg_years",
+    "bvg_capital_at_retirement",
+    "bvg_annual_pension",
+    "bvg_monthly_pension",
+    "total_monthly",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "PensionResult",
+  "type": "object"
+}

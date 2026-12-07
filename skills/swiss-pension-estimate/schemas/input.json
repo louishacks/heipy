@@ -1,0 +1,151 @@
+{
+  "additionalProperties": false,
+  "description": "What the estimate needs; every part is optional, the result says what was left out.",
+  "properties": {
+    "average_income": {
+      "anyOf": [
+        {
+          "maximum": 100000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Average yearly income over the career (AHV), in CHF.",
+      "title": "Average Income"
+    },
+    "contribution_years": {
+      "default": 44,
+      "description": "AHV contribution years (44 = complete).",
+      "maximum": 44,
+      "minimum": 1,
+      "title": "Contribution Years",
+      "type": "integer"
+    },
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Year of the amounts; default: this year.",
+      "title": "Year"
+    },
+    "birth_year": {
+      "anyOf": [
+        {
+          "maximum": 2015,
+          "minimum": 1930,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Birth Year"
+    },
+    "sex": {
+      "anyOf": [
+        {
+          "enum": [
+            "female",
+            "male"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Only used for the AVS 21 transitional reference ages.",
+      "title": "Sex"
+    },
+    "age": {
+      "anyOf": [
+        {
+          "maximum": 70,
+          "minimum": 15,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Age this year (year minus birth year).",
+      "title": "Age"
+    },
+    "annual_salary": {
+      "anyOf": [
+        {
+          "maximum": 100000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Current yearly salary, for the BVG projection.",
+      "title": "Annual Salary"
+    },
+    "bvg_capital": {
+      "anyOf": [
+        {
+          "maximum": 100000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Current BVG retirement assets.",
+      "title": "Bvg Capital"
+    },
+    "bvg_interest_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Interest credited each year; default: legal minimum.",
+      "title": "Bvg Interest Rate"
+    },
+    "retirement_age": {
+      "anyOf": [
+        {
+          "maximum": 70,
+          "minimum": 58,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Age at which BVG credits stop; default 65.",
+      "title": "Retirement Age"
+    }
+  },
+  "title": "PensionRequest",
+  "type": "object"
+}

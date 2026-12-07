@@ -229,10 +229,21 @@ def test_payroll_thirteen_salaries() -> None:
 
 
 def test_payroll_year_must_be_pinned() -> None:
-    with pytest.raises(ToolError, match="2027"):
-        payroll.parameters(payroll.ParametersInput(year=2027))
+    with pytest.raises(ToolError, match="2028"):
+        payroll.parameters(payroll.ParametersInput(year=2028))
     p = payroll.parameters(payroll.ParametersInput(year=2025))
     assert p.bvg_entry_threshold == 22680 and p.child_allowance_min == 215
+
+
+def test_payroll_2027_parameters() -> None:
+    p = payroll.parameters(payroll.ParametersInput(year=2027))
+    assert (p.bvg_entry_threshold, p.bvg_coordination_deduction) == (23040, 26880)
+    assert (p.bvg_max_salary, p.bvg_min_coordinated_salary) == (92160, 3840)
+    assert p.ahv_rate == 0.0435 and p.alv_max_salary == 148200
+    assert any("2027" in (s.period or "") for s in p.sources)
+    # 84'000 at 40: 4'452 + 924 + (84'000 - 26'880) x 5 % = 2'856 -> net 75'768
+    r = pay(gross_salary=7000, age=40, year=2027)
+    assert r.net_annual == 75768.0 and r.bvg_coordinated_salary == 57120.0
 
 
 # --------------------------------------------------------------------------- QR-bill
