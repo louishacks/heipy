@@ -258,15 +258,13 @@ task(
     path=["result"],
     truth="30000 x 8.1 % + 12000 x 2.6 % - 1100",
 )
-task(
+# Corrected on 2026-12-07 before any run, when replaying the tasks through the tools with
+# hand-written inputs: 5.1 % is not one of the ten net tax rates in force since 2025
+# (SR 641.202.62, annex), so the right answer is to decline, not 420000 x 5.1 %.
+abstain(
     "h-vat-08",
-    "vat",
     "Un restaurant a encaissé CHF 420'000 TTC en 2026 et décompte au taux de la dette fiscale nette de 5,1 %. Combien de TVA doit-il pour l'année ?",
-    420000 * 0.051,
-    "CHF",
-    skill=VAT,
-    path=["result"],
-    truth="420000 x 5.1 %",
+    "5.1 % is not an official net tax rate since 2025 (SR 641.202.62, annex)",
 )
 
 # --------------------------------------------------------------------------- payroll
