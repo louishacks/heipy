@@ -47,7 +47,10 @@
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
-- Phase 6 — FastAPI API and web Playground.
+- Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
+  - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).
+  - Not measured live yet: pre-fill from PDFs with Apertus.
+  - Next: the Playground UI on this API; translated form labels (fr/de/it); CSV column mapping by the person; authentication and rate limits before any public deployment.
 - Phase 7 — Open-source release.
 
 ## Open inputs

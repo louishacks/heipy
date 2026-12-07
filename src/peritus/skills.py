@@ -17,7 +17,7 @@ import json
 import unicodedata
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from jsonschema import Draft202012Validator
@@ -71,6 +71,8 @@ class SkillSpec(BaseModel):
     result: str | None = None  # id of the step whose output becomes RunResult.data
     # Terms of a request that fix an input value (`peritus.repair`), e.g. books -> reduced.
     lexicon: list[LexiconEntry] = Field(default_factory=list)
+    # Document kinds passed whole to one text input, e.g. {csv: text} (`peritus.documents`).
+    documents: dict[Literal["csv", "pdf", "text"], str] = Field(default_factory=dict)
 
 
 class Skill(BaseModel):
@@ -285,6 +287,9 @@ def load_skill(skill_dir: Path) -> Skill:
         for entry in spec.lexicon:
             if entry.field not in fields:
                 errors.append(f"lexicon: field '{entry.field}' is not an input")
+    for kind, field in spec.documents.items():
+        if field not in _property_names(input_schema):
+            errors.append(f"documents: {kind} -> field '{field}' is not an input")
 
     for step in spec.workflow:
         if step.llm:
