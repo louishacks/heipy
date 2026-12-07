@@ -12,14 +12,15 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from peritus import catalog, documents, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
 from peritus.result import RunResult, StepOutput, ValueKind
-from peritus.routing import Router
+from peritus.routing import MAX_QUERY_CHARS, Router
 from peritus.skills import Skill, SkillRegistry
 from peritus.tools import ToolRegistry, default_registry
-from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, preview
+from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
 from peritus.workflow import LLM_GUARDRAILS, WorkflowExecutor
 
 MAX_INPUT_BYTES = 1_000_000
@@ -80,6 +81,10 @@ class Runtime:
                 self.tools.check_allowed(self.tools.get(tool_id), skill.spec.permissions)
             except PeritusError as exc:
                 problems.append(str(exc))
+        try:
+            catalog.forms(skill)
+        except ValueError as exc:
+            problems.append(f"Input schema cannot become a form: {exc}")
         return problems
 
     # ----------------------------------------------------------------- execution
@@ -210,6 +215,109 @@ class Runtime:
             route=route,
             trace=trace,
         )
+
+    async def prefill(self, query: str, *, skill: str | None = None) -> prefill.Draft:
+        """Choose a skill (unless `skill` is given) and fill its form from `query`,
+        without running anything. The draft says where each value comes from and what
+        deserves a second look; run the confirmed values with `run_skill`."""
+        if self.model is None:
+            raise PeritusError("Pre-filling a form needs a model (set MODEL_PROVIDER)")
+        router = Router(self.model)
+        chosen = self.skills.get(skill) if skill is not None else None
+        decision = await router.route(query, self.skills.list(), chosen=chosen)
+        picked = self.skills.get(decision.skill) if decision.skill else None
+        return prefill.draft_from_decision(decision, picked, today=router.today)
+
+    async def prefill_document(
+        self,
+        doc: documents.Document,
+        *,
+        instruction: str | None = None,
+        skill: str | None = None,
+        operation: str | None = None,
+    ) -> prefill.Draft:
+        """Fill a form from a document, without running anything.
+
+        Python reads the document first (`documents.deterministic_fill`); the model is
+        asked only to choose the skill when none is given, and to extract values when
+        Python cannot. Every value says where it was found ("row 3", "page 2")."""
+        info = doc.model_dump(include={"name", "kind", "size", "sha256"})
+        chosen = self.skills.get(skill) if skill is not None else None
+        steps: list[StepTrace] = []
+        usage = Usage()
+        router = (
+            Router(
+                self.model,
+                max_query_chars=documents.MAX_MODEL_CHARS + MAX_QUERY_CHARS + 200,
+                check_unused=False,
+            )
+            if self.model is not None
+            else None
+        )
+        if chosen is None:
+            if router is None:
+                raise PeritusError("Choosing a skill for a document needs a model")
+            head = f"{instruction.strip()}\n\n" if instruction and instruction.strip() else ""
+            excerpt = f"{head}Document '{doc.name}' ({doc.kind}):\n{doc.text[:2000]}"
+            selection = await router.select(excerpt, self.skills.list())
+            steps, usage = selection.steps, selection.usage
+            if selection.skill is None:
+                return prefill.Draft(
+                    status="no_match",
+                    query=instruction or "",
+                    document=info,
+                    reason=selection.reason,
+                    candidates=selection.candidates,
+                    steps=steps,
+                    usage=usage,
+                )
+            chosen = self.skills.get(selection.skill)
+
+        clock = Stopwatch()
+        fill = documents.deterministic_fill(chosen, doc, operation)
+        if fill is not None:
+            steps.append(
+                StepTrace(
+                    id="document_fill",
+                    type="validate",
+                    status="success",
+                    attempts=1,
+                    duration_ms=clock.ms,
+                    output_preview={"method": fill.method, "fields": len(fill.fields)},
+                )
+            )
+            doubts = prefill.doubts_of(fill.form, fill.values, fill.fields)
+            return prefill.Draft(
+                status="review" if doubts else "ready",
+                query=instruction or "",
+                skill=chosen.name,
+                operation=fill.form.operation,
+                values=fill.values,
+                display=catalog.to_display(fill.form, fill.values),
+                fields=fill.fields,
+                doubts=doubts,
+                form=fill.form,
+                document=info,
+                steps=steps,
+                usage=usage,
+            )
+        if router is None:
+            raise PeritusError(
+                f"Python cannot read this document into '{chosen.name}' and no model is set"
+            )
+        text = documents.model_text(doc, instruction)
+        decision = await router.route(text, [], chosen=chosen)
+        decision.steps = steps + decision.steps
+        decision.usage = usage.add(decision.usage)
+        draft = prefill.draft_from_decision(decision, chosen, today=router.today, origin="document")
+        draft.query, draft.document = instruction or "", info
+        own = (instruction or "").lower()
+        for f in draft.fields:
+            if f.evidence and f.origin == "document":
+                f.location = documents.locate(doc, f.evidence)
+                if f.location is None and f.evidence.lower() in own:
+                    f.origin = "request"
+        return draft
 
     # ----------------------------------------------------------------- helpers
 

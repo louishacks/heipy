@@ -1,0 +1,99 @@
+# Skill library: forms, drafts, documents and the API
+
+The Playground is a library of skills. A person describes what they want, the model picks
+the skill, and the skill appears as a form that the person fills by hand, from their
+sentence or from a document. Nothing is computed before the person confirms the form.
+Python computes and checks; the model explains with `{fact}` placeholders; sources are
+shown. This page describes the engine behind that. There is no user interface yet.
+
+```
+ sentence ──► Runtime.prefill ─────────┐
+                                        ├─► Draft (values + provenance + doubts) ─► person confirms
+ file ──► documents.read_document ──────┘                                                   │
+          Runtime.prefill_document                                                           ▼
+                                                     Runtime.run_skill(confirmed values) ─► RunResult
+```
+
+## 1. Catalog and forms (`peritus.catalog`, no model)
+
+- `catalog(skills)`, `card(skill)`, `search(query, skills)`: one card per skill (title,
+  description, category, version, languages, operations, network access). Search is word
+  overlap, deterministic.
+- `forms(skill)` / `form(skill, operation)`: one form per `operation` of the input schema.
+  Each form has a flat list of fields (`number`, `integer`, `string`, `boolean`, `date`,
+  `choice`, `number_list`, `table`, `group`, `map`) and a self-contained JSON Schema. Skill
+  authors write nothing extra: the form comes from the schema they already declare.
+- Ratios (`"unit": "ratio"`) are shown as percentages. `to_display` / `from_display`
+  convert with decimal arithmetic (6.2 -> 0.062 exactly).
+- `field_errors(schema, values)`: validation errors with the path of each field, following
+  the chosen operation instead of a generic `oneOf` failure.
+- CLI: `peritus form swiss-vat -o add_vat`.
+
+## 2. Drafts (`peritus.prefill`)
+
+`Runtime.prefill(query, skill=None)` runs the router (selection, unless the person already
+chose the skill, then extraction and all its repairs and checks) and returns a `Draft`. No
+tool runs and no explanation is written.
+
+After the model answered, Python checks every value against the text:
+
+| Origin | Meaning | Evidence |
+|---|---|---|
+| `request` | found in the person's sentence | the words, e.g. `"10'000 CHF"`, `"5 %"` |
+| `document` | found in an uploaded file | the words, and `location` (`row 2, column 'amount'`, `page 1`) |
+| `lexicon` | fixed by a skill lexicon term | the term as written, e.g. `livres` |
+| `default` | left to the form's default | |
+| `model` | chosen by the model with nothing in the text to show for it | |
+
+Doubts list what deserves a second look; a draft with any doubt has status `review`:
+`missing`, `invalid`, `unsupported` (origin `model`), `unused` numbers, `defaults`,
+`repaired` (Python corrected the extraction), `retried`, `low_confidence`. This follows
+the decision of 2026-12-07 to show the confirmation card only when routing had a doubt;
+defaults count as a doubt, so a skill with many optional settings (payroll) will often ask
+for review. `prefill.edits(proposed, confirmed)` lists the fields the person changed.
+
+## 3. Documents (`peritus.documents`)
+
+`read_document(name, bytes)` accepts CSV/TSV, PDF and plain text up to 10 MB. CSV is read
+by Python (delimiter sniffing, Swiss numbers). PDF is reduced to its text layer with
+`pypdf` (optional extra `documents`); a PDF without text (a scan) is refused because there
+is no OCR. `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
+
+1. Without a skill, the model chooses one from the instruction and the first 2,000
+   characters of the document.
+2. Python fills the form when it can: a skill that declares `documents: {csv: text}` gets
+   the whole file in that input; CSV headers that name the columns of a `table` field, or
+   the `number_list` fields of exactly one operation, fill them cell by cell. A number
+   whose notation does not fit its column (`540,50` in a column of `1'080.00`) is kept as
+   typed and flagged `invalid`, never guessed.
+3. Otherwise the model reads the instruction and the text (at most 12,000 characters; a
+   longer document is refused, not cut). The unused-number check is off for documents: an
+   invoice states many numbers that no calculation uses.
+
+Not done yet: choosing CSV columns whose headers do not match field names (the person
+will map them in the form), OCR, Excel files, several documents at once.
+
+## 4. HTTP API (`peritus.api`, optional extra `api`)
+
+```bash
+uv sync --extra api --extra documents
+uv run uvicorn peritus.api:app        # configured from .env, like the CLI
+```
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/health` | skills loaded, model id or null |
+| GET | `/skills?category=&q=` | cards (q: keyword search) |
+| GET | `/skills/{name}` | card and forms |
+| GET | `/skills/{name}/form?operation=` | one form |
+| POST | `/prefill` | `{query, skill?}` -> draft (needs a model) |
+| POST | `/prefill/document` | multipart `file`, `instruction?`, `skill?`, `operation?` -> draft |
+| POST | `/skills/{name}/run` | `{values, operation?, as_typed=true, explain=true, request?, proposed?}` -> `{result, inputs, edits}` |
+
+- Keys stay on the server. Each pre-fill costs model calls and is bound by the adapter's
+  `MODEL_BUDGET`. There is no rate limiting or authentication yet: do not expose the API
+  publicly as it is.
+- Skills that read files on the server (`permissions.filesystem`) do not show their `path`
+  input, and a run that sends one is refused (403): files come in as uploads.
+- `PERITUS_API_CORS_ORIGINS` (comma-separated) allows a browser front end on another origin.
+- Validation errors return 422 with `{"errors": [{path, message, validator}]}`.

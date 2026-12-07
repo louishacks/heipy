@@ -1,4 +1,4 @@
-"""Command-line interface: `peritus list | inspect | validate | run`."""
+"""Command-line interface: `peritus list | inspect | form | validate | run`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 import typer
 
+from peritus import catalog
 from peritus.config import load_env
 from peritus.errors import PeritusError, SkillError
 from peritus.models import adapter_from_env
@@ -89,6 +90,24 @@ def inspect(name: str, skills_dir: SkillsDir = None) -> None:
             "path": str(s.path),
         }
     )
+
+
+@app.command()
+def form(
+    name: str,
+    operation: Annotated[
+        str | None, typer.Option("--operation", "-o", help="Operation, if the skill has several.")
+    ] = None,
+    skills_dir: SkillsDir = None,
+) -> None:
+    """Show the input form generated from a skill's schema (all operations by default)."""
+    rt = _runtime(skills_dir)
+    try:
+        skill = rt.get_skill(name)
+        forms = [catalog.form(skill, operation)] if operation else catalog.forms(skill)
+    except (PeritusError, KeyError, ValueError) as exc:
+        _fail(str(exc.args[0]) if isinstance(exc, KeyError) else str(exc))
+    _echo_json([f.model_dump(mode="json", by_alias=True, exclude_none=True) for f in forms])
 
 
 @app.command()

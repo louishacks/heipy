@@ -47,6 +47,7 @@ All keys are optional; unknown keys are rejected.
 | `workflow` | list of steps (below) |
 | `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
 | `lexicon` | terms of a request that fix an input value (below) |
+| `documents` | document kinds passed whole to one input, e.g. `{csv: text}` ([library](library.md)) |
 
 ### Lexicon
 
@@ -70,6 +71,19 @@ exactly one date field and the request names exactly one date, month, quarter or
 that date is used (a period gives its last day, a year its 31 December). Terms for two values of a field ("books and
 a restaurant meal") leave the field to the model. Each change is in the `route_repair`
 trace step.
+
+## Forms
+
+`peritus.catalog` turns the `inputs` schema into forms for the skill library, with no extra
+file to write: one form per `operation` when the schema is a `oneOf` of branches that each fix
+`operation` with `const`, otherwise one form. Field types: `number`, `integer`, `string`,
+`boolean`, `date` (`format: date`), `choice` (`enum`), `number_list`, `table` (list of
+objects), `group` (object with properties) and `map` (free-form object). A field declared
+with `"unit": "ratio"` is shown as a percentage; `from_display` converts typed percentages
+back with decimal arithmetic. `title`, `description`, `default` and bounds become the
+label, help text, initial value and limits. `peritus form <skill>` prints the forms and
+`peritus validate` refuses a schema that cannot become one (recursive `$ref`, lists of
+lists). See [library.md](library.md) for drafts, documents and the HTTP API.
 
 ## Levels
 
