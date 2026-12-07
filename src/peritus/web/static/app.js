@@ -203,6 +203,7 @@ function parseRoute() {
   const [path, query] = raw.split("?");
   const params = new URLSearchParams(query || "");
   const parts = path.split("/").filter(Boolean);
+  if (raw.startsWith("share=")) return { view: "share", token: raw.slice("share=".length) };
   if (parts[0] === "skill" && parts[1]) return { view: "skill", name: decodeURIComponent(parts[1]), op: params.get("op") };
   return { view: "home" };
 }
@@ -215,8 +216,11 @@ function go(hash) {
 async function render() {
   const route = parseRoute();
   const main = document.getElementById("main");
-  if (route.view === "skill") {
+  if (route.view === "share") {
+    await renderShare(main, route.token);
+  } else if (route.view === "skill") {
     if (state.draft && state.draft.skill !== route.name) state.draft = null;
+    if (state.shared && state.shared.skill !== route.name) state.shared = null;
     await renderSkill(main, route);
   } else {
     renderHome(main);
@@ -485,11 +489,13 @@ async function renderSkill(main, route) {
       : null;
 
   // Draft values fill the form of the operation they were found for, and no other.
-  const values = draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
+  const shared = state.shared && state.shared.skill === card.name && (state.shared.operation ?? null) === (form.operation ?? null) ? state.shared : null;
+  const values = shared ? shared.display : draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
   const formEl = buildForm(form, values, draft);
   main.replaceChildren(
     head,
     draft ? renderDraftCard(draft) : "",
+    shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
       "section",
       { class: "panel", "aria-labelledby": "form-title" },
@@ -854,7 +860,7 @@ async function onCompute(event, form, formEl) {
   const button = formEl.querySelector("button[type=submit]");
   await withBusy(button, async () => {
     const res = await api(`/skills/${encodeURIComponent(form.skill)}/run`, { json: body });
-    state.result = { ...res, form, at: new Date().toISOString() };
+    state.result = { ...res, form, body, at: new Date().toISOString() };
     const box = document.getElementById("result");
     box.replaceChildren(renderResult(state.result));
     box.querySelector("h2").focus();
@@ -992,9 +998,84 @@ function renderResult(res) {
       { class: "actions result-actions no-print" },
       h("button", { type: "button", class: "primary", onclick: printResult }, t("result.pdf")),
       h("button", { type: "button", onclick: () => downloadJson(res) }, t("result.json")),
+      res.form ? h("button", { type: "button", onclick: (e) => shareResult(e, res) }, t("share.button")) : null,
+      ok && res.body && state.health && state.health.model ? h("button", { type: "button", onclick: (e) => explainSimply(e, res) }, t("result.simple")) : null,
     ),
+    h("div", { class: "share-out no-print", "aria-live": "polite" }),
   );
   return section;
+}
+
+async function explainSimply(event, res) {
+  await withBusy(event.currentTarget, async () => {
+    const again = await api(`/skills/${encodeURIComponent(res.form.skill)}/run`, { json: { ...res.body, style: "simple" } });
+    state.result = { ...res, result: again.result, simple: true };
+    const box = document.getElementById("result");
+    box.replaceChildren(renderResult(state.result));
+    const answer = box.querySelector(".answer h3");
+    if (answer) answer.scrollIntoView({ block: "center" });
+    announce(t("result.done"));
+  }, (err) => showShareMessage(h("p", { class: "notice error" }, err.message)));
+}
+
+function showShareMessage(node) {
+  const out = document.querySelector("#result .share-out");
+  if (out) out.replaceChildren(node);
+}
+
+async function shareResult(event, res) {
+  await withBusy(event.currentTarget, async () => {
+    const shared = await api("/share", { json: { skill: res.form.skill, operation: res.form.operation, values: res.body ? res.body.values : res.inputs, as_typed: Boolean(res.body) } });
+    const url = `${location.origin}${location.pathname}#${shared.fragment}`;
+    const input = h("input", { type: "text", readonly: true, value: url, id: "share-url", onfocus: (e) => e.target.select() });
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {
+      /* clipboard refused: the link is shown to copy by hand */
+    }
+    showShareMessage(
+      h("div", { class: "share-box" }, h("label", { for: "share-url" }, copied ? t("share.copied") : t("share.copy")), input, h("p", { class: "hint" }, t("share.note"))),
+    );
+    input.focus();
+  }, (err) => showShareMessage(h("p", { class: "notice error" }, err.message)));
+}
+
+// A shared link carries the skill and its inputs only: the server recomputes the result.
+async function renderShare(main, token) {
+  main.replaceChildren(h("p", { class: "notice" }, t("common.loading")));
+  let opened;
+  try {
+    opened = await api("/share/open", { json: { token, explain: Boolean(state.health && state.health.model) } });
+  } catch (err) {
+    main.replaceChildren(h("h1", {}, t("share.invalid")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+    focusHeading(main);
+    return;
+  }
+  const name = opened.result.skill;
+  try {
+    state.skill = await api(`/skills/${encodeURIComponent(name)}`);
+  } catch (err) {
+    main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message));
+    return;
+  }
+  const operation = opened.inputs.operation ?? null;
+  const form = state.skill.forms.find((f) => (f.operation ?? null) === operation) || state.skill.forms[0];
+  state.draft = null;
+  state.shared = { skill: name, operation, shared_on: opened.shared_on, display: toDisplay(form, opened.inputs) };
+  const body = { values: { ...state.shared.display, ...(operation ? { operation } : {}) }, operation, as_typed: true, explain: Boolean(state.health && state.health.model) };
+  state.result = { result: opened.result, inputs: opened.inputs, edits: null, form, body, at: new Date().toISOString() };
+  await renderSkill(main, { name, op: operation });
+}
+
+// Ratios stored by the skill are typed as percentages in the form (0.081 -> 8.1).
+function toDisplay(form, values) {
+  const out = { ...values };
+  for (const f of form.fields) {
+    if (f.display === "percent" && typeof out[f.name] === "number") out[f.name] = Number((out[f.name] * 100).toPrecision(12));
+  }
+  return out;
 }
 
 function renderVerify(v) {

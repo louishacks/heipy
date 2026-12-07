@@ -17,6 +17,7 @@ from peritus.probe import probe as run_probe
 from peritus.runtime import Runtime
 from peritus.skills import load_skill
 from peritus.trace import Redactor
+from peritus.workflow import ExplainStyle
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Peritus skills runtime.")
 
@@ -153,6 +154,9 @@ def run(
     ] = None,
     inputs: Annotated[str | None, typer.Option("--inputs", help="Inputs as a JSON string.")] = None,
     no_llm: Annotated[bool, typer.Option("--no-llm", help="Deterministic steps only.")] = False,
+    simple: Annotated[
+        bool, typer.Option("--simple", help="Explain in plain words (same figures and checks).")
+    ] = False,
     trace: Annotated[
         Path | None, typer.Option("--trace", help="Write the trace to this file.")
     ] = None,
@@ -173,7 +177,8 @@ def run(
         _fail(f"cannot read inputs: {exc}")
     rt = _runtime(skills_dir)
     try:
-        result = rt.run_skill_sync(name, payload, explain=not no_llm)
+        style: ExplainStyle = "simple" if simple else "standard"
+        result = asyncio.run(rt.run_skill(name, payload, explain=not no_llm, style=style))
     except PeritusError as exc:
         _fail(str(exc))
     if trace:
@@ -184,9 +189,34 @@ def run(
 
 
 @app.command()
+def letter(
+    template: Annotated[str, typer.Argument(help="payment-reminder or lease-termination")],
+    input: Annotated[Path, typer.Option("--input", "-i", help="JSON file with the values.")],
+    output: Annotated[Path, typer.Option("--output", "-o", help="PDF file to write.")],
+) -> None:
+    """Fill a letter template and write it as a PDF ready to print and send."""
+    from peritus import letter_templates, letters
+
+    if template not in letter_templates.TEMPLATES:
+        _fail(f"unknown template '{template}' ({', '.join(letter_templates.TEMPLATES)})")
+    try:
+        values = json.loads(input.read_text(encoding="utf-8"))
+        out = letter_templates.build(template, values)
+        output.write_bytes(letters.render_pdf(out.letter))
+    except (OSError, ValueError) as exc:
+        _fail(str(exc))
+    typer.echo(f"wrote {output}")
+    for note in out.notes:
+        typer.echo(f"note: {note}")
+
+
+@app.command()
 def ask(
     query: Annotated[str, typer.Argument(help="A request in natural language.")],
     no_llm: Annotated[bool, typer.Option("--no-llm", help="Route, but skip explanations.")] = False,
+    simple: Annotated[
+        bool, typer.Option("--simple", help="Explain in plain words (same figures and checks).")
+    ] = False,
     trace: Annotated[
         Path | None, typer.Option("--trace", help="Write the trace to this file.")
     ] = None,
@@ -195,7 +225,8 @@ def ask(
     """Route a natural-language request to a skill (needs a model), run it, print JSON."""
     rt = _runtime(skills_dir)
     try:
-        result = asyncio.run(rt.run(query, explain=not no_llm))
+        style: ExplainStyle = "simple" if simple else "standard"
+        result = asyncio.run(rt.run(query, explain=not no_llm, style=style))
     except (PeritusError, ValueError) as exc:
         _fail(str(exc))
     if trace:

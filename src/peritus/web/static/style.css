@@ -257,3 +257,5 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 }
 fieldset.field > button.small { align-self: flex-start; justify-self: start; margin-top: .5rem; }
 .table-field .field.check label { min-height: 44px; }
+.share-box { margin-top: 1rem; display: flex; flex-direction: column; gap: .35rem; max-width: 40rem; }
+.share-box label { font-weight: 600; }
