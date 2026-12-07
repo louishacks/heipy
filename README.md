@@ -6,9 +6,8 @@ Peritus is an open-source runtime that makes open-weight language models more us
 tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
-> **Status:** Phase 2. The runtime works end to end with one skill, Financial Calculator.
-> Phase 3 in progress: Infomaniak / OpenAI-compatible adapter and `peritus probe` are in;
-> live measurements on Apertus come next.
+> **Status:** Phase 3 complete. One skill (Financial Calculator), Apertus via Infomaniak,
+> automatic routing. Measured results: [docs/models.md](docs/models.md). Next: Swiss data (Phase 4).
 >
 > Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
 > Public AI, Infomaniak or the institutions behind Apertus.

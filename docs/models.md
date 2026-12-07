@@ -144,4 +144,20 @@ name. Selection now asks for the plain name first and matches it exactly against
 candidates (one call instead of two). Extraction kept succeeding on the first attempt
 (~3,600 input tokens after compacting the schema, down from ~4,250).
 
-Total spent on live tests so far (probe + three runs): CHF 0.054.
+Fourth run (requests 1, 2, 8 after the change): selection succeeded on the first call
+every time, in ~450 ms with 2–6 output tokens (previously 2–3.5 s and two calls).
+A routed run without explanation took 1.7 s and CHF 0.0028; with a French explanation
+3.4 s and CHF 0.0039; a no-match 1.1 s and CHF 0.0001.
+
+Total spent on live tests so far (probe + four runs): CHF 0.061.
+
+### Known limits (Phase 3)
+
+- Every measurement above is a single run on one provider; latencies are indicative.
+- Extraction sends the whole input schema (~3,600 input tokens per routed request);
+  most of the cost of a routed request is this step.
+- Grounding is strict by design: a value implied but not written (other than schema
+  defaults and stated frequencies) leads to a clarification question.
+- Explanations follow the language of a routed request; explicit `run_skill` calls are
+  explained in English.
+- Apertus 8B is not served by Infomaniak and has not been tested.
