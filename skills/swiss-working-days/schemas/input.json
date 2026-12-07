@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "AddInput": {
+      "additionalProperties": false,
+      "description": "The date a number of working days after (or before) a start date.",
+      "properties": {
+        "canton": {
+          "description": "Two-letter canton code, e.g. VD, ZH, TI.",
+          "enum": [
+            "AG",
+            "AI",
+            "AR",
+            "BE",
+            "BL",
+            "BS",
+            "FR",
+            "GE",
+            "GL",
+            "GR",
+            "JU",
+            "LU",
+            "NE",
+            "NW",
+            "OW",
+            "SG",
+            "SH",
+            "SO",
+            "SZ",
+            "TG",
+            "TI",
+            "UR",
+            "VD",
+            "VS",
+            "ZG",
+            "ZH"
+          ],
+          "title": "Canton",
+          "type": "string"
+        },
+        "extra_holidays": {
+          "description": "Other days off to skip (company or customary holidays).",
+          "items": {
+            "$ref": "#/$defs/DayOff"
+          },
+          "maxItems": 50,
+          "title": "Extra Holidays",
+          "type": "array"
+        },
+        "operation": {
+          "const": "add",
+          "title": "Operation",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "days": {
+          "description": "Working days to add (negative: count back).",
+          "maximum": 2500,
+          "minimum": -2500,
+          "title": "Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "canton",
+        "operation",
+        "start",
+        "days"
+      ],
+      "title": "AddInput",
+      "type": "object"
+    },
+    "CountInput": {
+      "additionalProperties": false,
+      "description": "Working days between two dates, both included.",
+      "properties": {
+        "canton": {
+          "description": "Two-letter canton code, e.g. VD, ZH, TI.",
+          "enum": [
+            "AG",
+            "AI",
+            "AR",
+            "BE",
+            "BL",
+            "BS",
+            "FR",
+            "GE",
+            "GL",
+            "GR",
+            "JU",
+            "LU",
+            "NE",
+            "NW",
+            "OW",
+            "SG",
+            "SH",
+            "SO",
+            "SZ",
+            "TG",
+            "TI",
+            "UR",
+            "VD",
+            "VS",
+            "ZG",
+            "ZH"
+          ],
+          "title": "Canton",
+          "type": "string"
+        },
+        "extra_holidays": {
+          "description": "Other days off to skip (company or customary holidays).",
+          "items": {
+            "$ref": "#/$defs/DayOff"
+          },
+          "maxItems": 50,
+          "title": "Extra Holidays",
+          "type": "array"
+        },
+        "operation": {
+          "const": "count",
+          "title": "Operation",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "canton",
+        "operation",
+        "start",
+        "end"
+      ],
+      "title": "CountInput",
+      "type": "object"
+    },
+    "DayOff": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "title": "DayOff",
+      "type": "object"
+    }
+  },
+  "description": "Count working days, or add working days to a date.",
+  "discriminator": {
+    "mapping": {
+      "add": "#/$defs/AddInput",
+      "count": "#/$defs/CountInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CountInput"
+    },
+    {
+      "$ref": "#/$defs/AddInput"
+    }
+  ],
+  "title": "CalculateInput"
+}
