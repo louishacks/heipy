@@ -22,6 +22,7 @@ needs a contract or terms that cover it.
 | Uploaded CSV/PDF files | Pre-fill from a document | No. Read in memory (Starlette may spool large uploads to a temporary file deleted at the end of the request). |
 | Text sent to the model | Pre-fill (`/prefill`, `/prefill/document`), and the explanation of a result (`/skills/{name}/run` with `explain`, on by default when a model is configured) | No, but the model provider receives it. With `explain: false` a computation calls no model. |
 | Client address and API key | Rate limiting | In memory for at most one minute, the key as a hash. Not written to disk. |
+| Share links (`/share`) | When the person creates one | No. The confirmed values are packed into the link itself (not encrypted: whoever has the link can read them); the web app keeps the token in the URL fragment, which browsers do not send to servers. |
 | Usage ledger | Every paid model call | Time, model, token counts and cost only. No content. |
 
 The content can include data about third parties (employees in a payroll computation,
