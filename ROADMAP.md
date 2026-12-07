@@ -27,6 +27,7 @@
   - Next: a fresh, larger task set written before looking at results, to check that the gains generalise.
 
 ## Later
+- Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Phase 6 — FastAPI API and web Playground.
 - Phase 7 — Open-source release.
 
