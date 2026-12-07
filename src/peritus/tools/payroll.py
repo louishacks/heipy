@@ -100,11 +100,53 @@ _SAME_2025_2026 = _Year(
     child_allowance=Decimal("215"),
     training_allowance=Decimal("268"),
 )
-# Pinned through 2026: the table must be extended each January.
+# 2027: pensions +1.59 %, so the BVG amounts follow (LPP art. 9, OPP 2 art. 5); the
+# contribution rates, the ALV ceiling and the family-allowance minimums do not change.
+_2027 = _SAME_2025_2026.model_copy(
+    update={
+        "bvg_threshold": Decimal("23040"),
+        "bvg_coordination": Decimal("26880"),
+        "bvg_max_salary": Decimal("92160"),
+        "bvg_min_coordinated": Decimal("3840"),
+    }
+)
+SOURCES_2027 = [
+    SOURCES[0],
+    SOURCES[1],
+    SOURCES[3],
+    SOURCES[4],
+    _law(
+        "1983/797_797_797",
+        "SR 831.40",
+        "LPP art. 7, 8, 16: entry threshold, coordinated salary, age credits",
+    ),
+    Source(
+        url="https://www.admin.ch/fr/newnsb/BqB41FVYi5FB",
+        institution="Federal Council / Federal Social Insurance Office (OFAS)",
+        title="Press release 2026-10-02 and OFAS fact sheet 'Montants valables à partir du "
+        "1er janvier 2027': BVG entry threshold 23,040, coordination deduction 26,880, "
+        "minimum coordinated salary 3,840",
+        retrieved_at=dt.datetime(2026, 12, 7, tzinfo=dt.UTC),
+        period="2027",
+    ),
+    Source(
+        url="https://www.caisseavsne.ch/fr/Services/Chiffres-cles/Chiffres-cles.html",
+        institution="Caisse cantonale neuchâteloise de compensation",
+        title="Chiffres-clés des assurances sociales au 1er janvier 2027: rates unchanged "
+        "(AHV 4.35 %, IV 0.70 %, EO 0.25 %, ALV 1.10 % up to 148,200), BVG upper limit 92,160",
+        retrieved_at=dt.datetime(2026, 12, 7, tzinfo=dt.UTC),
+        period="2027",
+    ),
+    SOURCES[6],
+]
+# Pinned through 2027: the table must be extended each January.
 PARAMETERS = RuleTable(
     "Swiss payroll parameters",
     checked_on=CHECKED_ON,
-    periods=[Period(dt.date(2025, 1, 1), dt.date(2026, 12, 31), _SAME_2025_2026, SOURCES)],
+    periods=[
+        Period(dt.date(2025, 1, 1), dt.date(2026, 12, 31), _SAME_2025_2026, SOURCES),
+        Period(dt.date(2027, 1, 1), dt.date(2027, 12, 31), _2027, SOURCES_2027),
+    ],
 )
 
 Amount = Annotated[float, Field(ge=0, le=1e9)]
@@ -170,7 +212,7 @@ def parameters(params: ParametersInput) -> PayrollParameters:
         training_allowance_min=float(p.training_allowance),
         checked_on=CHECKED_ON,
         notes=rule.notes,
-        sources=[s.model_copy(update={"period": s.period or str(year)}) for s in SOURCES],
+        sources=[s.model_copy(update={"period": s.period or str(year)}) for s in rule.sources],
     )
 
 

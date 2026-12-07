@@ -1,0 +1,118 @@
+{
+  "$defs": {
+    "Component": {
+      "properties": {
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "rate": {
+          "title": "Rate",
+          "type": "number",
+          "unit": "ratio"
+        },
+        "amount": {
+          "description": "Monthly amount in CHF (negative: lower rent).",
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "rate",
+        "amount"
+      ],
+      "title": "Component",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "net_rent": {
+      "title": "Net Rent",
+      "type": "number"
+    },
+    "basis_rate": {
+      "title": "Basis Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "current_rate": {
+      "title": "Current Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "current_since": {
+      "format": "date",
+      "title": "Current Since",
+      "type": "string"
+    },
+    "quarter_points": {
+      "description": "Change of the reference rate in 0.25 points.",
+      "title": "Quarter Points",
+      "type": "integer"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "total_change": {
+      "title": "Total Change",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "change_amount": {
+      "description": "Monthly change in CHF (negative: reduction).",
+      "title": "Change Amount",
+      "type": "number"
+    },
+    "new_rent": {
+      "title": "New Rent",
+      "type": "number"
+    },
+    "direction": {
+      "enum": [
+        "reduction",
+        "increase",
+        "none"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "result": {
+      "description": "New net rent per month.",
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "net_rent",
+    "basis_rate",
+    "current_rate",
+    "current_since",
+    "quarter_points",
+    "components",
+    "total_change",
+    "change_amount",
+    "new_rent",
+    "direction",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "RentResult",
+  "type": "object"
+}
