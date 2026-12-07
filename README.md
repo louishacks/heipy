@@ -6,8 +6,9 @@ Peritus is an open-source runtime that makes open-weight language models more us
 tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
-> **Status:** Phase 3 complete. One skill (Financial Calculator), Apertus via Infomaniak,
-> automatic routing. Measured results: [docs/models.md](docs/models.md). Next: Swiss data (Phase 4).
+> **Status:** Phase 4 complete. Six skills, Swiss data from BFS and SNB through pinned MCP
+> servers with recorded replies, Apertus via Infomaniak, automatic routing. Measured results:
+> [docs/models.md](docs/models.md). Next: benchmarks (Phase 5).
 >
 > Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
 > Public AI, Infomaniak or the institutions behind Apertus.
@@ -23,6 +24,20 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 2. Python computes, transforms, aggregates and validates.
 3. APIs and MCP servers retrieve information.
 4. Workflows orchestrate; tests verify; sources make results traceable.
+
+## Skills
+
+| Skill | What it does | Data |
+|---|---|---|
+| `financial-calculator` | Compound interest, future/present value, inflation adjustment, CAGR | none (computed) |
+| `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | numbers in the request |
+| `csv-data-analyzer` | Profile a CSV file (types, statistics, missing values, correlations) | local file |
+| `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
+| `swiss-economic-indicators` | Annual inflation from the monthly CPI | BFS CPI via `swiss-snb-mcp` |
+| `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
+
+Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
+replies offline: see [docs/swiss-data.md](docs/swiss-data.md).
 
 ## Quickstart (development)
 
@@ -60,6 +75,7 @@ model), `peritus probe` (measure the configured model, see [docs/models.md](docs
 
 - [Skill format](docs/skill-format.md)
 - [Model providers](docs/models.md)
+- [Swiss data through MCP](docs/swiss-data.md)
 - [Ecosystem review](docs/ecosystem-review.md)
 - [Phase 0 proposal (FR)](docs/phase-0-proposal.md)
 - [Roadmap](ROADMAP.md)

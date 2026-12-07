@@ -12,14 +12,20 @@
   - Done: second and third live runs confirmed the fixes; skill selection now asks for the plain skill name (Apertus answered with the bare name even in json_schema mode).
   - Done: one-call selection confirmed live (~450 ms). Total live testing cost: CHF 0.061.
 
+- Phase 4 — Swiss data and analysis skills
+  - Done: `McpGateway` for pinned `swiss-statistics-mcp` 0.9.0 and `swiss-snb-mcp` 0.5.0 over stdio, with live, record and replay modes; real replies recorded on 2026-12-07 and replayed in tests ([docs/swiss-data.md](docs/swiss-data.md)).
+  - Done: skills `swiss-demographics` (BFS population), `swiss-economic-indicators` v0.1 (annual inflation from the monthly CPI), `chf-exchange-rates` (SNB annual averages), `statistical-analysis`, `csv-data-analyzer`.
+  - Found live: both servers report failures inside successful replies; BFS STAT-TAB often times out on the first query; `bfs_search_tables` finds nothing; swiss-snb-mcp truncates cube data at 8000 characters and rejects `lang` sent as a string. All handled and documented.
+  - Open: GDP and unemployment (not available through the two MCP servers; decision pending on direct official APIs).
+
 ## Next
-- Phase 4 — MCP client tools (pinned `swiss-statistics-mcp`, `swiss-snb-mcp`, recorded responses); Swiss Demographics, Swiss Economic Indicators, CSV Data Analyzer, Statistical Analysis.
+- Phase 5 — Benchmark engine.
 
 ## Later
-- Phase 5 — Benchmark engine.
 - Phase 6 — FastAPI API and web Playground.
 - Phase 7 — Open-source release.
 
 ## Open inputs
 - Frontier model and budget for comparisons (needed for Phase 5).
+- Source for GDP and unemployment (direct SNB/SECO APIs, or wait for MCP server fixes).
 - Name checks: GitHub, domains, Swissreg.

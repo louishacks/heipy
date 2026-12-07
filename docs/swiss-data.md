@@ -47,7 +47,28 @@ recording, run the same request with `PERITUS_MCP_MODE=record`.
 
 | Tool | MCP call | Notes |
 |---|---|---|
-| `bfs.population` | `swiss_statistics.bfs_population` (breakdown `total`) | BFS table px-x-0102010000_101, permanent resident population, Switzerland or one canton, all available years; filtered to the requested years. Missing values are dropped and reported as gaps, never filled in. |
+| `bfs.population` | `swiss_statistics.bfs_population` (breakdown `total`) | BFS table px-x-0102010000_101, permanent resident population, Switzerland or one canton, 2010 to the latest year; filtered to the requested years. Missing values are dropped and reported as gaps, never filled in. |
+| `snb.cpi_monthly` | `swiss_snb.snb_get_cube_data` (cube `plkopr`) | Monthly CPI level ("Landesindex"), fetched in two-year windows. Annual inflation is then computed by `stats.annual_average_change` (change of the annual average). |
+| `snb.exchange_rates_annual` | `swiss_snb.snb_get_annual_exchange_rates` (cube `devkua`) | Annual average rate in CHF per 1 or per 100 units. |
+
+## Server behaviour found in live runs (2026-12-07)
+
+- Both servers report failures inside a successful MCP reply (`is_error` is false): BFS in
+  `error`/`hint`, SNB as text starting with "Error". The tools check for both.
+- BFS STAT-TAB often times out (25 s) on the first, uncached query; a retry works. The
+  population step retries up to three times.
+- `bfs_search_tables` returns no matches for any keyword; the BFS catalogue in this server has
+  no datasets for prices, national accounts or money (themes 04, 05, 12). CPI therefore comes
+  from the SNB portal, which republishes the BFS index.
+- `snb_get_cube_data` has no dimension filter and cuts its JSON at 8000 characters, so
+  long ranges come back as invalid JSON. Peritus asks for two-year windows and fails clearly
+  if a reply is still truncated. GDP (cube `gdpap`, 30 series) never fits.
+- swiss-snb-mcp validates inputs in strict mode and rejects `"lang": "de"`; Peritus does
+  not send `lang` and uses the server's default (German labels).
+- Neither server provides unemployment figures.
+
+Computed annual inflation for 2020-2024, rounded to one decimal, matches the figures
+published by the BFS (-0.7, 0.6, 2.8, 2.1 and 1.1 %).
 
 ## Licences of the data
 
