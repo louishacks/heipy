@@ -28,7 +28,7 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 11 | Family allowances and parental leave in my canton | new | wave 2 | federal minimums pinned; cantonal amounts from the yearly OFAS table; EO maternity and paternity rules |
 | 12 | Has my purchasing power fallen? | new workflow | wave 2 | CPI from `swiss-economic-indicators` and the inflation adjustment of `financial-calculator` |
 | 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |
-| 14 | How many working days until...? | new | wave 2 | `holidays` library, cantonal public holidays |
+| 14 | How many working days until...? | `swiss-working-days` | done (wave 2) | `holidays` package (MIT), public holidays of the 26 cantons; helpers in `peritus.tools.workdays` for other deadline tools |
 | 15 | How much to save a month for a goal? | `financial-calculator` | wave 2 | add the "payment for a target" operation if missing |
 | 16 | Convert and compare prices in CHF | `chf-exchange-rates` | done, wave 2 extension | annual averages today; daily SNB rates next |
 | 17 | Read and explain a bill or statement PDF | documents infrastructure | wave 3, reduced | figures extracted with their page, sums rechecked by Python; the explanation is labelled generated |
@@ -57,7 +57,12 @@ and bank lookup, Word letters, VAT and AHV deadlines exported to a calendar. Lib
 added as optional extras when a skill needs them (Jinja2 and a PDF writer, `holidays`,
 DuckDB, SymPy, ...). `beancount` is GPL-2.0: not a dependency of this Apache-2.0 project.
 
-## Wave 1 (this PR)
+## Wave 2
+
+Benchmark tasks: `benchmarks/tasks-wave2.jsonl` (20 tasks, frozen in commit 23233c2 before the code).
+Dates are graded as numbers written YYYYMMDD.
+
+## Wave 1 (PR 13, merged)
 
 - `swiss-payroll`: 2027 parameters (pensions +1.59 %, so BVG entry 23,040, coordination
   26,880, upper limit 92,160, minimum coordinated 3,840; contribution rates unchanged).
