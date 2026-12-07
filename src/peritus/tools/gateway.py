@@ -15,14 +15,22 @@ directly: GET only, allow-listed base URLs, bounded timeout and size, same recor
 
 Tests and benchmarks run in `replay`, so they are offline and reproducible. A recording
 stores the server version, the tool, the arguments, the time of the call and the result.
+
+In `live` mode, `from_env` gateways share one in-memory `ResponseCache`: the same call
+within `PERITUS_CACHE_TTL_S` seconds (default 3600, 0 turns it off) is answered without
+starting a server. A cached answer keeps its original `recorded_at`, so sources still say
+when the data was retrieved.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
 import sys
+import time
+from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
@@ -32,6 +40,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
+from peritus import log
 from peritus.errors import ToolError
 
 
@@ -83,6 +92,74 @@ APIS: dict[str, OfficialApi] = {
 }
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 HTTP_TIMEOUT_S = 30.0
+MCP_TIMEOUT_S = 90.0  # start of the server process plus all calls of one `call_many`
+DEFAULT_CACHE_TTL_S = 3600.0
+CACHE_MAX_ENTRIES = 512
+
+
+class ResponseCache:
+    """Live answers kept in memory for `ttl_s` seconds, at most `max_entries` (LRU)."""
+
+    def __init__(
+        self,
+        ttl_s: float = DEFAULT_CACHE_TTL_S,
+        max_entries: int = CACHE_MAX_ENTRIES,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.ttl_s = ttl_s
+        self.max_entries = max_entries
+        self._clock = clock
+        self._items: OrderedDict[str, tuple[float, Recording]] = OrderedDict()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: str) -> Recording | None:
+        item = self._items.get(key)
+        if item is None or self._clock() - item[0] > self.ttl_s:
+            self._items.pop(key, None)
+            self.misses += 1
+            return None
+        self._items.move_to_end(key)
+        self.hits += 1
+        return item[1]
+
+    def put(self, key: str, recording: Recording) -> None:
+        """Keep `recording`, unless it is an error reply (those are worth a fresh try)."""
+        result = recording.result
+        failed = bool(result.get("error")) or str(result.get("text", "")).startswith("Error")
+        if failed or self.ttl_s <= 0 or self.max_entries <= 0:
+            return
+        self._items[key] = (self._clock(), recording)
+        self._items.move_to_end(key)
+        while len(self._items) > self.max_entries:
+            self._items.popitem(last=False)
+
+    def clear(self) -> None:
+        self._items.clear()
+        self.hits = self.misses = 0
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+
+_SHARED_CACHE: ResponseCache | None = None
+
+
+def shared_cache(env: dict[str, str] | None = None) -> ResponseCache | None:
+    """The process-wide cache of `from_env` gateways, or None when PERITUS_CACHE_TTL_S=0."""
+    global _SHARED_CACHE
+    env = dict(os.environ) if env is None else env
+    raw = (env.get("PERITUS_CACHE_TTL_S") or "").strip()
+    try:
+        ttl = float(raw) if raw else DEFAULT_CACHE_TTL_S
+    except ValueError:
+        raise ToolError(f"PERITUS_CACHE_TTL_S must be a number of seconds (got '{raw}')") from None
+    if ttl <= 0:
+        return None
+    if _SHARED_CACHE is None:
+        _SHARED_CACHE = ResponseCache(ttl_s=ttl)
+    _SHARED_CACHE.ttl_s = ttl
+    return _SHARED_CACHE
 
 
 class McpMode(StrEnum):
@@ -136,6 +213,8 @@ class DataGateway:
         apis: dict[str, OfficialApi] | None = None,
         http_transport: Any = None,
         now: Callable[[], datetime] | None = None,
+        cache: ResponseCache | None = None,
+        mcp_timeout_s: float = MCP_TIMEOUT_S,
     ) -> None:
         self.mode = McpMode(mode)
         self.recordings_dir = Path(recordings_dir)
@@ -144,6 +223,9 @@ class DataGateway:
         self._connect = connect or _stdio_connect
         self._http_transport = http_transport  # httpx transport, for tests
         self._now = now or (lambda: datetime.now(UTC))
+        # Only live answers are cached: record must reach the server, replay reads files.
+        self.cache = cache if self.mode is McpMode.LIVE else None
+        self.mcp_timeout_s = mcp_timeout_s
 
     @classmethod
     def from_env(cls, base_dir: Path | None = None) -> DataGateway:
@@ -156,7 +238,7 @@ class DataGateway:
             ) from None
         recordings = os.environ.get("PERITUS_RECORDINGS_DIR")
         path = Path(recordings) if recordings else (base_dir or Path.cwd()) / DEFAULT_RECORDINGS
-        return cls(mode=mode, recordings_dir=path)
+        return cls(mode=mode, recordings_dir=path, cache=shared_cache())
 
     def recording_path(self, server: str, tool: str, arguments: dict[str, Any]) -> Path:
         return (
@@ -176,20 +258,46 @@ class DataGateway:
         if self.mode is McpMode.REPLAY:
             return [self._replay(server, tool, args) for args in arguments]
 
+        cached = [self._cached(server, tool, args) for args in arguments]
+        todo = [a for a, c in zip(arguments, cached, strict=True) if c is None]
+        start = time.monotonic()
         replies = []
-        try:
-            async with self._connect(spec) as client:
-                for args in arguments:
-                    replies.append(await client.call_tool(tool, args))
-        except ToolError:
-            raise
-        except Exception as exc:  # transport, process or protocol failure
-            raise ToolError(
-                f"MCP call {server}.{tool} failed: {type(exc).__name__}: {exc}", retryable=True
-            ) from exc
+        if todo:
+            try:
+                async with asyncio.timeout(self.mcp_timeout_s), self._connect(spec) as client:
+                    for args in todo:
+                        replies.append(await client.call_tool(tool, args))
+            except ToolError:
+                raise
+            except TimeoutError as exc:
+                raise ToolError(
+                    f"MCP call {server}.{tool} timed out after {self.mcp_timeout_s:g}s",
+                    retryable=True,
+                ) from exc
+            except Exception as exc:  # transport, process or protocol failure
+                raise ToolError(
+                    f"MCP call {server}.{tool} failed: {type(exc).__name__}: {exc}",
+                    retryable=True,
+                ) from exc
         # Replies are checked after the connection is closed, so a ToolError is not
         # wrapped in the client's exception group.
-        return [self._recorded(spec, tool, a, r) for a, r in zip(arguments, replies, strict=True)]
+        fresh = iter(self._recorded(spec, tool, a, r) for a, r in zip(todo, replies, strict=True))
+        out = [c if c is not None else next(fresh) for c in cached]
+        log.event(
+            "gateway.call",
+            server=server,
+            tool=tool,
+            mode=self.mode.value,
+            calls=len(arguments),
+            cached=len(arguments) - len(todo),
+            ms=round((time.monotonic() - start) * 1000, 1),
+        )
+        return out
+
+    def _cached(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording | None:
+        if self.cache is None:
+            return None
+        return self.cache.get(recording_key(server, tool, arguments))
 
     async def fetch_json(self, api: str, path: str, params: dict[str, str]) -> Recording:
         """GET `<base_url>/<path>?<params>` from an allow-listed official API."""
@@ -201,8 +309,14 @@ class DataGateway:
         arguments = {"path": path, "params": params}
         if self.mode is McpMode.REPLAY:
             return self._replay(api, "get", arguments)
+        hit = self._cached(api, "get", arguments)
+        if hit is not None:
+            log.event("gateway.fetch", api=api, mode=self.mode.value, cached=1, ms=0.0)
+            return hit
 
         import httpx
+
+        start = time.monotonic()
 
         url = f"{spec.base_url}/{path}"
         try:
@@ -233,6 +347,15 @@ class DataGateway:
         )
         if self.mode is McpMode.RECORD:
             recording.save(self.recording_path(api, "get", arguments))
+        if self.cache is not None:
+            self.cache.put(recording_key(api, "get", arguments), recording)
+        log.event(
+            "gateway.fetch",
+            api=api,
+            mode=self.mode.value,
+            cached=0,
+            ms=round((time.monotonic() - start) * 1000, 1),
+        )
         return recording
 
     def _replay(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording:
@@ -257,6 +380,8 @@ class DataGateway:
         )
         if self.mode is McpMode.RECORD:
             recording.save(self.recording_path(spec.name, tool, arguments))
+        if self.cache is not None:
+            self.cache.put(recording_key(spec.name, tool, arguments), recording)
         return recording
 
 

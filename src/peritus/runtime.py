@@ -12,7 +12,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from peritus import catalog, documents, prefill
+from peritus import catalog, documents, log, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
@@ -157,7 +157,7 @@ class Runtime:
             error=error,
             trace=trace,
         )
-        self._save_trace(trace)
+        self._save_trace(trace, "run")
         return result
 
     def run_skill_sync(
@@ -192,7 +192,7 @@ class Runtime:
             result.trace.usage = decision.usage.add(result.trace.usage)
             result.trace.duration_ms = clock.ms
             result.route = route
-            self._save_trace(result.trace)
+            self._save_trace(result.trace, "route", decision.status)
             return result
 
         run_id = uuid.uuid4().hex
@@ -208,7 +208,7 @@ class Runtime:
             duration_ms=clock.ms,
             error=decision.reason if decision.status == "no_match" else decision.clarification,
         )
-        self._save_trace(trace)
+        self._save_trace(trace, "route", decision.status)
         return RunResult(
             run_id=run_id,
             skill=decision.skill or "",
@@ -366,7 +366,21 @@ class Runtime:
                 return out.value
         return None
 
-    def _save_trace(self, trace: RunTrace) -> None:
+    def _save_trace(self, trace: RunTrace, event: str, route: str | None = None) -> None:
+        failed = next((s for s in trace.steps if s.status == "failed"), None)
+        log.event(
+            event,
+            run_id=trace.run_id,
+            skill=trace.skill,
+            status=trace.status,
+            route=route,
+            ms=round(trace.duration_ms, 1),
+            steps=len(trace.steps),
+            failed_step=failed.id if failed else None,
+            input_tokens=trace.usage.input_tokens,
+            output_tokens=trace.usage.output_tokens,
+            cost=trace.usage.estimated_cost,
+        )
         if self.traces_dir is None:
             return
         self.traces_dir.mkdir(parents=True, exist_ok=True)

@@ -259,3 +259,25 @@ async def test_answer_still_invented_after_rewrite_is_dropped(
     result = await runtime(tmp_path, tools, model).run_skill("adder", {"a": 2, "b": 3})
     assert result.status == "partial" and result.answer is None
     assert result.data == {"value": 10.0}
+
+
+async def test_runs_are_logged_without_inputs(tmp_path: Path, tools: ToolRegistry, caplog) -> None:
+    caplog.set_level("INFO", logger="peritus")
+    workflow_skill(tmp_path)
+    result = await runtime(tmp_path, tools).run_skill("adder", {"a": 271828, "b": 3})
+    (record,) = [r for r in caplog.records if r.getMessage() == "run"]
+    fields = record.peritus_fields
+    assert fields["run_id"] == result.run_id and fields["status"] == "success"
+    assert fields["skill"] == "adder" and fields["failed_step"] is None
+    assert "271828" not in json.dumps(fields, default=str)
+
+
+async def test_concurrent_runs_stay_independent(tmp_path: Path, tools: ToolRegistry) -> None:
+    """Light load check: many runs at once on one runtime share no state."""
+    import asyncio
+
+    workflow_skill(tmp_path)
+    rt = runtime(tmp_path, tools)
+    results = await asyncio.gather(*(rt.run_skill("adder", {"a": i, "b": 1}) for i in range(200)))
+    assert [r.data for r in results] == [{"value": 2.0 * (i + 1)} for i in range(200)]
+    assert len({r.run_id for r in results}) == 200

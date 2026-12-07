@@ -9,7 +9,7 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from peritus import catalog
+from peritus import catalog, log
 from peritus.config import load_env
 from peritus.errors import PeritusError, SkillError
 from peritus.models import adapter_from_env
@@ -33,8 +33,9 @@ def _runtime(skills_dir: Path | None) -> Runtime:
     if skills_dir is not None:
         env["PERITUS_SKILLS_DIR"] = str(skills_dir)
     try:
+        log.configure(env)
         return Runtime.from_env(env)
-    except PeritusError as exc:
+    except (PeritusError, ValueError) as exc:
         _fail(str(exc))
         raise  # unreachable
 

@@ -167,3 +167,131 @@ async def test_fetch_json_http_errors(tmp_path):
     with pytest.raises(ToolError, match="HTTP 503") as exc:
         await gw.fetch_json("snb_api", "cube/x/data/json/en", {})
     assert exc.value.retryable
+
+
+# --------------------------------------------------------------------------- cache, timeout
+
+from contextlib import asynccontextmanager  # noqa: E402
+
+from peritus.tools.gateway import ResponseCache, shared_cache  # noqa: E402
+
+
+def cached_gateway(tmp_path, mode, calls, cache):
+    gw = gateway(tmp_path, mode, calls)
+    return DataGateway(
+        mode=mode,
+        recordings_dir=tmp_path,
+        servers={"fake": FAKE},
+        connect=gw._connect,
+        now=lambda: NOW,
+        cache=cache,
+    )
+
+
+async def test_live_answers_are_cached_until_the_ttl(tmp_path):
+    clock = [0.0]
+    cache = ResponseCache(ttl_s=60, clock=lambda: clock[0])
+    calls: list[str] = []
+    gw = cached_gateway(tmp_path, McpMode.LIVE, calls, cache)
+    first = await gw.call("fake", "population", ARGS)
+    second = await gw.call("fake", "population", ARGS)
+    assert second == first and calls == ["fake"] and cache.hits == 1
+    clock[0] = 61.0
+    await gw.call("fake", "population", ARGS)
+    assert calls == ["fake", "fake"]
+
+
+async def test_call_many_only_starts_the_server_for_missing_answers(tmp_path):
+    cache = ResponseCache()
+    calls: list[str] = []
+    gw = cached_gateway(tmp_path, McpMode.LIVE, calls, cache)
+    other = {"params": {"region": "Bern"}}
+    await gw.call("fake", "population", ARGS)
+    recs = await gw.call_many("fake", "population", [ARGS, other])
+    assert [r.result["region"] for r in recs] == ["Schweiz", "Bern"]
+    assert calls == ["fake", "fake"]
+    await gw.call_many("fake", "population", [other, ARGS])
+    assert calls == ["fake", "fake"]  # both cached now
+
+
+async def test_record_mode_never_uses_the_cache(tmp_path):
+    calls: list[str] = []
+    gw = cached_gateway(tmp_path, McpMode.RECORD, calls, ResponseCache())
+    await gw.call("fake", "population", ARGS)
+    await gw.call("fake", "population", ARGS)
+    assert gw.cache is None and calls == ["fake", "fake"]
+
+
+def test_error_replies_are_not_cached():
+    cache = ResponseCache()
+    for result in ({"error": "timeout"}, {"text": "Error: timed out"}):
+        cache.put("k", Recording("s", "1", "t", {}, NOW, result))
+    assert len(cache) == 0
+
+
+def test_cache_is_bounded():
+    cache = ResponseCache(max_entries=2)
+    for key in "abc":
+        cache.put(key, Recording("s", "1", "t", {}, NOW, {"k": key}))
+    assert len(cache) == 2 and cache.get("a") is None and cache.get("c") is not None
+
+
+def test_shared_cache_settings():
+    assert shared_cache({"PERITUS_CACHE_TTL_S": "0"}) is None
+    cache = shared_cache({"PERITUS_CACHE_TTL_S": "120"})
+    assert cache is not None and cache.ttl_s == 120
+    assert shared_cache({}) is cache
+    with pytest.raises(ToolError, match="PERITUS_CACHE_TTL_S"):
+        shared_cache({"PERITUS_CACHE_TTL_S": "soon"})
+
+
+async def test_fetch_json_is_cached_in_live_mode(tmp_path):
+    seen = []
+
+    def handler(request):
+        seen.append(1)
+        return httpx.Response(200, json={"timeseries": []})
+
+    gw = DataGateway(
+        mode="live",
+        recordings_dir=tmp_path,
+        servers={},
+        apis=API,
+        http_transport=httpx.MockTransport(handler),
+        now=lambda: NOW,
+        cache=ResponseCache(),
+    )
+    for _ in range(3):
+        await gw.fetch_json("snb_api", "cube/x/data/json/en", {})
+    assert seen == [1]
+
+
+async def test_a_hanging_server_times_out(tmp_path):
+    import asyncio
+
+    class Hanging:
+        async def call_tool(self, name, args):
+            await asyncio.sleep(10)
+
+    @asynccontextmanager
+    async def connect(spec):
+        yield Hanging()
+
+    gw = DataGateway(
+        mode="live",
+        recordings_dir=tmp_path,
+        servers={"fake": FAKE},
+        connect=connect,
+        mcp_timeout_s=0.05,
+    )
+    with pytest.raises(ToolError, match="timed out") as exc:
+        await gw.call("fake", "population", ARGS)
+    assert exc.value.retryable
+
+
+async def test_calls_are_logged_without_arguments(tmp_path, caplog):
+    caplog.set_level("INFO", logger="peritus")
+    await gateway(tmp_path, McpMode.LIVE).call("fake", "population", ARGS)
+    (record,) = [r for r in caplog.records if r.getMessage() == "gateway.call"]
+    assert record.peritus_fields["tool"] == "population"
+    assert "Schweiz" not in str(record.peritus_fields)

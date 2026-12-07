@@ -27,7 +27,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from peritus import catalog, documents, prefill
+from peritus import catalog, documents, log, prefill
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
@@ -196,6 +196,7 @@ def create_app(runtime: Runtime, *, cors_origins: list[str] | None = None) -> Fa
 
 def _app_from_env() -> FastAPI:
     env = load_env()
+    log.configure(env)
     origins = [o.strip() for o in env.get("PERITUS_API_CORS_ORIGINS", "").split(",") if o.strip()]
     return create_app(Runtime.from_env(env), cors_origins=origins)
 
