@@ -264,3 +264,12 @@ fieldset.field > button.small { align-self: flex-start; justify-self: start; mar
 .letter-page { background: #fff; color: #111; border: 1px solid var(--line); border-radius: 4px; padding: 2rem 2.5rem; max-width: 46rem; font-size: .95rem; box-shadow: 0 2px 12px rgb(0 0 0 / .06); }
 .letter-recipient { margin-left: 50%; }
 .letters { margin-top: 2.5rem; }
+table.data th { white-space: nowrap; }
+@media (max-width: 640px) {
+  dl.kv { grid-template-columns: 1fr; gap: 0; }
+  dl.kv dt { font-size: .85rem; margin-top: .5rem; }
+  dl.kv dl.kv { padding-left: .5rem; }
+  table.data td { white-space: nowrap; }
+  .actions > button { flex: 1 1 100%; }
+}
+.answer .label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .8rem; }
