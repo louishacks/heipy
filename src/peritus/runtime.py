@@ -57,7 +57,7 @@ class Runtime:
             tools=tools,
             model=adapter_from_env(env),
             traces_dir=Path(traces) if traces else None,
-            secrets=[env.get("MODEL_API_KEY", "")],
+            secrets=[env.get("MODEL_API_KEY", ""), env.get("ANTHROPIC_API_KEY", "")],
         )
 
     # ----------------------------------------------------------------- inspection

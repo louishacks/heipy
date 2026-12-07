@@ -8,7 +8,8 @@ structured output; they never rely on native function calling.
 | `none` (default) | — | deterministic steps only; `llm` steps are skipped |
 | `mock` | `MockAdapter` | scripted replies, for tests |
 | `infomaniak` | `OpenAICompatAdapter` | Infomaniak AI Services (Apertus) |
-| `openai-compatible` | `OpenAICompatAdapter` | Public AI, Hugging Face router, local vLLM, frontier APIs |
+| `openai-compatible` | `OpenAICompatAdapter` | Public AI, Hugging Face router, local vLLM |
+| `anthropic` | `AnthropicAdapter` | Claude, official SDK (`uv sync --extra anthropic`); benchmark reference |
 
 Configuration lives in environment variables or a local `.env` file (see
 [`.env.example`](../.env.example)). Real environment variables take precedence over `.env`.
@@ -28,6 +29,16 @@ MODEL_BUDGET=5
 The base URL, model id and prices come from the Phase 0 [ecosystem review](ecosystem-review.md),
 which could not read Infomaniak's documentation directly. `peritus probe` checks them
 against the live API.
+
+## Anthropic (Claude)
+
+See [`.env.claude.example`](../.env.claude.example). The adapter uses the official
+`anthropic` SDK. Structured output uses the API's native JSON-schema format; keywords the
+API does not accept (min/max, lengths, patterns) are removed from the schema sent, and the
+reply is still validated locally against the full schema. If the native format is refused,
+the adapter falls back to the prompt-based method. No temperature is sent (current Claude
+models do not accept it); `MODEL_EFFORT` sets the effort (default `medium`). A refusal is
+an error; there is no silent fallback to another model.
 
 ## Measure before configuring: `peritus probe`
 

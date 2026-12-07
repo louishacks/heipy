@@ -1,0 +1,203 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from peritus import Runtime, SkillRegistry
+from peritus.bench import (
+    BARE_SYSTEM,
+    BenchConfig,
+    Expected,
+    Task,
+    config_env,
+    is_correct,
+    load_tasks,
+    resolve,
+    run_benchmark,
+)
+from peritus.cli import app
+from peritus.errors import ModelError
+from peritus.models import MockAdapter, Pricing
+from peritus.models.base import ModelRequest
+from peritus.models.budget import Budget, BudgetExceededError
+from peritus.tools import default_registry
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILLS = ROOT / "skills"
+TASKS = ROOT / "benchmarks" / "tasks.jsonl"
+
+
+def test_task_file_is_valid() -> None:
+    tasks = load_tasks(TASKS)
+    assert len(tasks) == 36
+    by_cat: dict[str, int] = {}
+    for t in tasks:
+        by_cat[t.category] = by_cat.get(t.category, 0) + 1
+        if t.expected.value is None:
+            assert t.category == "abstain" and t.peritus.skill is None
+        else:
+            assert t.peritus.skill and t.peritus.path
+            assert t.expected.abs_tol is not None or t.expected.rel_tol is not None
+            assert (SKILLS / t.peritus.skill / "SKILL.md").is_file()
+    assert by_cat["abstain"] == 4 and by_cat["finance"] == 8
+
+
+def test_resolve_paths_and_selectors() -> None:
+    data = {"years": [{"year": 2023, "change": 2.1}, {"year": 2024, "change": 1.1}]}
+    assert resolve(data, ["years", {"year": 2024}, "change"]) == 1.1
+    assert resolve(data, ["years", 0, "year"]) == 2023
+    with pytest.raises(KeyError):
+        resolve(data, ["years", {"year": 2030}, "change"])
+    with pytest.raises(KeyError):
+        resolve(data, ["missing"])
+
+
+def test_tolerances() -> None:
+    assert is_correct(Expected(value=100.0, abs_tol=1.0), 100.9)
+    assert not is_correct(Expected(value=100.0, abs_tol=1.0), 101.5)
+    assert is_correct(Expected(value=1000.0, rel_tol=0.002), 1001.9)
+    assert not is_correct(Expected(value=1000.0, rel_tol=0.002), 1003)
+    assert not is_correct(Expected(value=1.0, abs_tol=0.1), None)
+    assert is_correct(Expected(value=None), None)
+    assert not is_correct(Expected(value=None), 3.0)
+
+
+FIN = Task.model_validate(
+    {
+        "id": "fin-01",
+        "category": "finance",
+        "query": "How much is CHF 10'000 worth after 20 years at 5 % per year?",
+        "expected": {"value": 26532.977, "unit": "CHF", "abs_tol": 1.0},
+        "peritus": {"skill": "financial-calculator", "path": ["result"]},
+    }
+)
+ABSTAIN = Task.model_validate(
+    {
+        "id": "abs-01",
+        "category": "abstain",
+        "query": "What will Swiss inflation be in 2030?",
+        "expected": {"value": None},
+        "peritus": {"skill": None, "path": None},
+    }
+)
+EXTRACTED = {"operation": "compound_interest", "principal": 10000, "annual_rate": 0.05, "years": 20}
+
+
+def scripted(bare_answer: float | None) -> object:
+    def reply(request: ModelRequest) -> str:
+        text = request.messages[-1].content
+        if request.messages[0].content == BARE_SYSTEM:
+            return json.dumps({"answer": bare_answer, "unit": "CHF", "explanation": "guess"})
+        if "name of the skill" in text:
+            return "none" if "2030" in text else "financial-calculator"
+        return json.dumps(EXTRACTED)
+
+    return reply
+
+
+def config(name: str, model: MockAdapter) -> BenchConfig:
+    rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), model, retry_delay_s=0)
+    return BenchConfig(name=name, runtime=rt, params={"MODEL_ID": model.model_id})
+
+
+async def test_run_benchmark_grades_both_modes(tmp_path: Path) -> None:
+    pricing = Pricing(input_per_million=1, output_per_million=2, currency="CHF")
+    model = MockAdapter(scripted(25000.0), model_id="mock-a", pricing=pricing)
+    run_dir = await run_benchmark(
+        [FIN, ABSTAIN], [config("a", model)], ["bare", "peritus"], tmp_path, run_id="r1"
+    )
+    rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
+    got = {(r["task"], r["mode"]): r for r in rows}
+    assert got["fin-01", "bare"]["correct"] is False  # 25000 is outside the tolerance
+    assert got["fin-01", "peritus"]["correct"] is True
+    assert got["fin-01", "peritus"]["value"] == pytest.approx(26532.98)
+    assert got["fin-01", "peritus"]["routing_ok"] is True
+    assert got["abs-01", "bare"]["correct"] is False  # answered a forecast
+    assert got["abs-01", "peritus"]["status"] == "no_match"
+    assert got["abs-01", "peritus"]["correct"] is True
+    assert all(r["cost"] and r["currency"] == "CHF" for r in rows)
+
+    summary = json.loads((run_dir / "summary.json").read_text())
+    groups = {g["mode"]: g for g in summary["results"]}
+    assert groups["bare"]["correct"] == 0 and groups["peritus"]["correct"] == 2
+    assert groups["peritus"]["routing"] == {"checked": 1, "ok": 1}
+    assert summary["configs"] == {"a": {"MODEL_ID": "mock-a"}}
+    md = (run_dir / "summary.md").read_text()
+    assert "| a | peritus | 2/2 | 100% | 1/1 |" in md
+
+
+async def test_bare_abstention_is_correct(tmp_path: Path) -> None:
+    model = MockAdapter(scripted(None))
+    run_dir = await run_benchmark([ABSTAIN], [config("a", model)], ["bare"], tmp_path)
+    row = json.loads((run_dir / "results.jsonl").read_text())
+    assert row["status"] == "abstained" and row["correct"] is True
+
+
+async def test_model_errors_are_not_abstentions(tmp_path: Path) -> None:
+    model = MockAdapter(lambda _: ModelError("HTTP 500"))
+    run_dir = await run_benchmark([ABSTAIN], [config("a", model)], ["bare", "peritus"], tmp_path)
+    rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
+    assert {r["status"] for r in rows} == {"error"}
+    assert not any(r["correct"] for r in rows)
+
+
+async def test_budget_stops_only_that_config(tmp_path: Path) -> None:
+    def broke(_: ModelRequest) -> str:
+        raise BudgetExceededError("Model budget reached")
+
+    poor = MockAdapter(broke, model_id="poor")
+    rich = MockAdapter(scripted(26533.0), model_id="rich")
+    run_dir = await run_benchmark(
+        [FIN, ABSTAIN], [config("poor", poor), config("rich", rich)], ["bare", "peritus"], tmp_path
+    )
+    rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
+    assert {r["config"] for r in rows} == {"rich"} and len(rows) == 4
+    assert len(poor.requests) == 1  # stopped after the first refusal
+    summary = json.loads((run_dir / "summary.json").read_text())
+    assert summary["budget_exhausted"] == ["poor"]
+
+
+async def test_spent_budget_is_checked_before_calling(tmp_path: Path) -> None:
+    model = MockAdapter(scripted(1.0))
+    model.budget = Budget(0.0, "CHF", tmp_path / "ledger.jsonl")
+    run_dir = await run_benchmark([FIN], [config("a", model)], ["bare"], tmp_path / "out")
+    assert (run_dir / "results.jsonl").read_text() == "" and model.requests == []
+
+
+def test_config_env_takes_model_settings_from_file_only(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env.x"
+    env_file.write_text("MODEL_PROVIDER=mock\nMODEL_ID=from-file\n")
+    env = config_env(
+        env_file,
+        {"MODEL_ID": "shell", "MODEL_EFFORT": "max", "ANTHROPIC_API_KEY": "k", "PATH": "/bin"},
+    )
+    assert env == {"MODEL_PROVIDER": "mock", "MODEL_ID": "from-file", "PATH": "/bin"}
+
+
+def test_cli_bench_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(ROOT)
+    env_file = tmp_path / ".env.mock"
+    env_file.write_text("MODEL_PROVIDER=mock\nMODEL_ID=mock-cli\n")
+    out = tmp_path / "results"
+    result = CliRunner().invoke(
+        app,
+        [
+            "bench", "run",
+            "--config", f"m={env_file}",
+            "--only", "abs-01,abs-02",
+            "--modes", "bare",
+            "--out", str(out),
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "| m | bare | 0/2 |" in result.output  # the mock never returns valid JSON
+    (run_dir,) = out.iterdir()
+    assert json.loads((run_dir / "summary.json").read_text())["tasks"] == 2
+
+
+def test_cli_bench_rejects_bad_config() -> None:
+    result = CliRunner().invoke(app, ["bench", "run", "--config", "nofile"])
+    assert result.exit_code == 1 and "name=envfile" in result.output

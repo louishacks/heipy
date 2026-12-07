@@ -48,8 +48,10 @@ def budget_from_env(env: Mapping[str, str], pricing: Pricing | None) -> Budget |
 def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | None:
     """Build the configured adapter. Returns None when no model is configured.
 
-    MODEL_PROVIDER: "none" (default, deterministic only), "mock", "infomaniak" or
-    "openai-compatible". The last two need MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID.
+    MODEL_PROVIDER: "none" (default, deterministic only), "mock", "infomaniak",
+    "openai-compatible" or "anthropic". Infomaniak and openai-compatible need
+    MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID; anthropic needs MODEL_ID and a key
+    (ANTHROPIC_API_KEY or an `ant auth login` profile), and reads MODEL_EFFORT.
     """
     env = os.environ if env is None else env
     provider = env.get("MODEL_PROVIDER", "none").strip().lower()
@@ -74,6 +76,22 @@ def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | Non
             budget=budget_from_env(env, pricing),
             timeout_s=float(env.get("MODEL_TIMEOUT_S") or 120),
             provider=provider,
+        )
+    if provider == "anthropic":
+        if not env.get("MODEL_ID"):
+            raise ModelError("MODEL_PROVIDER=anthropic needs MODEL_ID (e.g. claude-opus-5-5)")
+        effort = env.get("MODEL_EFFORT", "medium").strip().lower()
+        if effort not in ("low", "medium", "high", "xhigh", "max"):
+            raise ModelError("MODEL_EFFORT must be low, medium, high, xhigh or max")
+        from peritus.models.anthropic import AnthropicAdapter
+
+        return AnthropicAdapter(
+            model_id=env["MODEL_ID"],
+            api_key=env.get("ANTHROPIC_API_KEY") or None,
+            pricing=pricing,
+            budget=budget_from_env(env, pricing),
+            effort=effort,  # type: ignore[arg-type]
+            timeout_s=float(env.get("MODEL_TIMEOUT_S") or 300),
         )
     raise ModelError(f"Unknown MODEL_PROVIDER '{provider}'")
 

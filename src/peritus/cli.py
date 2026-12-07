@@ -204,5 +204,55 @@ def probe(
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+bench_app = typer.Typer(no_args_is_help=True, help="Benchmarks: same tasks, bare and with Peritus.")
+app.add_typer(bench_app, name="bench")
+
+
+@bench_app.command("run")
+def bench_run(
+    config: Annotated[
+        list[str],
+        typer.Option(
+            "--config",
+            help="name=envfile, repeatable. MODEL_* settings come from that file only.",
+        ),
+    ],
+    tasks: Annotated[Path, typer.Option("--tasks")] = Path("benchmarks/tasks.jsonl"),
+    modes: Annotated[str, typer.Option("--modes", help="bare, peritus or both")] = "bare,peritus",
+    only: Annotated[
+        str | None, typer.Option("--only", help="Comma-separated task ids or categories.")
+    ] = None,
+    out: Annotated[Path, typer.Option("--out")] = Path("benchmarks/results"),
+) -> None:
+    """Run the benchmark and write results.jsonl, summary.json and summary.md."""
+    from peritus import bench
+
+    try:
+        task_list = bench.load_tasks(tasks)
+        if only:
+            wanted = {w.strip() for w in only.split(",") if w.strip()}
+            task_list = [t for t in task_list if t.id in wanted or t.category in wanted]
+        configs = []
+        for item in config:
+            name, sep, env_file = item.partition("=")
+            if not sep or not name or not env_file:
+                _fail(f"--config must be name=envfile (got '{item}')")
+            configs.append(bench.config_from_file(name.strip(), Path(env_file.strip())))
+        run_dir = asyncio.run(
+            bench.run_benchmark(
+                task_list,
+                configs,
+                [m.strip() for m in modes.split(",") if m.strip()],
+                out,
+                task_file=tasks,
+                log=typer.echo,
+            )
+        )
+    except (PeritusError, ValueError) as exc:
+        _fail(str(exc))
+    typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
+    typer.echo(f"Results: {run_dir}")
+
+
 if __name__ == "__main__":
     app()

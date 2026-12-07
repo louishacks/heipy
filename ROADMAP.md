@@ -18,13 +18,14 @@
   - Found live: both servers report failures inside successful replies; BFS STAT-TAB often times out on the first query; `bfs_search_tables` finds nothing; swiss-snb-mcp truncates cube data at 8000 characters and rejects `lang` sent as a string. All handled and documented.
   - Done: GDP (real and nominal) and the SECO unemployment rate through the SNB data portal API (allow-listed direct calls), since the MCP servers cannot deliver them.
 
-## Next
-- Phase 5 — Benchmark engine.
+## In progress
+- Phase 5 — Benchmark engine
+  - Done: Anthropic adapter (Claude, official SDK, native JSON schema, budget), 36 tasks with independently derived expected values, `peritus bench run` (bare vs Peritus, deterministic grading, versioned JSON/Markdown results). See [docs/benchmarks.md](docs/benchmarks.md).
+  - Next: live run, Apertus and Claude Opus 5.5 (budget CHF 5), results published.
 
 ## Later
 - Phase 6 — FastAPI API and web Playground.
 - Phase 7 — Open-source release.
 
 ## Open inputs
-- Frontier model and budget for comparisons (needed for Phase 5).
 - Name checks: GitHub, domains, Swissreg.

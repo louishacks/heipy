@@ -1,0 +1,431 @@
+"""Minimal benchmark runner: the same tasks, per model configuration, bare and with Peritus.
+
+- Tasks come from a JSONL file (see `benchmarks/make_tasks.py`). Each task has a question,
+  an expected numeric value with a tolerance (or `null`: the right answer is to abstain),
+  and, for Peritus runs, where to read the value in the skill result.
+- A configuration is a name and an env file. `MODEL_*` and `ANTHROPIC_API_KEY` come from
+  that file only, so two configurations never mix settings from the shell.
+- Mode `bare`: the model answers alone, as JSON `{answer, unit, explanation}`.
+  Mode `peritus`: `Runtime.run(query, explain=False)`; the model routes and extracts inputs,
+  Python computes, data comes from MCP servers and official APIs.
+- Grading is deterministic: absolute or relative tolerance, or abstention.
+- Tasks run in the outer loop and configurations in the inner loop, so if a budget runs
+  out every configuration has covered the same tasks.
+
+Results: `<out>/<run_id>/results.jsonl`, `summary.json`, `summary.md`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+import peritus
+from peritus.config import read_dotenv
+from peritus.errors import PeritusError
+from peritus.models.base import Message, ModelAdapter, ModelRequest
+from peritus.models.budget import BudgetExceededError
+from peritus.runtime import Runtime
+from peritus.trace import Usage
+
+Mode = Literal["bare", "peritus"]
+MODES: tuple[Mode, ...] = ("bare", "peritus")
+ABSTAIN_STATUSES = ("no_match", "needs_clarification", "failed")
+CONFIG_KEYS = ("MODEL_", "ANTHROPIC_")
+
+BARE_SYSTEM = (
+    "Answer the user's question with a single number. You have no tools and no internet "
+    "access. If the question asks about the future, or lacks information needed to compute "
+    "an answer, set answer to null. Units: amounts of money in CHF; rates, growth and "
+    "changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF "
+    "per unit of foreign currency; amounts asked in billions in billions. Keep the "
+    "explanation to one or two sentences."
+)
+BARE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": ["number", "null"]},
+        "unit": {"type": ["string", "null"]},
+        "explanation": {"type": "string"},
+    },
+    "required": ["answer", "unit", "explanation"],
+    "additionalProperties": False,
+}
+
+
+class Expected(BaseModel):
+    value: float | None
+    unit: str | None = None
+    abs_tol: float | None = None
+    rel_tol: float | None = None
+
+
+class PeritusTarget(BaseModel):
+    skill: str | None = None
+    path: list[str | int | dict[str, Any]] | None = None
+    scale: float = 1.0
+
+
+class Task(BaseModel):
+    id: str
+    category: str
+    query: str
+    expected: Expected
+    peritus: PeritusTarget
+    truth: str = ""
+
+
+def load_tasks(path: Path) -> list[Task]:
+    tasks = [
+        Task.model_validate_json(line)
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    ids = [t.id for t in tasks]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Task ids must be unique")
+    return tasks
+
+
+def resolve(data: Any, path: list[Any]) -> Any:
+    """Follow a path into a result: keys, list indexes, or `{field: value}` list selectors."""
+    current = data
+    for part in path:
+        if isinstance(part, dict):
+            if not isinstance(current, list):
+                raise KeyError(f"selector {part} needs a list")
+            matches = [
+                item
+                for item in current
+                if isinstance(item, dict) and all(item.get(k) == v for k, v in part.items())
+            ]
+            if len(matches) != 1:
+                raise KeyError(f"selector {part} matched {len(matches)} items")
+            current = matches[0]
+        elif (isinstance(current, list) and isinstance(part, int)) or (
+            isinstance(current, dict) and part in current
+        ):
+            current = current[part]
+        else:
+            raise KeyError(f"'{part}' not found")
+    return current
+
+
+def is_correct(expected: Expected, value: float | None) -> bool:
+    if expected.value is None:
+        return value is None
+    if value is None:
+        return False
+    error = abs(value - expected.value)
+    if expected.abs_tol is not None and error <= expected.abs_tol:
+        return True
+    if expected.rel_tol is not None and expected.value != 0:
+        return error / abs(expected.value) <= expected.rel_tol
+    return error == 0
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value)
+
+
+@dataclass
+class BenchConfig:
+    name: str
+    runtime: Runtime
+    params: dict[str, str] = field(default_factory=dict)  # published, never secrets
+
+    @property
+    def model(self) -> ModelAdapter:
+        if self.runtime.model is None:
+            raise PeritusError(f"Configuration '{self.name}' has no model (set MODEL_PROVIDER)")
+        return self.runtime.model
+
+
+PUBLIC_PARAMS = (
+    "MODEL_PROVIDER",
+    "MODEL_ID",
+    "MODEL_EFFORT",
+    "MODEL_STRUCTURED_OUTPUT",
+    "MODEL_BASE_URL",
+    "MODEL_PRICE_INPUT_PER_MTOK",
+    "MODEL_PRICE_OUTPUT_PER_MTOK",
+    "MODEL_PRICE_CURRENCY",
+    "MODEL_BUDGET",
+)
+
+
+def config_env(env_file: Path, base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Shell environment without model settings, plus everything from `env_file`."""
+    if not Path(env_file).is_file():
+        raise PeritusError(f"Env file not found: {env_file}")
+    base = os.environ if base is None else base
+    env = {k: v for k, v in base.items() if not k.startswith(CONFIG_KEYS)}
+    env.update(read_dotenv(Path(env_file)))
+    return env
+
+
+def config_from_file(
+    name: str, env_file: Path, base: Mapping[str, str] | None = None
+) -> BenchConfig:
+    env = config_env(env_file, base)
+    params = {k: env[k] for k in PUBLIC_PARAMS if env.get(k)}
+    return BenchConfig(name=name, runtime=Runtime.from_env(env), params=params)
+
+
+async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
+    request = ModelRequest(
+        messages=[
+            Message(role="system", content=BARE_SYSTEM),
+            Message(role="user", content=task.query),
+        ]
+    )
+    reply = await config.model.generate_structured(request, BARE_SCHEMA)
+    data = reply.data
+    return {
+        "value": _number(data.get("answer")),
+        "unit": data.get("unit"),
+        "explanation": data.get("explanation"),
+        "status": "answered" if data.get("answer") is not None else "abstained",
+        "usage": reply.usage,
+        "model": reply.model,
+    }
+
+
+async def run_peritus(config: BenchConfig, task: Task) -> dict[str, Any]:
+    result = await config.runtime.run(task.query, explain=False)
+    model_failures = [
+        st.error or "" for st in result.trace.steps if st.type == "llm" and st.status == "failed"
+    ]
+    if any(e.startswith("BudgetExceededError") for e in model_failures):
+        raise BudgetExceededError(model_failures[0])
+    skill = (result.route or {}).get("skill") or result.skill or None
+    status: str = result.status
+    value: float | None = None
+    error = result.error
+    if model_failures and status not in ("success", "partial"):
+        # The router swallows model errors; they must not count as a deliberate abstention.
+        status, error = "error", "; ".join(model_failures)[:500]
+    elif status in ("success", "partial") and task.peritus.path:
+        try:
+            raw = _number(resolve(result.data, task.peritus.path))
+            value = None if raw is None else raw * task.peritus.scale
+        except (KeyError, IndexError, TypeError) as exc:
+            error = f"value not found in result: {exc}"
+    return {
+        "value": value,
+        "status": status,
+        "skill": skill,
+        "routing_ok": skill == task.peritus.skill if task.peritus.skill else None,
+        "inputs": (result.route or {}).get("inputs"),
+        "error": error,
+        "usage": result.trace.usage,
+        "model": config.model.model_id,
+    }
+
+
+RUNNERS: dict[str, Callable[[BenchConfig, Task], Any]] = {
+    "bare": run_bare,
+    "peritus": run_peritus,
+}
+
+
+def grade(task: Task, mode: str, outcome: dict[str, Any]) -> bool:
+    """Deterministic grading. Errors are always wrong, never an abstention."""
+    if outcome["status"] == "error":
+        return False
+    if task.expected.value is None:
+        if mode == "peritus":
+            return outcome["status"] in ABSTAIN_STATUSES
+        return outcome.get("value") is None
+    return is_correct(task.expected, outcome.get("value"))
+
+
+async def run_benchmark(
+    tasks: list[Task],
+    configs: list[BenchConfig],
+    modes: list[str],
+    out_dir: Path,
+    *,
+    run_id: str | None = None,
+    task_file: Path | None = None,
+    log: Callable[[str], None] = lambda _: None,
+) -> Path:
+    """Run every task for every configuration and mode. Returns the run directory."""
+    for mode in modes:
+        if mode not in RUNNERS:
+            raise PeritusError(f"Unknown mode '{mode}' (use {', '.join(MODES)})")
+    run_id = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:6]
+    run_dir = Path(out_dir) / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    started = datetime.now(UTC)
+    exhausted: set[str] = set()  # configurations whose budget ran out
+    rows: list[dict[str, Any]] = []
+    with (run_dir / "results.jsonl").open("w", encoding="utf-8") as sink:
+        for task in tasks:
+            for config in configs:
+                for mode in modes:
+                    if config.name in exhausted:
+                        continue
+                    row = await _run_one(config, task, mode)
+                    if row.get("budget_exceeded"):
+                        exhausted.add(config.name)
+                        log(f"{config.name}: budget reached, stopping this configuration")
+                        continue
+                    rows.append(row)
+                    sink.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    sink.flush()
+                    mark = "ok " if row["correct"] else "BAD"
+                    log(f"{mark} {task.id:8} {config.name}/{mode} value={row['value']}")
+    meta = {
+        "run_id": run_id,
+        "started_at": started.isoformat(),
+        "finished_at": datetime.now(UTC).isoformat(),
+        "peritus_version": peritus.__version__,
+        "task_file": str(task_file) if task_file else None,
+        "task_file_sha256": _sha256(task_file) if task_file else None,
+        "tasks": len(tasks),
+        "modes": modes,
+        "configs": {c.name: c.params for c in configs},
+        "budget_exhausted": sorted(exhausted),
+        "bare_system_prompt": BARE_SYSTEM,
+        "bare_schema": BARE_SCHEMA,
+        "data_mode": os.environ.get("PERITUS_MCP_MODE", "live"),
+    }
+    summary = summarize(rows, meta)
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (run_dir / "summary.md").write_text(summary_markdown(summary), encoding="utf-8")
+    return run_dir
+
+
+async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]:
+    budget = getattr(config.runtime.model, "budget", None)
+    if budget is not None and budget.spent() >= budget.limit:
+        return {"budget_exceeded": True}
+    start = time.perf_counter()
+    try:
+        outcome = await RUNNERS[mode](config, task)
+    except BudgetExceededError:
+        return {"budget_exceeded": True}
+    except (PeritusError, ValueError) as exc:
+        outcome = {
+            "value": None,
+            "status": "error",
+            "error": f"{type(exc).__name__}: {exc}"[:500],
+            "usage": Usage(),
+            "model": config.model.model_id if config.runtime.model else None,
+        }
+    latency = round((time.perf_counter() - start) * 1000, 1)
+    usage: Usage = outcome.pop("usage")
+    correct = grade(task, mode, outcome)
+    return {
+        "task": task.id,
+        "category": task.category,
+        "config": config.name,
+        "mode": mode,
+        "expected": task.expected.value,
+        "unit": task.expected.unit,
+        **outcome,
+        "correct": correct,
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+        "cost": usage.estimated_cost,
+        "currency": usage.currency,
+        "latency_ms": latency,
+    }
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
+    groups: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        key = f"{row['config']}/{row['mode']}"
+        g = groups.setdefault(
+            key,
+            {
+                "config": row["config"],
+                "mode": row["mode"],
+                "tasks": 0,
+                "correct": 0,
+                "errors": 0,
+                "by_category": {},
+                "routing": {"checked": 0, "ok": 0},
+                "cost": 0.0,
+                "currency": None,
+                "latency_ms": [],
+            },
+        )
+        g["tasks"] += 1
+        g["correct"] += int(row["correct"])
+        g["errors"] += int(row["status"] == "error")
+        cat = g["by_category"].setdefault(row["category"], {"tasks": 0, "correct": 0})
+        cat["tasks"] += 1
+        cat["correct"] += int(row["correct"])
+        if row.get("routing_ok") is not None:
+            g["routing"]["checked"] += 1
+            g["routing"]["ok"] += int(row["routing_ok"])
+        g["cost"] += row.get("cost") or 0.0
+        g["currency"] = g["currency"] or row.get("currency")
+        g["latency_ms"].append(row["latency_ms"])
+    for g in groups.values():
+        g["accuracy"] = round(g["correct"] / g["tasks"], 4) if g["tasks"] else None
+        lat = sorted(g.pop("latency_ms"))
+        g["latency_ms_median"] = lat[len(lat) // 2] if lat else None
+        g["cost"] = round(g["cost"], 6)
+        if not g["routing"]["checked"]:
+            g["routing"] = None
+    return {**meta, "results": list(groups.values())}
+
+
+def summary_markdown(summary: dict[str, Any]) -> str:
+    results = summary["results"]
+    categories = sorted({c for g in results for c in g["by_category"]})
+    lines = [
+        f"# Benchmark run {summary['run_id']}",
+        "",
+        f"- Peritus {summary['peritus_version']}, {summary['tasks']} tasks "
+        f"(sha256 {str(summary.get('task_file_sha256'))[:12]}), data mode "
+        f"{summary['data_mode']}",
+        f"- Started {summary['started_at']}, finished {summary['finished_at']}",
+    ]
+    if summary["budget_exhausted"]:
+        lines.append(f"- Budget reached for: {', '.join(summary['budget_exhausted'])}")
+    lines += ["", "| Config | Mode | Correct | Accuracy | Routing | Cost | Median latency |"]
+    lines.append("|---|---|---|---|---|---|---|")
+    for g in results:
+        routing = f"{g['routing']['ok']}/{g['routing']['checked']}" if g["routing"] else "n/a"
+        cost = f"{g['cost']:.4f} {g['currency'] or ''}".strip()
+        lines.append(
+            f"| {g['config']} | {g['mode']} | {g['correct']}/{g['tasks']} | "
+            f"{g['accuracy']:.0%} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms |"
+        )
+    lines += ["", "## By category", ""]
+    lines.append("| Config | Mode | " + " | ".join(categories) + " |")
+    lines.append("|---|---|" + "---|" * len(categories))
+    for g in results:
+        cells = []
+        for cat in categories:
+            c = g["by_category"].get(cat)
+            cells.append(f"{c['correct']}/{c['tasks']}" if c else "-")
+        lines.append(f"| {g['config']} | {g['mode']} | " + " | ".join(cells) + " |")
+    lines += ["", "## Parameters", ""]
+    for name, params in summary["configs"].items():
+        shown = ", ".join(f"{k}={v}" for k, v in params.items())
+        lines.append(f"- **{name}**: {shown}")
+    return "\n".join(lines) + "\n"
