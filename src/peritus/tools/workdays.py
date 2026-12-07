@@ -47,8 +47,9 @@ SOURCE = Source(
 def _calendar(canton: str, year: int) -> dict[dt.date, str]:
     if canton not in CANTONS:
         raise ToolError(f"Unknown canton {canton!r}; use a two-letter code such as VD or ZH.")
-    calendar = holidays.country_holidays("CH", subdiv=canton, years=year, language="en_US")
-    return dict(calendar.items())
+    return dict(
+        holidays.country_holidays("CH", subdiv=canton, years=year, language="en_US").items()
+    )
 
 
 def public_holidays(canton: str, year: int) -> dict[dt.date, str]:
