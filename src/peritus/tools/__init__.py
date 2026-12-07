@@ -8,6 +8,7 @@ def default_registry() -> ToolRegistry:
     from peritus.tools import (
         calc,
         data,
+        employment,
         finance,
         law,
         payments,
@@ -33,6 +34,7 @@ def default_registry() -> ToolRegistry:
     rent.register(registry)
     pension.register(registry)
     workdays.register(registry)
+    employment.register(registry)
     return registry
 
 
