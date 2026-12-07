@@ -484,3 +484,82 @@
   inputs: {canton: GE}
   expect: {working_days: 21}
   answer: "Geneva has {working_days} working days in September 2027."
+
+# ----------------------------------------------------------------- swiss-notice-period
+# CO art. 335b-335c: probation 7 days; then 1 month in year 1, 2 months in years 2-9,
+# 3 months from year 10, for the end of a month. Art. 336c: illness after a dismissal
+# suspends the period, which then runs to the next end of month.
+- skill: swiss-notice-period
+  lang: fr
+  # Year of service 5 -> 2 months: Jan 15 + 2 months, end of month -> 31 March 2027
+  query: "Mon employeur me licencie : j'ai reçu la lettre le 15 janvier 2027, je travaille chez lui depuis le 1er mars 2022. Quel est mon dernier jour ?"
+  extract: {employment_start: "2022-03-01", notice_received: "2027-01-15"}
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-03-31", year_of_service: 5}
+  answer: "Votre dernier jour de travail est le 31 mars 2027."
+
+- skill: swiss-notice-period
+  lang: de
+  # Probation (1 month by default): 7 days from 20 January -> 27 January 2027
+  query: "Ich habe am 4. Januar 2027 angefangen und kündige selbst am 20. Januar 2027 in der Probezeit. Wann ist mein letzter Arbeitstag?"
+  extract: {employment_start: "2027-01-04", notice_received: "2027-01-20"}
+  inputs: {terminated_by: employee}
+  expect: {result: "2027-01-27", in_probation: true}
+  answer: "Ihr letzter Arbeitstag ist der 27. Januar 2027."
+
+- skill: swiss-notice-period
+  lang: it
+  # Year of service 12 -> 3 months, counted back from 30 April 2027
+  query: "Sono stato licenziato il 29 gennaio 2027; lavoro per questa ditta dal 1° settembre 2015. Quando finisce il contratto?"
+  extract: {employment_start: "2015-09-01", notice_received: "2027-01-29"}
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-04-30", year_of_service: 12}
+  answer: "Il contratto finisce il 30 aprile 2027."
+
+- skill: swiss-notice-period
+  lang: en
+  # Year 7 -> 2 months, period 1 Feb - 31 Mar; 24 days of illness (10 Feb - 5 Mar)
+  # suspend it: 31 Mar + 24 days = 24 Apr, then end of month -> 30 April 2027
+  query: "I was dismissed on 29 January 2027 after working there since 1 June 2020, and I was ill from 10 February to 5 March 2027. When does my contract end?"
+  extract:
+    employment_start: "2020-06-01"
+    notice_received: "2027-01-29"
+    incapacities: [{start: "2027-02-10", end: "2027-03-05"}]
+  inputs: {terminated_by: employer}
+  expect: {result: "2027-04-30", suspended_days: 24}
+  answer: "Your contract ends on 30 April 2027: {suspended_days} days of illness extended the notice period."
+
+# ----------------------------------------------------------------- swiss-vacation-days
+# CO art. 329a: 5 weeks up to age 20, then 4 weeks; pro rata for part of a year.
+# Art. 329b: absence without fault: 1/12 per full month after the first one.
+- skill: swiss-vacation-days
+  lang: fr
+  # 25 x 10/12 = 20.83 days, minus 10 taken = 10.83
+  query: "Mon contrat prévoit 25 jours de vacances. J'ai été malade 3 mois en 2027 et j'ai déjà pris 10 jours. Combien m'en reste-t-il ?"
+  extract: {year: 2027, contract_days: 25, no_fault_months: 3, days_taken: 10}
+  expect: {net_entitlement_days: 20.833333333333332, remaining_days: 10.833333333333334}
+  answer: "Il vous reste {remaining_days} jours de vacances."
+
+- skill: swiss-vacation-days
+  lang: de
+  # 4 weeks x 5 days = 20 days x 9/12 = 15
+  query: "Ich habe am 1. April 2027 angefangen. Wie viele Ferientage habe ich 2027 mindestens?"
+  extract: {year: 2027, start: "2027-04-01"}
+  expect: {entitlement_days: 15}
+  answer: "Sie haben 2027 mindestens {entitlement_days} Ferientage."
+
+- skill: swiss-vacation-days
+  lang: it
+  # Age 19: 5 weeks x 4 days = 20
+  query: "Ho 19 anni e lavoro 4 giorni alla settimana. Quanti giorni di vacanza mi spettano nel 2027?"
+  extract: {year: 2027, age: 19, days_per_week: 4}
+  expect: {entitlement_days: 20, weeks: 5}
+  answer: "Le spettano {entitlement_days} giorni di vacanza."
+
+- skill: swiss-vacation-days
+  lang: en
+  # Age 45: 4 weeks x 5 days = 20
+  query: "I am 45 and work 5 days a week. What is my legal minimum of holiday days for 2027?"
+  extract: {year: 2027, age: 45, days_per_week: 5}
+  expect: {entitlement_days: 20, weeks: 4}
+  answer: "Your legal minimum is {entitlement_days} days of holidays in 2027."
