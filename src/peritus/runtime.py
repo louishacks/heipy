@@ -12,7 +12,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from peritus import catalog
+from peritus import catalog, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
@@ -215,6 +215,18 @@ class Runtime:
             route=route,
             trace=trace,
         )
+
+    async def prefill(self, query: str, *, skill: str | None = None) -> prefill.Draft:
+        """Choose a skill (unless `skill` is given) and fill its form from `query`,
+        without running anything. The draft says where each value comes from and what
+        deserves a second look; run the confirmed values with `run_skill`."""
+        if self.model is None:
+            raise PeritusError("Pre-filling a form needs a model (set MODEL_PROVIDER)")
+        router = Router(self.model)
+        chosen = self.skills.get(skill) if skill is not None else None
+        decision = await router.route(query, self.skills.list(), chosen=chosen)
+        picked = self.skills.get(decision.skill) if decision.skill else None
+        return prefill.draft_from_decision(decision, picked, today=router.today)
 
     # ----------------------------------------------------------------- helpers
 

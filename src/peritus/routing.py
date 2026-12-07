@@ -369,41 +369,57 @@ def compact_schema(schema: Any) -> str:
 
 class Router:
     def __init__(
-        self, model: ModelAdapter, *, max_candidates: int = 12, today: dt.date | None = None
+        self,
+        model: ModelAdapter,
+        *,
+        max_candidates: int = 12,
+        today: dt.date | None = None,
+        max_query_chars: int = MAX_QUERY_CHARS,
     ) -> None:
         self.model = model
         self.max_candidates = max_candidates
+        self.max_query_chars = max_query_chars
         self._today = today  # fixed in tests; otherwise the current date
 
     @property
     def today(self) -> dt.date:
         return self._today or dt.date.today()
 
-    async def route(self, query: str, skills: list[Skill]) -> RouteDecision:
+    async def route(
+        self, query: str, skills: list[Skill], *, chosen: Skill | None = None
+    ) -> RouteDecision:
+        """Select a skill and extract its inputs. With `chosen` (a skill the user picked
+        in the library), there is no selection: only extraction and its checks."""
         query = query.strip()
         if not query:
             raise ValueError("Empty request")
-        if len(query) > MAX_QUERY_CHARS:
-            raise ValueError(f"Request longer than {MAX_QUERY_CHARS} characters")
-        candidates = shortlist(query, skills, self.max_candidates)
-        decision = RouteDecision(
-            status="no_match", query=query, candidates=[s.name for s in candidates]
-        )
-        if not candidates:
-            decision.reason = "no skills available"
-            return decision
+        if len(query) > self.max_query_chars:
+            raise ValueError(f"Request longer than {self.max_query_chars} characters")
+        if chosen is not None:
+            decision = RouteDecision(
+                status="no_match", query=query, skill=chosen.name, candidates=[chosen.name]
+            )
+            decision.confidence, decision.reason = "user", "chosen by the user"
+            skill = chosen
+        else:
+            candidates = shortlist(query, skills, self.max_candidates)
+            decision = RouteDecision(
+                status="no_match", query=query, candidates=[s.name for s in candidates]
+            )
+            if not candidates:
+                decision.reason = "no skills available"
+                return decision
 
-        selection = await self._step(decision, "route_select", self._select(query, candidates))
-        if selection is None:
-            decision.reason = "skill selection failed"
-            return decision
-        decision.skill = selection["skill"] if selection["skill"] != NONE else None
-        decision.confidence = selection.get("confidence")
-        decision.reason = (selection.get("reason") or "")[:200] or None
-        if decision.skill is None:
-            return decision
-
-        skill = next(s for s in candidates if s.name == decision.skill)
+            selection = await self._step(decision, "route_select", self._select(query, candidates))
+            if selection is None:
+                decision.reason = "skill selection failed"
+                return decision
+            decision.skill = selection["skill"] if selection["skill"] != NONE else None
+            decision.confidence = selection.get("confidence")
+            decision.reason = (selection.get("reason") or "")[:200] or None
+            if decision.skill is None:
+                return decision
+            skill = next(s for s in candidates if s.name == decision.skill)
         if skill.input_schema is None:
             if skill.level is SkillLevel.KNOWLEDGE:
                 decision.status, decision.inputs = "ready", {"question": query}
