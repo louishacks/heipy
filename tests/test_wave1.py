@@ -20,7 +20,7 @@ D = dt.date
 # --------------------------------------------------------------------------- rent
 
 
-def adjust(**request) -> tuple[rent.RentResult, rent.Letter]:
+def adjust(**request) -> tuple[rent.RentResult, rent.RentLetter]:
     req = rent.RentRequest(**request)
     rates = rent.reference_rates(rent.RatesInput(**req.model_dump()))
     result = rent.adjust(rent.AdjustInput(request=req, rates=rates))
@@ -51,8 +51,27 @@ def test_rent_reduction_and_letter() -> None:
     r, letter = adjust(net_rent=1850, basis_rate=0.0175, date="2026-12-07")
     assert (r.quarter_points, r.new_rent, r.change_amount) == (-2, 1745.28, -104.72)
     assert r.direction == "reduction" and r.current_since == D(2025, 9, 2)
-    assert letter.applicable and "5,66 %" in letter.text and "CHF 1'745.28" in letter.text
+    assert letter.applicable and "5,66 %" in letter.text and "CHF 1’745.28" in letter.text
     assert "[Votre nom]" in letter.blanks
+
+
+@pytest.mark.parametrize("language", ["fr", "de", "it", "en"])
+def test_rent_letter_renders_as_pdf(language: str) -> None:
+    from peritus import letters
+
+    _, out = adjust(
+        net_rent=1850,
+        basis_rate=0.0175,
+        date="2026-12-07",
+        language=language,
+        cpi_basis=100,
+        cpi_current=100.5,
+    )
+    assert out.letter is not None
+    checked = letters.check(out.letter)
+    assert checked.unknown_citations == [] and checked.unsupported_characters == []
+    assert [c.article for c in checked.citations] == ["270a"]
+    assert letters.render_pdf(out.letter).startswith(b"%PDF")
 
 
 def test_rent_increase_has_no_letter() -> None:
