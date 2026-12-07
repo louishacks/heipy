@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "Child": {
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "description": "Age in completed years.",
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Age",
+          "type": "integer"
+        },
+        "in_training": {
+          "default": false,
+          "description": "In post-compulsory training (apprenticeship, school...).",
+          "title": "In Training",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "age"
+      ],
+      "title": "Child",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Children of one entitled person, oldest first, and the canton of the employer.",
+  "properties": {
+    "canton": {
+      "enum": [
+        "AG",
+        "AI",
+        "AR",
+        "BE",
+        "BL",
+        "BS",
+        "FR",
+        "GE",
+        "GL",
+        "GR",
+        "JU",
+        "LU",
+        "NE",
+        "NW",
+        "OW",
+        "SG",
+        "SH",
+        "SO",
+        "SZ",
+        "TG",
+        "TI",
+        "UR",
+        "VD",
+        "VS",
+        "ZG",
+        "ZH"
+      ],
+      "title": "Canton",
+      "type": "string"
+    },
+    "year": {
+      "default": 2026,
+      "maximum": 2100,
+      "minimum": 2026,
+      "title": "Year",
+      "type": "integer"
+    },
+    "children": {
+      "items": {
+        "$ref": "#/$defs/Child"
+      },
+      "maxItems": 15,
+      "minItems": 1,
+      "title": "Children",
+      "type": "array"
+    },
+    "births": {
+      "default": 0,
+      "description": "Children born this year (one-off birth allowance); they are the last ones listed in children.",
+      "maximum": 8,
+      "minimum": 0,
+      "title": "Births",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "canton",
+    "children"
+  ],
+  "title": "FamilyRequest",
+  "type": "object"
+}

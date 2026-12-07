@@ -104,17 +104,26 @@ def _fold(text: str) -> str:
 
 def _words(text: str) -> set[str]:
     """Content words (acronyms such as QR or AVS included), cut to five letters so that
-    "month" meets "monthly"."""
-    return {w[:5] for w in _WORD.findall(_fold(text)) if len(w) > 1 and w not in _STOP}
+    "month" meets "monthly". Numbers are left out: they say nothing about the skill."""
+    return {
+        w[:5]
+        for w in _WORD.findall(_fold(text))
+        if len(w) > 1 and w not in _STOP and not w.isdigit()
+    }
 
 
 def _profile(skill: Skill) -> str:
     """What the shortlist compares with a request: name, title, description, the
-    `keywords` metadata (words of requests in other languages) and lexicon terms."""
+    `keywords` metadata (words of requests in other languages), lexicon terms, and the
+    translated titles, descriptions and operation names."""
     title = skill.metadata.get("title", "")
     keywords = skill.metadata.get("keywords", "")
     terms = " ".join(t for entry in skill.spec.lexicon for t in entry.terms)
-    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms}"
+    translated = " ".join(
+        f"{t.title or ''} {t.description or ''} {' '.join(t.operations.values())}"
+        for t in skill.translations.values()
+    )
+    return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms} {translated}"
 
 
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:

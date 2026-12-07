@@ -1,12 +1,13 @@
 fr:
   title: Calculatrice financière
-  description: Intérêts composés, valeur future, valeur actuelle, ajustement à l'inflation et taux de croissance annuel moyen, calculés exactement.
+  description: "Intérêts composés, valeur future, valeur actuelle, ajustement à l'inflation, taux de croissance annuel moyen, montant à épargner par mois pour un objectif d'épargne et mensualité d'un crédit ou d'un prêt, calculés exactement."
   operations:
     compound_interest: Intérêts composés
     future_value: Valeur future
     present_value: Valeur actuelle
     inflation_adjustment: Inflation
     growth_rate: Taux de croissance
+    payment: Versement nécessaire
   fields:
     currency: Monnaie
     principal: Capital
@@ -24,20 +25,25 @@ fr:
     yearly_rates: {label: Taux d'inflation année par année, description: "Un taux par ligne, à la place de l'inflation annuelle."}
     start_value: Valeur de départ
     end_value: Valeur finale
+    purpose: Objectif
+    target_amount: {label: Montant visé, description: "Objectif d'épargne (sans objet pour un prêt)."}
   choices:
     end: En fin de période
     begin: En début de période
     purchasing_power: Pouvoir d'achat de ce montant plus tard
     future_cost: Coût futur de ce montant
+    savings_goal: Atteindre un objectif d'épargne
+    loan_repayment: Rembourser un prêt
 de:
   title: Finanzrechner
-  description: Zinseszins, Endwert, Barwert, Teuerungsanpassung und durchschnittliche jährliche Wachstumsrate, exakt berechnet.
+  description: "Zinseszins, Endwert, Barwert, Teuerungsanpassung, durchschnittliche jährliche Wachstumsrate, monatlicher Sparbetrag für ein Sparziel und Monatsrate eines Kredits oder Darlehens, exakt berechnet."
   operations:
     compound_interest: Zinseszins
     future_value: Endwert
     present_value: Barwert
     inflation_adjustment: Teuerung
     growth_rate: Wachstumsrate
+    payment: Nötige Zahlung
   fields:
     currency: Währung
     principal: Kapital
@@ -55,20 +61,25 @@ de:
     yearly_rates: {label: Teuerung Jahr für Jahr, description: "Ein Satz pro Zeile, anstelle der jährlichen Teuerung."}
     start_value: Anfangswert
     end_value: Endwert
+    purpose: Ziel
+    target_amount: {label: Zielbetrag, description: "Sparziel (nicht für ein Darlehen)."}
   choices:
     end: Am Ende der Periode
     begin: Zu Beginn der Periode
     purchasing_power: Kaufkraft dieses Betrags später
     future_cost: Künftige Kosten dieses Betrags
+    savings_goal: Ein Sparziel erreichen
+    loan_repayment: Ein Darlehen zurückzahlen
 it:
   title: Calcolatrice finanziaria
-  description: Interesse composto, valore futuro, valore attuale, adeguamento all'inflazione e tasso di crescita annuo medio, calcolati in modo esatto.
+  description: "Interesse composto, valore futuro, valore attuale, adeguamento all'inflazione, tasso di crescita annuo medio, importo da risparmiare al mese per un obiettivo di risparmio e rata mensile di un credito o prestito, calcolati in modo esatto."
   operations:
     compound_interest: Interesse composto
     future_value: Valore futuro
     present_value: Valore attuale
     inflation_adjustment: Inflazione
     growth_rate: Tasso di crescita
+    payment: Versamento necessario
   fields:
     currency: Valuta
     principal: Capitale
@@ -86,8 +97,12 @@ it:
     yearly_rates: {label: Inflazione anno per anno, description: "Un tasso per riga, al posto dell'inflazione annua."}
     start_value: Valore iniziale
     end_value: Valore finale
+    purpose: Obiettivo
+    target_amount: {label: Importo obiettivo, description: "Obiettivo di risparmio (non per un prestito)."}
   choices:
     end: A fine periodo
     begin: A inizio periodo
     purchasing_power: Potere d'acquisto di questo importo in futuro
     future_cost: Costo futuro di questo importo
+    savings_goal: Raggiungere un obiettivo di risparmio
+    loan_repayment: Rimborsare un prestito

@@ -13,6 +13,7 @@ explanation step. `future_value` starts from `present_value = 0` unless given.
 | `present_value` | `PV = (FV - PMT ((1+i)^N - 1) / i [(1+i)]) / (1+i)^N` | negative when payments alone exceed `FV` |
 | `inflation_adjustment` | factor `F = prod(1 + pi_k)` (or `(1 + pi)^t`); purchasing power `A / F`, future cost `A F` | rates are inputs, not retrieved data |
 | `growth_rate` | `CAGR = (end / start)^(1/t) - 1`; without `t`: `end / start - 1` | `start > 0` |
+| `payment` | savings goal: `PMT = (FV - PV(1+i)^N) i / ((1+i)^N - 1)` (0 when `PV` already reaches the goal); loan: `PMT = PV i (1+i)^N / ((1+i)^N - 1)`; divided by `1+i` for payments at period start | `payments_per_year` defaults to 12 |
 
 ## Verification
 

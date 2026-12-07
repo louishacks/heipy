@@ -701,3 +701,72 @@
   extract: {year: 2027, has_pension_fund: false, earned_income: 60000, marginal_tax_rate: 0.2}
   expect: {deductible_amount: 12000, tax_saving: 2400}
   answer: "You save about CHF {tax_saving} in tax."
+
+# ----------------------------------------------------------------- rent-or-buy
+# Owning a year = loan x mortgage rate + price x 1 % maintenance + equity x return;
+# over n years, + purchase costs - value change; renting = 12 x rent x n (no growth).
+- skill: rent-or-buy
+  lang: fr
+  # loan 640,000 x 2 % + 8,000 = 20,800 a year; 10 years 208,000; rent 240,000
+  query: "Vaut-il mieux louer ou acheter ? Appartement à 800 000 francs avec 160 000 francs de fonds propres, hypothèque à 2 %, loyer comparable 2 000 francs par mois, sur 10 ans."
+  extract: {price: 800000, equity: 160000, mortgage_rate: 0.02, monthly_rent: 2000, years: 10}
+  expect: {owning_total: 208000, renting_total: 240000, difference: 32000, cheaper: buy}
+  answer: "Sur 10 ans, acheter coûte CHF {owning_total} et louer CHF {renting_total}."
+
+- skill: rent-or-buy
+  lang: de
+  # 450,000 x 1.8 % + 6,000 = 14,100 a year; 15 years 211,500; rent 21,600 x 15 = 324,000
+  query: "Mieten oder kaufen: Wohnung für 600'000 Franken, 150'000 Franken Eigenmittel, Hypothek zu 1,8 %, Miete 1'800 Franken im Monat, über 15 Jahre?"
+  extract: {price: 600000, equity: 150000, mortgage_rate: 0.018, monthly_rent: 1800, years: 15}
+  expect: {owning_total: 211500, renting_total: 324000, difference: 112500}
+  answer: "Über 15 Jahre kostet Kaufen CHF {owning_total} und Mieten CHF {renting_total}."
+
+- skill: rent-or-buy
+  lang: it
+  # 400,000 x 1.5 % + 5,000 = 11,000 a year; 8 years 88,000; rent 1,500 x 12 x 8 = 144,000
+  query: "Affittare o comprare? Casa da 500'000 franchi, 100'000 franchi di fondi propri, ipoteca all'1,5 %, affitto 1'500 franchi al mese, su 8 anni."
+  extract: {price: 500000, equity: 100000, mortgage_rate: 0.015, monthly_rent: 1500, years: 8}
+  expect: {owning_total: 88000, renting_total: 144000, difference: 56000}
+  answer: "In 8 anni comprare costa CHF {owning_total} e affittare CHF {renting_total}."
+
+- skill: rent-or-buy
+  lang: en
+  # 900,000 x 2.5 % + 12,000 + 300,000 x 4 % = 46,500 a year; 5 years 232,500;
+  # rent 36,000 x 5 = 180,000; renting costs 52,500 less
+  query: "Rent or buy? A flat at CHF 1,200,000 with CHF 300,000 of equity, a mortgage at 2.5 %, equity that would earn 4 % elsewhere, a similar flat rents for CHF 3,000 a month, over 5 years."
+  extract: {price: 1200000, equity: 300000, mortgage_rate: 0.025, return_on_equity: 0.04, monthly_rent: 3000, years: 5}
+  expect: {owning_total: 232500, renting_total: 180000, difference: -52500, cheaper: rent}
+  answer: "Over 5 years, owning costs CHF {owning_total} and renting CHF {renting_total}."
+
+# ----------------------------------------------------------------- swiss-family-allowances
+# OFAS table 2026 (state 2025-12-12): child allowance to 16, training allowance 15-25.
+- skill: swiss-family-allowances
+  lang: fr
+  # VD: training 425 (first child), child 322 (second), 365 from the third child
+  query: "Combien d'allocations familiales par mois dans le canton de Vaud en 2026 pour mes trois enfants de 17 ans (en apprentissage), 9 ans et 4 ans ?"
+  extract: {canton: VD, year: 2026, children: [{age: 17, in_training: true}, {age: 9}, {age: 4}]}
+  expect: {monthly_total: 1112, yearly_total: 13344}
+  answer: "Vous recevez CHF {monthly_total} par mois."
+
+- skill: swiss-family-allowances
+  lang: de
+  # ZH: 268 from 12 years, 215 below
+  query: "Wie viel Kinderzulage bekomme ich 2026 in Zürich für zwei Kinder von 13 und 5 Jahren?"
+  extract: {canton: ZH, year: 2026, children: [{age: 13}, {age: 5}]}
+  expect: {monthly_total: 483}
+  answer: "Sie erhalten CHF {monthly_total} pro Monat."
+
+- skill: swiss-family-allowances
+  lang: it
+  query: "Quanti assegni familiari ricevo in Ticino nel 2026 per un figlio di 3 anni?"
+  extract: {canton: TI, year: 2026, children: [{age: 3}]}
+  expect: {monthly_total: 215}
+  answer: "Riceve CHF {monthly_total} al mese."
+
+- skill: swiss-family-allowances
+  lang: en
+  # BE: child 250, training 310
+  query: "How much family allowance do I get in Bern in 2026 for a child of 10 and one of 16 who is an apprentice?"
+  extract: {canton: BE, year: 2026, children: [{age: 10}, {age: 16, in_training: true}]}
+  expect: {monthly_total: 560}
+  answer: "You receive CHF {monthly_total} a month."

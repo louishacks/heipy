@@ -273,3 +273,20 @@ async def test_still_unused_number_asks_for_clarification() -> None:
     result = await rt.run(FIN08, explain=False)
     assert result.status == "needs_clarification"
     assert "300" in result.answer
+
+
+@pytest.mark.parametrize(
+    ("question", "skill"),
+    [
+        ("Combien dois-je épargner par mois pour avoir 50000 francs dans 5 ans ?", "financial-calculator"),
+        ("Mensualité d'un crédit de 30000 francs sur 4 ans à 5 %", "financial-calculator"),
+        ("Combien d'allocations familiales pour mes 2 enfants à Lausanne ?", "swiss-family-allowances"),
+        ("Wie viel Kinderzulage bekomme ich in Zürich?", "swiss-family-allowances"),
+        ("Vaut-il mieux louer ou acheter un appartement ?", "rent-or-buy"),
+    ],
+)  # fmt: skip
+def test_shortlist_reads_translated_titles(question: str, skill: str) -> None:
+    from peritus.routing import shortlist
+
+    skills = SkillRegistry.discover(SKILLS).list()
+    assert skill in [s.name for s in shortlist(question, skills, 3)]

@@ -267,6 +267,88 @@
       "title": "InflationInput",
       "type": "object"
     },
+    "PaymentInput": {
+      "additionalProperties": false,
+      "description": "Regular payment that reaches a savings goal or repays a loan.",
+      "properties": {
+        "currency": {
+          "default": "CHF",
+          "maxLength": 3,
+          "minLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "operation": {
+          "const": "payment",
+          "title": "Operation",
+          "type": "string"
+        },
+        "purpose": {
+          "default": "savings_goal",
+          "enum": [
+            "savings_goal",
+            "loan_repayment"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "target_amount": {
+          "default": 0.0,
+          "description": "Savings goal (ignored for a loan).",
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Target Amount",
+          "type": "number"
+        },
+        "present_value": {
+          "default": 0.0,
+          "description": "Amount already saved, or the loan principal.",
+          "maximum": 1000000000000000.0,
+          "minimum": 0,
+          "title": "Present Value",
+          "type": "number"
+        },
+        "annual_rate": {
+          "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+          "maximum": 1.0,
+          "minimum": -0.99,
+          "title": "Annual Rate",
+          "type": "number",
+          "unit": "ratio"
+        },
+        "years": {
+          "description": "Duration in years (may be fractional).",
+          "exclusiveMinimum": 0,
+          "maximum": 200,
+          "title": "Years",
+          "type": "number"
+        },
+        "payments_per_year": {
+          "default": 12,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Payments Per Year",
+          "type": "integer"
+        },
+        "payment_timing": {
+          "default": "end",
+          "enum": [
+            "end",
+            "begin"
+          ],
+          "title": "Payment Timing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "annual_rate",
+        "years"
+      ],
+      "title": "PaymentInput",
+      "type": "object"
+    },
     "PresentValueInput": {
       "additionalProperties": false,
       "properties": {
@@ -345,6 +427,7 @@
       "future_value": "#/$defs/FutureValueInput",
       "growth_rate": "#/$defs/GrowthRateInput",
       "inflation_adjustment": "#/$defs/InflationInput",
+      "payment": "#/$defs/PaymentInput",
       "present_value": "#/$defs/PresentValueInput"
     },
     "propertyName": "operation"
@@ -364,6 +447,9 @@
     },
     {
       "$ref": "#/$defs/GrowthRateInput"
+    },
+    {
+      "$ref": "#/$defs/PaymentInput"
     }
   ],
   "title": "CalculateInput"

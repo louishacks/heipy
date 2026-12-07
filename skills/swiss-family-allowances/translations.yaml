@@ -1,0 +1,30 @@
+fr:
+  title: Combien d'allocations familiales ?
+  description: Allocation pour enfant et allocation de formation par enfant et par mois selon le canton, montants majorés selon l'âge ou dès le troisième enfant, et allocation de naissance (tableau OFAS).
+  fields:
+    canton: {label: Canton, description: "Canton de l'employeur (salariés) ou du domicile (sans activité)."}
+    year: Année
+    children: {label: Enfants, description: "Du plus âgé au plus jeune."}
+    children.age: Âge
+    children.in_training: En formation postobligatoire
+    births: {label: Naissances cette année, description: "Les derniers enfants de la liste."}
+de:
+  title: Wie viel Familienzulagen erhalte ich?
+  description: Kinder- und Ausbildungszulage pro Kind und Monat nach Kanton, höhere Ansätze nach Alter oder ab dem dritten Kind, und Geburtszulage (Tabelle BSV).
+  fields:
+    canton: {label: Kanton, description: "Kanton des Arbeitgebers (Angestellte) oder des Wohnsitzes (Nichterwerbstätige)."}
+    year: Jahr
+    children: {label: Kinder, description: "Vom ältesten zum jüngsten."}
+    children.age: Alter
+    children.in_training: In nachobligatorischer Ausbildung
+    births: {label: Geburten dieses Jahr, description: "Die letzten Kinder der Liste."}
+it:
+  title: Quanti assegni familiari ricevo?
+  description: Assegno per i figli e assegno di formazione per figlio e mese secondo il cantone, importi maggiorati secondo l'età o dal terzo figlio, e assegno di nascita (tabella UFAS).
+  fields:
+    canton: {label: Cantone, description: "Cantone del datore di lavoro (dipendenti) o di domicilio (senza attività)."}
+    year: Anno
+    children: {label: Figli, description: "Dal più grande al più piccolo."}
+    children.age: Età
+    children.in_training: In formazione postobbligatoria
+    births: {label: Nascite quest'anno, description: "Gli ultimi figli della lista."}

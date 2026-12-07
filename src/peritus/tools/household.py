@@ -13,6 +13,9 @@ Every rule is pinned with its source and every input that is a convention rather
 - Pillar 3a: OPP 3 art. 7: with a pension fund, up to 8 % of the BVG upper limit; without,
   20 % of earned income up to 40 % of that limit (7,258 / 36,288 in 2025-2026; 7,373 /
   36,864 in 2027).
+- Rent or buy: yearly cost of owning (mortgage interest at the actual rate, maintenance,
+  lost return on the equity, purchase costs) minus the change in value, against the rent;
+  a user cost comparison, no rule of law involved.
 - Car: straight-line depreciation, energy, fixed costs, optional interest on the average
   capital (method of car-cost calculators); no rule of law involved.
 """
@@ -511,6 +514,145 @@ def verify_pillar3a(params: Pillar3aVerifyInput) -> Verification:
     )
 
 
+# --------------------------------------------------------------------------- rent or buy
+
+
+class RentBuyRequest(BaseModel):
+    """Owning a home against renting a similar one over a number of years."""
+
+    model_config = ConfigDict(extra="forbid")
+    price: Annotated[float, Field(gt=0, le=1e9)] = Field(description="Purchase price.")
+    equity: Amount = Field(description="Own funds put into the purchase.")
+    monthly_rent: Annotated[float, Field(gt=0, le=1e6)] = Field(
+        description="Rent of a comparable home, per month."
+    )
+    years: Annotated[int, Field(ge=1, le=50)] = Field(default=10, description="Horizon.")
+    mortgage_rate: Ratio = Field(description="Actual mortgage interest rate a year.")
+    maintenance_rate: Ratio = Field(
+        default=0.01, description="Maintenance and running costs, share of the price a year."
+    )
+    return_on_equity: Ratio = Field(
+        default=0.0, description="Return the equity would earn if not invested in the home."
+    )
+    price_growth: Annotated[float, Field(ge=-0.2, le=0.2, json_schema_extra=RATIO)] = Field(
+        default=0.0, description="Yearly change in the home's value."
+    )
+    rent_growth: Annotated[float, Field(ge=-0.2, le=0.2, json_schema_extra=RATIO)] = Field(
+        default=0.0, description="Yearly change in the rent."
+    )
+    purchase_costs: Amount = Field(
+        default=0, description="Notary, land registry and transfer tax, paid once."
+    )
+
+    @model_validator(mode="after")
+    def _equity(self) -> RentBuyRequest:
+        if self.equity > self.price:
+            raise ValueError("equity above the price")
+        return self
+
+
+class RentBuyYear(BaseModel):
+    year: int
+    owning: float
+    renting: float
+
+
+class RentBuyResult(BaseModel):
+    loan: float
+    owning_first_year: float = Field(description="Interest, maintenance and lost return.")
+    renting_first_year: float
+    owning_total: float = Field(
+        description="All owning costs over the horizon, plus purchase costs, minus the "
+        "change in value."
+    )
+    renting_total: float
+    value_change: float
+    difference: float = Field(description="renting_total - owning_total (> 0: buying costs less).")
+    cheaper: Literal["buy", "rent", "equal"]
+    result: float
+    yearly: list[RentBuyYear]
+    display: str
+    assumptions: list[str]
+
+
+def rent_or_buy(params: RentBuyRequest) -> RentBuyResult:
+    r = params
+    price, equity = exact(r.price), exact(r.equity)
+    loan = price - equity
+    owning_year = (
+        loan * exact(r.mortgage_rate)
+        + price * exact(r.maintenance_rate)
+        + equity * exact(r.return_on_equity)
+    )
+    rent = exact(r.monthly_rent) * 12
+    yearly: list[RentBuyYear] = []
+    owning_sum, renting_sum = Fraction(0), Fraction(0)
+    for year in range(1, r.years + 1):
+        owning_sum += owning_year
+        renting_sum += rent
+        yearly.append(RentBuyYear(year=year, owning=_money(owning_year), renting=_money(rent)))
+        rent *= 1 + exact(r.rent_growth)
+    value_change = price * ((1 + exact(r.price_growth)) ** r.years - 1)
+    owning_total = owning_sum + exact(r.purchase_costs) - value_change
+    diff = renting_sum - owning_total
+    cheaper: Literal["buy", "rent", "equal"] = (
+        "buy" if diff > 0 else "rent" if diff < 0 else "equal"
+    )
+    words = {"buy": "Buying costs", "rent": "Renting costs", "equal": "Both cost"}[cheaper]
+    notes = [
+        "The loan stays constant (no amortisation): amortisation is saving, not a cost.",
+        "Owning costs a year: mortgage interest at the rate given, maintenance as a share of "
+        "the price, and the return the equity would have earned elsewhere.",
+        "The change in the home's value is counted at the end of the horizon; selling costs, "
+        "property gains tax, imputed rental value and other taxes are not included.",
+        "Rates are assumptions given or defaulted, not forecasts.",
+    ]
+    return RentBuyResult(
+        loan=_money(loan),
+        owning_first_year=_money(owning_year),
+        renting_first_year=_money(exact(r.monthly_rent) * 12),
+        owning_total=_money(owning_total),
+        renting_total=_money(renting_sum),
+        value_change=_money(value_change),
+        difference=_money(diff),
+        cheaper=cheaper,
+        result=_money(diff),
+        yearly=yearly,
+        display=f"{words} {display(_money(abs(diff)))} less over {r.years} years"
+        if cheaper != "equal"
+        else f"{words} the same over {r.years} years",
+        assumptions=notes,
+    )
+
+
+class RentBuyVerifyInput(BaseModel):
+    request: RentBuyRequest
+    computed: RentBuyResult
+
+
+def verify_rent_or_buy(params: RentBuyVerifyInput) -> Verification:
+    """Closed forms: rent as a geometric series, owning costs as a constant times years."""
+    r, c = params.request, params.computed
+    n, g = r.years, exact(r.rent_growth)
+    series = Fraction(n) if g == 0 else ((1 + g) ** n - 1) / g
+    renting = exact(r.monthly_rent) * 12 * series
+    owning = (
+        (exact(r.price) - exact(r.equity)) * exact(r.mortgage_rate) * n
+        + exact(r.price) * exact(r.maintenance_rate) * n
+        + exact(r.equity) * exact(r.return_on_equity) * n
+        + exact(r.purchase_costs)
+        - exact(r.price) * ((1 + exact(r.price_growth)) ** n - 1)
+    )
+    return verification(
+        [
+            check("renting_total", renting, c.renting_total, HALF_CENTIME),
+            check("owning_total", owning, c.owning_total, HALF_CENTIME),
+            check("difference", renting - owning, c.difference, Tolerance(absolute=0.01)),
+        ],
+        "closed-form totals (geometric series for the rent)",
+    )
+
+
 # --------------------------------------------------------------------------- car
 
 
@@ -676,5 +818,15 @@ def register(registry: ToolRegistry) -> None:
         description="Monthly cost of owning a car: depreciation, "
         "energy, insurance, tax, maintenance, interest.",
     )(car)
+    registry.tool(
+        "household.rent_or_buy",
+        description="Compare owning a home with renting over a horizon: "
+        "interest, maintenance, lost return, value change against the rent.",
+    )(rent_or_buy)
+    registry.tool(
+        "household.verify_rent_or_buy",
+        description="Recompute a rent-or-buy comparison.",
+        kind=ValueKind.VALIDATED,
+    )(verify_rent_or_buy)
     registry.tool("household.verify_car", description="Recompute a car cost.",
                   kind=ValueKind.VALIDATED)(verify_car)  # fmt: skip

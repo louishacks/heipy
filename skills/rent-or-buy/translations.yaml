@@ -1,0 +1,42 @@
+fr:
+  title: Louer ou acheter ?
+  description: Compare le coût de la propriété (intérêts hypothécaires, entretien, rendement perdu des fonds propres, frais d'achat, variation de valeur) avec le loyer d'un logement semblable sur plusieurs années.
+  fields:
+    price: Prix d'achat
+    equity: Fonds propres
+    monthly_rent: {label: Loyer mensuel, description: "Loyer d'un logement comparable."}
+    years: Horizon (années)
+    mortgage_rate: {label: Taux hypothécaire, description: "Taux effectif par an."}
+    maintenance_rate: {label: Entretien, description: "Part du prix par an."}
+    return_on_equity: {label: Rendement des fonds propres, description: "Ce qu'ils rapporteraient placés ailleurs."}
+    price_growth: {label: Évolution de la valeur, description: "Variation annuelle de la valeur du logement."}
+    rent_growth: {label: Évolution du loyer, description: "Variation annuelle du loyer."}
+    purchase_costs: {label: Frais d'achat, description: "Notaire, registre foncier et droits de mutation."}
+de:
+  title: Mieten oder kaufen?
+  description: Vergleicht die Kosten des Eigentums (Hypothekarzins, Unterhalt, entgangene Rendite der Eigenmittel, Kaufnebenkosten, Wertveränderung) mit der Miete einer ähnlichen Wohnung über mehrere Jahre.
+  fields:
+    price: Kaufpreis
+    equity: Eigenmittel
+    monthly_rent: {label: Monatsmiete, description: "Miete einer vergleichbaren Wohnung."}
+    years: Zeitraum (Jahre)
+    mortgage_rate: {label: Hypothekarzins, description: "Effektiver Satz pro Jahr."}
+    maintenance_rate: {label: Unterhalt, description: "Anteil am Preis pro Jahr."}
+    return_on_equity: {label: Rendite der Eigenmittel, description: "Was sie anderswo angelegt einbringen würden."}
+    price_growth: {label: Wertentwicklung, description: "Jährliche Veränderung des Werts der Wohnung."}
+    rent_growth: {label: Mietentwicklung, description: "Jährliche Veränderung der Miete."}
+    purchase_costs: {label: Kaufnebenkosten, description: "Notar, Grundbuch und Handänderungssteuer."}
+it:
+  title: Affittare o comprare?
+  description: Confronta il costo della proprietà (interessi ipotecari, manutenzione, rendimento perso dei fondi propri, spese d'acquisto, variazione di valore) con l'affitto di un'abitazione simile su più anni.
+  fields:
+    price: Prezzo d'acquisto
+    equity: Fondi propri
+    monthly_rent: {label: Affitto mensile, description: "Affitto di un'abitazione comparabile."}
+    years: Orizzonte (anni)
+    mortgage_rate: {label: Tasso ipotecario, description: "Tasso effettivo all'anno."}
+    maintenance_rate: {label: Manutenzione, description: "Quota del prezzo all'anno."}
+    return_on_equity: {label: Rendimento dei fondi propri, description: "Quanto renderebbero investiti altrove."}
+    price_growth: {label: Evoluzione del valore, description: "Variazione annua del valore dell'abitazione."}
+    rent_growth: {label: Evoluzione dell'affitto, description: "Variazione annua dell'affitto."}
+    purchase_costs: {label: Spese d'acquisto, description: "Notaio, registro fondiario e tassa di trapasso."}

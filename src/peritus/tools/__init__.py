@@ -9,6 +9,7 @@ def default_registry() -> ToolRegistry:
         calc,
         data,
         employment,
+        family,
         finance,
         household,
         law,
@@ -37,6 +38,7 @@ def default_registry() -> ToolRegistry:
     workdays.register(registry)
     employment.register(registry)
     household.register(registry)
+    family.register(registry)
     return registry
 
 

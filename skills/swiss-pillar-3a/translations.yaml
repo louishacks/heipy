@@ -1,0 +1,27 @@
+fr:
+  title: Combien le 3e pilier me fait-il économiser ?
+  description: Versement maximal déductible au pilier 3a de l'année, avec ou sans caisse de pension, et économie d'impôt à un taux marginal donné.
+  fields:
+    year: Année
+    has_pension_fund: Affilié à une caisse de pension
+    earned_income: {label: Revenu de l'activité lucrative, description: "Nécessaire sans caisse de pension (20 % du revenu)."}
+    contribution: {label: Versement prévu, description: "Par défaut : le maximum."}
+    marginal_tax_rate: {label: Taux marginal d'impôt, description: "Taux sur le dernier franc de revenu."}
+de:
+  title: Wie viel spare ich mit der Säule 3a?
+  description: Höchster abziehbarer Beitrag an die Säule 3a des Jahres, mit oder ohne Pensionskasse, und Steuerersparnis bei einem gegebenen Grenzsteuersatz.
+  fields:
+    year: Jahr
+    has_pension_fund: Einer Pensionskasse angeschlossen
+    earned_income: {label: Erwerbseinkommen, description: "Nötig ohne Pensionskasse (20 % des Einkommens)."}
+    contribution: {label: Geplanter Beitrag, description: "Standard: das Maximum."}
+    marginal_tax_rate: {label: Grenzsteuersatz, description: "Satz auf dem letzten Franken Einkommen."}
+it:
+  title: Quanto risparmio con il pilastro 3a?
+  description: Versamento massimo deducibile al pilastro 3a dell'anno, con o senza cassa pensione, e risparmio d'imposta a un'aliquota marginale data.
+  fields:
+    year: Anno
+    has_pension_fund: Affiliato a una cassa pensione
+    earned_income: {label: Reddito da attività lucrativa, description: "Necessario senza cassa pensione (20 % del reddito)."}
+    contribution: {label: Versamento previsto, description: "Predefinito: il massimo."}
+    marginal_tax_rate: {label: Aliquota marginale, description: "Aliquota sull'ultimo franco di reddito."}

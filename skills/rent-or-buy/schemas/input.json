@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "description": "Owning a home against renting a similar one over a number of years.",
+  "properties": {
+    "price": {
+      "description": "Purchase price.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000.0,
+      "title": "Price",
+      "type": "number"
+    },
+    "equity": {
+      "description": "Own funds put into the purchase.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Equity",
+      "type": "number"
+    },
+    "monthly_rent": {
+      "description": "Rent of a comparable home, per month.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000.0,
+      "title": "Monthly Rent",
+      "type": "number"
+    },
+    "years": {
+      "default": 10,
+      "description": "Horizon.",
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Years",
+      "type": "integer"
+    },
+    "mortgage_rate": {
+      "description": "Actual mortgage interest rate a year.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Mortgage Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "maintenance_rate": {
+      "default": 0.01,
+      "description": "Maintenance and running costs, share of the price a year.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Maintenance Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "return_on_equity": {
+      "default": 0.0,
+      "description": "Return the equity would earn if not invested in the home.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Return On Equity",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "price_growth": {
+      "default": 0.0,
+      "description": "Yearly change in the home's value.",
+      "maximum": 0.2,
+      "minimum": -0.2,
+      "title": "Price Growth",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "rent_growth": {
+      "default": 0.0,
+      "description": "Yearly change in the rent.",
+      "maximum": 0.2,
+      "minimum": -0.2,
+      "title": "Rent Growth",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "purchase_costs": {
+      "default": 0,
+      "description": "Notary, land registry and transfer tax, paid once.",
+      "maximum": 1000000000.0,
+      "minimum": 0,
+      "title": "Purchase Costs",
+      "type": "number"
+    }
+  },
+  "required": [
+    "price",
+    "equity",
+    "monthly_rent",
+    "mortgage_rate"
+  ],
+  "title": "RentBuyRequest",
+  "type": "object"
+}
