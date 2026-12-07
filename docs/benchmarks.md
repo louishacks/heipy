@@ -231,14 +231,14 @@ reduced) and returned a wrong value; vat-04 gave inputs that failed validation; 
 was sent back because "réponds 1 pour oui" counted as an unused value; qr-01 and qr-02
 were sent back because Apertus mangled the 26-digit references while copying them.
 
-The 20 rejected explanation texts, read one by one: 3 were real (fin-05 typed 1.02 =
-1 + rate; and none of the dropped answers contained a wrong figure that survived). The
-other 17 were caused by the placeholder mechanism itself: years rendered as 2'014,
-"8.1 % %", numbers written inside braces (`{0.0987}`), short placeholder names
-(`{check_digits}`), date placeholders, "800'337.32 millions", a negative result written
-as a reduction, the year before the data ("compared with 2022"). After the fixes that
-followed this run, 15 of the 20 texts pass; the 5 left are real (1.02) or placeholders
-for data the step does not have (`{retrieval_date}`), which still get one rewrite.
+The 20 rejected explanation texts, read one by one, were mostly caused by the placeholder
+mechanism itself: years rendered as 2'014, "8.1 % %", numbers written inside braces
+(`{0.0987}`), short placeholder names (`{check_digits}`), date placeholders, "800'337.32
+millions", a negative result written as a reduction, the year before the data ("compared
+with 2022"). Replayed after the fixes that followed this run, 15 of the 20 pass. The 5
+left are one figure Apertus computed itself (fin-05: 1.02 = 1 + rate) and four
+placeholders for a retrieval date the step does not receive (`{retrieval_date}`); they
+still get one rewrite.
 
 Not caught by any check: several answers quote a decimal change as a percentage
 ("l'inflation a été de 0.0284 %" for 2.84 %, "grew by 0.0151"). The figure exists in the
