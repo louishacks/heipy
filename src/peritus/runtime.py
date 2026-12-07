@@ -22,7 +22,7 @@ from peritus.routing import MAX_QUERY_CHARS, Router
 from peritus.skills import Skill, SkillRegistry
 from peritus.tools import ToolRegistry, default_registry
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
-from peritus.workflow import LLM_GUARDRAILS, WorkflowExecutor
+from peritus.workflow import LLM_GUARDRAILS, ExplainStyle, WorkflowExecutor
 
 MAX_INPUT_BYTES = 1_000_000
 
@@ -112,10 +112,13 @@ class Runtime:
         *,
         explain: bool = True,
         request: str | None = None,
+        style: ExplainStyle = "standard",
     ) -> RunResult:
         """Run one skill explicitly, without asking the model to choose it.
 
         `explain=False` skips every model step and returns deterministic results only.
+        `style="simple"` asks text steps for a plain-language explanation (same data, same
+        number check); structured extraction steps ignore it.
         `request` (the user's own words, if any) is shown to model steps for context and
         answer language; it is never used as data.
         Raises for caller errors (unknown or invalid skill, invalid inputs, missing tools).
@@ -133,7 +136,9 @@ class Runtime:
         clock = Stopwatch()
 
         if skill.spec.workflow:
-            run = await self._executor.run(skill, inputs, trace, explain=explain, request=request)
+            run = await self._executor.run(
+                skill, inputs, trace, explain=explain, request=request, style=style
+            )
             outputs, sources, answer = run.outputs, run.sources, run.answer
             error = run.error
             failed = run.failed_step is not None
@@ -165,7 +170,9 @@ class Runtime:
     ) -> RunResult:
         return asyncio.run(self.run_skill(name, inputs, explain=explain))
 
-    async def run(self, query: str, *, explain: bool = True) -> RunResult:
+    async def run(
+        self, query: str, *, explain: bool = True, style: ExplainStyle = "standard"
+    ) -> RunResult:
         """Route a natural-language request to a skill, then run it.
 
         The model selects a skill (or none) and extracts its inputs; inputs are validated
@@ -186,7 +193,11 @@ class Runtime:
         }
         if decision.status == "ready" and decision.skill is not None:
             result = await self.run_skill(
-                decision.skill, decision.inputs or {}, explain=explain, request=query
+                decision.skill,
+                decision.inputs or {},
+                explain=explain,
+                request=query,
+                style=style,
             )
             result.trace.steps = decision.steps + result.trace.steps
             result.trace.usage = decision.usage.add(result.trace.usage)

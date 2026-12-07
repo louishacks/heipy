@@ -18,6 +18,7 @@ dependencies = [
     "python-stdnum>=1.20",
     "iso3166>=2.1",
     "holidays>=0.110",
+    "fpdf2>=2.8",
 ]
 
 [project.scripts]

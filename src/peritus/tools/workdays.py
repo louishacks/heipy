@@ -17,7 +17,7 @@ from functools import cache
 from importlib.metadata import version
 from typing import Annotated, Literal
 
-from holidays.countries.switzerland import Switzerland
+import holidays
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
 from peritus.errors import ToolError
@@ -47,7 +47,9 @@ SOURCE = Source(
 def _calendar(canton: str, year: int) -> dict[dt.date, str]:
     if canton not in CANTONS:
         raise ToolError(f"Unknown canton {canton!r}; use a two-letter code such as VD or ZH.")
-    return dict(Switzerland(subdiv=canton, years=year, language="en_US").items())  # type: ignore[no-untyped-call]
+    return dict(
+        holidays.country_holidays("CH", subdiv=canton, years=year, language="en_US").items()
+    )
 
 
 def public_holidays(canton: str, year: int) -> dict[dt.date, str]:
