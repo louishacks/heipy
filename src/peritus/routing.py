@@ -285,7 +285,7 @@ class Router:
                 ),
             ],
             temperature=0,
-            max_tokens=200,
+            max_tokens=512,
         )
         out = await self.model.generate_structured(request, schema)
         return out.data, out.usage, out.attempts, out.rejected

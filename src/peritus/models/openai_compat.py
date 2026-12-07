@@ -170,7 +170,11 @@ class OpenAICompatAdapter(ModelAdapter):
         try:
             data = _check(extract_json(response.text), schema)
         except (ValueError, ValidationError) as exc:
-            native_error = f"json_schema reply rejected: {str(exc)[:300]}"
+            native_error = (
+                f"json_schema reply rejected: {str(exc)[:300]} "
+                f"(finish_reason={response.finish_reason}, reply_chars={len(response.text)}, "
+                f"output_tokens={response.usage.output_tokens})"
+            )
             # The provider accepted the schema but did not honour it: fall back to the
             # prompt-based method, counting this attempt's usage.
             try:

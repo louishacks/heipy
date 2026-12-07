@@ -259,3 +259,14 @@ async def test_json_schema_rejected_by_provider_falls_back_to_prompt() -> None:
     )
     assert out.data == {"n": 1}
     assert "response_format" not in server.body(1)
+
+
+async def test_rejected_native_reply_is_explained() -> None:
+    empty = completion("", usage=(10, 200))
+    empty["choices"][0]["finish_reason"] = "length"
+    server = FakeServer([ok(empty), ok(completion('{"n": 1}'))])
+    out = await adapter(server, structured_mode="json_schema").generate_structured(
+        REQ, {"type": "object"}
+    )
+    assert out.attempts == 2
+    assert "finish_reason=length" in out.rejected[0] and "reply_chars=0" in out.rejected[0]
