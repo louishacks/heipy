@@ -1,0 +1,160 @@
+{
+  "$defs": {
+    "Address": {
+      "additionalProperties": false,
+      "description": "Structured address (type S), the only type allowed since 2025-11-21.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "street": {
+          "default": "",
+          "title": "Street",
+          "type": "string"
+        },
+        "building_number": {
+          "default": "",
+          "title": "Building Number",
+          "type": "string"
+        },
+        "postal_code": {
+          "title": "Postal Code",
+          "type": "string"
+        },
+        "town": {
+          "title": "Town",
+          "type": "string"
+        },
+        "country": {
+          "default": "CH",
+          "description": "ISO 3166 alpha-2 code.",
+          "title": "Country",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "postal_code",
+        "town"
+      ],
+      "title": "Address",
+      "type": "object"
+    },
+    "CheckInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "check",
+          "title": "Operation",
+          "type": "string"
+        },
+        "account": {
+          "description": "IBAN or QR-IBAN of the creditor (CH or LI).",
+          "title": "Account",
+          "type": "string"
+        },
+        "creditor": {
+          "$ref": "#/$defs/Address"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Omit for an open amount.",
+          "title": "Amount"
+        },
+        "currency": {
+          "default": "CHF",
+          "title": "Currency",
+          "type": "string"
+        },
+        "debtor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Address"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reference": {
+          "default": "",
+          "description": "QR reference (27 digits), RF reference, or empty.",
+          "title": "Reference",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "description": "Unstructured message (max 140 characters).",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "account",
+        "creditor"
+      ],
+      "title": "CheckInput",
+      "type": "object"
+    },
+    "ReferenceInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "create_reference",
+          "title": "Operation",
+          "type": "string"
+        },
+        "kind": {
+          "description": "qrr: QR reference for a QR-IBAN; scor: Creditor Reference (ISO 11649).",
+          "enum": [
+            "qrr",
+            "scor"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "base": {
+          "description": "Your own number: up to 26 digits for qrr, up to 21 letters or digits for scor.",
+          "title": "Base",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "kind",
+        "base"
+      ],
+      "title": "ReferenceInput",
+      "type": "object"
+    }
+  },
+  "description": "One QR-bill operation, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "check": "#/$defs/CheckInput",
+      "create_reference": "#/$defs/ReferenceInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CheckInput"
+    },
+    {
+      "$ref": "#/$defs/ReferenceInput"
+    }
+  ],
+  "title": "ProcessInput"
+}

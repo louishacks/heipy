@@ -1,0 +1,1 @@
+{"operation": "effective_method", "date": "2026-09-30", "sales": [{"amount": 120000, "category": "normal"}, {"amount": 30000, "category": "reduced", "includes_vat": false}], "input_tax": 4200}

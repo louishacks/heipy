@@ -1,0 +1,463 @@
+"""Swiss payroll: employee deductions, net salary and employer cost for the federal social
+insurances (AHV/IV/EO, unemployment insurance, BVG legal minimum), plus the federal minimum
+family allowances.
+
+The parameters are a pinned table per year, copied from the official texts with their
+sources. `payroll.parameters` returns the year's parameters (labelled `retrieved`);
+`payroll.calculate` computes with exact decimals; `payroll.verify` recomputes net salary
+and employer cost with fractions, independently.
+
+Not covered, because they depend on the insurer, the pension fund or the canton: accident
+insurance premiums (optional input rates), daily sickness insurance, pension-fund rules
+above the legal minimum and risk premiums, cantonal family-allowance contributions
+(optional input rate), administrative fees, withholding tax.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from decimal import Decimal
+from fractions import Fraction
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from peritus.errors import ToolError
+from peritus.result import Source, ValueKind
+from peritus.tools.money import cents, dec, display, money, percent
+from peritus.tools.registry import ToolRegistry
+
+CHECKED_ON = dt.date(2026, 12, 7)
+_RETRIEVED = dt.datetime(2026, 12, 7, tzinfo=dt.UTC)
+_LICENCE = "Official text, not protected by copyright (art. 5 URG/LDA)"
+_FEDLEX = "Swiss Confederation, Fedlex (Federal Chancellery)"
+
+
+def _law(eli: str, sr: str, title: str) -> Source:
+    return Source(
+        url=f"https://www.fedlex.admin.ch/eli/cc/{eli}/fr",
+        institution=_FEDLEX,
+        dataset_id=sr,
+        title=title,
+        retrieved_at=_RETRIEVED,
+        licence=_LICENCE,
+    )
+
+
+SOURCES = [
+    _law("63/837_843_843", "SR 831.10", "LAVS art. 5: AHV contribution 4.35 % on salary"),
+    _law("1959/827_857_845", "SR 831.20", "LAI art. 3: IV contribution 1.4 %"),
+    Source(
+        url="https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf",
+        institution="Federal Social Insurance Office (BSV/OFAS)",
+        title="Entwicklung der Beitragssätze 2026 (AHV 8.7 %, IV 1.4 %, EO 0.5 %, ALV 2.2 %)",
+        retrieved_at=_RETRIEVED,
+        period="2026",
+    ),
+    _law(
+        "1982/2184_2184_2184",
+        "SR 837.0",
+        "LACI art. 3: ALV 2.2 %, split equally, up to the maximum insured UVG earnings",
+    ),
+    _law("1983/38_38_38", "SR 832.202", "OLAA art. 22: maximum insured earnings CHF 148,200"),
+    _law(
+        "1983/797_797_797",
+        "SR 831.40",
+        "LPP art. 7, 8, 16: entry threshold, coordinated "
+        "salary, age credits (amounts in force since 2025-01-01)",
+    ),
+    _law(
+        "2008/51",
+        "SR 836.2",
+        "LAFam art. 5: minimum family allowances CHF 215 / 268 (since 2025-01-01)",
+    ),
+]
+
+
+class _Year(BaseModel):
+    ahv: Decimal  # per side
+    iv: Decimal
+    eo: Decimal
+    alv: Decimal
+    alv_cap: Decimal  # annual
+    bvg_threshold: Decimal
+    bvg_coordination: Decimal
+    bvg_max_salary: Decimal
+    bvg_min_coordinated: Decimal
+    bvg_age_credits: tuple[tuple[int, int, Decimal], ...]
+    child_allowance: Decimal  # per month
+    training_allowance: Decimal
+
+
+_SAME_2025_2026 = _Year(
+    ahv=Decimal("0.0435"),
+    iv=Decimal("0.007"),
+    eo=Decimal("0.0025"),
+    alv=Decimal("0.011"),
+    alv_cap=Decimal("148200"),
+    bvg_threshold=Decimal("22680"),
+    bvg_coordination=Decimal("26460"),
+    bvg_max_salary=Decimal("90720"),
+    bvg_min_coordinated=Decimal("3780"),
+    bvg_age_credits=(
+        (25, 34, Decimal("0.07")),
+        (35, 44, Decimal("0.10")),
+        (45, 54, Decimal("0.15")),
+        (55, 65, Decimal("0.18")),
+    ),
+    child_allowance=Decimal("215"),
+    training_allowance=Decimal("268"),
+)
+YEARS = {2025: _SAME_2025_2026, 2026: _SAME_2025_2026}
+
+Amount = Annotated[float, Field(ge=0, le=1e9)]
+OptionalRate = Annotated[float | None, Field(default=None, ge=0, le=0.1)]
+
+
+# --------------------------------------------------------------------------- parameters
+
+
+class ParametersInput(BaseModel):
+    """Takes the whole skill input; only `year` matters."""
+
+    model_config = ConfigDict(extra="ignore")
+    year: int | None = None
+
+
+class AgeCredit(BaseModel):
+    min_age: int
+    max_age: int
+    rate: float
+
+
+class PayrollParameters(BaseModel):
+    year: int
+    ahv_rate: float = Field(description="Per side (employee and employer).")
+    iv_rate: float
+    eo_rate: float
+    alv_rate: float
+    alv_max_salary: float
+    bvg_entry_threshold: float
+    bvg_coordination_deduction: float
+    bvg_max_salary: float
+    bvg_min_coordinated_salary: float
+    bvg_age_credits: list[AgeCredit]
+    child_allowance_min: float
+    training_allowance_min: float
+    checked_on: dt.date
+    sources: list[Source]
+
+
+def parameters(params: ParametersInput) -> PayrollParameters:
+    year = params.year or dt.date.today().year
+    p = YEARS.get(year)
+    if p is None:
+        raise ToolError(
+            f"No pinned Swiss payroll parameters for {year} (available: "
+            f"{', '.join(map(str, sorted(YEARS)))})."
+        )
+    return PayrollParameters(
+        year=year,
+        ahv_rate=float(p.ahv),
+        iv_rate=float(p.iv),
+        eo_rate=float(p.eo),
+        alv_rate=float(p.alv),
+        alv_max_salary=float(p.alv_cap),
+        bvg_entry_threshold=float(p.bvg_threshold),
+        bvg_coordination_deduction=float(p.bvg_coordination),
+        bvg_max_salary=float(p.bvg_max_salary),
+        bvg_min_coordinated_salary=float(p.bvg_min_coordinated),
+        bvg_age_credits=[
+            AgeCredit(min_age=a, max_age=b, rate=float(r)) for a, b, r in p.bvg_age_credits
+        ],
+        child_allowance_min=float(p.child_allowance),
+        training_allowance_min=float(p.training_allowance),
+        checked_on=CHECKED_ON,
+        sources=[s.model_copy(update={"period": s.period or str(year)}) for s in SOURCES],
+    )
+
+
+# --------------------------------------------------------------------------- request
+
+
+class PayrollRequest(BaseModel):
+    """A gross salary and the facts the deductions depend on."""
+
+    model_config = ConfigDict(extra="forbid")
+    gross_salary: Amount = Field(description="Gross salary per period (see `period`).")
+    period: Literal["month", "year"] = "month"
+    salaries_per_year: Annotated[int, Field(ge=12, le=14)] = Field(
+        default=12, description="Number of salaries a year (13 with a 13th salary)."
+    )
+    age: Annotated[int, Field(ge=15, le=80)] | None = Field(
+        default=None,
+        description="BVG age: calendar year minus year of birth. Without it, no BVG credit.",
+    )
+    year: int | None = Field(default=None, description="Calendar year; default: current year.")
+    accident_nonoccupational_rate: OptionalRate = Field(
+        description="Employee's non-occupational accident premium rate (NBU/AANP), if known."
+    )
+    accident_occupational_rate: OptionalRate = Field(
+        description="Employer's occupational accident premium rate (BU/AAP), if known."
+    )
+    family_compensation_rate: OptionalRate = Field(
+        description="Employer's cantonal family-allowance contribution rate (FAK/CAF), if known."
+    )
+    children_under_16: Annotated[int, Field(ge=0, le=20)] = 0
+    children_in_training: Annotated[int, Field(ge=0, le=20)] = Field(
+        default=0, description="Children aged 16 to 25 in education or training."
+    )
+
+
+class CalculateInput(BaseModel):
+    request: PayrollRequest
+    parameters: PayrollParameters
+
+
+class Line(BaseModel):
+    item: str
+    base: float = Field(description="Annual amount the rate applies to.")
+    rate: float
+    annual: float
+    per_salary: float
+
+
+class PayrollResult(BaseModel):
+    year: int
+    gross_annual: float
+    gross_per_salary: float
+    salaries_per_year: int
+    employee_deductions: list[Line]
+    employer_contributions: list[Line]
+    total_deductions_annual: float
+    total_deductions_per_salary: float
+    net_annual: float
+    net_per_salary: float
+    employer_cost_annual: float
+    employer_cost_per_salary: float
+    bvg_coordinated_salary: float | None
+    family_allowances_min_per_month: float
+    result: float = Field(description="Net salary per salary payment.")
+    display: str
+    assumptions: list[str]
+
+
+# --------------------------------------------------------------------------- calculation
+
+
+def _age_credit(p: PayrollParameters, age: int) -> Decimal | None:
+    for band in p.bvg_age_credits:
+        if band.min_age <= age <= band.max_age:
+            return dec(band.rate)
+    return None
+
+
+def coordinated_salary(p: PayrollParameters, annual: Decimal) -> Decimal | None:
+    """BVG coordinated salary (art. 8 LPP), or None below the entry threshold (art. 7)."""
+    if annual <= dec(p.bvg_entry_threshold):
+        return None
+    insured = min(annual, dec(p.bvg_max_salary)) - dec(p.bvg_coordination_deduction)
+    return max(insured, dec(p.bvg_min_coordinated_salary))
+
+
+def calculate(params: CalculateInput) -> PayrollResult:
+    req, p = params.request, params.parameters
+    n = req.salaries_per_year
+    annual = dec(req.gross_salary) * (n if req.period == "month" else 1)
+    notes: list[str] = []
+
+    def line(item: str, base: Decimal, rate: Decimal) -> Line:
+        amount = base * rate
+        return Line(
+            item=item,
+            base=money(base),
+            rate=float(rate),
+            annual=money(amount),
+            per_salary=money(amount / n),
+        )
+
+    ahv_iv_eo = dec(p.ahv_rate) + dec(p.iv_rate) + dec(p.eo_rate)
+    alv_base = min(annual, dec(p.alv_max_salary))
+    employee = [line("AHV/IV/EO", annual, ahv_iv_eo), line("ALV", alv_base, dec(p.alv_rate))]
+    employer = [line("AHV/IV/EO", annual, ahv_iv_eo), line("ALV", alv_base, dec(p.alv_rate))]
+    if annual > dec(p.alv_max_salary):
+        notes.append(
+            f"ALV is due only up to {display(p.alv_max_salary)} a year; no solidarity "
+            "contribution above it."
+        )
+
+    coordinated = coordinated_salary(p, annual)
+    if coordinated is None:
+        notes.append(
+            f"Annual salary {display(annual)} is not above the BVG entry threshold "
+            f"{display(p.bvg_entry_threshold)}: no compulsory BVG."
+        )
+    elif req.age is None:
+        notes.append("Age not given: the BVG age credit is not included.")
+    else:
+        credit = _age_credit(p, req.age)
+        if credit is None:
+            notes.append(
+                f"BVG age {req.age}: no age credit (savings start in the year after the 24th "
+                "birthday and end at the reference age); risk premiums are not included."
+            )
+        else:
+            half = credit / 2
+            employee.append(line(f"BVG age credit (half of {percent(credit)})", coordinated, half))
+            employer.append(line(f"BVG age credit (half of {percent(credit)})", coordinated, half))
+            notes.append(
+                "BVG: legal minimum age credit on the coordinated salary, split equally "
+                "(the employer must pay at least half, art. 66 LPP). Pension funds usually "
+                "insure more and add risk premiums: use the fund's own rates when known."
+            )
+
+    uv_cap = dec(p.alv_max_salary)  # UVG maximum insured earnings, same amount
+    if req.accident_nonoccupational_rate is not None:
+        employee.append(
+            line(
+                "UVG non-occupational accident",
+                min(annual, uv_cap),
+                dec(req.accident_nonoccupational_rate),
+            )
+        )
+    if req.accident_occupational_rate is not None:
+        employer.append(
+            line(
+                "UVG occupational accident",
+                min(annual, uv_cap),
+                dec(req.accident_occupational_rate),
+            )
+        )
+    if req.family_compensation_rate is not None:
+        employer.append(line("Family compensation fund", annual, dec(req.family_compensation_rate)))
+    missing = [
+        label
+        for label, value in (
+            ("non-occupational accident premium", req.accident_nonoccupational_rate),
+            ("occupational accident premium", req.accident_occupational_rate),
+            ("cantonal family-allowance contribution", req.family_compensation_rate),
+        )
+        if value is None
+    ]
+    if missing:
+        notes.append("Not included (rate not given): " + ", ".join(missing) + ".")
+    notes.append(
+        "Not included: daily sickness insurance, administrative fees, withholding tax, "
+        "pension-fund contributions above the legal minimum."
+    )
+
+    deductions = sum((dec(x.base) * dec(x.rate) for x in employee), Decimal(0))
+    employer_total = sum((dec(x.base) * dec(x.rate) for x in employer), Decimal(0))
+    net = annual - deductions
+    cost = annual + employer_total
+    allowances = (
+        dec(p.child_allowance_min) * req.children_under_16
+        + dec(p.training_allowance_min) * req.children_in_training
+    )
+    if allowances:
+        notes.append(
+            "Family allowances: federal minimum per month (LAFam art. 5), paid on top of "
+            "the salary; most cantons pay more."
+        )
+    if n != 12:
+        notes.append(
+            f"Per-salary amounts are the annual amounts divided by {n}; payroll software "
+            "may spread the 13th salary differently."
+        )
+    notes.append(f"Parameters for {p.year}, checked on {p.checked_on}.")
+    return PayrollResult(
+        year=p.year,
+        gross_annual=money(annual),
+        gross_per_salary=money(annual / n),
+        salaries_per_year=n,
+        employee_deductions=employee,
+        employer_contributions=employer,
+        total_deductions_annual=money(deductions),
+        total_deductions_per_salary=money(deductions / n),
+        net_annual=money(net),
+        net_per_salary=money(net / n),
+        employer_cost_annual=money(cost),
+        employer_cost_per_salary=money(cost / n),
+        bvg_coordinated_salary=money(coordinated) if coordinated is not None else None,
+        family_allowances_min_per_month=money(allowances),
+        result=money(net / n),
+        display=display(cents(net / n)),
+        assumptions=notes,
+    )
+
+
+# --------------------------------------------------------------------------- verification
+
+
+class VerifyInput(BaseModel):
+    request: PayrollRequest
+    parameters: PayrollParameters
+    computed: PayrollResult
+
+
+class Verification(BaseModel):
+    consistent: bool
+    expected_net_annual: float
+    expected_employer_cost_annual: float
+    abs_difference: float
+    tolerance: float
+    method: str
+
+
+def verify(params: VerifyInput) -> Verification:
+    """Recompute from the request and the parameters with fractions, without the lines."""
+    req, p, c = params.request, params.parameters, params.computed
+
+    def f(x: float) -> Fraction:
+        return Fraction(str(x))
+
+    annual = f(req.gross_salary) * (req.salaries_per_year if req.period == "month" else 1)
+    first = annual * (f(p.ahv_rate) + f(p.iv_rate) + f(p.eo_rate))
+    alv = min(annual, f(p.alv_max_salary)) * f(p.alv_rate)
+    bvg = Fraction(0)
+    if req.age is not None and annual > f(p.bvg_entry_threshold):
+        rate = next(
+            (f(b.rate) for b in p.bvg_age_credits if b.min_age <= req.age <= b.max_age), None
+        )
+        if rate is not None:
+            coordinated = max(
+                min(annual, f(p.bvg_max_salary)) - f(p.bvg_coordination_deduction),
+                f(p.bvg_min_coordinated_salary),
+            )
+            bvg = coordinated * rate / 2
+    capped = min(annual, f(p.alv_max_salary))
+    nbu = capped * f(req.accident_nonoccupational_rate or 0)
+    bu = capped * f(req.accident_occupational_rate or 0)
+    fak = annual * f(req.family_compensation_rate or 0)
+    net = annual - first - alv - bvg - nbu
+    cost = annual + first + alv + bvg + bu + fak
+    diff = max(abs(float(net) - c.net_annual), abs(float(cost) - c.employer_cost_annual))
+    tolerance = 0.005
+    return Verification(
+        consistent=diff <= tolerance,
+        expected_net_annual=float(net),
+        expected_employer_cost_annual=float(cost),
+        abs_difference=diff,
+        tolerance=tolerance,
+        method="independent recomputation with exact fractions",
+    )
+
+
+def register(registry: ToolRegistry) -> None:
+    registry.tool(
+        "payroll.parameters",
+        description="Swiss social-insurance parameters for a year (AHV/IV/EO, ALV, BVG, "
+        "family allowances) from a pinned table of the official texts, with sources.",
+        kind=ValueKind.RETRIEVED,
+    )(parameters)
+    registry.tool(
+        "payroll.calculate",
+        description="Employee deductions, net salary and employer cost of a Swiss gross "
+        "salary for the federal social insurances.",
+    )(calculate)
+    registry.tool(
+        "payroll.verify",
+        description="Recompute net salary and employer cost of a payroll.calculate result "
+        "independently with exact fractions.",
+        kind=ValueKind.VALIDATED,
+    )(verify)

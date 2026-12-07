@@ -63,8 +63,9 @@ validate, the adapter falls back to the prompt-based method.
 
 `runtime.run(query)` (CLI: `peritus ask "..."`) needs a model:
 
-1. If there are more than 8 skills, keep the 8 whose name and description share the most
-   words with the request (no embeddings).
+1. If there are more than 12 skills, keep the 12 whose name and description share the most
+   words with the request (no embeddings). The limit was 8 until the ninth skill: word
+   overlap then dropped `financial-calculator` for "If I save 200 CHF per month...".
 2. The model names one skill, or `none`, as plain text; the reply must match a listed
    name exactly (case-insensitive). Only if it does not is a structured reply (enum)
    requested. `none` returns status `no_match`; nothing runs.

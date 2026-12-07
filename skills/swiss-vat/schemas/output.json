@@ -1,0 +1,82 @@
+{
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "result": {
+      "description": "The headline value (see `headline`).",
+      "title": "Result",
+      "type": "number"
+    },
+    "headline": {
+      "title": "Headline",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+    },
+    "rates_used": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Rates Used",
+      "type": "object"
+    },
+    "details": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Details",
+      "type": "object"
+    },
+    "formula": {
+      "title": "Formula",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "result",
+    "headline",
+    "unit",
+    "display",
+    "date",
+    "rates_used",
+    "details",
+    "formula",
+    "assumptions"
+  ],
+  "title": "VatResult",
+  "type": "object"
+}

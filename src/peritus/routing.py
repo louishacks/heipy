@@ -189,17 +189,38 @@ def _numbers_of(value: Any) -> list[float]:
     return []
 
 
+def _digit_strings(value: Any) -> list[str]:
+    """Digits of every text input ("CH44 3199 ..." -> "443199...")."""
+    if isinstance(value, str):
+        return [re.sub(r"\D", "", value)]
+    if isinstance(value, dict):
+        return [d for v in value.values() for d in _digit_strings(v)]
+    if isinstance(value, list):
+        return [d for v in value for d in _digit_strings(v)]
+    return []
+
+
 def unused_numbers(inputs: Any, query: str) -> list[float]:
     """Numbers stated in the request that no extracted input uses (also as a percentage).
 
     A number the user gave but the inputs ignore usually means the wrong operation was
-    chosen (e.g. monthly deposits left out of a compound-interest calculation).
+    chosen (e.g. monthly deposits left out of a compound-interest calculation). A whole
+    number also counts as used when its digits appear in a text input, such as a group of
+    an IBAN, a payment reference or a postal code.
     """
     used = _numbers_of(inputs)
+    texts = [d for d in _digit_strings(inputs) if d]
+
+    def in_text(n: float) -> bool:
+        if n < 0 or n != int(n):
+            return False
+        raw = [m.group() for m in re.finditer(r"\d+", query) if float(m.group()) == n]
+        return any(r in d for r in raw for d in texts)
+
     return [
         n
         for n in numbers_in(query, standalone=True)
-        if not any(_close(u, n) or _close(u, n / 100) for u in used)
+        if not any(_close(u, n) or _close(u, n / 100) for u in used) and not in_text(n)
     ]
 
 
@@ -233,7 +254,7 @@ def compact_schema(schema: Any) -> str:
 
 
 class Router:
-    def __init__(self, model: ModelAdapter, *, max_candidates: int = 8) -> None:
+    def __init__(self, model: ModelAdapter, *, max_candidates: int = 12) -> None:
         self.model = model
         self.max_candidates = max_candidates
 

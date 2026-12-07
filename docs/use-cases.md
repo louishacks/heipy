@@ -59,8 +59,8 @@ tables anyway.
   CHF 148,200; BVG entry threshold 22,680, coordination deduction 26,460, coordinated salary
   3,780–64,260, age credits 7/10/15/18 %; pillar 3a cap 7,258 / 36,288; self-employed
   sliding scale (10,100–60,500, min 530, max 26,500). UVG and family allowances (federal
-  minimum CHF 215 / 268, higher in many cantons) come from a canton table.
-- **Data:** OFAS/BSV yearly figures; cantonal family-allowance table. No MCP; pinned table.
+  minimum CHF 215 / 268 since 2025, higher in many cantons) come from a canton table.
+- **Data:** OFAS/BSV yearly figures; cantonal family-allowance table (federal minimum CHF 215 / 268, LAFam art. 5, checked on Fedlex). No MCP; pinned table.
 - **Benchmark:** A.
 
 ### 1.3 QR-bill and payment identifiers (`swiss-qr-bill`)
@@ -85,8 +85,8 @@ tables anyway.
 - **Value:** "does my company need an ordinary audit / full accounts / Swiss GAAP FER?"
 - **Deterministic:** CO 727 ordinary audit when 2 of 3 thresholds (balance sheet CHF 20 m,
   turnover 40 m, 250 FTE) are exceeded in two consecutive years; opting-out under 10 FTE;
-  simple income/expense bookkeeping for sole proprietors under CHF 500,000 turnover
-  (CO 957, to re-check in the text); retention 10 years.
+  simple income/expense bookkeeping for sole proprietors and partnerships with turnover
+  under CHF 500,000 in the last financial year (CO 957 al. 2, checked on Fedlex 2026-12-07); retention 10 years.
 - **Data:** `fedlex-mcp` for the article text (quoted, labelled `retrieved`); thresholds in a table.
 - **Benchmark:** A for the decision, B for the citation.
 
@@ -161,13 +161,15 @@ existing MCP servers, ease of benchmarking, and how often a bare model gets it w
 | 7 | `swiss-tax-estimate` | Highest value, but rests on an undocumented API | `estv-mcp` | B |
 | 8 | `swiss-notice-periods` | Date logic with cantonal holidays | `swiss-holidays-mcp` | A |
 
+Status: 1–3 are built (`swiss-vat`, `swiss-payroll`, `swiss-qr-bill`; see ROADMAP).
+
 Suggested order: 1–3 together as an "SME accounting" pack (no new MCP server, only pinned
 tables and one library), then 4 (shows reuse of the existing data layer), then 6 and 7
 once `fedlex-mcp` and `estv-mcp` are pinned and recorded.
 
 ## Sources (checked 2026-12-07)
 
-- Social insurance 2026: [Swissmem](https://www.swissmem.ch/fr/competences/ressources-humaines/droit-du-travail/assurances-sociales-2026.html), [CNCI](https://www.cnci.ch/sites/default/files/CNCI/Modifications-fiscalite-assurances-sociales-2026-WebVersion.pdf), [PwC](https://www.pwc.ch/fr/publications/2025/Sozialversicherungen_FR_2026.pdf), [Abacus](https://downloads.abacus.ch/fileadmin/ablage/dokumente/06_weitere_applikationsdokumente/lohnbuchhaltung/fr/Abacus-Lohnbuchhaltung-Jahresendinfo-2026-fr.pdf), [BSV](https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf). Family allowances: [PwC](https://www.pwc.ch/fr/publications/2025/Familienzulage_FR_2026.pdf) (federal minimum to confirm with OFAS).
+- Social insurance 2026: [Swissmem](https://www.swissmem.ch/fr/competences/ressources-humaines/droit-du-travail/assurances-sociales-2026.html), [CNCI](https://www.cnci.ch/sites/default/files/CNCI/Modifications-fiscalite-assurances-sociales-2026-WebVersion.pdf), [PwC](https://www.pwc.ch/fr/publications/2025/Sozialversicherungen_FR_2026.pdf), [Abacus](https://downloads.abacus.ch/fileadmin/ablage/dokumente/06_weitere_applikationsdokumente/lohnbuchhaltung/fr/Abacus-Lohnbuchhaltung-Jahresendinfo-2026-fr.pdf), [BSV](https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf). Family allowances: [PwC](https://www.pwc.ch/fr/publications/2025/Familienzulage_FR_2026.pdf) (federal minimum confirmed in LAFam art. 5 on Fedlex).
 - VAT: [vote of 2026-11-29 (RTS)](https://www.rts.ch/info/suisse/2026/article/13e-rente-avs-le-peuple-rejette-la-hausse-de-tva-a-55-2-29431778.html), [TDFN 2025 (ESTV)](https://www.estv.admin.ch/de/mwst-saldosteuersatzmethode-2025), [LTVA revision 2025 (BDO)](https://www.bdo.ch/fr-ch/publications/conseil-fiscal-n-38-revision-partielle-de-la-loi-sur-la-tva-(ltva)).
 - QR-bill: [PostFinance](https://www.postfinance.ch/fr/entreprises/connaissance-des-affaires/actualites/adaptations-adresses.html), [SIX](https://www.six-group.com/fr/products-services/banking-services/payment-standardization/swiss-payments.html).
 - Depreciation: [ESTV Merkblatt A 1995 (copy, SZ)](https://www.sz.ch/public/upload/assets/58667/Merkblatt%20A_1995%20Gesch%C3%A4ftliche%20Betriebe.pdf?fp=1), [Thurgau StP 30 Nr. 6](https://steuerpraxis.tg.ch/steuerpraxis/2026-09/stp-30-nr-6-abschreibungen).
