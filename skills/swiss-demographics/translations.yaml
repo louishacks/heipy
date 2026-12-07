@@ -1,0 +1,25 @@
+fr:
+  title: Population suisse
+  description: Population officielle de la Suisse et des cantons par année (OFS), avec l'évolution et la croissance annuelle moyenne entre deux années.
+  fields:
+    region: {label: Région, description: "La Suisse ou un canton."}
+    start_year: {label: Année de départ, description: "Par défaut : la première disponible."}
+    end_year: {label: Année finale, description: "Par défaut : la dernière disponible."}
+  choices:
+    Schweiz: Suisse
+de:
+  title: Bevölkerung der Schweiz
+  description: Amtliche Bevölkerung der Schweiz und der Kantone nach Jahr (BFS), mit Veränderung und durchschnittlichem jährlichem Wachstum zwischen zwei Jahren.
+  fields:
+    region: {label: Region, description: "Die Schweiz oder ein Kanton."}
+    start_year: {label: Anfangsjahr, description: "Standard: das erste verfügbare."}
+    end_year: {label: Endjahr, description: "Standard: das letzte verfügbare."}
+it:
+  title: Popolazione svizzera
+  description: Popolazione ufficiale della Svizzera e dei cantoni per anno (UST), con la variazione e la crescita annua media tra due anni.
+  fields:
+    region: {label: Regione, description: "La Svizzera o un cantone."}
+    start_year: {label: Anno iniziale, description: "Predefinito: il primo disponibile."}
+    end_year: {label: Anno finale, description: "Predefinito: l'ultimo disponibile."}
+  choices:
+    Schweiz: Svizzera

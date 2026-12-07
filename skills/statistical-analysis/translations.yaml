@@ -1,0 +1,60 @@
+fr:
+  title: Analyse statistique
+  description: Statistiques descriptives, corrélation, régression linéaire et comparaison de deux moyennes (test t de Welch) sur des listes de nombres.
+  operations:
+    describe: Décrire une série
+    correlation: Corrélation
+    regression: Régression
+    compare_means: Comparer deux moyennes
+  fields:
+    values: Valeurs
+    label: Nom de la série
+    x: Valeurs X
+    y: Valeurs Y
+    x_label: Nom de X
+    y_label: Nom de Y
+    method: Méthode
+    a: Série A
+    b: Série B
+    a_label: Nom de A
+    b_label: Nom de B
+de:
+  title: Statistische Analyse
+  description: Deskriptive Statistik, Korrelation, lineare Regression und Vergleich zweier Mittelwerte (Welch-t-Test) für Zahlenreihen.
+  operations:
+    describe: Reihe beschreiben
+    correlation: Korrelation
+    regression: Regression
+    compare_means: Mittelwerte vergleichen
+  fields:
+    values: Werte
+    label: Name der Reihe
+    x: X-Werte
+    y: Y-Werte
+    x_label: Name von X
+    y_label: Name von Y
+    method: Methode
+    a: Reihe A
+    b: Reihe B
+    a_label: Name von A
+    b_label: Name von B
+it:
+  title: Analisi statistica
+  description: Statistica descrittiva, correlazione, regressione lineare e confronto di due medie (test t di Welch) su serie di numeri.
+  operations:
+    describe: Descrivere una serie
+    correlation: Correlazione
+    regression: Regressione
+    compare_means: Confrontare due medie
+  fields:
+    values: Valori
+    label: Nome della serie
+    x: Valori X
+    y: Valori Y
+    x_label: Nome di X
+    y_label: Nome di Y
+    method: Metodo
+    a: Serie A
+    b: Serie B
+    a_label: Nome di A
+    b_label: Nome di B

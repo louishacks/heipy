@@ -39,8 +39,9 @@ Every pre-fill and every explanation is a paid model call bound by `MODEL_BUDGET
 Interface text is in French, German, Italian and English (`static/i18n.json`, checked by
 `tests/test_web.py`: same keys and placeholders in every language, every key used by the app
 exists). The language follows the browser, can be changed in the header and is remembered in
-`localStorage`. Skill titles, descriptions and field labels come from the skills and are in
-English for now: translating them belongs in the skills (next step).
+`localStorage`. Skill titles, descriptions, form labels, operations and choices come from each
+skill's `translations.yaml` (see [skill-format.md](skill-format.md)) through `?lang=`; a skill
+without one is shown in English.
 
 ## Privacy and security
 
@@ -71,7 +72,6 @@ reduced-motion support and contrast checked in both themes.
 
 ## Not done yet
 
-- Translated skill titles, descriptions and field labels (fr/de/it).
 - Choosing CSV columns by hand when headers do not match field names.
 - Letter and calendar buttons (`/letters`, `/calendar`): they need skill-specific values, so
   they come with the skills that produce letters and deadlines.

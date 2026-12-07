@@ -85,6 +85,29 @@ label, help text, initial value and limits. `peritus form <skill>` prints the fo
 `peritus validate` refuses a schema that cannot become one (recursive `$ref`, lists of
 lists). See [library.md](library.md) for drafts, documents and the HTTP API.
 
+## translations.yaml (optional)
+
+Display text of the skill in French, German, Italian or English, for the Playground and
+`GET /skills?lang=`, `GET /skills/{name}?lang=`. It changes only what people read: names,
+values, schemas, routing, prompts and results keep the skill's own text.
+
+```yaml
+fr:
+  title: TVA suisse
+  description: One or two sentences for the library card.
+  operations: {add_vat: Ajouter la TVA}          # operation -> form title
+  fields:
+    amount: Montant                              # label only
+    date: {label: Date, description: "Par défaut : aujourd'hui."}
+    sales.amount: Montant                        # a column of a table or a sub-field
+  choices: {normal: Taux normal}                 # choice value -> label
+```
+
+Top keys are languages (`fr`, `de`, `it`, `en`). A field is looked up by its path, then by
+its name. Quote a description that contains a comma or a colon. The tests
+(`tests/test_translations.py`) fail when a key names a field, operation or choice that the skill
+does not have, or when a language leaves out the title, a field or an operation.
+
 ## Levels
 
 - **Knowledge**: `SKILL.md` only. `run_skill(name, {"question": ...})` makes one model call

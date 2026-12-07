@@ -1,0 +1,78 @@
+fr:
+  title: TVA suisse
+  description: Ajouter ou extraire la TVA aux taux officiels en vigueur à une date, TVA due selon la méthode effective ou des taux de la dette fiscale nette, comparaison des deux méthodes et seuil d'assujettissement.
+  operations:
+    add_vat: Ajouter la TVA
+    extract_vat: Extraire la TVA
+    effective_method: Méthode effective
+    net_tax_rate_method: Méthode des taux de la dette fiscale nette
+    compare_methods: Comparer les méthodes
+    registration_check: Assujettissement
+  fields:
+    date: {label: Date, description: "Date de la prestation ou fin de la période (une année seule vaut son 31 décembre) ; par défaut : aujourd'hui."}
+    amount: Montant
+    category: Taux
+    sales: Chiffre d'affaires
+    sales.amount: Montant
+    sales.includes_vat: TVA comprise
+    input_tax: {label: Impôt préalable, description: "Impôt préalable déductible de la période."}
+    turnover_incl_vat: {label: Chiffre d'affaires TVA comprise, description: "Chiffre d'affaires imposable de la période, TVA comprise."}
+    net_tax_rate: {label: Taux de la dette fiscale nette, description: "Taux approuvé par l'AFC."}
+    annual_turnover: {label: Chiffre d'affaires annuel, description: "Chiffre d'affaires mondial provenant de prestations imposables."}
+    nonprofit: {label: Association sans but lucratif, description: "Association sportive ou culturelle sans but lucratif gérée bénévolement, ou institution d'utilité publique (seuil de CHF 250'000)."}
+  choices:
+    normal: Taux normal
+    reduced: Taux réduit
+    accommodation: Taux spécial (hébergement)
+de:
+  title: Schweizer Mehrwertsteuer
+  description: MWST zu den an einem Datum geltenden Sätzen hinzurechnen oder herausrechnen, geschuldete Steuer nach effektiver Methode oder Saldosteuersatz, Vergleich beider Methoden und Schwelle der Steuerpflicht.
+  operations:
+    add_vat: MWST hinzurechnen
+    extract_vat: MWST herausrechnen
+    effective_method: Effektive Methode
+    net_tax_rate_method: Saldosteuersatzmethode
+    compare_methods: Methoden vergleichen
+    registration_check: Steuerpflicht
+  fields:
+    date: {label: Datum, description: "Datum der Leistung oder Ende der Periode (ein Jahr allein gilt als 31. Dezember); Standard: heute."}
+    amount: Betrag
+    category: Steuersatz
+    sales: Umsätze
+    sales.amount: Betrag
+    sales.includes_vat: Inkl. MWST
+    input_tax: {label: Vorsteuer, description: "Abziehbare Vorsteuer der Periode."}
+    turnover_incl_vat: {label: Umsatz inkl. MWST, description: "Steuerbarer Umsatz der Periode, inklusive MWST."}
+    net_tax_rate: {label: Saldosteuersatz, description: "Von der ESTV bewilligter Satz."}
+    annual_turnover: {label: Jahresumsatz, description: "Weltweiter Umsatz aus steuerbaren Leistungen."}
+    nonprofit: {label: Nicht gewinnorientierter Verein, description: "Ehrenamtlich geführter Sport- oder Kulturverein ohne Gewinnzweck oder gemeinnützige Institution (Schwelle CHF 250'000)."}
+  choices:
+    normal: Normalsatz
+    reduced: Reduzierter Satz
+    accommodation: Sondersatz (Beherbergung)
+it:
+  title: IVA svizzera
+  description: Aggiungere o scorporare l'IVA alle aliquote ufficiali in vigore a una data, IVA dovuta con il metodo effettivo o delle aliquote saldo, confronto dei due metodi e soglia di assoggettamento.
+  operations:
+    add_vat: Aggiungere l'IVA
+    extract_vat: Scorporare l'IVA
+    effective_method: Metodo effettivo
+    net_tax_rate_method: Metodo delle aliquote saldo
+    compare_methods: Confrontare i metodi
+    registration_check: Assoggettamento
+  fields:
+    date: {label: Data, description: "Data della prestazione o fine del periodo (un anno da solo vale il 31 dicembre); predefinito: oggi."}
+    amount: Importo
+    category: Aliquota
+    sales: Cifra d'affari
+    sales.amount: Importo
+    sales.includes_vat: IVA inclusa
+    input_tax: {label: Imposta precedente, description: "Imposta precedente deducibile del periodo."}
+    turnover_incl_vat: {label: Cifra d'affari IVA inclusa, description: "Cifra d'affari imponibile del periodo, IVA inclusa."}
+    net_tax_rate: {label: Aliquota saldo, description: "Aliquota approvata dall'AFC."}
+    annual_turnover: {label: Cifra d'affari annua, description: "Cifra d'affari mondiale da prestazioni imponibili."}
+    nonprofit: {label: Associazione senza scopo di lucro, description: "Associazione sportiva o culturale senza scopo di lucro gestita da volontari, o istituzione di utilità pubblica (soglia CHF 250'000)."}
+  choices:
+    normal: Aliquota normale
+    reduced: Aliquota ridotta
+    accommodation: Aliquota speciale (alloggio)

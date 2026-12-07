@@ -1,0 +1,51 @@
+fr:
+  title: Combien toucherai-je à la retraite ?
+  description: Estimation de la rente AVS mensuelle (avec la 13e rente), de la rente LPP minimale projetée et de l'âge de référence (transition AVS 21 pour les femmes nées de 1961 à 1963).
+  fields:
+    average_income: {label: Revenu annuel moyen, description: "Revenu annuel moyen sur la carrière (AVS), en CHF."}
+    contribution_years: {label: Années de cotisation, description: "Années de cotisation AVS (44 = complète)."}
+    year: {label: Année, description: "Année des montants ; par défaut : cette année."}
+    birth_year: Année de naissance
+    sex: {label: Sexe, description: "Utilisé seulement pour les âges de référence transitoires AVS 21."}
+    age: {label: Âge, description: "Âge cette année (année moins année de naissance)."}
+    annual_salary: {label: Salaire annuel, description: "Salaire annuel actuel, pour la projection LPP."}
+    bvg_capital: {label: Avoir de vieillesse LPP, description: "Avoir de vieillesse LPP actuel."}
+    bvg_interest_rate: {label: Taux d'intérêt LPP, description: "Intérêt crédité chaque année ; par défaut : le taux minimal légal."}
+    retirement_age: {label: Âge de la retraite, description: "Âge où les bonifications LPP s'arrêtent ; par défaut 65."}
+  choices:
+    female: Femme
+    male: Homme
+de:
+  title: Wie viel erhalte ich im Ruhestand?
+  description: Schätzung der monatlichen AHV-Rente (mit der 13. Rente), der hochgerechneten BVG-Mindestrente und des Referenzalters (Übergang AHV 21 für Frauen der Jahrgänge 1961 bis 1963).
+  fields:
+    average_income: {label: Durchschnittliches Jahreseinkommen, description: "Durchschnittliches Jahreseinkommen über die Laufbahn (AHV), in CHF."}
+    contribution_years: {label: Beitragsjahre, description: "AHV-Beitragsjahre (44 = vollständig)."}
+    year: {label: Jahr, description: "Jahr der Beträge; Standard: dieses Jahr."}
+    birth_year: Geburtsjahr
+    sex: {label: Geschlecht, description: "Nur für die Übergangs-Referenzalter AHV 21 verwendet."}
+    age: {label: Alter, description: "Alter in diesem Jahr (Jahr minus Geburtsjahr)."}
+    annual_salary: {label: Jahreslohn, description: "Aktueller Jahreslohn, für die BVG-Hochrechnung."}
+    bvg_capital: {label: BVG-Altersguthaben, description: "Aktuelles BVG-Altersguthaben."}
+    bvg_interest_rate: {label: BVG-Zinssatz, description: "Jährlich gutgeschriebener Zins; Standard: gesetzlicher Mindestzins."}
+    retirement_age: {label: Rentenalter, description: "Alter, ab dem keine BVG-Gutschriften mehr anfallen; Standard 65."}
+  choices:
+    female: Frau
+    male: Mann
+it:
+  title: Quanto riceverò al pensionamento?
+  description: Stima della rendita AVS mensile (con la 13a rendita), della rendita LPP minima proiettata e dell'età di riferimento (transizione AVS 21 per le donne nate dal 1961 al 1963).
+  fields:
+    average_income: {label: Reddito annuo medio, description: "Reddito annuo medio sulla carriera (AVS), in CHF."}
+    contribution_years: {label: Anni di contribuzione, description: "Anni di contribuzione AVS (44 = completa)."}
+    year: {label: Anno, description: "Anno degli importi; predefinito: quest'anno."}
+    birth_year: Anno di nascita
+    sex: {label: Sesso, description: "Usato solo per le età di riferimento transitorie AVS 21."}
+    age: {label: Età, description: "Età quest'anno (anno meno anno di nascita)."}
+    annual_salary: {label: Salario annuo, description: "Salario annuo attuale, per la proiezione LPP."}
+    bvg_capital: {label: Avere di vecchiaia LPP, description: "Avere di vecchiaia LPP attuale."}
+    bvg_interest_rate: {label: Tasso d'interesse LPP, description: "Interesse accreditato ogni anno; predefinito: il tasso minimo legale."}
+    retirement_age: {label: Età di pensionamento, description: "Età in cui cessano gli accrediti LPP; predefinito 65."}
+  choices:
+    female: Donna
+    male: Uomo

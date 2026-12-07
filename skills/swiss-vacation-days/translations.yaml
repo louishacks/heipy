@@ -1,0 +1,45 @@
+fr:
+  title: Combien de jours de vacances me reste-t-il ?
+  description: Droit aux vacances (minimum légal de 4 semaines, 5 jusqu'à 20 ans), temps partiel, prorata en cas d'arrivée ou de départ en cours d'année, réduction pour longues absences (art. 329b CO) et solde après les jours pris.
+  fields:
+    age: {label: Âge, description: "Âge atteint dans l'année (5 semaines jusqu'à 20 ans)."}
+    days_per_week: {label: Jours de travail par semaine}
+    contract_weeks: {label: Semaines prévues au contrat, description: "Semaines de vacances du contrat, si plus que la loi."}
+    contract_days: {label: Jours prévus au contrat, description: "Jours de vacances par an du contrat, s'ils sont indiqués en jours."}
+    year: {label: Année, description: "Par défaut : cette année."}
+    start: {label: Début, description: "Début des rapports de travail, s'il tombe dans l'année."}
+    end: {label: Fin, description: "Fin des rapports de travail, si elle tombe dans l'année."}
+    fault_months: {label: Mois d'absence fautive, description: "Mois complets d'absence par la faute de l'employé."}
+    no_fault_months: {label: Mois d'absence non fautive, description: "Mois complets d'absence pour maladie, accident ou obligation légale."}
+    pregnancy_months: {label: Mois d'absence pour grossesse, description: "Mois complets d'absence dus à la grossesse (hors congé maternité)."}
+    days_taken: Jours déjà pris
+de:
+  title: Wie viele Ferientage bleiben mir?
+  description: Ferienanspruch (gesetzliches Minimum 4 Wochen, 5 bis 20 Jahre), Teilzeit, pro rata bei Ein- oder Austritt im Jahr, Kürzung bei langen Absenzen (Art. 329b OR) und Restanspruch nach bezogenen Tagen.
+  fields:
+    age: {label: Alter, description: "Im Jahr erreichtes Alter (5 Wochen bis 20 Jahre)."}
+    days_per_week: {label: Arbeitstage pro Woche}
+    contract_weeks: {label: Ferienwochen laut Vertrag, description: "Ferienwochen des Vertrags, falls mehr als das Gesetz."}
+    contract_days: {label: Ferientage laut Vertrag, description: "Ferientage pro Jahr laut Vertrag, falls in Tagen angegeben."}
+    year: {label: Jahr, description: "Standard: dieses Jahr."}
+    start: {label: Eintritt, description: "Beginn des Arbeitsverhältnisses, falls im Jahr."}
+    end: {label: Austritt, description: "Ende des Arbeitsverhältnisses, falls im Jahr."}
+    fault_months: {label: Monate selbstverschuldeter Absenz, description: "Volle Monate Absenz durch Verschulden des Arbeitnehmers."}
+    no_fault_months: {label: Monate unverschuldeter Absenz, description: "Volle Monate Absenz wegen Krankheit, Unfall oder gesetzlicher Pflicht."}
+    pregnancy_months: {label: Monate Absenz wegen Schwangerschaft, description: "Volle Monate Absenz wegen Schwangerschaft (ohne Mutterschaftsurlaub)."}
+    days_taken: Bereits bezogene Tage
+it:
+  title: Quanti giorni di vacanza mi restano?
+  description: Diritto alle vacanze (minimo legale 4 settimane, 5 fino a 20 anni), tempo parziale, pro rata in caso di entrata o uscita durante l'anno, riduzione per lunghe assenze (art. 329b CO) e saldo dopo i giorni presi.
+  fields:
+    age: {label: Età, description: "Età raggiunta nell'anno (5 settimane fino a 20 anni)."}
+    days_per_week: {label: Giorni lavorativi alla settimana}
+    contract_weeks: {label: Settimane da contratto, description: "Settimane di vacanza del contratto, se più della legge."}
+    contract_days: {label: Giorni da contratto, description: "Giorni di vacanza all'anno del contratto, se indicati in giorni."}
+    year: {label: Anno, description: "Predefinito: quest'anno."}
+    start: {label: Inizio, description: "Inizio del rapporto di lavoro, se nell'anno."}
+    end: {label: Fine, description: "Fine del rapporto di lavoro, se nell'anno."}
+    fault_months: {label: Mesi di assenza per colpa, description: "Mesi interi di assenza per colpa del dipendente."}
+    no_fault_months: {label: Mesi di assenza senza colpa, description: "Mesi interi di assenza per malattia, infortunio o obbligo legale."}
+    pregnancy_months: {label: Mesi di assenza per gravidanza, description: "Mesi interi di assenza per gravidanza (escluso il congedo di maternità)."}
+    days_taken: Giorni già presi
