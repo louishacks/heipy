@@ -1,0 +1,43 @@
+{
+  "properties": {
+    "expression": {
+      "title": "Expression",
+      "type": "string"
+    },
+    "result": {
+      "title": "Result",
+      "type": "number"
+    },
+    "exact": {
+      "description": "False when sqrt or a non-integer power was approximated.",
+      "title": "Exact",
+      "type": "boolean"
+    },
+    "fraction": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Exact value as p/q when `exact`.",
+      "title": "Fraction"
+    },
+    "decimal": {
+      "description": "Value with up to 15 decimals.",
+      "title": "Decimal",
+      "type": "string"
+    }
+  },
+  "required": [
+    "expression",
+    "result",
+    "exact",
+    "fraction",
+    "decimal"
+  ],
+  "title": "CalcResult",
+  "type": "object"
+}

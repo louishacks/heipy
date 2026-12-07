@@ -1,0 +1,26 @@
+{
+  "properties": {
+    "expression": {
+      "description": "Arithmetic only: numbers (10'000 or 2.5), + - * / ^, parentheses, x% (= x/100), variables, round(x, digits), abs, min, max, sqrt. Example: round(10000 * (1 + 2.5%)^10, 2)",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Expression",
+      "type": "string"
+    },
+    "variables": {
+      "maxProperties": 50,
+      "patternProperties": {
+        "^[A-Za-z_][A-Za-z0-9_]{0,40}$": {
+          "type": "number"
+        }
+      },
+      "title": "Variables",
+      "type": "object"
+    }
+  },
+  "required": [
+    "expression"
+  ],
+  "title": "CalcInput",
+  "type": "object"
+}

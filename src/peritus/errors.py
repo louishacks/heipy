@@ -34,6 +34,10 @@ class ToolError(PeritusError):
 class OutputValidationError(PeritusError):
     """A tool or model output does not match its declared schema."""
 
+    def __init__(self, message: str, *, rejected: list[dict] | None = None) -> None:
+        super().__init__(message)
+        self.rejected = rejected or []  # generated texts a check rejected
+
 
 class WorkflowError(PeritusError):
     """A workflow definition or reference is invalid."""

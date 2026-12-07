@@ -237,3 +237,25 @@ def test_from_env(tmp_path: Path) -> None:
 async def test_routing_needs_a_model(tmp_path: Path, tools: ToolRegistry) -> None:
     with pytest.raises(PeritusError, match="needs a model"):
         await runtime(tmp_path, tools).run("Compare Geneva and Zurich")
+
+
+async def test_answer_with_an_invented_figure_is_rewritten(
+    tmp_path: Path, tools: ToolRegistry
+) -> None:
+    workflow_skill(tmp_path)
+    model = MockAdapter(["The doubled sum is 11.5.", "The doubled sum is 10."])
+    result = await runtime(tmp_path, tools, model).run_skill("adder", {"a": 2, "b": 3})
+    assert result.status == "success" and result.answer == "The doubled sum is 10."
+    retry = model.requests[1].messages
+    assert "not in the data: 11.5" in retry[-1].content
+    assert len(model.requests[0].messages) == 2  # the first request is left unchanged
+
+
+async def test_answer_still_invented_after_rewrite_is_dropped(
+    tmp_path: Path, tools: ToolRegistry
+) -> None:
+    workflow_skill(tmp_path)
+    model = MockAdapter(["It is 11.5.", "It is about 42."])
+    result = await runtime(tmp_path, tools, model).run_skill("adder", {"a": 2, "b": 3})
+    assert result.status == "partial" and result.answer is None
+    assert result.data == {"value": 10.0}

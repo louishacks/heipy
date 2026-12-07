@@ -19,6 +19,8 @@
 
 - `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`.
 - Code lives in `src/peritus/`: `skills.py` (loading/validation), `tools/` (registry, primitives),
-  `workflow.py` (references + executor), `models/` (adapters), `runtime.py`, `trace.py`, `result.py`, `cli.py`.
+  `workflow.py` (references + executor), `rules.py` (dated rule tables), `verify.py`
+  (independent-recomputation kit), `normalize.py` (values read in requests), `grounding.py`
+  (figures of generated text), `models/` (adapters), `runtime.py`, `trace.py`, `result.py`, `cli.py`.
 - Skill format reference: `docs/skill-format.md`. Keep it in sync with `skills.py` and `workflow.py`.
 - Update `ROADMAP.md` when a feature is done.

@@ -247,3 +247,31 @@ async def test_unparsable_extraction_is_a_clarification(tmp_path: Path) -> None:
     run_dir = await run_benchmark([vague], [config("a", MockAdapter(reply))], ["peritus"], tmp_path)
     row = json.loads((run_dir / "results.jsonl").read_text())
     assert row["status"] == "needs_clarification" and row["correct"] is True
+
+
+async def test_explained_mode_records_the_number_check(tmp_path: Path) -> None:
+    answers = iter(["It grows to CHF 27'000.", "It grows to CHF 26'532.98."])
+
+    def reply(request: ModelRequest) -> str:
+        text = request.messages[-1].content
+        if "name of the skill" in text:
+            return "financial-calculator"
+        if "<data>" in request.messages[1].content:
+            return next(answers)
+        return json.dumps(EXTRACTED)
+
+    run_dir = await run_benchmark(
+        [FIN], [config("a", MockAdapter(reply))], ["explained"], tmp_path, run_id="r"
+    )
+    row = json.loads((run_dir / "results.jsonl").read_text())
+    assert row["correct"] is True and row["answer"] == "It grows to CHF 26'532.98."
+    assert row["explain_status"] == "success"
+    assert row["rejected"] == [{"text": "It grows to CHF 27'000.", "unsupported": ["CHF 27'000"]}]
+    summary = json.loads((run_dir / "summary.json").read_text())
+    assert summary["results"][0]["number_check"] == {
+        "answers": 1,
+        "first_rejected": 1,
+        "dropped": 0,
+        "missing": 0,
+    }
+    assert "| a | 1 | 1 | 0 | 0 |" in (run_dir / "summary.md").read_text()

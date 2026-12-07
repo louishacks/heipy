@@ -51,6 +51,8 @@ class StepTrace(BaseModel):
     error: str | None = None
     usage: Usage | None = None
     output_preview: Any = None
+    # Generated texts a check rejected, with the figures it could not find (llm steps).
+    rejected: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class RunTrace(BaseModel):

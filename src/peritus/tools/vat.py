@@ -19,40 +19,34 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
+from peritus.rules import OFFICIAL_TEXT, Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money, percent
 from peritus.tools.registry import ToolRegistry
+from peritus.verify import HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
-_RETRIEVED = dt.datetime(2026, 12, 7, tzinfo=dt.UTC)
-_LICENCE = "Official text, not protected by copyright (art. 5 URG/LDA)"
 
-LTVA = Source(
-    url="https://www.fedlex.admin.ch/eli/cc/2009/615/fr",
-    institution="Swiss Confederation, Fedlex (Federal Chancellery)",
-    dataset_id="SR 641.20",
-    title="Loi sur la TVA (LTVA), art. 10 (registration), 25 (rates), 37 (net tax rates)",
-    retrieved_at=_RETRIEVED,
-    units="decimal rates, CHF",
-    licence=_LICENCE,
-)
+LTVA = fedlex(
+    "2009/615",
+    "SR 641.20",
+    "Loi sur la TVA (LTVA), art. 10 (registration), 25 (rates), 37 (net tax rates)",
+    CHECKED_ON,
+).model_copy(update={"units": "decimal rates, CHF"})
 TDFN_ORDINANCE = Source(
     url="https://www.fedlex.admin.ch/eli/cc/2024/500/fr",
     institution="Swiss Federal Tax Administration (ESTV/AFC), published on Fedlex",
     dataset_id="SR 641.202.62",
     title="Ordonnance de l'AFC du 5 septembre 2024 sur la valeur des taux de la dette fiscale "
     "nette par branche et activité (in force since 2025-01-01)",
-    retrieved_at=_RETRIEVED,
-    period="2025-01-01 onwards",
+    retrieved_at=LTVA.retrieved_at,
     units="decimal rates",
-    licence=_LICENCE,
+    licence=OFFICIAL_TEXT,
 )
 
 Category = Literal["normal", "reduced", "accommodation"]
 
 
-class _RatePeriod(BaseModel):
-    start: dt.date
-    end: dt.date | None
+class _Rates(BaseModel):
     normal: Decimal
     reduced: Decimal
     accommodation: Decimal
@@ -60,39 +54,57 @@ class _RatePeriod(BaseModel):
 
 
 # Art. 25 LTVA: rates 2018-2023, and since 2024 (raised to finance AHV 21).
-RATE_PERIODS = (
-    _RatePeriod(
-        start=dt.date(2018, 1, 1),
-        end=dt.date(2023, 12, 31),
-        normal=Decimal("0.077"),
-        reduced=Decimal("0.025"),
-        accommodation=Decimal("0.037"),
-    ),
-    _RatePeriod(
-        start=dt.date(2024, 1, 1),
-        end=None,
-        normal=Decimal("0.081"),
-        reduced=Decimal("0.026"),
-        accommodation=Decimal("0.038"),
-        accommodation_until=dt.date(2027, 12, 31),
-    ),
+RATES = RuleTable(
+    "Swiss VAT rates",
+    checked_on=CHECKED_ON,
+    periods=[
+        Period(
+            dt.date(2018, 1, 1),
+            dt.date(2023, 12, 31),
+            _Rates(
+                normal=Decimal("0.077"), reduced=Decimal("0.025"), accommodation=Decimal("0.037")
+            ),
+            sources=[LTVA],
+        ),
+        Period(
+            dt.date(2024, 1, 1),
+            None,
+            _Rates(
+                normal=Decimal("0.081"),
+                reduced=Decimal("0.026"),
+                accommodation=Decimal("0.038"),
+                accommodation_until=dt.date(2027, 12, 31),
+            ),
+            sources=[LTVA],
+        ),
+    ],
 )
 # SR 641.202.62, annex: the ten net tax rates in force since 2025-01-01.
-NET_TAX_RATES_SINCE = dt.date(2025, 1, 1)
-NET_TAX_RATES = tuple(
-    Decimal(r)
-    for r in (
-        "0.001",
-        "0.006",
-        "0.013",
-        "0.021",
-        "0.030",
-        "0.037",
-        "0.045",
-        "0.053",
-        "0.062",
-        "0.068",
-    )
+NET_TAX_RATES = RuleTable(
+    "Swiss VAT net tax rates",
+    checked_on=CHECKED_ON,
+    periods=[
+        Period(
+            dt.date(2025, 1, 1),
+            None,
+            tuple(
+                Decimal(r)
+                for r in (
+                    "0.001",
+                    "0.006",
+                    "0.013",
+                    "0.021",
+                    "0.030",
+                    "0.037",
+                    "0.045",
+                    "0.053",
+                    "0.062",
+                    "0.068",
+                )
+            ),
+            sources=[TDFN_ORDINANCE],
+        )
+    ],
 )
 # Art. 37 al. 1 LTVA, amounts in force since 2024-01-01.
 NET_TAX_MAX_TURNOVER = Decimal("5024000")
@@ -131,36 +143,31 @@ class VatRules(BaseModel):
 
 def rules(params: RulesInput) -> VatRules:
     day = params.date or dt.date.today()
-    period = next(
-        (p for p in RATE_PERIODS if p.start <= day and (p.end is None or day <= p.end)), None
-    )
-    if period is None:
-        raise ToolError(f"No pinned Swiss VAT rates for {day} (the table starts on 2018-01-01).")
-    notes = []
-    accommodation: Decimal | None = period.accommodation
-    if period.accommodation_until and day > period.accommodation_until:
+    rule = RATES.at(day)
+    rates = rule.value
+    notes = list(rule.notes)
+    accommodation: Decimal | None = rates.accommodation
+    if rates.accommodation_until and day > rates.accommodation_until:
         accommodation = None
         notes.append(
-            f"The special accommodation rate is limited to {period.accommodation_until} "
+            f"The special accommodation rate is limited to {rates.accommodation_until} "
             "(art. 25 al. 4 LTVA); no rate is known after that date."
-        )
-    if day > CHECKED_ON:
-        notes.append(
-            f"The rates were last checked on {CHECKED_ON}; a later change would not be known."
         )
     if day >= dt.date(2026, 11, 29):
         notes.append(
             "The rise of the standard rate to 8.5 % for the 13th AHV pension was rejected in "
             "the vote of 2026-11-29."
         )
-    tdfn = list(NET_TAX_RATES) if day >= NET_TAX_RATES_SINCE else []
-    sources = [LTVA.model_copy(update={"period": f"{period.start} onwards"})]
-    if tdfn:
-        sources.append(TDFN_ORDINANCE)
+    sources = list(rule.sources)
+    tdfn: tuple[Decimal, ...] = ()
+    if day >= NET_TAX_RATES.first_day:
+        net = NET_TAX_RATES.at(day)
+        tdfn = net.value
+        sources += net.sources
     return VatRules(
         date=day,
-        normal_rate=float(period.normal),
-        reduced_rate=float(period.reduced),
+        normal_rate=float(rates.normal),
+        reduced_rate=float(rates.reduced),
         accommodation_rate=float(accommodation) if accommodation is not None else None,
         net_tax_rates=[float(r) for r in tdfn],
         net_tax_max_turnover=float(NET_TAX_MAX_TURNOVER),
@@ -280,7 +287,7 @@ def _rate(rules_: VatRules, category: str) -> Decimal:
 def _net_tax_rate(rules_: VatRules, value: float) -> Decimal:
     if not rules_.net_tax_rates:
         raise ToolError(
-            f"Net tax rates are pinned only from {NET_TAX_RATES_SINCE} (SR 641.202.62); "
+            f"Net tax rates are pinned only from {NET_TAX_RATES.first_day} (SR 641.202.62); "
             f"none for {rules_.date}."
         )
     rate = dec(value)
@@ -468,17 +475,7 @@ class VerifyInput(BaseModel):
     computed: VatResult
 
 
-class Verification(BaseModel):
-    consistent: bool
-    expected: float
-    actual: float
-    abs_difference: float
-    tolerance: float
-    method: str
-
-
-def _f(x: float) -> Fraction:
-    return Fraction(str(x))
+_f = exact
 
 
 def _independent(req: VatRequest, r: VatRules) -> Fraction:
@@ -506,17 +503,11 @@ def _independent(req: VatRequest, r: VatRules) -> Fraction:
 
 
 def verify(params: VerifyInput) -> Verification:
-    expected = float(_independent(params.request, params.rules))
-    actual = params.computed.result
-    tolerance = 0.005  # half a centime: both sides round only at the end
-    diff = abs(expected - actual)
-    return Verification(
-        consistent=params.computed.operation == params.request.operation and diff <= tolerance,
-        expected=expected,
-        actual=actual,
-        abs_difference=diff,
-        tolerance=tolerance,
-        method="independent recomputation with exact fractions",
+    expected = _independent(params.request, params.rules)
+    return verification(
+        [check("result", expected, params.computed.result, HALF_CENTIME)],
+        "independent recomputation with exact fractions",
+        conditions={"same operation": params.computed.operation == params.request.operation},
     )
 
 

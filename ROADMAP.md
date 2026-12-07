@@ -31,6 +31,13 @@
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
+## Generic primitives
+- Done: `peritus.rules` (dated, sourced rule tables with staleness notes; VAT and payroll use them), `peritus.verify` (exact fractions, named tolerances, common `Verification`), built-in `verified` workflow schema replacing five identical copies.
+- Done: primitives for request understanding and reliable answers (Louis's priorities 1, 4, 7): `peritus.normalize` (numbers, percentages, amounts, dates, quarters, year ranges, relative periods in fr/de/it/en; fed to extraction and grounding, no change on the 147 recorded extractions), `calc.evaluate` + skill `exact-calculator` (own parser, exact fractions, 50-digit check), `peritus.grounding` (every figure of a generated answer must be in the data or the request; one rewrite, then dropped).
+- Not measured yet: the effect on Apertus. Needs a live run with explanations on (the published runs used `explain=False`).
+- Later candidates: Swiss entities (cantons, OFS commune numbers, NPA, NOGA), units and currencies, business days and cantonal holidays, table operations, sourced Fedlex citations, single-question clarification.
+- Next: number types and named roundings (centime, 5 centimes), dates and periods (prorata, day counts), `peritus new` and `peritus test` for skill authors; move finance, stats and payments onto the verification kit.
+
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Phase 6 — FastAPI API and web Playground.

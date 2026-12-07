@@ -45,7 +45,13 @@ uv sync --extra swissdata --extra anthropic   # MCP servers and the Anthropic SD
 PERITUS_MCP_MODE=record uv run peritus bench run --config apertus=.env --config claude=.env.claude
 # a subset: ids or categories
 uv run peritus bench run --config claude=.env.claude --only finance,abs-01 --modes bare
+# with the model's explanation, to measure the number check of generated text
+uv run peritus bench run --config apertus=.env --modes explained
 ```
+
+Mode `explained` runs Peritus with the explanation step on. Each row also keeps the final
+`answer`, `explain_status` and `rejected` (every text the number check refused, with the
+figures it could not find), and the summary counts answers kept, rewritten once and dropped.
 
 Output: `benchmarks/results/<run_id>/` with `results.jsonl` (one row per task,
 configuration and mode: value, status, routed skill, tokens, cost, latency, error),

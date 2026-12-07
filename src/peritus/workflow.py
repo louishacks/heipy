@@ -30,8 +30,10 @@ from peritus.errors import (
     ToolError,
     WorkflowError,
 )
+from peritus.grounding import unsupported_numbers
 from peritus.result import Source, StepOutput, ValueKind
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
+from peritus.verify import VERIFIED_SCHEMA
 
 if TYPE_CHECKING:
     from peritus.models.base import ModelAdapter
@@ -59,12 +61,15 @@ class LLMSpec(BaseModel):
     output_schema: dict[str, Any] | None = Field(default=None, alias="schema")
     temperature: float | None = Field(default=None, ge=0, le=2)
     max_tokens: int | None = Field(default=None, gt=0)
+    # Text answers only: every figure must come from the data or the request (one rewrite).
+    check_numbers: bool = True
 
 
 class ValidateSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    schema_ref: str = Field(alias="schema")  # "outputs", "inputs" or a JSON file path
+    # "outputs", "inputs", "verified" (built-in: a *.verify tool agreed) or a JSON file path
+    schema_ref: str = Field(alias="schema")
     data: Any  # usually a reference such as "${compute.output}"
 
 
@@ -175,6 +180,7 @@ class StepOutcome(BaseModel):
     sources: list[Source] = Field(default_factory=list)
     usage: Usage | None = None
     model: str | None = None
+    rejected: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class WorkflowRun(BaseModel):
@@ -274,6 +280,7 @@ class WorkflowExecutor:
                 st.duration_ms = clock.ms
                 st.status = "failed"
                 st.error = self.redact(f"{type(exc).__name__}: {exc}")
+                st.rejected = self.redact(getattr(exc, "rejected", []))
                 if step.optional:
                     run.optional_failures.append(step.id)
                     continue
@@ -282,6 +289,7 @@ class WorkflowExecutor:
 
             st.duration_ms = clock.ms
             st.usage, st.model = outcome.usage, outcome.model
+            st.rejected = self.redact(outcome.rejected)
             if outcome.usage:
                 trace.usage = trace.usage.add(outcome.usage)
             st.output_preview = self.redact(preview(outcome.output))
@@ -312,6 +320,8 @@ class WorkflowExecutor:
             schema = skill.output_schema
         elif spec.schema_ref == "inputs":
             schema = skill.input_schema
+        elif spec.schema_ref == "verified":
+            schema = VERIFIED_SCHEMA
         else:
             schema = json.loads(skill.read_file(spec.schema_ref))
         if schema is None:
@@ -363,9 +373,39 @@ class WorkflowExecutor:
                 model=structured.model,
             )
         response = await self.model.generate(model_request)
+        usage = response.usage
+        rejected: list[dict[str, Any]] = []
+        if spec.check_numbers:
+            unsupported = unsupported_numbers(response.text, context, request)
+            if unsupported:
+                rejected.append({"text": response.text, "unsupported": unsupported})
+                listed = ", ".join(unsupported)
+                retry = [
+                    *model_request.messages,
+                    Message(role="assistant", content=response.text),
+                    Message(
+                        role="user",
+                        content=f"These figures are not in the data: {listed}. Rewrite the "
+                        "answer using only figures that appear in the data, exactly as "
+                        "written there. Reply with the answer only.",
+                    ),
+                ]
+                response = await self.model.generate(
+                    model_request.model_copy(update={"messages": retry})
+                )
+                usage = usage.add(response.usage)
+                unsupported = unsupported_numbers(response.text, context, request)
+                if unsupported:
+                    rejected.append({"text": response.text, "unsupported": unsupported})
+                    raise OutputValidationError(
+                        "Generated text has figures not found in the data: "
+                        + ", ".join(unsupported),
+                        rejected=rejected,
+                    )
         return StepOutcome(
             output=response.text,
             kind=ValueKind.GENERATED,
-            usage=response.usage,
+            usage=usage,
             model=response.model,
+            rejected=rejected,
         )

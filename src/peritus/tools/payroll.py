@@ -22,26 +22,17 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
+from peritus.rules import Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money, percent
 from peritus.tools.registry import ToolRegistry
+from peritus.verify import HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
-_RETRIEVED = dt.datetime(2026, 12, 7, tzinfo=dt.UTC)
-_LICENCE = "Official text, not protected by copyright (art. 5 URG/LDA)"
-_FEDLEX = "Swiss Confederation, Fedlex (Federal Chancellery)"
 
 
 def _law(eli: str, sr: str, title: str) -> Source:
-    return Source(
-        url=f"https://www.fedlex.admin.ch/eli/cc/{eli}/fr",
-        institution=_FEDLEX,
-        dataset_id=sr,
-        title=title,
-        retrieved_at=_RETRIEVED,
-        licence=_LICENCE,
-    )
+    return fedlex(eli, sr, title, CHECKED_ON)
 
 
 SOURCES = [
@@ -51,7 +42,7 @@ SOURCES = [
         url="https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf",
         institution="Federal Social Insurance Office (BSV/OFAS)",
         title="Entwicklung der Beitragssätze 2026 (AHV 8.7 %, IV 1.4 %, EO 0.5 %, ALV 2.2 %)",
-        retrieved_at=_RETRIEVED,
+        retrieved_at=dt.datetime(2026, 12, 7, tzinfo=dt.UTC),
         period="2026",
     ),
     _law(
@@ -108,7 +99,12 @@ _SAME_2025_2026 = _Year(
     child_allowance=Decimal("215"),
     training_allowance=Decimal("268"),
 )
-YEARS = {2025: _SAME_2025_2026, 2026: _SAME_2025_2026}
+# Pinned through 2026: the table must be extended each January.
+PARAMETERS = RuleTable(
+    "Swiss payroll parameters",
+    checked_on=CHECKED_ON,
+    periods=[Period(dt.date(2025, 1, 1), dt.date(2026, 12, 31), _SAME_2025_2026, SOURCES)],
+)
 
 Amount = Annotated[float, Field(ge=0, le=1e9)]
 OptionalRate = Annotated[float | None, Field(default=None, ge=0, le=0.1)]
@@ -145,17 +141,14 @@ class PayrollParameters(BaseModel):
     child_allowance_min: float
     training_allowance_min: float
     checked_on: dt.date
+    notes: list[str] = Field(default_factory=list)
     sources: list[Source]
 
 
 def parameters(params: ParametersInput) -> PayrollParameters:
     year = params.year or dt.date.today().year
-    p = YEARS.get(year)
-    if p is None:
-        raise ToolError(
-            f"No pinned Swiss payroll parameters for {year} (available: "
-            f"{', '.join(map(str, sorted(YEARS)))})."
-        )
+    rule = PARAMETERS.for_year(year)
+    p = rule.value
     return PayrollParameters(
         year=year,
         ahv_rate=float(p.ahv),
@@ -173,6 +166,7 @@ def parameters(params: ParametersInput) -> PayrollParameters:
         child_allowance_min=float(p.child_allowance),
         training_allowance_min=float(p.training_allowance),
         checked_on=CHECKED_ON,
+        notes=rule.notes,
         sources=[s.model_copy(update={"period": s.period or str(year)}) for s in SOURCES],
     )
 
@@ -264,7 +258,7 @@ def calculate(params: CalculateInput) -> PayrollResult:
     req, p = params.request, params.parameters
     n = req.salaries_per_year
     annual = dec(req.gross_salary) * (n if req.period == "month" else 1)
-    notes: list[str] = []
+    notes: list[str] = list(p.notes)
 
     def line(item: str, base: Decimal, rate: Decimal) -> Line:
         amount = base * rate
@@ -395,22 +389,11 @@ class VerifyInput(BaseModel):
     computed: PayrollResult
 
 
-class Verification(BaseModel):
-    consistent: bool
-    expected_net_annual: float
-    expected_employer_cost_annual: float
-    abs_difference: float
-    tolerance: float
-    method: str
-
-
 def verify(params: VerifyInput) -> Verification:
     """Recompute from the request and the parameters with fractions, without the lines."""
     req, p, c = params.request, params.parameters, params.computed
 
-    def f(x: float) -> Fraction:
-        return Fraction(str(x))
-
+    f = exact
     annual = f(req.gross_salary) * (req.salaries_per_year if req.period == "month" else 1)
     first = annual * (f(p.ahv_rate) + f(p.iv_rate) + f(p.eo_rate))
     alv = min(annual, f(p.alv_max_salary)) * f(p.alv_rate)
@@ -431,15 +414,12 @@ def verify(params: VerifyInput) -> Verification:
     fak = annual * f(req.family_compensation_rate or 0)
     net = annual - first - alv - bvg - nbu
     cost = annual + first + alv + bvg + bu + fak
-    diff = max(abs(float(net) - c.net_annual), abs(float(cost) - c.employer_cost_annual))
-    tolerance = 0.005
-    return Verification(
-        consistent=diff <= tolerance,
-        expected_net_annual=float(net),
-        expected_employer_cost_annual=float(cost),
-        abs_difference=diff,
-        tolerance=tolerance,
-        method="independent recomputation with exact fractions",
+    return verification(
+        [
+            check("net_annual", net, c.net_annual, HALF_CENTIME),
+            check("employer_cost_annual", cost, c.employer_cost_annual, HALF_CENTIME),
+        ],
+        "independent recomputation with exact fractions",
     )
 
 
