@@ -45,6 +45,10 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-working-days` | Working days between two dates or N working days after a date, by canton | public holidays of the 26 cantons (`holidays` package) |
 | `swiss-notice-period` | Last day of an employment after notice: probation, legal or agreed notice, suspension by illness (CO 335b-336c) | Code of Obligations |
 | `swiss-vacation-days` | Holiday entitlement, pro rata, reductions for absence, days left (CO 329a-329b) | Code of Obligations |
+| `swiss-mortgage-affordability` | Yearly costs of a home purchase, their share of income, highest affordable price | Swiss Bankers Association rules and stated bank practice |
+| `swiss-lamal-deductible` | Yearly cost of each LAMal deductible for expected medical costs, break-even | OAMal art. 93 and 103; premiums given by the person |
+| `swiss-pillar-3a` | Pillar 3a maximum deduction of the year and the tax saving at a given marginal rate | pinned OPP 3 limits (2025-2027) |
+| `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
