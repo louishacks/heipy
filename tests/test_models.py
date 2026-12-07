@@ -89,7 +89,7 @@ def test_adapter_from_env() -> None:
         }
     )
     assert isinstance(mock, MockAdapter) and mock.pricing is not None
-    with pytest.raises(ModelError, match="Phase 3"):
+    with pytest.raises(ModelError, match="needs MODEL_BASE_URL"):
         adapter_from_env({"MODEL_PROVIDER": "infomaniak"})
     with pytest.raises(ModelError, match="Unknown"):
         adapter_from_env({"MODEL_PROVIDER": "magic"})

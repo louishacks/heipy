@@ -1,0 +1,169 @@
+"""Adapter for OpenAI-compatible chat completion APIs.
+
+Covers Infomaniak AI Services, Public AI, the Hugging Face router, local vLLM and most
+frontier APIs. Nothing provider-specific is hardcoded: base URL, model id, key and prices
+come from configuration.
+
+Structured output uses the provider's `response_format: json_schema` only when it is
+declared as supported (MODEL_STRUCTURED_OUTPUT=json_schema), which `peritus probe`
+measures. Otherwise, or if the provider's reply still fails validation, the prompt-based
+method of the base class is used. Native tool calling is never used by workflows.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from typing import Any, Literal
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+from peritus.errors import ModelError, StructuredOutputError
+from peritus.models.base import (
+    ModelAdapter,
+    ModelRequest,
+    ModelResponse,
+    Pricing,
+    StructuredResponse,
+    _check,
+    _schema_of,
+    extract_json,
+)
+from peritus.models.budget import Budget
+from peritus.trace import Usage
+
+StructuredMode = Literal["prompt", "json_schema"]
+_RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
+
+class OpenAICompatAdapter(ModelAdapter):
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str,
+        model_id: str,
+        pricing: Pricing | None = None,
+        structured_mode: StructuredMode = "prompt",
+        budget: Budget | None = None,
+        timeout_s: float = 120.0,
+        client: httpx.AsyncClient | None = None,
+        provider: str = "openai-compatible",
+    ) -> None:
+        if not base_url.startswith("https://") and not base_url.startswith("http://localhost"):
+            raise ModelError("MODEL_BASE_URL must use https:// (or http://localhost for local)")
+        self.base_url = base_url.rstrip("/")
+        self.model_id = model_id
+        self.pricing = pricing
+        self.structured_mode = structured_mode
+        self.budget = budget
+        self.provider = provider
+        self._api_key = api_key
+        self._client = client or httpx.AsyncClient(timeout=timeout_s)
+
+    # ----------------------------------------------------------------- HTTP
+
+    async def _request(self, method: str, path: str, body: dict | None = None) -> dict[str, Any]:
+        headers = {"Authorization": f"Bearer {self._api_key}", "Accept": "application/json"}
+        try:
+            resp = await self._client.request(
+                method, f"{self.base_url}{path}", json=body, headers=headers
+            )
+        except httpx.TimeoutException as exc:
+            raise ModelError(f"{self.provider}: request timed out", retryable=True) from exc
+        except httpx.HTTPError as exc:
+            raise ModelError(f"{self.provider}: network error: {exc}", retryable=True) from exc
+        if resp.status_code >= 400:
+            detail = (
+                resp.text[:500].replace(self._api_key, "***") if self._api_key else resp.text[:500]
+            )
+            raise ModelError(
+                f"{self.provider}: HTTP {resp.status_code}: {detail}",
+                retryable=resp.status_code in _RETRYABLE_STATUS,
+            )
+        try:
+            return resp.json()
+        except json.JSONDecodeError as exc:
+            raise ModelError(f"{self.provider}: response is not JSON") from exc
+
+    async def list_models(self) -> list[str]:
+        data = await self._request("GET", "/models")
+        return sorted(m.get("id", "") for m in data.get("data", []) if isinstance(m, dict))
+
+    async def chat(self, request: ModelRequest, **extra: Any) -> tuple[dict, ModelResponse]:
+        if self.budget is not None:
+            self.budget.check()
+        body: dict[str, Any] = {
+            "model": self.model_id,
+            "messages": [m.model_dump() for m in request.messages],
+            **extra,
+        }
+        if request.temperature is not None:
+            body["temperature"] = request.temperature
+        if request.max_tokens is not None:
+            body["max_tokens"] = request.max_tokens
+
+        start = time.perf_counter()
+        data = await self._request("POST", "/chat/completions", body)
+        latency = round((time.perf_counter() - start) * 1000, 1)
+
+        raw_usage = data.get("usage") or {}
+        usage = self._with_cost(
+            Usage(
+                input_tokens=raw_usage.get("prompt_tokens"),
+                output_tokens=raw_usage.get("completion_tokens"),
+            )
+        )
+        if self.budget is not None:
+            self.budget.record(data.get("model") or self.model_id, usage)
+        try:
+            choice = data["choices"][0]
+            message = choice["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ModelError(f"{self.provider}: unexpected response shape") from exc
+        return message, ModelResponse(
+            text=message.get("content") or "",
+            model=data.get("model") or self.model_id,
+            usage=usage,
+            latency_ms=latency,
+            finish_reason=choice.get("finish_reason"),
+        )
+
+    # ----------------------------------------------------------------- interface
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        _, response = await self.chat(request)
+        return response
+
+    async def generate_structured(
+        self, request: ModelRequest, schema: dict[str, Any] | type[BaseModel]
+    ) -> StructuredResponse:
+        if self.structured_mode != "json_schema":
+            return await super().generate_structured(request, schema)
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": "result", "schema": _schema_of(schema), "strict": True},
+        }
+        _, response = await self.chat(request, response_format=response_format)
+        try:
+            data = _check(extract_json(response.text), schema)
+        except (ValueError, ValidationError):
+            # The provider accepted the schema but did not honour it: fall back to the
+            # prompt-based method, counting this attempt's usage.
+            try:
+                fallback = await super().generate_structured(request, schema)
+            except StructuredOutputError:
+                raise
+            return fallback.model_copy(
+                update={
+                    "attempts": fallback.attempts + 1,
+                    "usage": response.usage.add(fallback.usage),
+                }
+            )
+        if isinstance(data, BaseModel):
+            data = data.model_dump(mode="json")
+        return StructuredResponse(data=data, model=response.model, attempts=1, usage=response.usage)
+
+    async def aclose(self) -> None:
+        await self._client.aclose()

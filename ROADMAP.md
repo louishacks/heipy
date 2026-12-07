@@ -6,7 +6,9 @@
 - Phase 2 — Financial Calculator, end to end: `finance.calculate` (compound interest, future value, present value, inflation adjustment, growth rate / CAGR, via numpy-financial), `finance.verify` (independent closed-form recomputation), workflow with output-schema and consistency checks, optional grounded explanation, CLI examples, end-to-end tests.
 
 ## Next
-- Phase 3 — OpenAI-compatible adapter (Infomaniak preset), `probe` command, automatic routing.
+- Phase 3 — Model integration
+  - Done: OpenAI-compatible adapter (Infomaniak preset), native JSON-schema mode with fallback, budget cap with usage ledger, `.env` loading, `peritus probe`.
+  - Next: run the probe on Apertus via Infomaniak, explanation runs with Apertus, automatic routing (candidate selection + structured parameter extraction + clarification), documented limits with measured latency and tokens.
 
 ## Later
 - Phase 4 — MCP client tools; Swiss Demographics, Swiss Economic Indicators, CSV Data Analyzer, Statistical Analysis.

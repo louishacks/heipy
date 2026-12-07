@@ -1,0 +1,61 @@
+# Model providers
+
+Peritus talks to models through `ModelAdapter`. Workflows only ask for plain text or for
+structured output; they never rely on native function calling.
+
+| `MODEL_PROVIDER` | Adapter | Notes |
+|---|---|---|
+| `none` (default) | — | deterministic steps only; `llm` steps are skipped |
+| `mock` | `MockAdapter` | scripted replies, for tests |
+| `infomaniak` | `OpenAICompatAdapter` | Infomaniak AI Services (Apertus) |
+| `openai-compatible` | `OpenAICompatAdapter` | Public AI, Hugging Face router, local vLLM, frontier APIs |
+
+Configuration lives in environment variables or a local `.env` file (see
+[`.env.example`](../.env.example)). Real environment variables take precedence over `.env`.
+
+## Infomaniak
+
+```
+MODEL_PROVIDER=infomaniak
+MODEL_BASE_URL=https://api.infomaniak.com/2/ai/<PRODUCT_ID>/openai/v1
+MODEL_API_KEY=<token with the AI Tools scope>
+MODEL_ID=swiss-ai/Apertus-v1.5-70B
+MODEL_PRICE_INPUT_PER_MTOK=0.70
+MODEL_PRICE_OUTPUT_PER_MTOK=2.50
+MODEL_BUDGET=5
+```
+
+The base URL, model id and prices come from the Phase 0 [ecosystem review](ecosystem-review.md),
+which could not read Infomaniak's documentation directly. `peritus probe` checks them
+against the live API.
+
+## Measure before configuring: `peritus probe`
+
+```bash
+uv run peritus probe --out probe-report.json
+```
+
+The probe makes five small requests (a few hundred tokens in total):
+
+1. `GET /models`: is `MODEL_ID` served?
+2. plain chat;
+3. native `response_format: json_schema`: accepted, and is the reply valid?
+4. native tool calling (for information only);
+5. prompt-based JSON with validation and repairs (the runtime's default path).
+
+Set `MODEL_STRUCTURED_OUTPUT=json_schema` only if check 3 succeeds. Otherwise keep
+`prompt`. In `json_schema` mode, a reply that does not validate still falls back to the
+prompt-based method.
+
+## Budget
+
+With `MODEL_BUDGET` set (and prices configured), every paid call is appended to
+`MODEL_USAGE_LEDGER` (default `.peritus/usage.jsonl`). Before each call the ledger total is
+compared with the budget, and calls are refused once it is reached. The check happens
+before a call, so the last call can exceed the cap by its own cost. Delete or rename the
+ledger to start a new budget.
+
+## Errors
+
+HTTP 408/409/425/429/5xx, timeouts and network errors are retryable (workflow `retries`);
+other HTTP errors are not. The API key is masked in errors and traces.

@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-import os
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
+from peritus.config import load_env
 from peritus.errors import PeritusError, SkillError
+from peritus.models import adapter_from_env
+from peritus.probe import probe as run_probe
 from peritus.runtime import Runtime
 from peritus.skills import load_skill
+from peritus.trace import Redactor
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Peritus skills runtime.")
 
@@ -24,7 +28,7 @@ SkillsDir = Annotated[
 
 
 def _runtime(skills_dir: Path | None) -> Runtime:
-    env = dict(os.environ)
+    env = load_env()
     if skills_dir is not None:
         env["PERITUS_SKILLS_DIR"] = str(skills_dir)
     try:
@@ -158,6 +162,24 @@ def run(
     _echo_json(result.model_dump(mode="json", exclude={"trace"}))
     if result.status == "failed":
         raise typer.Exit(2)
+
+
+@app.command()
+def probe(
+    out: Annotated[Path | None, typer.Option("--out", help="Also write the report here.")] = None,
+) -> None:
+    """Measure the configured model: models list, chat, JSON-schema output, tool calling."""
+    env = load_env()
+    try:
+        adapter = adapter_from_env(env)
+    except PeritusError as exc:
+        _fail(str(exc))
+    if adapter is None:
+        _fail("no model configured (set MODEL_PROVIDER in .env)")
+    report = asyncio.run(run_probe(adapter, redact=Redactor([env.get("MODEL_API_KEY", "")])))
+    _echo_json(report)
+    if out:
+        out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 
 from peritus.errors import ModelError
 from peritus.models.base import (
@@ -14,9 +15,11 @@ from peritus.models.base import (
     Pricing,
     StructuredResponse,
 )
+from peritus.models.budget import Budget, BudgetExceededError
 from peritus.models.mock import MockAdapter
+from peritus.models.openai_compat import OpenAICompatAdapter
 
-PHASE_3_PROVIDERS = {"infomaniak", "openai", "openai-compatible", "publicai", "vllm"}
+OPENAI_COMPATIBLE = {"infomaniak", "openai-compatible"}
 
 
 def pricing_from_env(env: Mapping[str, str]) -> Pricing | None:
@@ -30,31 +33,63 @@ def pricing_from_env(env: Mapping[str, str]) -> Pricing | None:
     )
 
 
+def budget_from_env(env: Mapping[str, str], pricing: Pricing | None) -> Budget | None:
+    limit = env.get("MODEL_BUDGET")
+    if not limit:
+        return None
+    if pricing is None:
+        raise ModelError(
+            "MODEL_BUDGET needs MODEL_PRICE_INPUT_PER_MTOK and MODEL_PRICE_OUTPUT_PER_MTOK"
+        )
+    ledger = Path(env.get("MODEL_USAGE_LEDGER") or ".peritus/usage.jsonl")
+    return Budget(float(limit), pricing.currency, ledger)
+
+
 def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | None:
     """Build the configured adapter. Returns None when no model is configured.
 
-    MODEL_PROVIDER: "none" (default, deterministic only) or "mock". Real providers
-    (Infomaniak and other OpenAI-compatible APIs) are added in Phase 3.
+    MODEL_PROVIDER: "none" (default, deterministic only), "mock", "infomaniak" or
+    "openai-compatible". The last two need MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID.
     """
     env = os.environ if env is None else env
     provider = env.get("MODEL_PROVIDER", "none").strip().lower()
     if provider in ("", "none"):
         return None
+    pricing = pricing_from_env(env)
     if provider == "mock":
-        return MockAdapter(model_id=env.get("MODEL_ID") or "mock", pricing=pricing_from_env(env))
-    if provider in PHASE_3_PROVIDERS:
-        raise ModelError(f"Provider '{provider}' is not implemented yet (planned for Phase 3)")
+        return MockAdapter(model_id=env.get("MODEL_ID") or "mock", pricing=pricing)
+    if provider in OPENAI_COMPATIBLE:
+        missing = [k for k in ("MODEL_BASE_URL", "MODEL_API_KEY", "MODEL_ID") if not env.get(k)]
+        if missing:
+            raise ModelError(f"MODEL_PROVIDER={provider} needs {', '.join(missing)}")
+        mode = env.get("MODEL_STRUCTURED_OUTPUT", "prompt").strip().lower()
+        if mode not in ("prompt", "json_schema"):
+            raise ModelError("MODEL_STRUCTURED_OUTPUT must be 'prompt' or 'json_schema'")
+        return OpenAICompatAdapter(
+            base_url=env["MODEL_BASE_URL"],
+            api_key=env["MODEL_API_KEY"],
+            model_id=env["MODEL_ID"],
+            pricing=pricing,
+            structured_mode=mode,  # type: ignore[arg-type]
+            budget=budget_from_env(env, pricing),
+            timeout_s=float(env.get("MODEL_TIMEOUT_S") or 120),
+            provider=provider,
+        )
     raise ModelError(f"Unknown MODEL_PROVIDER '{provider}'")
 
 
 __all__ = [
+    "Budget",
+    "BudgetExceededError",
     "Message",
     "MockAdapter",
     "ModelAdapter",
     "ModelRequest",
     "ModelResponse",
+    "OpenAICompatAdapter",
     "Pricing",
     "StructuredResponse",
     "adapter_from_env",
+    "budget_from_env",
     "pricing_from_env",
 ]

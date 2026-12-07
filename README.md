@@ -7,7 +7,8 @@ tasks. It does this by improving the environment the model runs in, not the mode
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
 > **Status:** Phase 2. The runtime works end to end with one skill, Financial Calculator.
-> Model providers (Infomaniak, Apertus) arrive in Phase 3.
+> Phase 3 in progress: Infomaniak / OpenAI-compatible adapter and `peritus probe` are in;
+> live measurements on Apertus come next.
 >
 > Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
 > Public AI, Infomaniak or the institutions behind Apertus.
@@ -52,11 +53,13 @@ print(result.trace.steps)              # every step, duration, tokens, errors
 ```
 
 CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
-`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`.
+`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`,
+`peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
 
 ## Documentation
 
 - [Skill format](docs/skill-format.md)
+- [Model providers](docs/models.md)
 - [Ecosystem review](docs/ecosystem-review.md)
 - [Phase 0 proposal (FR)](docs/phase-0-proposal.md)
 - [Roadmap](ROADMAP.md)
