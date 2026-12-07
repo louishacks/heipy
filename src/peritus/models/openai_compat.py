@@ -169,7 +169,8 @@ class OpenAICompatAdapter(ModelAdapter):
             return await super().generate_structured(request, schema)
         try:
             data = _check(extract_json(response.text), schema)
-        except (ValueError, ValidationError):
+        except (ValueError, ValidationError) as exc:
+            native_error = f"json_schema reply rejected: {str(exc)[:300]}"
             # The provider accepted the schema but did not honour it: fall back to the
             # prompt-based method, counting this attempt's usage.
             try:
@@ -180,6 +181,7 @@ class OpenAICompatAdapter(ModelAdapter):
                 update={
                     "attempts": fallback.attempts + 1,
                     "usage": response.usage.add(fallback.usage),
+                    "rejected": [native_error, *fallback.rejected],
                 }
             )
         if isinstance(data, BaseModel):

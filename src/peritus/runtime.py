@@ -100,11 +100,18 @@ class Runtime:
         return inputs
 
     async def run_skill(
-        self, name: str, inputs: dict[str, Any] | None = None, *, explain: bool = True
+        self,
+        name: str,
+        inputs: dict[str, Any] | None = None,
+        *,
+        explain: bool = True,
+        request: str | None = None,
     ) -> RunResult:
         """Run one skill explicitly, without asking the model to choose it.
 
         `explain=False` skips every model step and returns deterministic results only.
+        `request` (the user's own words, if any) is shown to model steps for context and
+        answer language; it is never used as data.
         Raises for caller errors (unknown or invalid skill, invalid inputs, missing tools).
         Execution failures are returned as a RunResult with status "failed".
         """
@@ -120,7 +127,7 @@ class Runtime:
         clock = Stopwatch()
 
         if skill.spec.workflow:
-            run = await self._executor.run(skill, inputs, trace, explain=explain)
+            run = await self._executor.run(skill, inputs, trace, explain=explain, request=request)
             outputs, sources, answer = run.outputs, run.sources, run.answer
             error = run.error
             failed = run.failed_step is not None
@@ -172,7 +179,9 @@ class Runtime:
             "candidates": decision.candidates,
         }
         if decision.status == "ready" and decision.skill is not None:
-            result = await self.run_skill(decision.skill, decision.inputs or {}, explain=explain)
+            result = await self.run_skill(
+                decision.skill, decision.inputs or {}, explain=explain, request=query
+            )
             result.trace.steps = decision.steps + result.trace.steps
             result.trace.usage = decision.usage.add(result.trace.usage)
             result.trace.duration_ms = clock.ms

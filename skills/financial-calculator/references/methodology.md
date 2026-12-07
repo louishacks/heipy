@@ -2,7 +2,9 @@
 
 All rates are decimals (0.05 = 5 %) and nominal annual rates. With `n` compounding (or
 payment) periods per year, the rate per period is `i = r / n` and the number of periods
-is `N = n * t`. Currency amounts are rounded to 2 decimals; ratios to 10 decimals.
+is `N = n * t`. Currency amounts are rounded to 2 decimals; ratios to 10 decimals. Each result also has
+a deterministic `display` string (`CHF 26'532.98`, `0.91 %`) for people and for the
+explanation step. `future_value` starts from `present_value = 0` unless given.
 
 | Operation | Formula | Notes |
 |---|---|---|

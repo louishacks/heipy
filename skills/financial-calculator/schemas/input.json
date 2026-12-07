@@ -70,6 +70,7 @@
           "type": "string"
         },
         "present_value": {
+          "default": 0.0,
           "maximum": 1000000000000000.0,
           "minimum": 0,
           "title": "Present Value",
@@ -115,7 +116,6 @@
       },
       "required": [
         "operation",
-        "present_value",
         "annual_rate",
         "years"
       ],

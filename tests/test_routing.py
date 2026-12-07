@@ -143,3 +143,42 @@ async def test_query_limits() -> None:
         await rt.run("   ")
     with pytest.raises(ValueError, match="longer than"):
         await rt.run("x" * 5000)
+
+
+async def test_savings_plan_without_initial_amount_is_grounded() -> None:
+    """Regression from the first live run: present_value 0 was refused as invented."""
+    extracted = {
+        "operation": "future_value",
+        "present_value": 0,
+        "annual_rate": 0.04,
+        "years": 10,
+        "periodic_payment": 200,
+        "payments_per_year": 12,
+    }
+    rt, _ = runtime([select("financial-calculator"), json.dumps(extracted), "Explained."])
+    result = await rt.run("If I save 200 CHF per month for 10 years at 4% per year, how much?")
+    assert result.status == "success" and result.data["result"] == 29_449.96
+
+
+async def test_explanation_sees_the_request_for_its_language() -> None:
+    extracted = {
+        "operation": "compound_interest",
+        "principal": 10000,
+        "annual_rate": 0.03,
+        "years": 15,
+        "compounding_per_year": 12,
+    }
+    query = "Combien vaudront 10 000 francs à 3 % pendant 15 ans, composés mensuellement ?"
+    rt, model = runtime([select("financial-calculator"), json.dumps(extracted), "Réponse."])
+    result = await rt.run(query)
+    assert result.status == "success" and result.data["result"] == 15_674.32
+    explain_prompt = model.requests[2].messages[1].content
+    assert query in explain_prompt and "language of this request" in explain_prompt
+
+
+async def test_rejected_attempts_are_traced() -> None:
+    rt, _ = runtime(["not json", select("none")])
+    result = await rt.run("What is the capital of Switzerland?")
+    step = result.trace.steps[0]
+    assert step.attempts == 2
+    assert "no JSON value" in step.output_preview["rejected_attempts"][0]

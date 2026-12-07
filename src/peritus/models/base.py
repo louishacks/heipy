@@ -44,6 +44,7 @@ class StructuredResponse(BaseModel):
     model: str
     attempts: int
     usage: Usage = Field(default_factory=Usage)
+    rejected: list[str] = Field(default_factory=list)  # why earlier attempts were refused
 
 
 class Pricing(BaseModel):
@@ -135,6 +136,7 @@ class ModelAdapter(ABC):
         ]
         usage = Usage()
         last_error = ""
+        rejected: list[str] = []
         model = self.model_id
         for attempt in range(1, self.max_repairs + 2):
             response = await self.generate(request.model_copy(update={"messages": messages}))
@@ -142,7 +144,8 @@ class ModelAdapter(ABC):
             try:
                 data = _check(extract_json(response.text), schema)
             except (ValueError, ValidationError) as exc:
-                last_error = str(exc)
+                last_error = str(exc)[:300]
+                rejected.append(last_error)
                 messages += [
                     Message(role="assistant", content=response.text),
                     Message(
@@ -154,7 +157,9 @@ class ModelAdapter(ABC):
                 continue
             if isinstance(data, BaseModel):
                 data = data.model_dump(mode="json")
-            return StructuredResponse(data=data, model=model, attempts=attempt, usage=usage)
+            return StructuredResponse(
+                data=data, model=model, attempts=attempt, usage=usage, rejected=rejected
+            )
         raise StructuredOutputError(
             f"No valid structured output after {self.max_repairs + 1} attempts: {last_error}"
         )

@@ -65,6 +65,12 @@
       },
       "title": "Schedule",
       "type": "array"
+    },
+    "display": {
+      "default": "",
+      "description": "The result formatted for people.",
+      "title": "Display",
+      "type": "string"
     }
   },
   "required": [

@@ -4,7 +4,7 @@ description: Exact, deterministic financial calculations - compound interest, fu
 license: Apache-2.0
 metadata:
   title: Financial Calculator
-  version: "0.1.0"
+  version: "0.2.0"
   category: finance
   level: workflow
 ---
@@ -14,15 +14,19 @@ metadata:
 The numbers are computed by Python, checked by an independent recomputation, and only
 then explained. When you explain a result:
 
-1. Never recompute, round differently or "correct" a figure. Quote the values from the
-   data exactly as given, with their currency.
+1. Never recompute, round differently or "correct" a figure. Lead with the `display`
+   value (already formatted, e.g. "CHF 26'532.98" or "0.91 %") and quote other values
+   from the data exactly as given, with their currency.
 2. State the operation, the inputs that were used, and the formula in plain words.
 3. Repeat the assumptions listed in the result (compounding frequency, payment timing,
    no fees or taxes). They matter as much as the number.
-4. Rates are decimals in the data: 0.05 means 5 %.
-5. Do not give investment, tax or legal advice. You may say what the figure does not
+4. Rates are decimals in the data: 0.05 means 5 %. A growth rate can describe any
+   quantity (population, prices, revenue): describe it with the words of the request,
+   not as an "investment", unless the request is about one.
+5. Answer in the language of the user's request when it is provided; otherwise in English.
+6. Do not give investment, tax or legal advice. You may say what the figure does not
    take into account.
-6. Keep it short: three to six sentences.
+7. Keep it short: three to six sentences.
 
 Supported operations and their formulas are documented in
 [references/methodology.md](references/methodology.md).

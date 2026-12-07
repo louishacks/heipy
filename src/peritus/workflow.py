@@ -233,7 +233,13 @@ class WorkflowExecutor:
         self.retry_delay_s = retry_delay_s
 
     async def run(
-        self, skill: Skill, inputs: dict[str, Any], trace: RunTrace, *, explain: bool = True
+        self,
+        skill: Skill,
+        inputs: dict[str, Any],
+        trace: RunTrace,
+        *,
+        explain: bool = True,
+        request: str | None = None,
     ) -> WorkflowRun:
         scope: dict[str, Any] = {"inputs": inputs}
         run = WorkflowRun()
@@ -250,7 +256,7 @@ class WorkflowExecutor:
             clock = Stopwatch()
             try:
                 outcome, st.attempts = await run_with_policy(
-                    lambda step=step: self._execute(skill, step, scope),
+                    lambda step=step: self._execute(skill, step, scope, request),
                     timeout_s=step.timeout_s,
                     retries=step.retries,
                     retry_delay_s=self.retry_delay_s,
@@ -279,7 +285,9 @@ class WorkflowExecutor:
                 run.answer = outcome.output
         return run
 
-    async def _execute(self, skill: Skill, step: Step, scope: dict[str, Any]) -> StepOutcome:
+    async def _execute(
+        self, skill: Skill, step: Step, scope: dict[str, Any], request: str | None = None
+    ) -> StepOutcome:
         if step.tool:
             payload = resolve(step.input, scope)
             if not isinstance(payload, dict):
@@ -289,7 +297,7 @@ class WorkflowExecutor:
         if step.validate_:
             return self._validate(skill, step.validate_, scope)
         assert step.llm is not None
-        return await self._llm(skill, step.llm, scope)
+        return await self._llm(skill, step.llm, scope, request)
 
     def _validate(self, skill: Skill, spec: ValidateSpec, scope: dict[str, Any]) -> StepOutcome:
         if spec.schema_ref == "outputs":
@@ -311,7 +319,9 @@ class WorkflowExecutor:
             output={"valid": True, "schema": spec.schema_ref}, kind=ValueKind.VALIDATED
         )
 
-    async def _llm(self, skill: Skill, spec: LLMSpec, scope: dict[str, Any]) -> StepOutcome:
+    async def _llm(
+        self, skill: Skill, spec: LLMSpec, scope: dict[str, Any], request: str | None = None
+    ) -> StepOutcome:
         from peritus.models.base import Message, ModelRequest
 
         assert self.model is not None
@@ -322,23 +332,29 @@ class WorkflowExecutor:
         }
         prompt = skill.read_file(spec.prompt)
         data = json.dumps(context, ensure_ascii=False, indent=2, default=str)
-        request = ModelRequest(
+        user = f"{prompt.strip()}\n\n<data>\n{data}\n</data>"
+        if request:
+            user += (
+                "\n\nThe user's original request, for context only. Write your answer in "
+                f"the language of this request:\n<request>\n{request}\n</request>"
+            )
+        model_request = ModelRequest(
             messages=[
                 Message(role="system", content=f"{LLM_GUARDRAILS}\n\n{skill.body}".strip()),
-                Message(role="user", content=f"{prompt.strip()}\n\n<data>\n{data}\n</data>"),
+                Message(role="user", content=user),
             ],
             temperature=spec.temperature,
             max_tokens=spec.max_tokens,
         )
         if spec.output_schema is not None:
-            structured = await self.model.generate_structured(request, spec.output_schema)
+            structured = await self.model.generate_structured(model_request, spec.output_schema)
             return StepOutcome(
                 output=structured.data,
                 kind=ValueKind.GENERATED,
                 usage=structured.usage,
                 model=structured.model,
             )
-        response = await self.model.generate(request)
+        response = await self.model.generate(model_request)
         return StepOutcome(
             output=response.text,
             kind=ValueKind.GENERATED,

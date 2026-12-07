@@ -10,7 +10,8 @@
   - Done: OpenAI-compatible adapter (Infomaniak preset), native JSON-schema mode with fallback, budget cap with usage ledger, `.env` loading, `peritus probe`.
   - Done: live probe of Apertus v1.5 70B on Infomaniak (chat, json_schema and tool calling all work; see docs/models.md).
   - Done: automatic routing (word-overlap shortlist, enum selection with "none", schema-constrained extraction, deterministic grounding check, clarification), `peritus ask`.
-  - Next: live runs with Apertus (explanations, routing on a small set of requests), documented limits with measured latency and tokens.
+  - Done: first live run with Apertus (explanation + 9 routed requests, 8/9 correct, all figures exact; see docs/models.md) and fixes for what it revealed.
+  - Next: re-run to confirm the fixes and find why skill selection needs extra attempts.
 
 ## Later
 - Phase 4 — MCP client tools; Swiss Demographics, Swiss Economic Indicators, CSV Data Analyzer, Statistical Analysis.

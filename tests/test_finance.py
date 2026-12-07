@@ -219,3 +219,21 @@ async def test_registered_in_default_registry() -> None:
     assert reg.get("finance.verify").kind.value == "validated"
     with pytest.raises(InputValidationError):
         await reg.call("finance.calculate", {"operation": "present_value"})
+
+
+def test_display_is_formatted_deterministically() -> None:
+    money = calc(operation="compound_interest", principal=10_000, annual_rate=0.05, years=20)
+    rate = calc(operation="growth_rate", start_value=8.0, end_value=9.0, years=13)
+    assert money.display == "CHF 26'532.98"
+    assert rate.display == "0.91 %"
+
+
+def test_future_value_starts_from_zero_by_default() -> None:
+    r = calc(
+        operation="future_value",
+        annual_rate=0.04,
+        years=10,
+        periodic_payment=200,
+        payments_per_year=12,
+    )
+    assert r.result == 29_449.96

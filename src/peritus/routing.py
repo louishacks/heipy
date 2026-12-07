@@ -165,6 +165,19 @@ def ungrounded_values(inputs: Any, query: str, defaults: dict[str, Any]) -> list
 # --------------------------------------------------------------------------- router
 
 
+def compact_schema(schema: Any) -> str:
+    """Schema text for prompts: drops `title` and `discriminator` keys to save tokens."""
+
+    def strip(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: strip(x) for k, x in v.items() if k not in ("title", "discriminator")}
+        if isinstance(v, list):
+            return [strip(x) for x in v]
+        return v
+
+    return json.dumps(strip(schema), ensure_ascii=False, separators=(",", ":"))
+
+
 class Router:
     def __init__(self, model: ModelAdapter, *, max_candidates: int = 8) -> None:
         self.model = model
@@ -190,7 +203,7 @@ class Router:
             return decision
         decision.skill = selection["skill"] if selection["skill"] != NONE else None
         decision.confidence = selection.get("confidence")
-        decision.reason = selection.get("reason")
+        decision.reason = (selection.get("reason") or "")[:200] or None
         if decision.skill is None:
             return decision
 
@@ -240,11 +253,12 @@ class Router:
         decision.steps.append(st)
         clock = Stopwatch()
         try:
-            data, usage, attempts = await coro
+            data, usage, attempts, rejected = await coro
         except (StructuredOutputError, ModelError) as exc:
             st.status, st.error, st.duration_ms = "failed", f"{type(exc).__name__}: {exc}", clock.ms
             return None
-        st.duration_ms, st.usage, st.attempts, st.output_preview = clock.ms, usage, attempts, data
+        st.duration_ms, st.usage, st.attempts = clock.ms, usage, attempts
+        st.output_preview = {"data": data, "rejected_attempts": rejected} if rejected else data
         decision.usage = decision.usage.add(usage)
         return data
 
@@ -256,7 +270,7 @@ class Router:
             "properties": {
                 "skill": {"type": "string", "enum": [*names, NONE]},
                 "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
-                "reason": {"type": "string", "maxLength": 200},
+                "reason": {"type": "string"},
             },
             "required": ["skill", "confidence", "reason"],
             "additionalProperties": False,
@@ -274,7 +288,7 @@ class Router:
             max_tokens=200,
         )
         out = await self.model.generate_structured(request, schema)
-        return out.data, out.usage, out.attempts
+        return out.data, out.usage, out.attempts, out.rejected
 
     async def _extract(self, query: str, skill: Skill) -> tuple[dict, Usage, int]:
         request = ModelRequest(
@@ -283,7 +297,7 @@ class Router:
                 Message(
                     role="user",
                     content=f"Skill: {skill.name}: {skill.description}\n\n"
-                    f"Input JSON Schema:\n{json.dumps(skill.input_schema, ensure_ascii=False)}"
+                    f"Input JSON Schema:\n{compact_schema(skill.input_schema)}"
                     f"\n\n<request>\n{query}\n</request>",
                 ),
             ],
@@ -291,4 +305,4 @@ class Router:
             max_tokens=500,
         )
         out = await self.model.generate_structured(request, skill.input_schema or {})
-        return out.data, out.usage, out.attempts
+        return out.data, out.usage, out.attempts, out.rejected

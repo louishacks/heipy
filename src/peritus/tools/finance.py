@@ -46,7 +46,7 @@ class CompoundInterestInput(_Input):
 
 class FutureValueInput(_Input):
     operation: Literal["future_value"]
-    present_value: Amount
+    present_value: Amount = 0.0
     annual_rate: Rate
     years: Years
     periodic_payment: Amount = 0.0
@@ -112,6 +112,16 @@ class FinanceResult(BaseModel):
     formula: str
     assumptions: list[str]
     schedule: list[YearBalance] = Field(default_factory=list)
+    display: str = Field(default="", description="The result formatted for people.")
+
+    @model_validator(mode="after")
+    def _format(self) -> FinanceResult:
+        if not self.display:
+            if self.unit == "ratio":
+                self.display = f"{self.result * 100:.2f} %"
+            else:
+                self.display = f"{self.unit} {self.result:,.2f}".replace(",", "'")
+        return self
 
 
 class VerifyInput(BaseModel):

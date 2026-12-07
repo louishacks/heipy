@@ -101,3 +101,31 @@ Consequences: `MODEL_STRUCTURED_OUTPUT=json_schema` is recommended for Apertus o
 Infomaniak. The base URL scheme `https://api.infomaniak.com/2/ai/<PRODUCT_ID>/openai/v1`
 is confirmed. Prices are still the ones from the ecosystem review, not read from an
 invoice.
+
+### First live routing run — 2026-12-07 (before the fixes in the next commit)
+
+`MODEL_STRUCTURED_OUTPUT=json_schema`, Apertus v1.5 70B on Infomaniak, one explanation run
+and nine routed requests, each run once (n = 1, indicative only). Total cost CHF 0.0331.
+
+| # | Request (short) | Expected | Status | Correct? |
+|---|---|---|---|---|
+| 1 | CHF 10'000, 20 y, 5 % | 26'532.98 | success, 26'532.98 | yes |
+| 2 | FR: 10 000 fr., 3 %, 15 y, monthly | 15'674.32 | success, 15'674.32 | yes (explanation in English) |
+| 3 | save 200/month, 10 y, 4 % | 29'449.96 | needs_clarification | **no**: implied initial amount 0 refused |
+| 4 | PV of 50'000 in 8 y at 6 % | 31'370.62 | success, 31'370.62 | yes |
+| 5 | 1000 CHF, 10 y, 2 % inflation | 820.35 | success, 820.35 | yes |
+| 6 | population 8.0 M → 9.0 M in 13 y | 0.91 %/y | success, 0.0091014017 | yes (awkward wording) |
+| 7 | CHF 10'000 at 5 %, no duration | clarification | needs_clarification (model had invented `years: 1`, grounding caught it) | yes |
+| 8 | weather in Bern | no_match | no_match | yes |
+| 9 | capital of Switzerland | no_match | no_match | yes |
+
+Observations: 8/9 routed correctly; every computed figure was exact. Skill selection never
+passed on its first structured attempt (2–3 attempts, up to 5.7 s); extraction always did
+(~4,250 input tokens). Routed runs took 4.3–9.8 s and CHF 0.004–0.005 each; an explanation
+alone took 2.4 s and ~1,200 tokens.
+
+Fixes made after this run: future value starts from 0 by default; the explanation sees
+the user's request and answers in its language; results carry a deterministic `display`
+string; the selection schema no longer has a `maxLength` constraint, and rejected attempts
+are now recorded in the trace (`rejected_attempts`) so the cause can be seen; schemas in
+prompts are compacted.
