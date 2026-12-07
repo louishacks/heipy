@@ -11,6 +11,7 @@ Currency amounts are rounded to 2 decimals and ratios to 10 decimals in outputs.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 import numpy_financial as npf
@@ -321,7 +322,7 @@ def growth_rate(req: GrowthRateInput) -> FinanceResult:
     )
 
 
-_DISPATCH: dict[str, Any] = {
+_DISPATCH: dict[str, Callable[[Any], FinanceResult]] = {
     "compound_interest": compound_interest,
     "future_value": future_value,
     "present_value": present_value,
@@ -340,8 +341,10 @@ def calculate(params: CalculateInput) -> FinanceResult:
 def _independent(req: Any) -> float:
     """Closed-form recomputation in plain Python, without numpy-financial."""
     if isinstance(req, CompoundInterestInput):
-        return req.principal * (1 + req.annual_rate / req.compounding_per_year) ** (
-            req.compounding_per_year * req.years
+        return float(
+            req.principal
+            * (1 + req.annual_rate / req.compounding_per_year)
+            ** (req.compounding_per_year * req.years)
         )
     if isinstance(req, FutureValueInput | PresentValueInput):
         i, n = req.annual_rate / req.payments_per_year, req.payments_per_year * req.years
@@ -350,14 +353,14 @@ def _independent(req: Any) -> float:
         if req.payment_timing == "begin":
             annuity *= 1 + i
         if isinstance(req, FutureValueInput):
-            return req.present_value * growth + req.periodic_payment * annuity
-        return (req.future_value - req.periodic_payment * annuity) / growth
+            return float(req.present_value * growth + req.periodic_payment * annuity)
+        return float((req.future_value - req.periodic_payment * annuity) / growth)
     if isinstance(req, InflationInput):
-        log_factor = (
-            sum(math.log1p(r) for r in req.yearly_rates)
-            if req.yearly_rates is not None
-            else req.years * math.log1p(req.annual_inflation_rate)  # type: ignore[operator]
-        )
+        if req.yearly_rates is not None:
+            log_factor = sum(math.log1p(r) for r in req.yearly_rates)
+        else:  # the input validator requires both when there are no yearly rates
+            assert req.years is not None and req.annual_inflation_rate is not None
+            log_factor = req.years * math.log1p(req.annual_inflation_rate)
         factor = math.exp(log_factor)
         return req.amount * factor if req.direction == "future_cost" else req.amount / factor
     if isinstance(req, GrowthRateInput):

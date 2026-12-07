@@ -16,7 +16,8 @@ from peritus import catalog, documents, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
-from peritus.result import RunResult, StepOutput, ValueKind
+from peritus.prefill import Draft
+from peritus.result import RunResult, RunStatus, StepOutput, ValueKind
 from peritus.routing import MAX_QUERY_CHARS, Router
 from peritus.skills import Skill, SkillRegistry
 from peritus.tools import ToolRegistry, default_registry
@@ -147,7 +148,7 @@ class Runtime:
                 skill, inputs, trace, explain
             )
 
-        status = "failed" if failed else "partial" if partial else "success"
+        status: RunStatus = "failed" if failed else "partial" if partial else "success"
         trace.status, trace.error, trace.duration_ms = status, error, clock.ms
         trace.sources = [s.model_dump(mode="json") for s in sources]
         result = RunResult(
@@ -207,10 +208,11 @@ class Runtime:
 
         run_id = uuid.uuid4().hex
         answer = decision.clarification or ("None of the available skills can handle this request.")
+        status: RunStatus = "no_match" if decision.status == "ready" else decision.status
         trace = RunTrace(
             run_id=run_id,
             skill=decision.skill or "",
-            status=decision.status,
+            status=status,
             inputs=self.redact(preview({"query": query})),
             steps=decision.steps,
             usage=decision.usage,
@@ -221,13 +223,13 @@ class Runtime:
         return RunResult(
             run_id=run_id,
             skill=decision.skill or "",
-            status=decision.status,
+            status=status,
             answer=answer,
             route=route,
             trace=trace,
         )
 
-    async def prefill(self, query: str, *, skill: str | None = None) -> prefill.Draft:
+    async def prefill(self, query: str, *, skill: str | None = None) -> Draft:
         """Choose a skill (unless `skill` is given) and fill its form from `query`,
         without running anything. The draft says where each value comes from and what
         deserves a second look; run the confirmed values with `run_skill`."""
@@ -246,7 +248,7 @@ class Runtime:
         instruction: str | None = None,
         skill: str | None = None,
         operation: str | None = None,
-    ) -> prefill.Draft:
+    ) -> Draft:
         """Fill a form from a document, without running anything.
 
         Python reads the document first (`documents.deterministic_fill`); the model is
@@ -334,7 +336,7 @@ class Runtime:
 
     async def _answer_only(
         self, skill: Skill, inputs: dict[str, Any], trace: RunTrace, explain: bool
-    ) -> tuple[dict[str, StepOutput], list, str | None, str | None, bool, bool]:
+    ) -> tuple[dict[str, StepOutput], list[Any], str | None, str | None, bool, bool]:
         """Knowledge (or tool-level) skill without workflow: one model call with SKILL.md."""
         step = StepTrace(id="answer", type="llm")
         trace.steps.append(step)

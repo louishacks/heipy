@@ -60,7 +60,7 @@ def anthropic_schema(schema: Any) -> Any:
         return [anthropic_schema(v) for v in schema]
     if not isinstance(schema, dict):
         return schema
-    out = {}
+    out: dict[str, Any] = {}
     for key, value in schema.items():
         if key in _UNSUPPORTED:
             continue
