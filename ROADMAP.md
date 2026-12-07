@@ -11,7 +11,8 @@
   - Done: live probe of Apertus v1.5 70B on Infomaniak (chat, json_schema and tool calling all work; see docs/models.md).
   - Done: automatic routing (word-overlap shortlist, enum selection with "none", schema-constrained extraction, deterministic grounding check, clarification), `peritus ask`.
   - Done: first live run with Apertus (explanation + 9 routed requests, 8/9 correct, all figures exact; see docs/models.md) and fixes for what it revealed.
-  - Next: re-run to confirm the fixes and find why skill selection needs extra attempts.
+  - Done: second and third live runs confirmed the fixes; skill selection now asks for the plain skill name (Apertus answered with the bare name even in json_schema mode).
+  - Next: confirm one-call selection live, then Phase 4.
 
 ## Later
 - Phase 4 — MCP client tools; Swiss Demographics, Swiss Economic Indicators, CSV Data Analyzer, Statistical Analysis.

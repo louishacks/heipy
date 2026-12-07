@@ -24,7 +24,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from peritus.errors import ModelError, StructuredOutputError
-from peritus.models.base import Message, ModelAdapter, ModelRequest
+from peritus.models.base import Message, ModelAdapter, ModelRequest, extract_json
 from peritus.skills import Skill, SkillLevel
 from peritus.trace import StepTrace, Stopwatch, Usage
 
@@ -165,6 +165,19 @@ def ungrounded_values(inputs: Any, query: str, defaults: dict[str, Any]) -> list
 # --------------------------------------------------------------------------- router
 
 
+def _match_choice(text: str, allowed: list[str]) -> str | None:
+    """Exact (case-insensitive) match of a short reply against the allowed names."""
+    cleaned = text.strip().strip("`'\".* \n").lower()
+    if cleaned in allowed:
+        return cleaned
+    try:
+        data = extract_json(text)
+    except ValueError:
+        return None
+    skill = data.get("skill") if isinstance(data, dict) else None
+    return skill if isinstance(skill, str) and skill in allowed else None
+
+
 def compact_schema(schema: Any) -> str:
     """Schema text for prompts: drops `title` and `discriminator` keys to save tokens."""
 
@@ -262,33 +275,63 @@ class Router:
         decision.usage = decision.usage.add(usage)
         return data
 
-    async def _select(self, query: str, candidates: list[Skill]) -> tuple[dict, Usage, int]:
+    async def _select(
+        self, query: str, candidates: list[Skill]
+    ) -> tuple[dict, Usage, int, list[str]]:
+        """Ask for the skill name as plain text, matched exactly against the candidates.
+
+        Measured on Apertus v1.5 70B (Infomaniak, json_schema mode): asked for a JSON
+        object, the first reply was the bare skill name every time. A plain name is
+        cheaper and easy to check deterministically; a JSON object with a `skill` field
+        is accepted too. Only if neither matches is a structured reply requested.
+        """
         names = [s.name for s in candidates]
+        allowed = [*names, NONE]
         listing = "\n".join(f"- {s.name}: {s.description}" for s in candidates)
+        question = f"Skills:\n{listing}\n\n<request>\n{query}\n</request>\n\n"
+        plain = ModelRequest(
+            messages=[
+                Message(role="system", content=SELECT_SYSTEM),
+                Message(
+                    role="user",
+                    content=question + "Reply with the name of the skill exactly as listed, "
+                    "or none. Reply with that single word only.",
+                ),
+            ],
+            temperature=0,
+            max_tokens=30,
+        )
+        response = await self.model.generate(plain)
+        choice = _match_choice(response.text, allowed)
+        if choice is not None:
+            return {"skill": choice}, response.usage, 1, []
+        rejected = [f"plain reply is not a listed skill: {response.text[:80]!r}"]
+
         schema = {
             "type": "object",
             "properties": {
-                "skill": {"type": "string", "enum": [*names, NONE]},
+                "skill": {"type": "string", "enum": allowed},
                 "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
                 "reason": {"type": "string"},
             },
             "required": ["skill", "confidence", "reason"],
             "additionalProperties": False,
         }
-        request = ModelRequest(
+        structured = ModelRequest(
             messages=[
                 Message(role="system", content=SELECT_SYSTEM),
-                Message(
-                    role="user",
-                    content=f"Skills:\n{listing}\n\n<request>\n{query}\n</request>\n\n"
-                    "Which skill should handle this request?",
-                ),
+                Message(role="user", content=question + "Which skill should handle this request?"),
             ],
             temperature=0,
             max_tokens=512,
         )
-        out = await self.model.generate_structured(request, schema)
-        return out.data, out.usage, out.attempts, out.rejected
+        out = await self.model.generate_structured(structured, schema)
+        return (
+            out.data,
+            response.usage.add(out.usage),
+            1 + out.attempts,
+            rejected + out.rejected,
+        )
 
     async def _extract(self, query: str, skill: Skill) -> tuple[dict, Usage, int]:
         request = ModelRequest(

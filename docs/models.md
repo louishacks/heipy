@@ -54,8 +54,9 @@ validate, the adapter falls back to the prompt-based method.
 
 1. If there are more than 8 skills, keep the 8 whose name and description share the most
    words with the request (no embeddings).
-2. The model picks one skill name from an enum, or `none`. `none` returns status
-   `no_match`; nothing runs.
+2. The model names one skill, or `none`, as plain text; the reply must match a listed
+   name exactly (case-insensitive). Only if it does not is a structured reply (enum)
+   requested. `none` returns status `no_match`; nothing runs.
 3. The model fills the skill's input JSON Schema (structured output, validated).
 4. Grounding check, deterministic: every number in the extracted inputs must appear in the
    request (a percentage may become a decimal; "monthly", "quarterly", "daily"… imply
@@ -129,3 +130,18 @@ the user's request and answers in its language; results carry a deterministic `d
 string; the selection schema no longer has a `maxLength` constraint, and rejected attempts
 are now recorded in the trace (`rejected_attempts`) so the cause can be seen; schemas in
 prompts are compacted.
+
+### Second and third live runs — 2026-12-07
+
+Second run (requests 1, 2, 3, 6, 8 after the fixes): all five correct. The savings plan
+now succeeds (CHF 29'449.96), the French request gets a French explanation, and the
+growth rate is shown as 0.91 % and described as population growth. Cost CHF 0.0170.
+
+Skill selection still needed two attempts every time. The third run recorded why: in
+`json_schema` mode the first reply was a short, complete non-JSON reply (finish_reason
+`stop`, 20 characters for `financial-calculator`, 4 for `none`), i.e. the bare skill
+name. Selection now asks for the plain name first and matches it exactly against the
+candidates (one call instead of two). Extraction kept succeeding on the first attempt
+(~3,600 input tokens after compacting the schema, down from ~4,250).
+
+Total spent on live tests so far (probe + three runs): CHF 0.054.

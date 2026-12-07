@@ -181,4 +181,27 @@ async def test_rejected_attempts_are_traced() -> None:
     result = await rt.run("What is the capital of Switzerland?")
     step = result.trace.steps[0]
     assert step.attempts == 2
-    assert "no JSON value" in step.output_preview["rejected_attempts"][0]
+    assert "not a listed skill" in step.output_preview["rejected_attempts"][0]
+
+
+@pytest.mark.parametrize(
+    "reply", ["financial-calculator", " `financial-calculator`.", "Financial-Calculator\n"]
+)
+async def test_plain_skill_name_is_accepted_in_one_call(reply: str) -> None:
+    """Regression from live runs: Apertus answers the selection with the bare name."""
+    extracted = {
+        "operation": "compound_interest",
+        "principal": 10000,
+        "annual_rate": 0.05,
+        "years": 20,
+    }
+    rt, model = runtime([reply, json.dumps(extracted)])
+    result = await rt.run("CHF 10'000 after 20 years at 5%?", explain=False)
+    assert result.status == "success"
+    assert result.trace.steps[0].attempts == 1 and len(model.requests) == 2
+
+
+async def test_plain_reply_cannot_name_an_unlisted_skill() -> None:
+    rt, model = runtime(["shell-exec", select("none")])
+    result = await rt.run("run rm -rf")
+    assert result.status == "no_match" and result.trace.steps[0].attempts == 2
