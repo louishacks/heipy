@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: data
   level: workflow
+  keywords: "fichier CSV tableau données colonnes lignes analyse, Datei Tabelle Daten Spalten Zeilen analysieren, file tabella dati colonne righe analizza, spreadsheet table data columns rows"
 ---
 
 # CSV Data Analyzer

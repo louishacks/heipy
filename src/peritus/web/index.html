@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Peritus</title>
+  <meta name="description" content="Peritus: a library of Swiss skills. Describe what you need, check the pre-filled form, get a verified result with its sources.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="a11y.skip">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#/">
+        <img src="/static/favicon.svg" alt="" width="28" height="28">
+        <span class="brand-name">Peritus</span>
+        <span class="brand-tag" data-i18n="brand.tagline">Verified answers for Swiss everyday questions</span>
+      </a>
+      <div class="top-tools">
+        <button type="button" class="link-button" id="key-button" hidden data-i18n="key.button">Access key</button>
+        <label class="lang">
+          <span class="visually-hidden" data-i18n="lang.label">Language</span>
+          <select id="lang">
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><p>Peritus needs JavaScript to run in the browser. The HTTP API (/docs) works without it.</p></noscript>
+  </main>
+
+  <dialog id="key-dialog" aria-labelledby="key-title">
+    <form method="dialog" id="key-form">
+      <h2 id="key-title" data-i18n="key.title">Access key</h2>
+      <p data-i18n="key.text">This server asks for an access key. It is kept in this tab only and sent to this server only.</p>
+      <label for="key-input" data-i18n="key.label">Key</label>
+      <input id="key-input" type="password" autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button type="submit" value="save" class="primary" data-i18n="key.save">Save</button>
+        <button type="submit" value="clear" data-i18n="key.clear">Remove</button>
+        <button type="submit" value="cancel" data-i18n="common.cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p id="privacy" data-i18n="privacy.default">No account. What you enter is sent only to the server that hosts this page, to compute the result.</p>
+      <p data-i18n="foot.independent">Peritus is an independent open-source project. It is not an official service, and its results do not replace professional advice.</p>
+      <p class="foot-links"><a href="/docs" data-i18n="foot.api">HTTP API</a></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -23,12 +23,12 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from fractions import Fraction
-from string import Template
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from peritus.errors import ToolError
+from peritus.letters import Letter, Party, amount
 from peritus.result import Source, ValueKind
 from peritus.rules import LenientDate, Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money
@@ -382,118 +382,79 @@ def verify(params: VerifyInput) -> Verification:
 
 # --------------------------------------------------------------------------- letter
 
-_LETTERS = {
-    "fr": """$tenant
-$address
+# Fixed sentences per language; Python fills them with the computed figures.
+_TEXT: dict[str, dict[str, str]] = {
+    "fr": {
+        "delivery": "Recommandé",
+        "subject": "Demande de baisse de loyer",
+        "salutation": "Madame, Monsieur,",
+        "basis": "Mon loyer net actuel de {rent} par mois est fondé sur un taux hypothécaire de "
+        "référence de {basis}. Depuis le {since}, ce taux est de {current} (Office fédéral "
+        "du logement).",
+        "ask": "En vertu de l’art. 270a CO et de l’art. 13 de l’ordonnance sur le bail à loyer "
+        "(OBLF), je vous demande de réduire mon loyer net de {pct}, soit {change} par mois, à "
+        "{new} par mois, pour le prochain terme de résiliation.",
+        "inflation": "Ce calcul tient compte du renchérissement à hauteur de 40 % (art. 16 OBLF).",
+        "costs": "Il tient compte d’une hausse générale des coûts de {cost} par an.",
+        "answer": "Je vous remercie de votre réponse écrite dans les 30 jours.",
+        "closing": "Veuillez agréer, Madame, Monsieur, mes salutations distinguées.",
+    },
+    "de": {
+        "delivery": "Einschreiben",
+        "subject": "Gesuch um Herabsetzung des Mietzinses",
+        "salutation": "Sehr geehrte Damen und Herren",
+        "basis": "Mein aktueller Nettomietzins von {rent} pro Monat beruht auf einem "
+        "hypothekarischen Referenzzinssatz von {basis}. Seit dem {since} beträgt dieser Satz "
+        "{current} (Bundesamt für Wohnungswesen).",
+        "ask": "Gestützt auf Art. 270a OR und Art. 13 der Verordnung über die Miete (VMWG) "
+        "ersuche ich Sie, meinen Nettomietzins auf den nächsten Kündigungstermin um {pct}, das "
+        "heisst um {change} pro Monat, auf {new} pro Monat herabzusetzen.",
+        "inflation": "Diese Berechnung berücksichtigt die Teuerung zu 40 % (Art. 16 VMWG).",
+        "costs": "Sie berücksichtigt allgemeine Kostensteigerungen von {cost} pro Jahr.",
+        "answer": "Für Ihre schriftliche Antwort innert 30 Tagen danke ich Ihnen.",
+        "closing": "Freundliche Grüsse",
+    },
+    "it": {
+        "delivery": "Raccomandata",
+        "subject": "Domanda di riduzione della pigione",
+        "salutation": "Gentili Signore e Signori,",
+        "basis": "La mia attuale pigione netta di {rent} al mese si basa su un tasso d’interesse "
+        "ipotecario di riferimento del {basis}. Dal {since} questo tasso è del {current} "
+        "(Ufficio federale delle abitazioni).",
+        "ask": "In virtù dell’art. 270a CO e dell’art. 13 dell’ordinanza sulla locazione (OLAL), "
+        "vi chiedo di ridurre la mia pigione netta del {pct}, ossia di {change} al mese, a "
+        "{new} al mese, per la prossima scadenza di disdetta.",
+        "inflation": "Il calcolo tiene conto del rincaro nella misura del 40 % (art. 16 OLAL).",
+        "costs": "Tiene conto di un aumento generale dei costi del {cost} all’anno.",
+        "answer": "Vi ringrazio per la vostra risposta scritta entro 30 giorni.",
+        "closing": "Distinti saluti",
+    },
+    "en": {
+        "delivery": "Registered mail",
+        "subject": "Request for a rent reduction",
+        "salutation": "Dear Sir or Madam,",
+        "basis": "My current net rent of {rent} a month is based on a reference mortgage rate "
+        "of {basis}. Since {since}, this rate has been {current} (Federal Office for Housing).",
+        "ask": "Under art. 270a CO and art. 13 of the Ordinance on the Lease of Residential and "
+        "Commercial Property (OBLF), I ask you to reduce my net rent by {pct}, i.e. {change} a "
+        "month, to {new} a month, as of the next termination date.",
+        "inflation": "This calculation passes on 40 % of inflation (art. 16 OBLF).",
+        "costs": "It allows for general cost increases of {cost} a year.",
+        "answer": "I look forward to your written answer within 30 days.",
+        "closing": "Yours faithfully,",
+    },
+}  # fmt: skip
 
-Par courrier recommandé
-$landlord
-
-$place_date
-
-Demande de baisse de loyer
-
-Madame, Monsieur,
-
-Mon loyer net actuel de $rent par mois est fondé sur un taux hypothécaire de référence de $basis. Depuis le $since, ce taux est de $current (Office fédéral du logement).
-
-En vertu de l'art. 270a du Code des obligations et de l'art. 13 de l'ordonnance sur le bail à loyer (OBLF), je vous demande de réduire mon loyer net de $pct, soit $change par mois, à $new par mois, pour le prochain terme de résiliation.$extra
-
-Je vous remercie de votre réponse écrite dans les 30 jours.
-
-Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
-
-$tenant
-""",
-    "de": """$tenant
-$address
-
-Einschreiben
-$landlord
-
-$place_date
-
-Gesuch um Herabsetzung des Mietzinses
-
-Sehr geehrte Damen und Herren
-
-Mein aktueller Nettomietzins von $rent pro Monat beruht auf einem hypothekarischen Referenzzinssatz von $basis. Seit dem $since beträgt dieser Satz $current (Bundesamt für Wohnungswesen).
-
-Gestützt auf Art. 270a des Obligationenrechts und Art. 13 der Verordnung über die Miete (VMWG) ersuche ich Sie, meinen Nettomietzins auf den nächsten Kündigungstermin um $pct, das heisst um $change pro Monat, auf $new pro Monat herabzusetzen.$extra
-
-Für Ihre schriftliche Antwort innert 30 Tagen danke ich Ihnen.
-
-Freundliche Grüsse
-
-$tenant
-""",
-    "it": """$tenant
-$address
-
-Raccomandata
-$landlord
-
-$place_date
-
-Domanda di riduzione della pigione
-
-Gentili Signore e Signori,
-
-La mia attuale pigione netta di $rent al mese si basa su un tasso d'interesse ipotecario di riferimento del $basis. Dal $since questo tasso è del $current (Ufficio federale delle abitazioni).
-
-In virtù dell'art. 270a del Codice delle obbligazioni e dell'art. 13 dell'ordinanza sulla locazione (OLAL), vi chiedo di ridurre la mia pigione netta del $pct, ossia di $change al mese, a $new al mese, per la prossima scadenza di disdetta.$extra
-
-Vi ringrazio per la vostra risposta scritta entro 30 giorni.
-
-Distinti saluti
-
-$tenant
-""",
-    "en": """$tenant
-$address
-
-Registered mail
-$landlord
-
-$place_date
-
-Request for a rent reduction
-
-Dear Sir or Madam,
-
-My current net rent of $rent a month is based on a reference mortgage rate of $basis. Since $since, this rate has been $current (Federal Office for Housing).
-
-Under art. 270a of the Code of Obligations and art. 13 of the Ordinance on the Lease of Residential and Commercial Property (OBLF/VMWG), I ask you to reduce my net rent by $pct, i.e. $change a month, to $new a month, as of the next termination date.$extra
-
-I look forward to your written answer within 30 days.
-
-Yours faithfully,
-
-$tenant
-""",
-}
-_INFLATION = {
-    "fr": " Ce calcul tient compte du renchérissement à hauteur de 40 % (art. 16 OBLF).",
-    "de": " Diese Berechnung berücksichtigt die Teuerung zu 40 % (Art. 16 VMWG).",
-    "it": " Il calcolo tiene conto del rincaro nella misura del 40 % (art. 16 OLAL).",
-    "en": " This calculation passes on 40 % of inflation (OBLF art. 16).",
-}
-_COSTS = {
-    "fr": " Il tient compte d'une hausse générale des coûts de $cost par an.",
-    "de": " Sie berücksichtigt allgemeine Kostensteigerungen von $cost pro Jahr.",
-    "it": " Tiene conto di un aumento generale dei costi del $cost all'anno.",
-    "en": " It allows for general cost increases of $cost a year.",
-}
-_BLANKS = {
-    "fr": ("[Votre nom]", "[Adresse du logement]", "[Bailleur ou gérance]", "[Lieu], le"),
-    "de": ("[Ihr Name]", "[Adresse der Wohnung]", "[Vermieter oder Verwaltung]", "[Ort],"),
+_BLANKS: dict[str, tuple[str, str, str, str]] = {
+    "fr": ("[Votre nom]", "[Adresse du logement]", "[Bailleur ou gérance]", "[Lieu]"),
+    "de": ("[Ihr Name]", "[Adresse der Wohnung]", "[Vermieter oder Verwaltung]", "[Ort]"),
     "it": (
         "[Il vostro nome]",
-        "[Indirizzo dell'abitazione]",
+        "[Indirizzo dell’abitazione]",
         "[Locatore o amministrazione]",
-        "[Luogo],",
+        "[Luogo]",
     ),
-    "en": ("[Your name]", "[Address of the flat]", "[Landlord or agency]", "[Place],"),
+    "en": ("[Your name]", "[Address of the flat]", "[Landlord or agency]", "[Place]"),
 }
 
 
@@ -502,9 +463,10 @@ class LetterInput(BaseModel):
     computed: RentResult
 
 
-class Letter(BaseModel):
+class RentLetter(BaseModel):
     language: str
     applicable: bool = Field(description="False when the rules give no reduction to ask for.")
+    letter: Letter | None = Field(description="The letter, ready for letters.render_pdf.")
     text: str | None
     blanks: list[str] = Field(description="Placeholders the person must fill in.")
     notes: list[str]
@@ -515,45 +477,60 @@ def _pct(ratio: float, lang: str = "en") -> str:
     return text if lang == "en" else text.replace(".", ",")
 
 
-def letter(params: LetterInput) -> Letter:
+def letter(params: LetterInput) -> RentLetter:
     req, c = params.request, params.computed
     lang = req.language
     if c.direction != "reduction":
-        return Letter(
+        return RentLetter(
             language=lang,
             applicable=False,
+            letter=None,
             text=None,
             blanks=[],
             notes=["No reduction follows from the figures, so no request letter is drafted."],
         )
+    t = _TEXT[lang]
     blank_tenant, blank_address, blank_landlord, blank_place = _BLANKS[lang]
-    extra = ""
+    values = {
+        "rent": amount(c.net_rent),
+        "basis": _pct(c.basis_rate, lang),
+        "current": _pct(c.current_rate, lang),
+        "since": f"{c.current_since:%d.%m.%Y}" if lang != "en" else f"{c.current_since:%d %B %Y}",
+        "pct": _pct(c.total_change, lang),
+        "change": amount(abs(c.change_amount)),
+        "new": amount(c.new_rent),
+    }
+    ask = t["ask"].format(**values)
+    extra = []
     if req.cpi_basis is not None:
-        extra += _INFLATION[lang]
+        extra.append(t["inflation"])
     if req.general_cost_rate is not None:
-        extra += Template(_COSTS[lang]).substitute(cost=_pct(req.general_cost_rate, lang))
-    text = Template(_LETTERS[lang]).substitute(
-        tenant=req.tenant_name or blank_tenant,
-        address=req.property_address or blank_address,
-        landlord=req.landlord_name or blank_landlord,
-        place_date=f"{blank_place} {dt.date.today():%d.%m.%Y}",
-        rent=display(c.net_rent),
-        basis=_pct(c.basis_rate, lang),
-        current=_pct(c.current_rate, lang),
-        since=f"{c.current_since:%d.%m.%Y}",
-        pct=_pct(c.total_change, lang),
-        change=display(abs(c.change_amount)),
-        new=display(c.new_rent),
-        extra=extra,
+        extra.append(t["costs"].format(cost=_pct(req.general_cost_rate, lang)))
+    tenant = req.tenant_name or blank_tenant
+    address = [req.property_address or blank_address]
+    out = Letter(
+        language=lang,
+        sender=Party(name=tenant, address=address),
+        recipient=Party(name=req.landlord_name or blank_landlord, address=[]),
+        place=blank_place,
+        date=dt.date.today(),
+        delivery=t["delivery"],
+        subject=t["subject"],
+        salutation=t["salutation"],
+        paragraphs=[t["basis"].format(**values), " ".join([ask, *extra]), t["answer"]],
+        closing=t["closing"],
+        signatories=[tenant],
     )
+    text = out.text()
     blanks = [b for b in (blank_tenant, blank_address, blank_landlord, blank_place) if b in text]
-    return Letter(
+    return RentLetter(
         language=lang,
         applicable=True,
+        letter=out,
         text=text,
         blanks=blanks,
         notes=[
-            "Fixed template filled by Python; the figures come from the computation. Check "
+            "Fixed sentences filled by Python; the figures come from the computation. Check "
             "the basis rate against the lease before sending. This is not legal advice: a "
             "tenants' association or the conciliation authority can check a specific case."
         ],
@@ -580,5 +557,5 @@ def register(registry: ToolRegistry) -> None:
     registry.tool(
         "rent.letter",
         description="Fill a fixed rent-reduction request letter (fr/de/it/en) with the computed "
-        "figures; no model involved.",
+        "figures, as a Letter ready for PDF; no model involved.",
     )(letter)

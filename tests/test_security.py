@@ -84,7 +84,8 @@ def test_api_key_required_when_configured() -> None:
     # public routes stay open: health, privacy, the Playground and the API docs
     for path in ("/health", "/privacy", "/openapi.json"):
         assert c.get(path).status_code == 200, path
-    assert c.get("/static/app.js").status_code == 404  # public, so not 401
+    assert c.get("/static/app.js").status_code == 200  # the Playground stays public
+    assert c.get("/").status_code == 200
 
 
 def test_cors_preflight_and_errors_carry_cors_headers() -> None:

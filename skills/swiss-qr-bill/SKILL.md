@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: accounting
   level: workflow
+  keywords: "facture QR bulletin de versement référence IBAN contrôle, QR-Rechnung Einzahlungsschein Referenz IBAN prüfen, fattura QR polizza di versamento riferimento IBAN verifica, invoice payment slip reference check"
 ---
 
 # Swiss QR-bill

@@ -1,0 +1,21 @@
+fr:
+  title: Cours de change du franc
+  description: Cours moyens annuels du franc suisse face aux autres monnaies, publiés par la Banque nationale suisse, et leur évolution entre deux années.
+  fields:
+    currency: {label: Monnaie, description: "Code ISO de la monnaie étrangère."}
+    start_year: Année de départ
+    end_year: Année finale
+de:
+  title: Wechselkurse des Frankens
+  description: Jahresdurchschnittskurse des Schweizer Frankens gegenüber anderen Währungen von der Schweizerischen Nationalbank und ihre Veränderung zwischen zwei Jahren.
+  fields:
+    currency: {label: Währung, description: "ISO-Code der Fremdwährung."}
+    start_year: Anfangsjahr
+    end_year: Endjahr
+it:
+  title: Cambi del franco
+  description: Corsi medi annui del franco svizzero rispetto ad altre valute, pubblicati dalla Banca nazionale svizzera, e la loro variazione tra due anni.
+  fields:
+    currency: {label: Valuta, description: "Codice ISO della valuta estera."}
+    start_year: Anno iniziale
+    end_year: Anno finale

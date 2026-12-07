@@ -1,7 +1,7 @@
 # Peritus runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
-languages: [en]
+languages: [en, fr, de, it]
 permissions:
   network: false
   filesystem: false
@@ -69,12 +69,12 @@ lexicon:
     value: normal
     source: "LTVA art. 25 al. 1 and 3 (restaurant services at the normal rate)"
     terms: [taux normal, Normalsatz, standard rate, normal rate, aliquota normale,
-            restaurant, ristorante, restauration, Gastronomie, catering]
+            Restaurant, ristorante, restauration, Gastronomie, catering]
   - field: category
     value: accommodation
     source: "LTVA art. 25 al. 4"
     terms: [taux spécial, Sondersatz, special rate, aliquota speciale,
-            hôtel, hotel, albergo, hébergement, Beherbergung, accommodation, alloggio,
+            hôtel, Hotel, albergo, hébergement, Beherbergung, accommodation, alloggio,
             nuitée, Übernachtung, overnight stay, pernottamento]
   - field: nonprofit
     value: true

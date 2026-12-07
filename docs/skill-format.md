@@ -30,6 +30,11 @@ metadata:                      # optional, strings only
 Instructions for the model.
 ```
 
+`metadata.keywords` (optional) lists words people use for the skill in French, German
+and Italian. When there are more than 12 skills, the router keeps those that share the
+most words with the request (name, title, description, keywords, lexicon terms), so a
+skill described in English needs them to be found from a request in another language.
+
 Other frontmatter keys are rejected. `metadata` values must be strings (no lists or nesting);
 the frontmatter is read with every scalar as a string, so `version: 1.10` stays `"1.10"`.
 
@@ -84,6 +89,29 @@ back with decimal arithmetic. `title`, `description`, `default` and bounds becom
 label, help text, initial value and limits. `peritus form <skill>` prints the forms and
 `peritus validate` refuses a schema that cannot become one (recursive `$ref`, lists of
 lists). See [library.md](library.md) for drafts, documents and the HTTP API.
+
+## translations.yaml (optional)
+
+Display text of the skill in French, German, Italian or English, for the Playground and
+`GET /skills?lang=`, `GET /skills/{name}?lang=`. It changes only what people read: names,
+values, schemas, routing, prompts and results keep the skill's own text.
+
+```yaml
+fr:
+  title: TVA suisse
+  description: One or two sentences for the library card.
+  operations: {add_vat: Ajouter la TVA}          # operation -> form title
+  fields:
+    amount: Montant                              # label only
+    date: {label: Date, description: "Par défaut : aujourd'hui."}
+    sales.amount: Montant                        # a column of a table or a sub-field
+  choices: {normal: Taux normal}                 # choice value -> label
+```
+
+Top keys are languages (`fr`, `de`, `it`, `en`). A field is looked up by its path, then by
+its name. Quote a description that contains a comma or a colon. The tests
+(`tests/test_translations.py`) fail when a key names a field, operation or choice that the skill
+does not have, or when a language leaves out the title, a field or an operation.
 
 ## Levels
 
@@ -230,3 +258,13 @@ agreement, then (optionally) explain with the model.
 peritus validate my-skill          # by name, from the skills directory
 peritus validate path/to/my-skill  # any directory
 ```
+
+## Test in every language
+
+Each skill needs one end-to-end case per language listed in `languages` (default `[en]`)
+in [`tests/data/e2e_cases.yaml`](../tests/data/e2e_cases.yaml): the request as a person
+would write it, the model's scripted extraction and explanation, and the expected values,
+derived independently of the tools. `tests/test_e2e_languages.py` runs the whole path
+offline (routing repairs and grounding, the workflow, Swiss data from `recordings/`, the
+number check of the explanation) and fails when a skill or a language has no case, or when
+a request needs a second extraction.

@@ -16,15 +16,15 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | # | Question | Skill | Status | Notes |
 |---|---|---|---|---|
 | 1 | Can my rent go down? | `swiss-rent-adjustment` | done (wave 1) | BWO/OFL reference rate history since 2008, OBLF art. 13 and 16, letter in fr/de/it/en |
-| 2 | What does my car really cost a month? | new | wave 2 | depreciation, financing, fuel or power use; insurance and cantonal tax entered by the person |
-| 3 | Which LAMal deductible should I choose? | new | wave 2, reduced | break-even between deductibles from premiums the person reads on priminfo.admin.ch; the yearly BAG premium open data can come later |
+| 2 | What does my car really cost a month? | `car-cost` | done (wave 2) | depreciation, financing, fuel or power use; insurance and cantonal tax entered by the person |
+| 3 | Which LAMal deductible should I choose? | `swiss-lamal-deductible` | done (wave 2), reduced | break-even between deductibles from premiums the person reads on priminfo.admin.ch; the yearly BAG premium open data can come later |
 | 4 | How much will I get at retirement? | `swiss-pension-estimate` | done (wave 1) | LAVS art. 34 formula, 13th pension, BVG legal minimum, AVS 21 reference ages; an estimate, said so |
-| 5 | How much tax does a 3rd pillar save? | new | wave 2, reduced | 3a maxima pinned (7,373 / 36,864 in 2027); the saving needs the person's marginal rate, since cantonal tax needs ESTV permission |
+| 5 | How much tax does a 3rd pillar save? | `swiss-pillar-3a` | done (wave 2), reduced | 3a maxima pinned (7,373 / 36,864 in 2027); the saving needs the person's marginal rate, since cantonal tax needs ESTV permission |
 | 6 | My net salary from my gross | `swiss-payroll` | done | 2027 parameters added in wave 1 |
-| 7 | Can I afford this home? | new | wave 2 | equity, imputed rate, amortisation and one-third rule of bank practice, sources named as practice, not law |
+| 7 | Can I afford this home? | `swiss-mortgage-affordability` | done (wave 2) | equity, imputed rate, amortisation and one-third rule of bank practice, sources named as practice, not law |
 | 8 | Rent or buy over 20 years? | new | wave 2 | reuses the finance tools |
-| 9 | Notice period: until when? | new | wave 2 | CO art. 335a-335c, 336c protection periods; date arithmetic |
-| 10 | How many holiday days are left? | new | wave 2 | CO art. 329a (4 weeks, 5 under 20), pro rata |
+| 9 | Notice period: until when? | `swiss-notice-period` | done (wave 2) | CO art. 335b, 335c, 336c; counted back from the term (BGE 134 III 354); void notice and suspension by illness |
+| 10 | How many holiday days are left? | `swiss-vacation-days` | done (wave 2) | CO art. 329a (4 weeks, 5 up to 20), pro rata by months, reductions of art. 329b |
 | 11 | Family allowances and parental leave in my canton | new | wave 2 | federal minimums pinned; cantonal amounts from the yearly OFAS table; EO maternity and paternity rules |
 | 12 | Has my purchasing power fallen? | new workflow | wave 2 | CPI from `swiss-economic-indicators` and the inflation adjustment of `financial-calculator` |
 | 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |

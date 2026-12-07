@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: accounting
   level: workflow
+  keywords: "TVA taxe sur la valeur ajoutée taux réduit assujettissement facture, MWST Mehrwertsteuer Steuersatz Normalsatz Rechnung steuerpflichtig, IVA imposta sul valore aggiunto aliquota fattura assoggettamento, VAT value added tax"
 ---
 
 # Swiss VAT

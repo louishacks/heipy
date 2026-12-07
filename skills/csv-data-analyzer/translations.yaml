@@ -1,0 +1,21 @@
+fr:
+  title: Analyse de fichier CSV
+  description: Profil d'un fichier CSV (séparateur, types de colonnes, statistiques, valeurs manquantes, doublons, corrélations), formats suisses compris.
+  fields:
+    text: {label: Contenu CSV, description: "Collez le contenu ou importez le fichier ci-dessous."}
+    delimiter: Séparateur
+    max_rows: Lignes au maximum
+de:
+  title: CSV-Analyse
+  description: Profil einer CSV-Datei (Trennzeichen, Spaltentypen, Statistik, fehlende Werte, Duplikate, Korrelationen), inklusive Schweizer Formate.
+  fields:
+    text: {label: CSV-Inhalt, description: "Inhalt einfügen oder die Datei unten hochladen."}
+    delimiter: Trennzeichen
+    max_rows: Höchstens Zeilen
+it:
+  title: Analisi di file CSV
+  description: Profilo di un file CSV (separatore, tipi di colonna, statistiche, valori mancanti, duplicati, correlazioni), formati svizzeri compresi.
+  fields:
+    text: {label: Contenuto CSV, description: "Incollare il contenuto o caricare il file qui sotto."}
+    delimiter: Separatore
+    max_rows: Righe al massimo

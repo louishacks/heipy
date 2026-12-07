@@ -1,0 +1,42 @@
+fr:
+  title: Texte de loi suisse
+  description: Texte exact d'un article du Code civil, du Code des obligations ou du Code pénal, en français, allemand ou italien, d'après la version consolidée publiée sur Fedlex.
+  fields:
+    code: Code
+    article: {label: Article, description: "Numéro tel qu'il figure dans le code, par ex. 335c, 41, 260bis."}
+    language: {label: Langue, description: "Langue du texte."}
+  choices:
+    CC: Code civil (CC)
+    CO: Code des obligations (CO)
+    CP: Code pénal (CP)
+    fr: Français
+    de: Allemand
+    it: Italien
+de:
+  title: Schweizer Gesetzestext
+  description: Genauer Text eines Artikels des Zivilgesetzbuchs, des Obligationenrechts oder des Strafgesetzbuchs, auf Deutsch, Französisch oder Italienisch, nach der auf Fedlex publizierten konsolidierten Fassung.
+  fields:
+    code: Gesetz
+    article: {label: Artikel, description: "Nummer wie im Gesetz, z. B. 335c, 41, 260bis."}
+    language: {label: Sprache, description: "Sprache des Texts."}
+  choices:
+    CC: Zivilgesetzbuch (ZGB)
+    CO: Obligationenrecht (OR)
+    CP: Strafgesetzbuch (StGB)
+    fr: Französisch
+    de: Deutsch
+    it: Italienisch
+it:
+  title: Testo di legge svizzero
+  description: Testo esatto di un articolo del Codice civile, del Codice delle obbligazioni o del Codice penale, in italiano, francese o tedesco, secondo la versione consolidata pubblicata su Fedlex.
+  fields:
+    code: Codice
+    article: {label: Articolo, description: "Numero come nel codice, ad es. 335c, 41, 260bis."}
+    language: {label: Lingua, description: "Lingua del testo."}
+  choices:
+    CC: Codice civile (CC)
+    CO: Codice delle obbligazioni (CO)
+    CP: Codice penale (CP)
+    fr: Francese
+    de: Tedesco
+    it: Italiano

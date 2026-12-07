@@ -1,0 +1,78 @@
+# Playground (web app)
+
+The Playground is the skill library in a browser. A person describes what they need or picks a
+skill, checks a form that the model may have pre-filled, and gets a result computed and verified
+by Python, with its sources and the trace of the computation. No account, no build step, no
+outside asset: four static files served by the Peritus API.
+
+## Run it locally
+
+```bash
+uv sync --extra api --extra documents
+uv run uvicorn peritus.api:app            # then open http://127.0.0.1:8000/
+```
+
+Without a model (`MODEL_PROVIDER=none`, the default) everything works except what needs one:
+the search box matches keywords instead of choosing a skill, and documents can fill a form only
+from CSV files whose column headers name its fields. With a model configured in `.env`
+(see `.env.example`), the search box pre-fills the form from a sentence and PDF files can be read.
+Every pre-fill and every explanation is a paid model call bound by `MODEL_BUDGET`.
+
+`create_app(runtime, web=False)` serves the API without the Playground.
+
+## What it does
+
+| Part | Behaviour |
+|---|---|
+| Library | All skills as cards, filter by category (chips) and by words (instant, in the browser). |
+| Search | With a model: `POST /prefill` chooses the skill and fills its form, nothing is computed. Without: `GET /skills?q=`. |
+| Confirmation card | Shown above a pre-filled form. Lists the doubts of the draft (missing, guessed by the model, unused numbers, defaults, repairs); doubted fields are highlighted, and each value shows where it came from ("From your text: «2'500 Franken»", "From the document (row 2, column 'amount')", "Default value", "Guessed by the model, please check"). |
+| Form | Generated from the skill's input schema (`GET /skills/{name}`): one tab per operation; numbers typed the Swiss way (`1'250.50`, `8,1`); percentages shown as %; lists, tables with rows, groups and variables. Errors from the server (422) are shown next to each field and in a summary. |
+| Documents | `POST /prefill/document` with the skill and operation; CSV/TSV, PDF with a text layer, up to 10 MB. |
+| Result | Headline figure, independent-verification badge, explanation (labelled generated, figures checked), details, formula, assumptions, values used and the fields the person changed, sources (institution, dataset, period, units, retrieval date, licence, link), and the trace: each step, what ran it, its time, and every output labelled retrieved, computed, validated or generated. |
+| Export | "Save as PDF / print" uses the browser's print dialog with a print stylesheet that keeps only the result (trace expanded). "Download the data" saves the result as JSON. |
+| Share | "Share a link" calls `POST /share` and copies `/#share=<token>`; the token stays in the URL fragment. Opening it calls `POST /share/open`, fills the form with the shared values and shows the result recomputed with today's rules ([outputs.md](outputs.md)). |
+| Calendar | A result whose value is a date (a last working day, a deadline) offers "Add to my calendar": `POST /calendar` returns an `.ics` with reminders 7 days and 1 day before. |
+| Letters | A result that drafts a letter (rent reduction request) shows it with copy and download. "Letters ready to send" on the home page opens the letter templates (`GET /letters`, form from their schema): preview with the cited articles checked (`?format=json`) and PDF download. |
+| Explain simply | With a model, runs the same confirmed values again with `style: "simple"` and shows the plain-language explanation. |
+
+## Languages
+
+Interface text is in French, German, Italian and English (`static/i18n.json`, checked by
+`tests/test_web.py`: same keys and placeholders in every language, every key used by the app
+exists). The language follows the browser, can be changed in the header and is remembered in
+`localStorage`. Skill titles, descriptions, form labels, operations and choices come from each
+skill's `translations.yaml` (see [skill-format.md](skill-format.md)) through `?lang=`; a skill
+without one is shown in English.
+
+## Privacy and security
+
+- Nothing is stored in the browser except the chosen language (`localStorage`) and, when the
+  server asks for one, the access key (`sessionStorage`, gone when the tab closes).
+- The page has a strict Content Security Policy (`'self'` only, no inline script or style), no
+  third-party font, script, image or analytics, and sends no referrer.
+- Text from the server is always inserted as text, never as HTML.
+- The footer reads `GET /privacy` when the server offers it. On `401` the page asks for an access
+  key and sends it as `Authorization: Bearer`; `429` shows how long to wait (`Retry-After`);
+  `413` says the file is too large.
+
+## Files
+
+```
+src/peritus/web/
+  index.html          shell: header, language menu, key dialog, footer
+  static/app.js       the app (ES module, no dependency): routing, library, forms, results
+  static/style.css    light and dark themes, print stylesheet
+  static/i18n.json    interface text in fr, de, it, en
+  static/favicon.svg
+```
+
+Accessibility: semantic landmarks and headings, a skip link, a label for every control,
+descriptions and errors tied with `aria-describedby`, an error summary that takes focus, a live
+region for status, focus moved to the page title on navigation, visible focus, 44 px targets,
+reduced-motion support and contrast checked in both themes.
+
+## Not done yet
+
+- Choosing CSV columns by hand when headers do not match field names.
+- Automated browser tests in CI (the UI was checked by hand with Playwright, desktop and mobile).

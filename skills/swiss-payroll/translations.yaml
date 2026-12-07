@@ -1,0 +1,51 @@
+fr:
+  title: Salaire suisse
+  description: Salaire net, déductions sociales de l'employé (AVS/AI/APG, AC, LPP minimum légal), cotisations et coût total de l'employeur, et allocations familiales minimales, avec les paramètres officiels de l'année.
+  fields:
+    gross_salary: {label: Salaire brut, description: "Salaire brut par période (voir Période)."}
+    period: Période
+    salaries_per_year: {label: Salaires par an, description: "Nombre de salaires par an (13 avec un 13e salaire)."}
+    age: {label: Âge, description: "Âge LPP : année civile moins année de naissance. Sans lui, pas de bonification LPP."}
+    year: {label: Année, description: "Année civile ; par défaut : l'année en cours."}
+    accident_nonoccupational_rate: {label: Taux accidents non professionnels, description: "Taux de prime AANP à la charge de l'employé, s'il est connu."}
+    accident_occupational_rate: {label: Taux accidents professionnels, description: "Taux de prime AAP à la charge de l'employeur, s'il est connu."}
+    family_compensation_rate: {label: Taux de la caisse d'allocations familiales, description: "Taux de cotisation cantonal CAF de l'employeur, s'il est connu."}
+    children_under_16: Enfants de moins de 16 ans
+    children_in_training: {label: Enfants en formation, description: "Enfants de 16 à 25 ans en formation."}
+  choices:
+    month: Mois
+    year: Année
+de:
+  title: Schweizer Lohnabrechnung
+  description: Nettolohn, Sozialabzüge des Arbeitnehmers (AHV/IV/EO, ALV, BVG-Minimum), Arbeitgeberbeiträge und Gesamtkosten sowie Mindest-Familienzulagen, mit den amtlichen Parametern des Jahres.
+  fields:
+    gross_salary: {label: Bruttolohn, description: "Bruttolohn pro Periode (siehe Periode)."}
+    period: Periode
+    salaries_per_year: {label: Löhne pro Jahr, description: "Anzahl Löhne pro Jahr (13 mit einem 13. Monatslohn)."}
+    age: {label: Alter, description: "BVG-Alter: Kalenderjahr minus Geburtsjahr. Ohne Angabe keine BVG-Gutschrift."}
+    year: {label: Jahr, description: "Kalenderjahr; Standard: laufendes Jahr."}
+    accident_nonoccupational_rate: {label: Prämiensatz NBU, description: "Prämiensatz der Nichtberufsunfallversicherung des Arbeitnehmers, falls bekannt."}
+    accident_occupational_rate: {label: Prämiensatz BU, description: "Prämiensatz der Berufsunfallversicherung des Arbeitgebers, falls bekannt."}
+    family_compensation_rate: {label: Beitragssatz FAK, description: "Kantonaler Beitragssatz der Familienausgleichskasse des Arbeitgebers, falls bekannt."}
+    children_under_16: Kinder unter 16
+    children_in_training: {label: Kinder in Ausbildung, description: "Kinder von 16 bis 25 Jahren in Ausbildung."}
+  choices:
+    month: Monat
+    year: Jahr
+it:
+  title: Salario svizzero
+  description: Salario netto, deduzioni sociali del dipendente (AVS/AI/IPG, AD, LPP minimo legale), contributi e costo totale del datore di lavoro e assegni familiari minimi, con i parametri ufficiali dell'anno.
+  fields:
+    gross_salary: {label: Salario lordo, description: "Salario lordo per periodo (vedi Periodo)."}
+    period: Periodo
+    salaries_per_year: {label: Salari all'anno, description: "Numero di salari all'anno (13 con una tredicesima)."}
+    age: {label: Età, description: "Età LPP: anno civile meno anno di nascita. Senza di essa, nessun accredito LPP."}
+    year: {label: Anno, description: "Anno civile; predefinito: l'anno in corso."}
+    accident_nonoccupational_rate: {label: Aliquota infortuni non professionali, description: "Aliquota di premio INP a carico del dipendente, se nota."}
+    accident_occupational_rate: {label: Aliquota infortuni professionali, description: "Aliquota di premio IP a carico del datore di lavoro, se nota."}
+    family_compensation_rate: {label: Aliquota cassa assegni familiari, description: "Aliquota cantonale CAF del datore di lavoro, se nota."}
+    children_under_16: Figli sotto i 16 anni
+    children_in_training: {label: Figli in formazione, description: "Figli dai 16 ai 25 anni in formazione."}
+  choices:
+    month: Mese
+    year: Anno

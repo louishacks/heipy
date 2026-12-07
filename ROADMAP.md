@@ -31,6 +31,9 @@
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
+## Runtime hardening
+- Done: strict mypy in CI (and the latent bugs it found), an in-memory cache of live MCP/API answers (`PERITUS_CACHE_TTL_S`), a deadline on MCP calls, structured JSON log events without request content (`peritus.log`), a 200-run concurrency check, [architecture](docs/architecture.md) and [writing a skill](docs/writing-a-skill.md) docs.
+
 ## Generic primitives
 - Done: `peritus.rules` (dated, sourced rule tables with staleness notes; VAT and payroll use them), `peritus.verify` (exact fractions, named tolerances, common `Verification`), built-in `verified` workflow schema replacing five identical copies.
 - Done: primitives for request understanding and reliable answers (Louis's priorities 1, 4, 7): `peritus.normalize` (numbers, percentages, amounts, dates, quarters, year ranges, relative periods in fr/de/it/en; fed to extraction and grounding, no change on the 147 recorded extractions), `calc.evaluate` + skill `exact-calculator` (own parser, exact fractions, 50-digit check), `peritus.grounding` (every figure of a generated answer must be in the data or the request; one rewrite, then dropped).
@@ -43,19 +46,26 @@
 - Later candidates: Swiss entities (cantons, OFS commune numbers, NPA, NOGA), other units and currencies, business days and cantonal holidays, table operations, sourced Fedlex citations, single-question clarification.
 - Next: number types and named roundings (centime, 5 centimes), dates and periods (prorata, day counts), `peritus new` and `peritus test` for skill authors; move finance, stats and payments onto the verification kit.
 
+## Quality
+- Done: end-to-end tests of every skill in French, German, Italian and English (44 cases, offline, Swiss data replayed), required for each declared language. They found and fixed: frequencies "pro Monat", "al mese", "par semaine" not read as 12/52 payments; numbers of CSV data pasted in a request reported as unused; German compounds ("Hotelübernachtung", "Bruttojahreslohn") and Italian wordings ("stipendio annuo") missed by the lexicons. Extended to the 20 skills of 2026-12-07 (80 cases), it also found: with more than 12 skills the word shortlist dropped the right skill for Italian and German requests (fixed with `keywords` in SKILL.md metadata, and a test that keeps each case's skill in a shortlist of 8); "7 l aux 100 km" and "pilier 3a" stopped routing as unused numbers.
+- Benchmark tasks in German and Italian (`benchmarks/tasks-languages.jsonl`, 24 tasks, not run).
+
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).
 - Showcase skills (30 everyday questions for a first use): plan and status in [docs/showcase-skills.md](docs/showcase-skills.md).
   - Done (wave 1): payroll 2027 parameters, `swiss-rent-adjustment` (reference rate, inflation, request letter), `swiss-pension-estimate` (AHV formula, 13th pension, BVG minimum, reference age), a shortlist that ignores function words; 16 benchmark tasks frozen before the code, not run live.
-  - Done (wave 2, first part): `swiss-working-days` (count or add working days per canton, `holidays` package), wave-2 tasks frozen before the code.
-  - Next: wave 2 (citizens: notice periods, holidays left, car cost, deductible, mortgage, family allowances), wave 3 (SMEs: late interest and PDF reminders, payslips from CSV, depreciation, break-even, cash flow).
+  - Done (wave 2, first part): `swiss-working-days` (count or add working days per canton, `holidays` package), `swiss-notice-period` (CO 335b-336c), `swiss-vacation-days` (CO 329a-b), `swiss-mortgage-affordability`, `swiss-lamal-deductible`, `swiss-pillar-3a`, `car-cost`; wave-2 tasks frozen before the code.
+  - Next: wave 2 rest (family allowances, purchasing power, savings goal, rent or buy, communes), wave 3 (SMEs: late interest and PDF reminders, payslips from CSV, depreciation, break-even, cash flow).
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
   - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).
   - Not measured live yet: pre-fill from PDFs with Apertus.
   - Done: free outputs for any skill ([docs/outputs.md](docs/outputs.md)): letters ready to send as PDF (`peritus.letters`, templates for payment reminders and lease termination in fr/de/it/en, CC/CO/CP citations checked), deadlines exported as `.ics`, stateless share links that recompute the result, and an "explain simply" style for explanations (not measured live yet).
-  - Next: the Playground UI on this API; translated form labels (fr/de/it); CSV column mapping by the person; translated privacy notice (de/it).
+  - Done: the Playground UI ([docs/playground.md](docs/playground.md)): static files served by the API at `/` (no build step, no outside asset, strict CSP), library by category with filter, search that pre-fills (or keyword search without a model), confirmation card with doubts and the provenance of each value, forms for every field type, CSV/PDF upload, result with verification, sources, trace and PDF export (print), interface in fr/de/it/en, light/dark, accessible.
+  - Done: skill titles, descriptions, form labels, operations and choices in fr/de/it (`translations.yaml` per skill, `?lang=` on the catalog routes), for the 16 skills.
+  - Done: letters and calendar in the Playground (letter templates as forms with preview and PDF, the letter drafted by a skill shown with copy/download, "add to my calendar" for date results).
+  - Next: CSV column mapping by the person; browser tests in CI.
   - Done: API protection (`peritus.security`): optional API keys, per-client rate limits (lower on model routes), request size limit, strict headers, `GET /privacy`; no traces or content logs in the API by default; hardened upload reading; gitleaks and pip-audit in CI, Dependabot; `SECURITY.md`, threat model, nFADP notes and privacy notice template. Next: shared rate-limit store for several instances, per-request CPU timeout for PDF parsing.
 - Phase 7 — Open-source release.
 

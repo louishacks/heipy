@@ -1,0 +1,209 @@
+{
+  "$defs": {
+    "OptionCost": {
+      "properties": {
+        "deductible": {
+          "title": "Deductible",
+          "type": "integer"
+        },
+        "yearly_premium": {
+          "title": "Yearly Premium",
+          "type": "number"
+        },
+        "deductible_paid": {
+          "title": "Deductible Paid",
+          "type": "number"
+        },
+        "co_payment": {
+          "title": "Co Payment",
+          "type": "number"
+        },
+        "total": {
+          "title": "Total",
+          "type": "number"
+        }
+      },
+      "required": [
+        "deductible",
+        "yearly_premium",
+        "deductible_paid",
+        "co_payment",
+        "total"
+      ],
+      "title": "OptionCost",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "expected_costs": {
+      "title": "Expected Costs",
+      "type": "number"
+    },
+    "options": {
+      "items": {
+        "$ref": "#/$defs/OptionCost"
+      },
+      "title": "Options",
+      "type": "array"
+    },
+    "best_deductible": {
+      "title": "Best Deductible",
+      "type": "integer"
+    },
+    "best_total": {
+      "title": "Best Total",
+      "type": "number"
+    },
+    "break_even_costs": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Costs from which the lowest deductible becomes the cheaper of the lowest and the highest one.",
+      "title": "Break Even Costs"
+    },
+    "result": {
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "expected_costs",
+    "options",
+    "best_deductible",
+    "best_total",
+    "break_even_costs",
+    "result",
+    "display",
+    "assumptions",
+    "sources"
+  ],
+  "title": "LamalResult",
+  "type": "object"
+}

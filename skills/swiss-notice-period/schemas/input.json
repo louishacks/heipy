@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "Incapacity": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Incapacity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An employment and a notice of termination.",
+  "properties": {
+    "employment_start": {
+      "description": "First day of work.",
+      "format": "date",
+      "title": "Employment Start",
+      "type": "string"
+    },
+    "notice_received": {
+      "description": "Day the notice reached the other party.",
+      "format": "date",
+      "title": "Notice Received",
+      "type": "string"
+    },
+    "terminated_by": {
+      "default": "employer",
+      "enum": [
+        "employer",
+        "employee"
+      ],
+      "title": "Terminated By",
+      "type": "string"
+    },
+    "probation_months": {
+      "default": 1,
+      "description": "Probation period in months (1 unless agreed in writing, max 3).",
+      "maximum": 3,
+      "minimum": 0,
+      "title": "Probation Months",
+      "type": "integer"
+    },
+    "notice_months": {
+      "anyOf": [
+        {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Notice period agreed in writing; default: the legal one.",
+      "title": "Notice Months"
+    },
+    "end_of_month": {
+      "default": true,
+      "description": "Termination only for the end of a month (legal default).",
+      "title": "End Of Month",
+      "type": "boolean"
+    },
+    "incapacities": {
+      "description": "Periods of illness or accident not caused by the employee.",
+      "items": {
+        "$ref": "#/$defs/Incapacity"
+      },
+      "maxItems": 20,
+      "title": "Incapacities",
+      "type": "array"
+    }
+  },
+  "required": [
+    "employment_start",
+    "notice_received"
+  ],
+  "title": "NoticeRequest",
+  "type": "object"
+}

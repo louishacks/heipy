@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: law
   level: workflow
+  keywords: "article loi code civil code des obligations code pénal texte, Artikel Gesetz Zivilgesetzbuch Obligationenrecht Strafgesetzbuch Wortlaut, articolo legge codice civile codice delle obbligazioni codice penale testo, article law code text"
 ---
 
 # Swiss Law Lookup

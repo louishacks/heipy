@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: accounting
   level: workflow
+  keywords: "salaire brut net déductions AVS cotisations sociales employeur LPP, Lohn Bruttolohn Nettolohn Abzüge AHV Sozialversicherung Arbeitgeber BVG, stipendio salario lordo netto deduzioni AVS contributi datore di lavoro LPP, salary wage gross net deductions"
 ---
 
 # Swiss Payroll
