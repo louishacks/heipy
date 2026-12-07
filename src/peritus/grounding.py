@@ -9,6 +9,10 @@ without their sign, amounts written with a scale word as in the data ("800'337.3
 millions") and the years just before and after those of the data ("compared with 2022").
 Whole numbers from 0 to 12 written alone are allowed as wording ("3 steps", "12 months").
 
+Citations of an existing article of the CC, CO or CP ("art. 335c CO", `peritus.law`) are
+not figures; a citation of an article the code does not have is refused like an invented
+figure.
+
 Values that a tool declares as ratios (`peritus.units`) must be written as percentages:
 0.0284 written "0.0284" or "0.0284 %" is refused, "2.84 %" passes.
 """
@@ -18,7 +22,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from peritus import normalize
+from peritus import law, normalize
 
 SMALL_WHOLE = 12
 YEARS = (1900, 2100)
@@ -102,7 +106,9 @@ def unsupported_numbers(
     years = [k for k in known if k == int(k) and YEARS[0] <= k <= YEARS[1]]
     if years:  # "compared with 2022" next to a 2023 value: the year before or after
         known += [min(years) - 1, max(years) + 1]
-    unsupported: list[str] = []
+    unsupported: list[str] = law.unknown_citations(text)
+    for start, end in law.cited_spans(text):
+        text = text[:start] + " " * (end - start) + text[end:]
     for m in normalize.find(text, today):
         if m.relative:
             continue

@@ -1,0 +1,43 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [fr, de, it, en]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - law.article
+result: article
+lexicon:
+  - field: code
+    value: CO
+    source: "SR 220, title in French, German and Italian"
+    terms: [CO, OR, "Code des obligations", Obligationenrecht, "Codice delle obbligazioni", "Code of Obligations"]
+  - field: code
+    value: CC
+    source: "SR 210, title in French, German and Italian"
+    terms: [ZGB, "Code civil", Zivilgesetzbuch, "Codice civile", "Civil Code"]
+  - field: code
+    value: CP
+    source: "SR 311.0, title in French, German and Italian"
+    terms: [StGB, "Code pénal", Strafgesetzbuch, "Codice penale", "Criminal Code"]
+workflow:
+  - id: article
+    tool: law.article
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${article.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, article]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true

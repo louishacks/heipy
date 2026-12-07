@@ -6,7 +6,7 @@ Peritus is an open-source runtime that makes open-weight language models more us
 tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
 combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
 
-> **Status:** Phase 5 complete, plus an SME accounting pack (VAT, payroll, QR-bill). Nine skills, Swiss data from BFS and SNB through pinned MCP
+> **Status:** Phase 5 complete, plus an SME accounting pack (VAT, payroll, QR-bill). Eleven skills, Swiss data from BFS and SNB through pinned MCP
 > servers with recorded replies, Apertus via Infomaniak, automatic routing. Measured results:
 > [docs/models.md](docs/models.md). Benchmark (36 tasks): Apertus 6/36 alone, 33/36 with Peritus;
 > Claude Opus 5.5 32/36 alone, 36/36 with Peritus ([docs/benchmarks.md](docs/benchmarks.md)).

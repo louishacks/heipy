@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "description": "CC = Civil Code (ZGB), CO = Code of Obligations (OR), CP = Criminal Code (StGB)",
+      "enum": [
+        "CC",
+        "CO",
+        "CP"
+      ],
+      "title": "Code",
+      "type": "string"
+    },
+    "article": {
+      "description": "Article number as written in the code, e.g. 335c, 41, 260bis",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Article",
+      "type": "string"
+    },
+    "language": {
+      "default": "fr",
+      "description": "Language of the text",
+      "enum": [
+        "fr",
+        "de",
+        "it"
+      ],
+      "title": "Language",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "article"
+  ],
+  "title": "ArticleInput",
+  "type": "object"
+}

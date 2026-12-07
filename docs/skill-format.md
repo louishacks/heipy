@@ -189,6 +189,12 @@ computing):
   (`{annual.latest_change}` -> `2.84 %`), and the number check refuses a ratio written as a
   plain decimal ("grew by 0.0151") or with a percent sign it does not have ("0.0284 %").
 
+- `peritus.law`: the text of the Civil Code, Code of Obligations and Criminal Code from a
+  pinned Fedlex snapshot (`article(code, number, language)`, tool `law.article`), and the
+  citations of a text (`citations`, `unknown_citations`). The number check accepts a
+  citation of an existing article and refuses one of an article that does not exist or is
+  repealed. See [swiss-law.md](swiss-law.md).
+
 A workflow requires that the recomputation agreed with the built-in schema `verified`:
 
 ```yaml
