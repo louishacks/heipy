@@ -53,10 +53,27 @@ _TYPOGRAPHY = str.maketrans(
 )  # fmt: skip
 
 
+# Number notations and words copied from requests (run G: "17,5 % de 800", "2,875.40").
+_COMMA_THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])")
+_DECIMAL_COMMA = re.compile(r"(?<![\d.,])(\d+),(\d+)(?![\d,])")
+_PERCENT_OF = re.compile(r"%\s*(?:of|de|du|des|d'|von|vom|di|del|della)\b\s*", re.I)
+_CALL = re.compile(r"[A-Za-z_]\w*\s*\(")
+
+
+def _notation(text: str) -> str:
+    """Comma thousands ("2,875.40") and, outside function calls where a comma separates
+    arguments, decimal commas ("17,5"); "x % of y" becomes "x % * y"."""
+    text = _PERCENT_OF.sub("% * ", text)
+    text = _COMMA_THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
+    if not _CALL.search(text):
+        text = _DECIMAL_COMMA.sub(r"\1.\2", text)
+    return text
+
+
 def tokenize(text: str) -> list[tuple[str, str]]:
     if len(text) > MAX_CHARS:
         raise ToolError(f"Expression longer than {MAX_CHARS} characters")
-    text = text.translate(_TYPOGRAPHY)
+    text = _notation(text.translate(_TYPOGRAPHY))
     tokens, pos = [], 0
     text = text.rstrip()
     while pos < len(text):

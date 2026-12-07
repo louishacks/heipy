@@ -169,7 +169,8 @@ computing):
   Routing gives these readings to the extraction prompt and to its grounding checks.
 - `calc.evaluate` / `calc.verify` (skill `exact-calculator`): arithmetic expressions read by
   a parser written in Peritus (no `eval`), evaluated with fractions and checked with
-  50-digit decimals. An input named `expression` is grounded like numeric inputs: its
+  50-digit decimals. It reads Swiss and typographic notation (1'250.40, ×, ÷, −), comma
+  thousands (2,875.40), decimal commas outside function calls (17,5) and "x % of/de/von y". An input named `expression` is grounded like numeric inputs: its
   numbers must appear in the request (whole numbers 0-12 and 100 are allowed as structure).
 - `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision

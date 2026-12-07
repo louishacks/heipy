@@ -296,3 +296,37 @@ def test_german_compounds_match_long_nouns_only() -> None:
     lex = vat_lexicon()
     assert lexicon_matches(lex, "Zeitungsabo vom Februar")["category"][0] == "reduced"
     assert "category" not in lexicon_matches(lex, "Buchhaltung und Buchungen")
+
+
+THIRD = {
+    t["id"]: t
+    for t in map(
+        json.loads, (SKILLS.parent / "benchmarks" / "tasks-third.jsonl").open(encoding="utf-8")
+    )
+}
+
+
+@pytest.mark.parametrize(
+    ("task_id", "expression"),
+    [
+        # Apertus's expressions in run G (20261207T212725Z-4a42c2).
+        ("t-calc-01", "3450 ÷ 12 + 17,5 % de 800"),
+        ("t-calc-02", "2,875.40 - 1,099.95 + 312.10"),
+    ],
+)
+async def test_run_g_expressions_now_evaluate(task_id: str, expression: str) -> None:
+    task = THIRD[task_id]
+    rt, _ = runtime([select("exact-calculator"), json.dumps({"expression": expression})])
+    result = await rt.run(task["query"], explain=False)
+    assert result.status == "success", result.answer
+    assert result.data["result"] == pytest.approx(task["expected"]["value"], abs=1e-9)
+
+
+def test_calculator_notation_keeps_argument_commas() -> None:
+    from peritus.tools.calc import CalcInput, evaluate
+
+    def value(e: str) -> float:
+        return evaluate(CalcInput(expression=e)).result
+
+    assert value("max(1,2)") == 2 and value("round(2.555, 2)") == 2.56
+    assert value("17.5 % of 800") == 140 and value("1,250 + 3") == 1253
