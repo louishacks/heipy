@@ -5,7 +5,19 @@ from peritus.tools.registry import Tool, ToolCall, ToolRegistry
 
 def default_registry() -> ToolRegistry:
     """A registry with every built-in primitive."""
-    from peritus.tools import calc, data, finance, law, payments, payroll, stats, swiss, vat
+    from peritus.tools import (
+        calc,
+        data,
+        finance,
+        law,
+        payments,
+        payroll,
+        pension,
+        rent,
+        stats,
+        swiss,
+        vat,
+    )
 
     registry = ToolRegistry()
     calc.register(registry)
@@ -17,6 +29,8 @@ def default_registry() -> ToolRegistry:
     payroll.register(registry)
     payments.register(registry)
     law.register(registry)
+    rent.register(registry)
+    pension.register(registry)
     return registry
 
 

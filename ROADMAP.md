@@ -27,7 +27,7 @@
   - Next: a fresh, larger task set written before looking at results, to check that the gains generalise.
 
 - SME accounting pack (from [docs/use-cases.md](docs/use-cases.md))
-  - Done: `swiss-vat` (rates by date 2018-2026+, effective and net tax rate methods, the ten net tax rates of SR 641.202.62, registration threshold), `swiss-payroll` (AHV/IV/EO, ALV with its ceiling, BVG legal minimum, family allowance minimums; 2025-2026 parameters), `swiss-qr-bill` (IG 2.3 checks, payload via `qrbill`, QRR/SCOR references). Rules are pinned tables with Fedlex sources, labelled `retrieved`; every result is recomputed independently.
+  - Done: `swiss-vat` (rates by date 2018-2026+, effective and net tax rate methods, the ten net tax rates of SR 641.202.62, registration threshold), `swiss-payroll` (AHV/IV/EO, ALV with its ceiling, BVG legal minimum, family allowance minimums; 2025-2027 parameters), `swiss-qr-bill` (IG 2.3 checks, payload via `qrbill`, QRR/SCOR references). Rules are pinned tables with Fedlex sources, labelled `retrieved`; every result is recomputed independently.
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
@@ -46,6 +46,9 @@
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Done: Swiss codes as a cited source (`peritus.law`, tool `law.article`, skill `swiss-law-lookup`): CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot (2026-12-07), and a citation check in the number check of generated text. See [docs/swiss-law.md](docs/swiss-law.md). Next: search by topic over marginal notes, older versions by date, other laws (LTVA, LAVS, LACI).
+- Showcase skills (30 everyday questions for a first use): plan and status in [docs/showcase-skills.md](docs/showcase-skills.md).
+  - Done (wave 1): payroll 2027 parameters, `swiss-rent-adjustment` (reference rate, inflation, request letter), `swiss-pension-estimate` (AHV formula, 13th pension, BVG minimum, reference age), a shortlist that ignores function words; 16 benchmark tasks frozen before the code, not run live.
+  - Next: wave 2 (citizens: working days and holidays, notice periods, holidays left, car cost, deductible, mortgage, family allowances), wave 3 (SMEs: late interest and PDF reminders, payslips from CSV, depreciation, break-even, cash flow).
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
   - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).

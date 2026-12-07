@@ -1,0 +1,157 @@
+{
+  "additionalProperties": false,
+  "description": "A net rent, what it is based on, and the date of the adjustment.",
+  "properties": {
+    "net_rent": {
+      "description": "Current net rent per month, without charges.",
+      "exclusiveMinimum": 0,
+      "maximum": 10000000.0,
+      "title": "Net Rent",
+      "type": "number"
+    },
+    "basis_rate": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 0.05,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Reference rate the rent is based on (stated in the lease or the last rent change), e.g. 0.0175 for 1.75 %.",
+      "title": "Basis Rate"
+    },
+    "basis_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Date the rent was last fixed; gives the basis rate when it is not known.",
+      "title": "Basis Date"
+    },
+    "date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Date of the adjustment; default: today.",
+      "title": "Date"
+    },
+    "cpi_basis": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Consumer price index (points) when the rent was fixed.",
+      "title": "Cpi Basis"
+    },
+    "cpi_current": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Consumer price index (points) now, same base.",
+      "title": "Cpi Current"
+    },
+    "general_cost_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.03,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Flat yearly rate of general cost increases the landlord may claim, if known (needs basis_date).",
+      "title": "General Cost Rate"
+    },
+    "language": {
+      "default": "fr",
+      "description": "Language of the letter.",
+      "enum": [
+        "fr",
+        "de",
+        "it",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "tenant_name": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tenant Name"
+    },
+    "landlord_name": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Landlord Name"
+    },
+    "property_address": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Property Address"
+    }
+  },
+  "required": [
+    "net_rent"
+  ],
+  "title": "RentRequest",
+  "type": "object"
+}

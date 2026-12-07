@@ -1,0 +1,78 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - rent.reference_rates
+  - rent.adjust
+  - rent.verify
+  - rent.letter
+result: adjust
+workflow:
+  - id: rates
+    tool: rent.reference_rates
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: adjust
+    tool: rent.adjust
+    input:
+      request: "${inputs}"
+      rates: "${rates.output}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${adjust.output}"
+
+  - id: verify
+    tool: rent.verify
+    input:
+      request: "${inputs}"
+      rates: "${rates.output}"
+      computed: "${adjust.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: letter
+    tool: rent.letter
+    input:
+      request: "${inputs}"
+      computed: "${adjust.output}"
+    timeout_s: 5
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, rates, adjust, letter]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+lexicon:
+  - field: language
+    value: fr
+    source: "language of the request"
+    terms: [loyer, bailleur, régie, gérance, locataire]
+  - field: language
+    value: de
+    source: "language of the request"
+    terms: [Miete, Mietzins, Nettomiete, Vermieter, Mieter, Verwaltung]
+  - field: language
+    value: it
+    source: "language of the request"
+    terms: [affitto, pigione, locatore, inquilino]
+  - field: language
+    value: en
+    source: "language of the request"
+    terms: [rent, landlord, tenant]
