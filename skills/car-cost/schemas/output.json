@@ -1,0 +1,68 @@
+{
+  "properties": {
+    "depreciation_per_year": {
+      "title": "Depreciation Per Year",
+      "type": "number"
+    },
+    "energy_per_year": {
+      "title": "Energy Per Year",
+      "type": "number"
+    },
+    "fixed_per_year": {
+      "title": "Fixed Per Year",
+      "type": "number"
+    },
+    "interest_per_year": {
+      "title": "Interest Per Year",
+      "type": "number"
+    },
+    "yearly_cost": {
+      "title": "Yearly Cost",
+      "type": "number"
+    },
+    "monthly_cost": {
+      "title": "Monthly Cost",
+      "type": "number"
+    },
+    "cost_per_km": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cost Per Km"
+    },
+    "result": {
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "depreciation_per_year",
+    "energy_per_year",
+    "fixed_per_year",
+    "interest_per_year",
+    "yearly_cost",
+    "monthly_cost",
+    "cost_per_km",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "CarResult",
+  "type": "object"
+}

@@ -4,7 +4,8 @@ The Playground is a library of skills. A person describes what they want, the mo
 the skill, and the skill appears as a form that the person fills by hand, from their
 sentence or from a document. Nothing is computed before the person confirms the form.
 Python computes and checks; the model explains with `{fact}` placeholders; sources are
-shown. This page describes the engine behind that. There is no user interface yet.
+shown. This page describes the engine behind that; the browser interface is described in
+[playground.md](playground.md).
 
 ```
  sentence ──► Runtime.prefill ─────────┐

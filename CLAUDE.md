@@ -21,6 +21,7 @@
 - Code lives in `src/peritus/`: `skills.py` (loading/validation), `tools/` (registry, primitives),
   `workflow.py` (references + executor), `rules.py` (dated rule tables), `verify.py`
   (independent-recomputation kit), `normalize.py` (values read in requests), `grounding.py`
-  (figures of generated text), `facts.py` (placeholder answers), `units.py` (units declared on tool fields), `repair.py` (identifiers and lexicons for routing), `catalog.py` (skill cards and forms), `prefill.py` (drafts with provenance), `documents.py` (CSV/PDF to forms), `api.py` (FastAPI), `letters.py` + `letter_templates.py` (PDF letters), `ics.py` (calendar export), `share.py` (share tokens), `law.py` (CC, CO, CP text and citations; snapshots in `data/law/`, built by `scripts/fedlex_extract.py`), `models/` (adapters), `runtime.py`, `trace.py`, `result.py`, `cli.py`.
+  (figures of generated text), `facts.py` (placeholder answers), `units.py` (units declared on tool fields), `repair.py` (identifiers and lexicons for routing), `catalog.py` (skill cards and forms), `prefill.py` (drafts with provenance), `documents.py` (CSV/PDF to forms), `api.py` (FastAPI), `web/` (Playground: static HTML/JS/CSS, i18n), `letters.py` + `letter_templates.py` (PDF letters), `ics.py` (calendar export), `share.py` (share tokens), `law.py` (CC, CO, CP text and citations; snapshots in `data/law/`, built by `scripts/fedlex_extract.py`), `models/` (adapters), `runtime.py`, `trace.py`, `result.py`, `log.py` (structured events, no request content), `cli.py`.
+- Architecture overview: `docs/architecture.md`; tutorial: `docs/writing-a-skill.md`.
 - Skill format reference: `docs/skill-format.md`. Keep it in sync with `skills.py` and `workflow.py`.
 - Update `ROADMAP.md` when a feature is done.

@@ -45,6 +45,10 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-working-days` | Working days between two dates or N working days after a date, by canton | public holidays of the 26 cantons (`holidays` package) |
 | `swiss-notice-period` | Last day of an employment after notice: probation, legal or agreed notice, suspension by illness (CO 335b-336c) | Code of Obligations |
 | `swiss-vacation-days` | Holiday entitlement, pro rata, reductions for absence, days left (CO 329a-329b) | Code of Obligations |
+| `swiss-mortgage-affordability` | Yearly costs of a home purchase, their share of income, highest affordable price | Swiss Bankers Association rules and stated bank practice |
+| `swiss-lamal-deductible` | Yearly cost of each LAMal deductible for expected medical costs, break-even | OAMal art. 93 and 103; premiums given by the person |
+| `swiss-pillar-3a` | Pillar 3a maximum deduction of the year and the tax saving at a given marginal rate | pinned OPP 3 limits (2025-2027) |
+| `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
@@ -55,6 +59,18 @@ replies offline: see [docs/swiss-data.md](docs/swiss-data.md).
 Every skill is also a form, generated from its input schema. The model chooses the skill and
 pre-fills the form from a sentence or a document (CSV, PDF); the person confirms, then Python
 computes. See [docs/library.md](docs/library.md) (`uv run --extra api uvicorn peritus.api:app`).
+
+## Playground
+
+The same server shows the library in the browser at `http://127.0.0.1:8000/`: search or pick a
+skill, check the pre-filled form, get the verified result with its sources, trace and a PDF
+export, in French, German, Italian or English. No account and no build step. See
+[docs/playground.md](docs/playground.md).
+
+```bash
+uv sync --extra api --extra documents
+uv run uvicorn peritus.api:app
+```
 
 ## Quickstart (development)
 
@@ -88,8 +104,14 @@ CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 `peritus ask "How much is CHF 10'000 after 20 years at 5 %?"` (automatic routing, needs a
 model), `peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
 
+Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
+prints one JSON line per run on stderr, without the content of requests;
+`PERITUS_CACHE_TTL_S` sets how long live Swiss data answers are reused (default one hour).
+
 ## Documentation
 
+- [Architecture](docs/architecture.md): layers, one run step by step, time limits, cache, logs
+- [Writing a skill](docs/writing-a-skill.md): a worked example, from tool to tests
 - [Skill format](docs/skill-format.md)
 - [Model providers](docs/models.md)
 - [Swiss data through MCP](docs/swiss-data.md)
