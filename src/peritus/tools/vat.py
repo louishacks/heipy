@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
-from peritus.rules import OFFICIAL_TEXT, Period, RuleTable, fedlex
+from peritus.rules import OFFICIAL_TEXT, LenientDate, Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money, percent
 from peritus.tools.registry import ToolRegistry
 from peritus.verify import HALF_CENTIME, Verification, check, exact, verification
@@ -123,7 +123,7 @@ class RulesInput(BaseModel):
     """Takes the whole skill input; only `date` matters."""
 
     model_config = ConfigDict(extra="ignore")
-    date: dt.date | None = None
+    date: LenientDate | None = None
 
 
 class VatRules(BaseModel):
@@ -185,8 +185,10 @@ def rules(params: RulesInput) -> VatRules:
 
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    date: dt.date | None = Field(
-        default=None, description="Date of the supply or end of the period; default: today."
+    date: LenientDate | None = Field(
+        default=None,
+        description="Date of the supply or end of the period (a year alone means its "
+        "31 December); default: today.",
     )
 
 
