@@ -18,6 +18,7 @@ from scipy import stats
 from peritus.errors import ToolError
 from peritus.result import ValueKind
 from peritus.tools.registry import ToolRegistry
+from peritus.units import RATIO
 
 MAX_POINTS = 100_000
 Number = Annotated[float, Field(allow_inf_nan=False)]
@@ -363,8 +364,12 @@ class SeriesChange(BaseModel):
     end_value: float
     points: int
     change: float | None
-    percent_change: float | None = Field(description="Decimal: 0.05 = 5 %.")
-    cagr: float | None = Field(description="Compound annual growth rate, decimal.")
+    percent_change: float | None = Field(
+        description="Decimal: 0.05 = 5 %.", json_schema_extra=RATIO
+    )
+    cagr: float | None = Field(
+        description="Compound annual growth rate, decimal.", json_schema_extra=RATIO
+    )
     unit: str
     method: str
     caveats: list[str]
@@ -424,17 +429,21 @@ class AnnualAggregateInput(_Input):
 class YearValue(BaseModel):
     year: int
     value: float = Field(description="Annual mean or sum of the periods.")
-    change: float | None = Field(description="Decimal change from the previous year: 0.01 = 1 %.")
+    change: float | None = Field(
+        description="Decimal change from the previous year: 0.01 = 1 %.", json_schema_extra=RATIO
+    )
 
 
 class AnnualAggregate(BaseModel):
     years: list[YearValue]
     aggregation: str
     headline: str = Field(description="Which figure answers the question: 'change' or 'value'.")
-    average_change: float | None = Field(description="Mean of the yearly changes, decimal.")
+    average_change: float | None = Field(
+        description="Mean of the yearly changes, decimal.", json_schema_extra=RATIO
+    )
     latest_year: int
     latest_value: float
-    latest_change: float | None
+    latest_change: float | None = Field(json_schema_extra=RATIO)
     unit: str
     method: str
     caveats: list[str]

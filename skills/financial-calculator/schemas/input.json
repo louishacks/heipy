@@ -27,7 +27,8 @@
           "maximum": 1.0,
           "minimum": -0.99,
           "title": "Annual Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         },
         "years": {
           "description": "Duration in years (may be fractional).",
@@ -81,7 +82,8 @@
           "maximum": 1.0,
           "minimum": -0.99,
           "title": "Annual Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         },
         "years": {
           "description": "Duration in years (may be fractional).",
@@ -211,7 +213,8 @@
               "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
               "maximum": 1.0,
               "minimum": -0.99,
-              "type": "number"
+              "type": "number",
+              "unit": "ratio"
             },
             {
               "type": "null"
@@ -242,7 +245,8 @@
                 "description": "Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
                 "maximum": 1.0,
                 "minimum": -0.99,
-                "type": "number"
+                "type": "number",
+                "unit": "ratio"
               },
               "maxItems": 200,
               "minItems": 1,
@@ -290,7 +294,8 @@
           "maximum": 1.0,
           "minimum": -0.99,
           "title": "Annual Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         },
         "years": {
           "description": "Duration in years (may be fractional).",

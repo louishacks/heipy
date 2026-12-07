@@ -18,11 +18,15 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
 from peritus.result import ValueKind
 from peritus.tools.registry import ToolRegistry
+from peritus.units import RATIO
 
 Rate = Annotated[
     float,
     Field(
-        ge=-0.99, le=1.0, description="Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %."
+        ge=-0.99,
+        le=1.0,
+        description="Decimal rate, e.g. 0.05 for 5 %. Limited to -99 %..100 %.",
+        json_schema_extra=RATIO,
     ),
 ]
 Years = Annotated[float, Field(gt=0, le=200, description="Duration in years (may be fractional).")]
@@ -104,11 +108,22 @@ class YearBalance(BaseModel):
     balance: float
 
 
+RATIO_DETAILS = (
+    "rate_per_period",
+    "cumulative_inflation",
+    "average_annual_inflation",
+    "total_change",
+    "cagr",
+)
+
+
 class FinanceResult(BaseModel):
     operation: str
     result: float = Field(description="The headline value.")
     unit: str = Field(description="Currency code, or 'ratio' for rates.")
-    details: dict[str, float | None]
+    details: dict[str, float | None] = Field(
+        json_schema_extra={"units": dict.fromkeys(RATIO_DETAILS, "ratio")}
+    )
     formula: str
     assumptions: list[str]
     schedule: list[YearBalance] = Field(default_factory=list)

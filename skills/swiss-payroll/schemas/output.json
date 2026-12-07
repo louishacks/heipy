@@ -13,7 +13,8 @@
         },
         "rate": {
           "title": "Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         },
         "annual": {
           "title": "Annual",

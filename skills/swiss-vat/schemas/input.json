@@ -96,7 +96,8 @@
           "exclusiveMaximum": 0.2,
           "exclusiveMinimum": 0,
           "title": "Net Tax Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         }
       },
       "required": [
@@ -235,7 +236,8 @@
           "exclusiveMaximum": 0.2,
           "exclusiveMinimum": 0,
           "title": "Net Tax Rate",
-          "type": "number"
+          "type": "number",
+          "unit": "ratio"
         }
       },
       "required": [

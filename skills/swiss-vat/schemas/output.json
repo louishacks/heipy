@@ -31,7 +31,8 @@
         "type": "number"
       },
       "title": "Rates Used",
-      "type": "object"
+      "type": "object",
+      "unit": "ratio"
     },
     "details": {
       "additionalProperties": {

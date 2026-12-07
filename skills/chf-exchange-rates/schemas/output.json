@@ -41,7 +41,8 @@
         }
       ],
       "description": "Decimal: 0.05 = 5 %.",
-      "title": "Percent Change"
+      "title": "Percent Change",
+      "unit": "ratio"
     },
     "cagr": {
       "anyOf": [
@@ -53,7 +54,8 @@
         }
       ],
       "description": "Compound annual growth rate, decimal.",
-      "title": "Cagr"
+      "title": "Cagr",
+      "unit": "ratio"
     },
     "unit": {
       "title": "Unit",

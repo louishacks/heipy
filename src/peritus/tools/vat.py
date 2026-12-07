@@ -22,6 +22,7 @@ from peritus.result import Source, ValueKind
 from peritus.rules import OFFICIAL_TEXT, LenientDate, Period, RuleTable, fedlex
 from peritus.tools.money import cents, dec, display, money, percent
 from peritus.tools.registry import ToolRegistry
+from peritus.units import RATIO
 from peritus.verify import HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
@@ -128,10 +129,12 @@ class RulesInput(BaseModel):
 
 class VatRules(BaseModel):
     date: dt.date
-    normal_rate: float
-    reduced_rate: float
-    accommodation_rate: float | None
-    net_tax_rates: list[float] = Field(description="Allowed net tax rates; empty before 2025.")
+    normal_rate: float = Field(json_schema_extra=RATIO)
+    reduced_rate: float = Field(json_schema_extra=RATIO)
+    accommodation_rate: float | None = Field(json_schema_extra=RATIO)
+    net_tax_rates: list[float] = Field(
+        description="Allowed net tax rates; empty before 2025.", json_schema_extra=RATIO
+    )
     net_tax_max_turnover: float
     net_tax_max_tax: float
     registration_threshold: float
@@ -220,7 +223,7 @@ class EffectiveMethodInput(_Input):
 class NetTaxRateInput(_Input):
     operation: Literal["net_tax_rate_method"]
     turnover_incl_vat: Amount = Field(description="Taxable turnover of the period, VAT included.")
-    net_tax_rate: Annotated[float, Field(gt=0, lt=0.2)] = Field(
+    net_tax_rate: Annotated[float, Field(gt=0, lt=0.2, json_schema_extra=RATIO)] = Field(
         description="Net tax rate approved by the ESTV, as a decimal (0.062 = 6.2 %)."
     )
 
@@ -230,7 +233,7 @@ class CompareMethodsInput(_Input):
     turnover_incl_vat: Amount
     category: Category = "normal"
     input_tax: Amount = 0.0
-    net_tax_rate: Annotated[float, Field(gt=0, lt=0.2)]
+    net_tax_rate: Annotated[float, Field(gt=0, lt=0.2, json_schema_extra=RATIO)]
 
 
 class RegistrationInput(_Input):
@@ -270,7 +273,7 @@ class VatResult(BaseModel):
     unit: str
     display: str
     date: dt.date
-    rates_used: dict[str, float]
+    rates_used: dict[str, float] = Field(json_schema_extra=RATIO)
     details: dict[str, float | bool | str | None]
     formula: str
     assumptions: list[str]

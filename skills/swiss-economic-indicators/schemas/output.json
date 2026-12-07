@@ -21,7 +21,8 @@
             }
           ],
           "description": "Decimal change from the previous year: 0.01 = 1 %.",
-          "title": "Change"
+          "title": "Change",
+          "unit": "ratio"
         }
       },
       "required": [
@@ -60,7 +61,8 @@
         }
       ],
       "description": "Mean of the yearly changes, decimal.",
-      "title": "Average Change"
+      "title": "Average Change",
+      "unit": "ratio"
     },
     "latest_year": {
       "title": "Latest Year",
@@ -79,7 +81,8 @@
           "type": "null"
         }
       ],
-      "title": "Latest Change"
+      "title": "Latest Change",
+      "unit": "ratio"
     },
     "unit": {
       "title": "Unit",

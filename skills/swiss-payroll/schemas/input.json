@@ -67,7 +67,8 @@
       ],
       "default": null,
       "description": "Employee's non-occupational accident premium rate (NBU/AANP), if known.",
-      "title": "Accident Nonoccupational Rate"
+      "title": "Accident Nonoccupational Rate",
+      "unit": "ratio"
     },
     "accident_occupational_rate": {
       "anyOf": [
@@ -82,7 +83,8 @@
       ],
       "default": null,
       "description": "Employer's occupational accident premium rate (BU/AAP), if known.",
-      "title": "Accident Occupational Rate"
+      "title": "Accident Occupational Rate",
+      "unit": "ratio"
     },
     "family_compensation_rate": {
       "anyOf": [
@@ -97,7 +99,8 @@
       ],
       "default": null,
       "description": "Employer's cantonal family-allowance contribution rate (FAK/CAF), if known.",
-      "title": "Family Compensation Rate"
+      "title": "Family Compensation Rate",
+      "unit": "ratio"
     },
     "children_under_16": {
       "default": 0,

@@ -156,6 +156,13 @@ computing):
   8.1 %). The model is asked to write each figure as a placeholder such as
   `{calculate.net_annual}`; Python replaces it with the exact text. Unknown placeholders
   and typed figures not found in the data get one rewrite, then the step fails.
+- `peritus.units`: tools declare units on their output fields, `Field(json_schema_extra=RATIO)`
+  for a decimal ratio (0.0284 = 2.84 %), or `{"units": {"cagr": "ratio"}}` for the keys of a
+  free-form map; a dict may also state `"unit": "ratio"` for its `result`/`value`. The units
+  of each `llm` context entry come from the skill's input schema (`inputs`) and from the
+  tool's output model (tool steps). A ratio fact is then rendered only as a percentage
+  (`{annual.latest_change}` -> `2.84 %`), and the number check refuses a ratio written as a
+  plain decimal ("grew by 0.0151") or with a percent sign it does not have ("0.0284 %").
 
 A workflow requires that the recomputation agreed with the built-in schema `verified`:
 
