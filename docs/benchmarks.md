@@ -211,3 +211,35 @@ dropped; for pay-03 it wrote the employer cost as CHF 4'256.00 instead of 42'560
 the rewrite quoted the data correctly. Across runs B and C no correct figure was rejected.
 In run B, the explanation of inf-02 failed without a rejection, just before the rate-limit
 errors began; the error text was not kept (rows now keep `explain_error`).
+
+### Runs D and E — 2026-12-07, placeholder answers (Peritus 2655ae0)
+
+Apertus v1.5 70B only, `explained` mode, `--pause 5`, no HTTP 429. CHF 0.22.
+
+| Run | Tasks | Correct | Routing | Answers kept | Rewritten once | Dropped | Cost CHF |
+|---|---|---|---|---|---|---|---|
+| D `20261207T202124Z-b82efd` | 36 (`tasks.jsonl`, replayed data) | 33/36 | 32/32 | 32 | 10 | 3 | 0.1103 |
+| E `20261207T202738Z-fe0a54` | 19 (accounting) | 14/19 | 17/17 | 18 | 4 | 0 | 0.1060 |
+
+By category, D: finance 5/8, every other category full. E: payroll 6/6, abstain 2/2,
+VAT 5/8, QR 1/3.
+
+Misses (all from the request, not the computation): fin-03 and fin-04 used
+`compound_interest` with an invented principal of 0 and fin-08 ignored the monthly 300,
+so the router asked for clarification; vat-03 used the standard rate for books (should be
+reduced) and returned a wrong value; vat-04 gave inputs that failed validation; vat-08
+was sent back because "réponds 1 pour oui" counted as an unused value; qr-01 and qr-02
+were sent back because Apertus mangled the 26-digit references while copying them.
+
+The 20 rejected explanation texts, read one by one, were mostly caused by the placeholder
+mechanism itself: years rendered as 2'014, "8.1 % %", numbers written inside braces
+(`{0.0987}`), short placeholder names (`{check_digits}`), date placeholders, "800'337.32
+millions", a negative result written as a reduction, the year before the data ("compared
+with 2022"). Replayed after the fixes that followed this run, 15 of the 20 pass. The 5
+left are one figure Apertus computed itself (fin-05: 1.02 = 1 + rate) and four
+placeholders for a retrieval date the step does not receive (`{retrieval_date}`); they
+still get one rewrite.
+
+Not caught by any check: several answers quote a decimal change as a percentage
+("l'inflation a été de 0.0284 %" for 2.84 %, "grew by 0.0151"). The figure exists in the
+data, but its unit is wrong. Facts need units from the tools to fix this.

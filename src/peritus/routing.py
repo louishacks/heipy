@@ -285,8 +285,8 @@ def unused_numbers(
         elif m.value is not None:
             if m.kind == "percent" and number_used(m.value * 100):
                 continue
-            if m.kind == "number" and m.value in lengths:
-                continue
+            if m.kind == "number" and (m.value in lengths or m.value in (0, 1)):
+                continue  # a length ("the first 26 digits"), or 0/1 ("answer 1 for yes")
             if not number_used(m.value) and not in_text(m):
                 unused.append(m.value * 100 if m.kind == "percent" else m.value)
     return sorted(set(unused), key=unused.index)

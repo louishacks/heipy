@@ -33,6 +33,9 @@ class Mention(BaseModel):
     date: dt.date | None = None
     period_start: dt.date | None = None
     period_end: dt.date | None = None
+    written: float | None = Field(
+        default=None, description="The number as written, before a scale word (1,5 Mio -> 1.5)."
+    )
     relative: bool = Field(
         default=False, description="Resolved against the reference date ('today', 'Q2')."
     )
@@ -253,8 +256,14 @@ def _relative_rule(pattern: str, what: str) -> Rule:
 )
 def _amount(m: re.Match[str], ref: dt.date | None) -> dict | None:
     cur, num, scale = (m[1], m[2], m[3]) if m[1] else (m[6], m[4], m[5])
-    value = parse_number(num) * (_SCALES[scale.lower()] if scale else 1)
-    return {"kind": "amount", "value": value, "currency": _CURRENCIES[cur.lower()]}
+    written = parse_number(num)
+    value = written * (_SCALES[scale.lower()] if scale else 1)
+    return {
+        "kind": "amount",
+        "value": value,
+        "written": written,
+        "currency": _CURRENCIES[cur.lower()],
+    }
 
 
 @_rule(rf"({_NUM})\s*(?:%|pour\s?cent|pourcent|prozent|per\s?cento|percent|per\s?cent)(?![\w])")
@@ -264,7 +273,8 @@ def _percent(m: re.Match[str], ref: dt.date | None) -> dict | None:
 
 @_rule(rf"({_NUM})\s*({_SCALE})(?![\w])")
 def _scaled(m: re.Match[str], ref: dt.date | None) -> dict | None:
-    return {"kind": "number", "value": parse_number(m[1]) * _SCALES[m[2].lower()]}
+    written = parse_number(m[1])
+    return {"kind": "number", "value": written * _SCALES[m[2].lower()], "written": written}
 
 
 @_rule(_NUM)

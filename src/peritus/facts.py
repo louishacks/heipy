@@ -25,14 +25,18 @@ MAX_FACTS = 300
 MAX_LIST = 50  # longer lists contribute their total only
 _NAME_KEYS = ("item", "name", "label", "kind", "operation", "id", "code", "region", "currency")
 _RATE = re.compile(r"(rate|ratio|share|percent|pct|growth|inflation)", re.I)
-_PLAIN = re.compile(r"(year|age|count|^n$|_n$|number|periods|salaries|children|digits|id$)", re.I)
+_PLAIN = re.compile(
+    r"(year|period|date|age|count|^n$|_n$|number|periods|salaries|children|digits|id$)", re.I
+)
 _NOT_ADDITIVE = re.compile(r"(base|rate|threshold|limit|max|min|price|ratio|share)", re.I)
-PLACEHOLDER = re.compile(r"\{([a-z0-9_]+(?:\.[a-z0-9_]+)*)\}")
+PLACEHOLDER = re.compile(r"\{([^{}\n]{1,80})\}")
+_ISO_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ][\d:.+Z-]*)?$")
+_NUMERIC = re.compile(r"^[-+]?[\d'’ .,]+\s*%?$")
 
 
 class Fact(BaseModel):
     id: str
-    value: float
+    value: float | None  # None for dates
     text: str
     derived: str | None = None  # how it was computed, for totals and percent forms
 
@@ -66,8 +70,8 @@ def _looks_money(key: str) -> bool:
 
 
 def _percent(value: float) -> str:
-    text = f"{value * 100:.4f}".rstrip("0").rstrip(".")
-    return f"{text} %"
+    """0.081 -> '8.1' (the model writes the % sign: '{rate_pct} %')."""
+    return f"{value * 100:.4f}".rstrip("0").rstrip(".")
 
 
 def _list_key(item: dict[str, Any], index: int) -> str:
@@ -90,13 +94,19 @@ def facts(context: dict[str, Any]) -> dict[str, Fact]:
         if _RATE.search(key) and abs(value) <= 1 and value != 0:
             pid = f"{fid}_pct"
             if pid not in out and len(out) < MAX_FACTS:
-                out[pid] = Fact(id=pid, value=value * 100, text=_percent(value), derived="x 100")
+                out[pid] = Fact(
+                    id=pid, value=value * 100, text=_percent(value), derived="in percent"
+                )
 
     def walk(value: Any, path: str, key: str) -> None:
         if isinstance(value, bool) or value is None:
             return
         if isinstance(value, int | float):
             add(path, key, float(value))
+        elif isinstance(value, str):
+            m = _ISO_DATE.match(value.strip())
+            if m and len(out) < MAX_FACTS and path not in out:
+                out[path] = Fact(id=path, value=None, text=m[1])
         elif isinstance(value, dict):
             for k, v in value.items():
                 walk(v, f"{path}.{_slug(k)}", str(k))
@@ -143,15 +153,31 @@ def listing(found: dict[str, Fact]) -> str:
     )
 
 
+def _resolve(name: str, found: dict[str, Fact]) -> Fact | None:
+    """A fact by its id, or by the end of its id, or by its last part, when that is
+    unambiguous ({check_digits}, {change.retrieved_at} for {sources.0.retrieved_at})."""
+    if name in found:
+        return found[name]
+    for tail in ("." + name, "." + name.rsplit(".", 1)[-1]):
+        matches = [f for fid, f in found.items() if fid.endswith(tail)]
+        if matches and len({f.text for f in matches}) == 1:
+            return matches[0]
+    return None
+
+
 def render(text: str, found: dict[str, Fact]) -> tuple[str, list[str]]:
-    """Replace placeholders with fact texts. Returns the text and unknown placeholder ids."""
+    """Replace placeholders with fact texts. A number written inside braces ({0.0987}) is
+    unwrapped and left to the number check. Returns the text and unknown placeholders."""
     unknown: list[str] = []
 
     def sub(m: re.Match[str]) -> str:
-        fact = found.get(m[1])
-        if fact is None:
-            unknown.append(m[1])
-            return m[0]
-        return fact.text
+        name = m[1].strip()
+        fact = _resolve(name, found)
+        if fact is not None:
+            return fact.text
+        if _NUMERIC.match(name):
+            return name
+        unknown.append(name)
+        return m[0]
 
     return PLACEHOLDER.sub(sub, text), unknown
