@@ -9,6 +9,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /prefill                      {query, skill?} -> draft (model chooses and fills)
     POST /prefill/document             file (+ instruction, skill, operation) -> draft
     POST /skills/{name}/run            confirmed values -> result with sources
+    GET  /  and  /static/*             the Playground (static files in `peritus/web`)
 
 Nothing is computed before the person confirms: `/prefill*` only return drafts, and
 `/run` takes the values as confirmed (typed percentages are converted back to ratios).
@@ -21,10 +22,13 @@ Run with: `uv run --extra api uvicorn peritus.api:app` (configured from `.env`).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from peritus import catalog, documents, prefill
@@ -35,6 +39,7 @@ from peritus.skills import Skill
 
 FILE_FIELD = "path"  # input of file-reading skills that names a file on the server
 MAX_UPLOAD = documents.MAX_BYTES
+WEB_DIR = Path(__file__).parent / "web"  # the Playground: static files, no build step
 
 
 class PrefillBody(BaseModel):
@@ -70,7 +75,9 @@ def _dump(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
-def create_app(runtime: Runtime, *, cors_origins: list[str] | None = None) -> FastAPI:
+def create_app(
+    runtime: Runtime, *, cors_origins: list[str] | None = None, web: bool = True
+) -> FastAPI:
     api = FastAPI(
         title="Peritus",
         summary="Skill library: forms, pre-filled drafts and sourced, verified results.",
@@ -190,6 +197,14 @@ def create_app(runtime: Runtime, *, cors_origins: list[str] | None = None) -> Fa
             raise HTTPException(422, str(exc)) from exc
         edits = prefill.edits(body.proposed, values) if body.proposed is not None else None
         return {"result": result.model_dump(mode="json"), "inputs": values, "edits": edits}
+
+    if web:
+        # The Playground: GET / and /static/*. It calls the routes above from the browser.
+        api.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+
+        @api.get("/", include_in_schema=False)
+        def playground() -> FileResponse:
+            return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     return api
 

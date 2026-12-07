@@ -1,0 +1,1149 @@
+// Peritus Playground: a skill library in the browser.
+//
+// Plain ES module, no build step and no dependency. It talks only to the Peritus HTTP API
+// on the same origin (see docs/library.md and docs/playground.md):
+//   GET /health, GET /skills, GET /skills/{name}, POST /prefill, POST /prefill/document,
+//   POST /skills/{name}/run, and GET /privacy when the server offers it.
+// Nothing is computed here: the browser shows forms, sends confirmed values and renders the
+// result. Every text from the server is inserted as text, never as HTML.
+
+const LANGS = ["fr", "de", "it", "en"];
+const LANG_KEY = "peritus.lang";
+const API_KEY = "peritus.key"; // sessionStorage only: gone when the tab closes
+const HEADLINE_KEYS = new Set(["operation", "result", "headline", "unit", "display", "formula", "assumptions", "sources"]);
+
+const state = {
+  lang: "en",
+  dict: {},
+  fallback: {},
+  health: null,
+  skills: [],
+  privacy: null,
+  filter: "",
+  category: null,
+  suggestions: null, // {query, cards, reason}
+  draft: null, // the last pre-filled draft, until the person leaves its skill
+  skill: null, // {card, forms} of the open skill
+  result: null,
+  busy: false,
+};
+
+// ------------------------------------------------------------------ helpers
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function t(key, vars) {
+  let s = state.dict[key] ?? state.fallback[key] ?? key;
+  for (const [k, v] of Object.entries(vars || {})) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+function humanize(name) {
+  const s = String(name).replace(/[_-]+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function categoryLabel(cat) {
+  if (!cat) return t("category.other");
+  const key = `category.${cat}`;
+  return key in state.dict || key in state.fallback ? t(key) : humanize(cat);
+}
+
+const LOCALES = { fr: "fr-CH", de: "de-CH", it: "it-CH", en: "en-CH" };
+const NUMBER_LOCALE = "de-CH"; // 1'234.50 in every language, as on Swiss invoices and in results
+
+function fmtNumber(n) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return String(n);
+  const abs = Math.abs(n);
+  const opts = Number.isInteger(n) ? { maximumFractionDigits: 0 } : { maximumFractionDigits: abs < 1 ? 6 : 4 };
+  return new Intl.NumberFormat(NUMBER_LOCALE, opts).format(n);
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat(LOCALES[state.lang], { dateStyle: "medium" }).format(d);
+}
+
+// Reads numbers as people type them in Switzerland: 1'234.50, 1 234,50, 1’234, 8,1.
+export function parseNumber(text) {
+  let s = String(text).trim().replace(/[\s'’`]/g, "");
+  if (s === "") return null;
+  if (s.includes(",") && s.includes(".")) s = s.replaceAll(",", "");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
+  return Number(s);
+}
+
+function announce(message) {
+  const el = document.getElementById("status");
+  el.textContent = "";
+  setTimeout(() => (el.textContent = message), 30);
+}
+
+// ------------------------------------------------------------------ API
+
+class ApiError extends Error {
+  constructor(status, message, detail) {
+    super(message);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  const key = sessionStorage.getItem(API_KEY);
+  if (key) headers.set("Authorization", `Bearer ${key}`);
+  if (options.json !== undefined) {
+    headers.set("Content-Type", "application/json");
+    options = { ...options, method: options.method || "POST", body: JSON.stringify(options.json) };
+  }
+  let res;
+  try {
+    res = await fetch(path, { ...options, headers });
+  } catch {
+    throw new ApiError(0, t("error.network"));
+  }
+  if (res.ok) return res.json();
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  const detail = body && body.detail !== undefined ? body.detail : null;
+  if (res.status === 401) {
+    document.getElementById("key-button").hidden = false;
+    openKeyDialog();
+    throw new ApiError(401, t("error.auth"), detail);
+  }
+  if (res.status === 413) throw new ApiError(413, t("error.too_large"), detail);
+  if (res.status === 429) {
+    const wait = Number.parseInt(res.headers.get("Retry-After") || "", 10);
+    throw new ApiError(429, Number.isFinite(wait) ? t("error.rate_wait", { s: wait }) : t("error.rate"), detail);
+  }
+  if (res.status === 503) throw new ApiError(503, t("error.no_model"), detail);
+  const text = typeof detail === "string" ? detail : res.statusText || t("error.generic");
+  throw new ApiError(res.status, text, detail);
+}
+
+// ------------------------------------------------------------------ i18n
+
+async function loadLanguage(lang) {
+  if (!state.allDicts) {
+    const res = await fetch("/static/i18n.json");
+    state.allDicts = await res.json();
+  }
+  state.lang = LANGS.includes(lang) ? lang : "en";
+  state.dict = state.allDicts[state.lang] || {};
+  state.fallback = state.allDicts.en || {};
+  document.documentElement.lang = state.lang;
+  document.getElementById("lang").value = state.lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  renderPrivacy();
+}
+
+function initialLanguage() {
+  const saved = localStorage.getItem(LANG_KEY);
+  if (LANGS.includes(saved)) return saved;
+  for (const l of navigator.languages || [navigator.language || "en"]) {
+    const base = String(l).slice(0, 2).toLowerCase();
+    if (LANGS.includes(base)) return base;
+  }
+  return "fr";
+}
+
+function renderPrivacy() {
+  const el = document.getElementById("privacy");
+  const p = state.privacy;
+  if (p && p.stores_content === false) el.textContent = t("privacy.no_storage");
+  else el.textContent = t("privacy.default");
+  if (state.health && state.health.model) el.textContent += " " + t("privacy.model");
+}
+
+// ------------------------------------------------------------------ key dialog
+
+function openKeyDialog() {
+  const dialog = document.getElementById("key-dialog");
+  if (dialog.open) return;
+  document.getElementById("key-input").value = sessionStorage.getItem(API_KEY) || "";
+  dialog.showModal();
+}
+
+function setupKeyDialog() {
+  const dialog = document.getElementById("key-dialog");
+  document.getElementById("key-button").addEventListener("click", openKeyDialog);
+  dialog.addEventListener("close", () => {
+    const value = document.getElementById("key-input").value.trim();
+    if (dialog.returnValue === "save" && value) sessionStorage.setItem(API_KEY, value);
+    if (dialog.returnValue === "clear") sessionStorage.removeItem(API_KEY);
+    if (dialog.returnValue === "save" || dialog.returnValue === "clear") boot();
+  });
+}
+
+// ------------------------------------------------------------------ routing
+
+function parseRoute() {
+  const raw = location.hash.replace(/^#/, "") || "/";
+  const [path, query] = raw.split("?");
+  const params = new URLSearchParams(query || "");
+  const parts = path.split("/").filter(Boolean);
+  if (parts[0] === "skill" && parts[1]) return { view: "skill", name: decodeURIComponent(parts[1]), op: params.get("op") };
+  return { view: "home" };
+}
+
+function go(hash) {
+  if (location.hash === hash) render();
+  else location.hash = hash;
+}
+
+async function render() {
+  const route = parseRoute();
+  const main = document.getElementById("main");
+  if (route.view === "skill") {
+    if (state.draft && state.draft.skill !== route.name) state.draft = null;
+    await renderSkill(main, route);
+  } else {
+    renderHome(main);
+  }
+}
+
+function focusHeading(main) {
+  const h1 = main.querySelector("h1");
+  if (h1) {
+    h1.setAttribute("tabindex", "-1");
+    h1.focus({ preventScroll: false });
+  }
+}
+
+// ------------------------------------------------------------------ home
+
+function renderHome(main) {
+  const hasModel = Boolean(state.health && state.health.model);
+  const askInput = h("textarea", {
+    id: "ask-input",
+    rows: 2,
+    maxlength: 4000,
+    placeholder: t("home.placeholder"),
+    "aria-describedby": "ask-hint",
+  });
+  const fileInput = h("input", { id: "home-file", type: "file", accept: ".pdf,.csv,.tsv,.txt", class: "visually-hidden", onchange: onHomeFile });
+
+  const ask = h(
+    "form",
+    { class: "ask", onsubmit: onAsk },
+    h("label", { for: "ask-input", class: "ask-label" }, t("home.ask_label")),
+    h("div", { class: "ask-row" }, askInput, h("button", { type: "submit", class: "primary" }, hasModel ? t("home.ask_button") : t("home.search_button"))),
+    h(
+      "div",
+      { class: "ask-tools" },
+      h("p", { id: "ask-hint", class: "hint" }, hasModel ? t("home.hint_model") : t("home.hint_no_model")),
+      hasModel ? h("label", { for: "home-file", class: "button ghost" }, t("home.upload")) : null,
+      hasModel ? fileInput : null,
+    ),
+  );
+  askInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      ask.requestSubmit();
+    }
+  });
+
+  main.replaceChildren(
+    h("section", { class: "hero" }, h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")), ask),
+    h("section", { id: "suggestions", "aria-live": "polite" }, renderSuggestions()),
+    renderLibrary(),
+  );
+  if (state.health === null) main.prepend(h("p", { class: "notice error" }, t("error.server_down")));
+  focusHeading(main);
+}
+
+async function onAsk(event) {
+  event.preventDefault();
+  const query = document.getElementById("ask-input").value.trim();
+  if (!query || state.busy) return;
+  const hasModel = Boolean(state.health && state.health.model);
+  await withBusy(event.submitter || event.target.querySelector("button"), async () => {
+    if (hasModel) {
+      const draft = await api("/prefill", { json: { query } });
+      handleDraft(draft, query);
+    } else {
+      const cards = await api(`/skills?q=${encodeURIComponent(query)}`);
+      state.suggestions = { query, cards };
+      refreshSuggestions();
+      announce(t("home.found", { n: cards.length }));
+    }
+  }, (err) => {
+    state.suggestions = { query, cards: [], error: err.message };
+    refreshSuggestions();
+  });
+}
+
+async function onHomeFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const instruction = document.getElementById("ask-input").value.trim();
+  const form = new FormData();
+  form.append("file", file);
+  if (instruction) form.append("instruction", instruction);
+  const label = document.querySelector("label[for=home-file]");
+  await withBusy(label, async () => {
+    const draft = await api("/prefill/document", { method: "POST", body: form });
+    handleDraft(draft, instruction);
+  }, (err) => {
+    state.suggestions = { query: file.name, cards: [], error: err.message };
+    refreshSuggestions();
+  });
+  event.target.value = "";
+}
+
+function handleDraft(draft, query) {
+  if (draft.status === "no_match" || !draft.skill) {
+    // The candidates are the router's shortlist, often the whole library: not shown.
+    state.suggestions = { query, cards: [], reason: t("home.no_match") };
+    refreshSuggestions();
+    announce(t("home.no_match"));
+    return;
+  }
+  state.draft = draft;
+  const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
+  go(`#/skill/${encodeURIComponent(draft.skill)}${op}`);
+}
+
+function refreshSuggestions() {
+  const el = document.getElementById("suggestions");
+  if (el) el.replaceChildren(renderSuggestions());
+}
+
+function renderSuggestions() {
+  const s = state.suggestions;
+  if (!s) return "";
+  const box = h("div", { class: "suggestions" });
+  if (s.error) box.append(h("p", { class: "notice error" }, s.error));
+  if (s.reason) box.append(h("p", { class: "notice" }, s.reason));
+  if (s.cards.length) {
+    box.append(h("h2", {}, t("home.suggested")), h("ul", { class: "cards" }, s.cards.map((c) => h("li", {}, skillCard(c)))));
+  } else if (!s.error && !s.reason) {
+    box.append(h("p", { class: "notice" }, t("home.nothing")));
+  }
+  return box;
+}
+
+function skillCard(card) {
+  return h(
+    "a",
+    { class: "card", href: `#/skill/${encodeURIComponent(card.name)}` },
+    h("span", { class: "card-cat" }, categoryLabel(card.category)),
+    h("span", { class: "card-title" }, card.title),
+    h("span", { class: "card-desc" }, firstSentence(card.description)),
+    card.network ? h("span", { class: "tag" }, t("skill.online_data")) : null,
+  );
+}
+
+function firstSentence(text) {
+  const s = String(text || "");
+  const cut = s.search(/[.!?]\s/);
+  return cut > 0 && cut < 220 ? s.slice(0, cut + 1) : s.length > 220 ? s.slice(0, 217) + "…" : s;
+}
+
+function renderLibrary() {
+  const categories = [...new Set(state.skills.map((c) => c.category || ""))].sort((a, b) =>
+    categoryLabel(a).localeCompare(categoryLabel(b), state.lang),
+  );
+  const filterInput = h("input", {
+    id: "filter",
+    type: "search",
+    value: state.filter,
+    placeholder: t("library.filter_placeholder"),
+    oninput: (e) => {
+      state.filter = e.target.value;
+      refreshGrid();
+    },
+  });
+  const chips = h(
+    "div",
+    { class: "chips", role: "group", "aria-label": t("library.categories") },
+    [null, ...categories].map((cat) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: "chip",
+          "aria-pressed": String(state.category === cat),
+          onclick: () => {
+            state.category = cat;
+            for (const b of chips.querySelectorAll(".chip")) b.setAttribute("aria-pressed", "false");
+            chips.children[[null, ...categories].indexOf(cat)].setAttribute("aria-pressed", "true");
+            refreshGrid();
+          },
+        },
+        cat === null ? t("library.all") : categoryLabel(cat),
+      ),
+    ),
+  );
+  return h(
+    "section",
+    { class: "library", "aria-labelledby": "library-title" },
+    h("div", { class: "library-head" }, h("h2", { id: "library-title" }, t("library.title"), " ", h("span", { class: "count" }, `(${state.skills.length})`)), h("label", { for: "filter", class: "visually-hidden" }, t("library.filter_label")), filterInput),
+    chips,
+    h("div", { id: "grid" }, renderGrid()),
+  );
+}
+
+function refreshGrid() {
+  const grid = document.getElementById("grid");
+  if (grid) grid.replaceChildren(renderGrid());
+}
+
+function normalizeText(s) {
+  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+function renderGrid() {
+  const words = normalizeText(state.filter).split(/\s+/).filter(Boolean);
+  const visible = state.skills.filter((c) => {
+    if (state.category !== null && (c.category || "") !== state.category) return false;
+    const hay = normalizeText(`${c.name} ${c.title} ${c.description} ${categoryLabel(c.category)}`);
+    return words.every((w) => hay.includes(w));
+  });
+  if (!visible.length) return h("p", { class: "notice" }, state.skills.length ? t("library.empty") : t("library.none"));
+  const sorted = visible.slice().sort((a, b) => categoryLabel(a.category).localeCompare(categoryLabel(b.category), state.lang) || a.title.localeCompare(b.title, state.lang));
+  return h("ul", { class: "cards" }, sorted.map((c) => h("li", {}, skillCard(c))));
+}
+
+// ------------------------------------------------------------------ skill page
+
+async function renderSkill(main, route) {
+  if (!state.skill || state.skill.card.name !== route.name) {
+    main.replaceChildren(h("p", { class: "notice" }, t("common.loading")));
+    try {
+      state.skill = await api(`/skills/${encodeURIComponent(route.name)}`);
+    } catch (err) {
+      main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+      focusHeading(main);
+      return;
+    }
+    state.result = null;
+  }
+  const { card, forms } = state.skill;
+  const draft = state.draft && state.draft.skill === card.name ? state.draft : null;
+  let form = forms.find((f) => f.operation === route.op) || (draft && forms.find((f) => f.operation === draft.operation)) || forms[0];
+
+  const head = h(
+    "header",
+    { class: "skill-head" },
+    h("p", { class: "crumbs" }, h("a", { href: "#/" }, t("common.library")), " / ", categoryLabel(card.category)),
+    h("h1", {}, card.title),
+    h("p", { class: "lead" }, card.description),
+    h(
+      "p",
+      { class: "tags" },
+      card.network ? h("span", { class: "tag" }, t("skill.online_data")) : h("span", { class: "tag" }, t("skill.offline")),
+      card.version ? h("span", { class: "tag muted" }, `v${card.version}`) : null,
+    ),
+  );
+
+  const opPicker =
+    forms.length > 1
+      ? h(
+          "fieldset",
+          { class: "ops" },
+          h("legend", {}, t("skill.operation")),
+          forms.map((f) =>
+            h(
+              "label",
+              { class: "op" },
+              h("input", {
+                type: "radio",
+                name: "operation",
+                value: f.operation,
+                checked: f === form,
+                onchange: () => {
+                  state.result = null;
+                  go(`#/skill/${encodeURIComponent(card.name)}?op=${encodeURIComponent(f.operation)}`);
+                },
+              }),
+              h("span", {}, f.title),
+            ),
+          ),
+        )
+      : null;
+
+  // Draft values fill the form of the operation they were found for, and no other.
+  const values = draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
+  const formEl = buildForm(form, values, draft);
+  main.replaceChildren(
+    head,
+    draft ? renderDraftCard(draft) : "",
+    h(
+      "section",
+      { class: "panel", "aria-labelledby": "form-title" },
+      h("h2", { id: "form-title" }, t("skill.form_title")),
+      opPicker,
+      form.description && forms.length === 1 ? h("p", { class: "hint" }, form.description) : null,
+      formEl,
+      renderDocumentFill(card, form),
+    ),
+    h("section", { id: "result", "aria-live": "polite" }, state.result ? renderResult(state.result) : ""),
+  );
+  focusHeading(main);
+}
+
+const ORIGIN_CLASS = { request: "ok", document: "ok", lexicon: "ok", default: "muted", model: "warn" };
+
+function renderDraftCard(draft) {
+  const ready = draft.status === "ready";
+  const source = draft.document ? t("draft.from_document", { name: draft.document.name }) : draft.query ? t("draft.from_text", { text: draft.query }) : "";
+  return h(
+    "section",
+    { class: `draft ${ready ? "ready" : "review"}`, "aria-labelledby": "draft-title" },
+    h("h2", { id: "draft-title" }, ready ? t("draft.ready_title") : t("draft.review_title")),
+    source ? h("p", { class: "draft-source" }, source) : null,
+    h("p", {}, ready ? t("draft.ready_text") : t("draft.review_text")),
+    draft.doubts && draft.doubts.length
+      ? h(
+          "ul",
+          { class: "doubts" },
+          draft.doubts.map((d) =>
+            h(
+              "li",
+              {},
+              h("strong", {}, t(`doubt.${d.kind}`)),
+              d.fields && d.fields.length ? ` (${d.fields.map(humanize).join(", ")})` : "",
+              d.message ? h("span", { class: "hint" }, " ", d.message) : null,
+            ),
+          ),
+        )
+      : null,
+    h("p", { class: "draft-actions" }, h("button", { type: "button", class: "link-button", onclick: () => { state.draft = null; render(); } }, t("draft.discard"))),
+  );
+}
+
+function provenanceFor(draft, path) {
+  if (!draft || !draft.fields) return null;
+  return draft.fields.find((f) => f.path === path) || null;
+}
+
+function doubted(draft, path) {
+  if (!draft || !draft.doubts) return false;
+  // Defaults are listed in the card but not highlighted: they are often right.
+  return draft.doubts.some((d) => d.kind !== "defaults" && (d.fields || []).some((f) => f === path || f.startsWith(`${path}/`)));
+}
+
+function provenanceBadge(src) {
+  if (!src) return null;
+  let text = t(`origin.${src.origin}`);
+  if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
+  if (src.location) text += ` (${src.location})`;
+  return h("span", { class: `prov ${ORIGIN_CLASS[src.origin] || ""}` }, text);
+}
+
+// ------------------------------------------------------------------ form
+
+function fieldId(path) {
+  return `f-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}
+
+function buildForm(form, values, draft) {
+  const errorSummary = h("div", { class: "error-summary", id: "error-summary", tabindex: "-1", hidden: true });
+  const body = h("div", { class: "fields" }, form.fields.map((f) => renderField(f, values[f.name], f.name, draft)));
+  const submit = h("button", { type: "submit", class: "primary" }, t("form.compute"));
+  const el = h(
+    "form",
+    { class: "skill-form", novalidate: true, onsubmit: (e) => onCompute(e, form, el) },
+    errorSummary,
+    body,
+    h(
+      "div",
+      { class: "actions" },
+      submit,
+      h("button", { type: "button", onclick: () => { state.draft = null; state.result = null; render(); } }, t("form.reset")),
+    ),
+  );
+  el._fields = form.fields;
+  return el;
+}
+
+function describedBy(...ids) {
+  return ids.filter(Boolean).join(" ") || null;
+}
+
+function fieldLabel(field) {
+  return h(
+    "span",
+    { class: "label-text" },
+    field.label,
+    field.display === "percent" ? " (%)" : "",
+    field.required ? h("span", { class: "req", "aria-hidden": "true" }, " *") : h("span", { class: "opt" }, ` ${t("form.optional")}`),
+  );
+}
+
+function renderField(field, value, path, draft) {
+  const id = fieldId(path);
+  const descId = field.description ? `${id}-desc` : null;
+  const errId = `${id}-err`;
+  const src = provenanceFor(draft, path);
+  const wrapClass = `field type-${field.type}${doubted(draft, path) ? " doubt" : ""}`;
+  const desc = field.description ? h("span", { class: "hint", id: descId }, field.description) : null;
+  const err = h("span", { class: "field-error", id: errId, hidden: true });
+  const def = field.default !== null && field.default !== undefined && typeof field.default !== "object" ? field.default : null;
+  const initial = value !== undefined && value !== null ? value : def;
+  const common = { id, name: path, "data-path": path, "aria-describedby": describedBy(descId, errId), required: field.required };
+
+  if (field.type === "group") {
+    const v = value && typeof value === "object" ? value : {};
+    return h(
+      "fieldset",
+      { class: wrapClass, "data-path": path, "data-type": "group" },
+      h("legend", {}, fieldLabel(field)),
+      desc,
+      (field.fields || []).map((sub) => renderField(sub, v[sub.name], `${path}/${sub.name}`, draft)),
+      err,
+    );
+  }
+  if (field.type === "table") return renderTable(field, Array.isArray(value) ? value : [], path, draft, wrapClass, desc, err);
+  if (field.type === "map") return renderMap(field, value && typeof value === "object" ? value : {}, path, wrapClass, desc, err);
+
+  let control;
+  if (field.type === "boolean") {
+    control = h("input", { ...common, type: "checkbox", checked: initial === true, "data-type": "boolean" });
+    return h("div", { class: `${wrapClass} check` }, h("label", { for: id }, control, " ", fieldLabel(field)), provenanceBadge(src), desc, err);
+  }
+  if (field.type === "choice") {
+    const options = [];
+    if (!field.required || initial === null) options.push(h("option", { value: "" }, field.required ? t("form.choose") : "—"));
+    for (const c of field.choices || []) options.push(h("option", { value: String(c), selected: String(c) === String(initial) }, humanize(c)));
+    control = h("select", { ...common, "data-type": "choice" }, options);
+    control._choices = field.choices || [];
+  } else if (field.type === "number" || field.type === "integer") {
+    control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtInput(initial), "data-type": field.type });
+  } else if (field.type === "date") {
+    control = h("input", { ...common, type: "date", value: initial ?? "", "data-type": "date" });
+  } else if (field.type === "number_list") {
+    control = h("textarea", { ...common, rows: 3, "data-type": "number_list", placeholder: t("form.list_placeholder") });
+    control.value = Array.isArray(initial) ? initial.map(fmtInput).join("\n") : "";
+  } else {
+    const long = field.name === "text" || (field.max_length && field.max_length > 300);
+    control = long ? h("textarea", { ...common, rows: 6, "data-type": "string", spellcheck: "false" }) : h("input", { ...common, type: "text", "data-type": "string", maxlength: field.max_length || null });
+    control.value = initial ?? "";
+  }
+  return h(
+    "div",
+    { class: wrapClass },
+    h("label", { for: id }, fieldLabel(field)),
+    h("div", { class: field.display === "percent" ? "with-suffix" : "control" }, control, field.display === "percent" ? h("span", { class: "suffix", "aria-hidden": "true" }, "%") : null),
+    provenanceBadge(src),
+    desc,
+    err,
+  );
+}
+
+function fmtInput(v) {
+  if (typeof v === "number") return String(v);
+  return v === null || v === undefined ? "" : String(v);
+}
+
+function renderTable(field, rows, path, draft, wrapClass, desc, err) {
+  const columns = field.fields || [];
+  const tbody = h("tbody");
+  const addRow = (row) => {
+    const i = tbody.children.length;
+    const tr = h(
+      "tr",
+      { "data-row": "" },
+      columns.map((col) => {
+        const cell = renderField({ ...col, description: null }, row ? row[col.name] : undefined, `${path}/${i}/${col.name}`, draft);
+        // Column headers name the cells: keep labels for screen readers only.
+        for (const lab of cell.querySelectorAll("label .label-text")) lab.classList.add("visually-hidden");
+        return h("td", {}, cell);
+      }),
+      h("td", {}, h("button", { type: "button", class: "link-button", "aria-label": t("form.remove_row_n", { n: i + 1 }), onclick: () => { tr.remove(); renumber(); } }, t("form.remove_row"))),
+    );
+    tbody.append(tr);
+  };
+  const renumber = () => {
+    // Paths carry the row index: keep them in order after a removal.
+    [...tbody.children].forEach((tr, i) => {
+      for (const el of tr.querySelectorAll("[data-path]")) el.dataset.path = el.dataset.path.replace(new RegExp(`^${path}/\\d+/`), `${path}/${i}/`);
+    });
+  };
+  (rows.length ? rows : [null]).forEach(addRow);
+  return h(
+    "fieldset",
+    { class: `${wrapClass} table-field`, "data-path": path, "data-type": "table" },
+    h("legend", {}, fieldLabel(field)),
+    desc,
+    h("div", { class: "table-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, columns.map((c) => h("th", { scope: "col" }, c.label, c.display === "percent" ? " (%)" : "")), h("th", {}, h("span", { class: "visually-hidden" }, t("form.actions"))))), tbody)),
+    h("button", { type: "button", class: "ghost small", onclick: () => addRow(null) }, t("form.add_row")),
+    err,
+  );
+}
+
+function renderMap(field, value, path, wrapClass, desc, err) {
+  const list = h("div", { class: "map-rows" });
+  const addRow = (k, v) => {
+    const row = h(
+      "div",
+      { class: "map-row", "data-map-row": "" },
+      h("input", { type: "text", class: "map-key", value: k ?? "", "aria-label": t("form.map_key"), placeholder: t("form.map_key") }),
+      h("span", { "aria-hidden": "true" }, "="),
+      h("input", { type: "text", class: "map-value", inputmode: "decimal", value: v === undefined ? "" : fmtInput(v), "aria-label": t("form.map_value"), placeholder: t("form.map_value") }),
+      h("button", { type: "button", class: "link-button", onclick: () => row.remove() }, t("form.remove_row")),
+    );
+    list.append(row);
+  };
+  for (const [k, v] of Object.entries(value)) addRow(k, v);
+  return h(
+    "fieldset",
+    { class: `${wrapClass} map-field`, "data-path": path, "data-type": "map" },
+    h("legend", {}, fieldLabel(field)),
+    desc,
+    list,
+    h("button", { type: "button", class: "ghost small", onclick: () => addRow("", undefined) }, t("form.add_variable")),
+    err,
+  );
+}
+
+// Reads the form back into values (as typed: percentages stay percentages).
+function collect(container, fields, prefix, errors) {
+  const out = {};
+  for (const field of fields) {
+    const path = prefix ? `${prefix}/${field.name}` : field.name;
+    const v = collectField(container, field, path, errors);
+    if (v !== undefined) out[field.name] = v;
+  }
+  return out;
+}
+
+function collectField(container, field, path, errors) {
+  if (field.type === "group") {
+    const v = collect(container, field.fields || [], path, errors);
+    return Object.keys(v).length ? v : undefined;
+  }
+  if (field.type === "table") {
+    const fs = container.querySelector(`fieldset[data-path="${CSS.escape(path)}"]`);
+    const rows = [...fs.querySelectorAll("tbody > tr")].map((tr, i) => collect(tr, field.fields || [], `${path}/${i}`, errors));
+    const filled = rows.filter((r) => Object.keys(r).length);
+    return filled.length ? filled : undefined;
+  }
+  if (field.type === "map") {
+    const fs = container.querySelector(`fieldset[data-path="${CSS.escape(path)}"]`);
+    const out = {};
+    for (const row of fs.querySelectorAll("[data-map-row]")) {
+      const k = row.querySelector(".map-key").value.trim();
+      const raw = row.querySelector(".map-value").value;
+      if (!k && !raw.trim()) continue;
+      const n = parseNumber(raw);
+      if (!k || n === null || Number.isNaN(n)) errors.push({ path, message: t("form.bad_variable", { name: k || "?" }) });
+      else out[k] = n;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  const el = container.querySelector(`[data-path="${CSS.escape(path)}"]:not(fieldset)`);
+  if (!el) return undefined;
+  if (field.type === "boolean") return el.checked;
+  const raw = el.value;
+  if (field.type === "choice") {
+    if (raw === "") return undefined;
+    const match = (el._choices || []).find((c) => String(c) === raw);
+    return match !== undefined ? match : raw;
+  }
+  if (field.type === "number" || field.type === "integer") {
+    const n = parseNumber(raw);
+    if (n === null) return undefined;
+    if (Number.isNaN(n)) errors.push({ path, message: t("form.not_a_number") });
+    else if (field.type === "integer" && !Number.isInteger(n)) errors.push({ path, message: t("form.not_an_integer") });
+    return n;
+  }
+  if (field.type === "number_list") {
+    const parts = raw.split(/[\n;\t]+|\s{2,}|,\s+/).map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return undefined;
+    const nums = parts.map(parseNumber);
+    if (nums.some((n) => n === null || Number.isNaN(n))) errors.push({ path, message: t("form.bad_list") });
+    return nums;
+  }
+  return raw.trim() === "" ? undefined : raw;
+}
+
+function clearErrors(formEl) {
+  for (const el of formEl.querySelectorAll(".field-error")) {
+    el.hidden = true;
+    el.textContent = "";
+  }
+  for (const el of formEl.querySelectorAll("[aria-invalid]")) el.removeAttribute("aria-invalid");
+  const summary = formEl.querySelector("#error-summary");
+  summary.hidden = true;
+  summary.replaceChildren();
+}
+
+function showErrors(formEl, errors) {
+  const summary = formEl.querySelector("#error-summary");
+  const items = [];
+  for (const e of errors) {
+    const target = findFieldForPath(formEl, e.path);
+    if (target) {
+      const errEl = target.wrap.querySelector(":scope > .field-error");
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = errEl.textContent ? `${errEl.textContent} ${e.message}` : e.message;
+      }
+      if (target.control) target.control.setAttribute("aria-invalid", "true");
+    }
+    const link = target && target.control ? h("a", { href: `#${target.control.id}`, onclick: (ev) => { ev.preventDefault(); target.control.focus(); } }, e.message) : e.message;
+    items.push(h("li", {}, e.path ? `${pathLabel(formEl, e.path)}${t("punct.colon")}` : "", link));
+  }
+  summary.append(h("h3", {}, t("form.errors_title")), h("ul", {}, items));
+  summary.hidden = false;
+  summary.focus();
+}
+
+function findFieldForPath(formEl, path) {
+  let p = path || "";
+  while (p) {
+    const control = formEl.querySelector(`[data-path="${CSS.escape(p)}"]:not(fieldset)`);
+    const fs = formEl.querySelector(`fieldset[data-path="${CSS.escape(p)}"]`);
+    if (control) return { control, wrap: control.closest(".field") };
+    if (fs) return { control: fs.querySelector("input,select,textarea"), wrap: fs };
+    p = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+  }
+  return null;
+}
+
+function pathLabel(formEl, path) {
+  const target = findFieldForPath(formEl, path);
+  if (!target) return humanize(path);
+  const label = target.wrap.querySelector("label .label-text, legend .label-text");
+  return label ? label.firstChild.textContent : humanize(path);
+}
+
+async function onCompute(event, form, formEl) {
+  event.preventDefault();
+  if (state.busy) return;
+  clearErrors(formEl);
+  const errors = [];
+  const values = collect(formEl, form.fields, "", errors);
+  if (errors.length) {
+    showErrors(formEl, errors);
+    return;
+  }
+  if (form.operation) values.operation = form.operation;
+  const draft = state.draft && state.draft.skill === form.skill ? state.draft : null;
+  const body = {
+    values,
+    operation: form.operation,
+    as_typed: true,
+    explain: Boolean(state.health && state.health.model),
+    request: draft && draft.query ? draft.query : null,
+    proposed: draft ? draft.values : null,
+  };
+  const button = formEl.querySelector("button[type=submit]");
+  await withBusy(button, async () => {
+    const res = await api(`/skills/${encodeURIComponent(form.skill)}/run`, { json: body });
+    state.result = { ...res, form, at: new Date().toISOString() };
+    const box = document.getElementById("result");
+    box.replaceChildren(renderResult(state.result));
+    box.querySelector("h2").focus();
+    announce(res.result.status === "success" ? t("result.done") : t("result.failed"));
+  }, (err) => {
+    if (err.status === 422 && err.detail && Array.isArray(err.detail.errors)) showErrors(formEl, err.detail.errors);
+    else showErrors(formEl, [{ path: "", message: err.message }]);
+  });
+}
+
+async function withBusy(button, task, onError) {
+  state.busy = true;
+  const original = button ? button.textContent : "";
+  if (button) {
+    button.setAttribute("aria-busy", "true");
+    button.disabled = button.tagName === "BUTTON";
+    button.textContent = t("common.working");
+  }
+  announce(t("common.working"));
+  try {
+    await task();
+  } catch (err) {
+    if (!(err instanceof ApiError)) console.error(err);
+    onError(err instanceof ApiError ? err : new ApiError(0, t("error.generic")));
+    announce(err.message || t("error.generic"));
+  } finally {
+    state.busy = false;
+    if (button && button.isConnected) {
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ documents
+
+function renderDocumentFill(card, form) {
+  const hasModel = Boolean(state.health && state.health.model);
+  const input = h("input", { type: "file", id: "doc-file", accept: hasModel ? ".pdf,.csv,.tsv,.txt" : ".csv,.tsv,.txt", class: "visually-hidden" });
+  const out = h("div", { class: "doc-out", "aria-live": "polite" });
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const data = new FormData();
+    data.append("file", file);
+    data.append("skill", card.name);
+    if (form.operation) data.append("operation", form.operation);
+    await withBusy(label, async () => {
+      const draft = await api("/prefill/document", { method: "POST", body: data });
+      state.draft = draft;
+      state.result = null;
+      const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
+      go(`#/skill/${encodeURIComponent(card.name)}${op}`);
+      announce(t("draft.filled"));
+    }, (err) => out.replaceChildren(h("p", { class: "notice error" }, err.message)));
+    input.value = "";
+  });
+  const label = h("label", { for: "doc-file", class: "button ghost" }, t("doc.button"));
+  return h(
+    "div",
+    { class: "doc-fill" },
+    h("h3", {}, t("doc.title")),
+    h("p", { class: "hint" }, hasModel ? t("doc.hint_model") : t("doc.hint_no_model")),
+    label,
+    input,
+    out,
+  );
+}
+
+// ------------------------------------------------------------------ result
+
+function renderValue(v, depth = 0, key = "") {
+  if (v === null || v === undefined) return h("span", { class: "muted" }, "—");
+  if (typeof v === "number" && /year/i.test(key) && Number.isInteger(v)) return String(v);
+  if (typeof v === "number") return h("span", { class: "num" }, fmtNumber(v));
+  if (typeof v === "boolean") return t(v ? "common.yes" : "common.no");
+  if (typeof v === "string") {
+    if (/^https?:\/\//.test(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
+    return v;
+  }
+  if (Array.isArray(v)) {
+    if (!v.length) return h("span", { class: "muted" }, "—");
+    if (v.every((x) => x === null || typeof x !== "object")) {
+      if (v.length > 12 || v.some((x) => typeof x === "string" && x.length > 40)) return h("ul", { class: "plain" }, v.map((x) => h("li", {}, renderValue(x, depth + 1))));
+      return v.map((x, i) => [i ? ", " : "", renderValue(x, depth + 1)]);
+    }
+    if (v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
+      const cols = [...new Set(v.flatMap((x) => Object.keys(x)))].slice(0, 10);
+      return h(
+        "div",
+        { class: "table-scroll" },
+        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, humanize(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
+      );
+    }
+    return h("pre", {}, JSON.stringify(v, null, 2));
+  }
+  if (depth > 4) return h("pre", {}, JSON.stringify(v, null, 2));
+  return h("dl", { class: "kv" }, Object.entries(v).map(([k, x]) => [h("dt", {}, humanize(k)), h("dd", {}, renderValue(x, depth + 1, k))]));
+}
+
+function headlineOf(data) {
+  if (!data || typeof data !== "object") return null;
+  if (data.display || typeof data.result === "number") {
+    return { value: data.display || `${fmtNumber(data.result)}${data.unit ? " " + data.unit : ""}`, label: data.headline || null };
+  }
+  return null;
+}
+
+function renderResult(res) {
+  const r = res.result;
+  const data = r.data;
+  const headline = headlineOf(data);
+  const verify = r.outputs && r.outputs.verify ? r.outputs.verify.value : null;
+  const rest = data && typeof data === "object" && !Array.isArray(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => !HEADLINE_KEYS.has(k))) : data;
+  const ok = r.status === "success";
+
+  const section = h(
+    "article",
+    { class: `result ${ok ? "" : "failed"}`, "aria-labelledby": "result-title" },
+    h("div", { class: "print-only print-head" }, h("strong", {}, "Peritus"), ` · ${state.skill.card.title} · ${fmtDate(res.at)}`),
+    h("h2", { id: "result-title", tabindex: "-1" }, ok ? t("result.title") : t("result.failed")),
+    !ok && r.error ? h("p", { class: "notice error" }, r.error.message || JSON.stringify(r.error)) : null,
+    headline ? h("div", { class: "headline" }, h("span", { class: "big" }, headline.value), headline.label ? h("span", { class: "headline-label" }, headline.label) : null) : null,
+    verify ? renderVerify(verify) : null,
+    r.answer ? h("div", { class: "answer" }, h("h3", {}, t("result.explanation")), h("p", { class: "label generated" }, t("kind.generated_note")), h("p", {}, r.answer)) : null,
+    rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
+    data && data.formula ? h("div", {}, h("h3", {}, t("result.formula")), h("p", { class: "formula" }, data.formula)) : null,
+    data && Array.isArray(data.assumptions) && data.assumptions.length ? h("div", {}, h("h3", {}, t("result.assumptions")), h("ul", {}, data.assumptions.map((a) => h("li", {}, a)))) : null,
+    renderInputs(res),
+    renderSources(r.sources || []),
+    renderTrace(r),
+    h(
+      "div",
+      { class: "actions result-actions no-print" },
+      h("button", { type: "button", class: "primary", onclick: printResult }, t("result.pdf")),
+      h("button", { type: "button", onclick: () => downloadJson(res) }, t("result.json")),
+    ),
+  );
+  return section;
+}
+
+function renderVerify(v) {
+  if (v.consistent === true) return h("p", { class: "verify ok" }, "✓ ", t("result.verified"), v.method ? h("span", { class: "hint" }, ` (${v.method})`) : null);
+  if (v.consistent === false) return h("p", { class: "verify warn" }, "⚠ ", t("result.not_verified"));
+  return null;
+}
+
+function renderInputs(res) {
+  const edits = res.edits;
+  const changed = Array.isArray(edits) ? edits.filter((p) => p !== "operation") : [];
+  return h(
+    "div",
+    { class: "inputs" },
+    h("h3", {}, t("result.inputs")),
+    renderValue(Object.fromEntries(Object.entries(res.inputs || {}).filter(([k]) => k !== "operation"))),
+    changed.length ? h("p", { class: "hint" }, t("result.edited", { fields: changed.map(humanize).join(", ") })) : null,
+  );
+}
+
+function renderSources(sources) {
+  if (!sources.length) return h("div", { class: "sources" }, h("h3", {}, t("result.sources")), h("p", { class: "hint" }, t("result.no_sources")));
+  return h(
+    "div",
+    { class: "sources" },
+    h("h3", {}, t("result.sources")),
+    h(
+      "ol",
+      {},
+      sources.map((s) =>
+        h(
+          "li",
+          {},
+          h("strong", {}, s.institution || ""),
+          s.title ? [" — ", s.title] : "",
+          s.dataset_id ? h("span", { class: "tag muted" }, s.dataset_id) : null,
+          h(
+            "span",
+            { class: "source-meta" },
+            [s.period ? `${t("source.period")}${t("punct.colon")}${s.period}` : null, s.units ? `${t("source.units")}${t("punct.colon")}${s.units}` : null, s.retrieved_at ? `${t("source.retrieved")}${t("punct.colon")}${fmtDate(s.retrieved_at)}` : null, s.licence ? `${t("source.licence")}${t("punct.colon")}${s.licence}` : null]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+          s.url ? h("a", { href: s.url, rel: "noopener noreferrer", target: "_blank", class: "source-url" }, s.url) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+function renderTrace(r) {
+  const steps = (r.trace && r.trace.steps) || [];
+  const outputs = Object.entries(r.outputs || {});
+  return h(
+    "details",
+    { class: "trace" },
+    h("summary", {}, t("result.trace")),
+    h("p", { class: "hint" }, t("result.trace_hint")),
+    h(
+      "div",
+      { class: "table-scroll" },
+      h(
+        "table",
+        { class: "data" },
+        h("thead", {}, h("tr", {}, ["#", t("trace.step"), t("trace.kind"), t("trace.by"), t("trace.status"), t("trace.time")].map((c) => h("th", { scope: "col" }, c)))),
+        h(
+          "tbody",
+          {},
+          steps.map((s, i) =>
+            h(
+              "tr",
+              {},
+              h("td", {}, String(i + 1)),
+              h("td", {}, h("code", {}, s.id)),
+              h("td", {}, t(`step.${s.type}`)),
+              h("td", {}, s.tool ? h("code", {}, s.tool) : s.model ? s.model : "Python"),
+              h("td", { class: s.status === "success" ? "ok" : s.status === "skipped" ? "muted" : "warn" }, t(`status.${s.status}`), s.attempts > 1 ? ` (×${s.attempts})` : "", s.error ? h("span", { class: "hint" }, ` ${s.error.message || s.error}`) : null),
+              h("td", { class: "num" }, s.duration_ms !== null && s.duration_ms !== undefined ? `${fmtNumber(Math.round(s.duration_ms * 10) / 10)} ms` : "—"),
+            ),
+          ),
+        ),
+      ),
+    ),
+    outputs.map(([name, o]) =>
+      h(
+        "details",
+        { class: "output" },
+        h("summary", {}, h("code", {}, name), " ", h("span", { class: `label ${o.kind}` }, t(`kind.${o.kind}`))),
+        h("pre", {}, JSON.stringify(o.value, null, 2)),
+      ),
+    ),
+    h("p", { class: "hint" }, t("result.run_id", { id: r.run_id })),
+  );
+}
+
+function printResult() {
+  const article = document.querySelector("#result .result");
+  if (!article) return;
+  const opened = [...article.querySelectorAll("details:not([open])")];
+  for (const d of opened) d.open = true;
+  document.body.classList.add("printing");
+  window.print();
+  document.body.classList.remove("printing");
+  for (const d of opened) d.open = false;
+}
+
+function downloadJson(res) {
+  const blob = new Blob([JSON.stringify({ result: res.result, inputs: res.inputs, edits: res.edits }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: `peritus-${res.result.skill}-${res.result.run_id.slice(0, 8)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ------------------------------------------------------------------ boot
+
+async function boot() {
+  try {
+    state.health = await api("/health");
+  } catch {
+    state.health = null;
+  }
+  try {
+    state.skills = await api("/skills");
+  } catch {
+    state.skills = [];
+  }
+  try {
+    state.privacy = await api("/privacy");
+  } catch {
+    state.privacy = null;
+  }
+  renderPrivacy();
+  await render();
+}
+
+async function start() {
+  await loadLanguage(initialLanguage());
+  setupKeyDialog();
+  if (sessionStorage.getItem(API_KEY)) document.getElementById("key-button").hidden = false;
+  document.getElementById("lang").addEventListener("change", async (e) => {
+    localStorage.setItem(LANG_KEY, e.target.value);
+    await loadLanguage(e.target.value);
+    await render();
+  });
+  window.addEventListener("hashchange", () => render());
+  await boot();
+}
+
+if (typeof document !== "undefined" && document.getElementById("main")) start();

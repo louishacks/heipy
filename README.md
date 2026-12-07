@@ -54,6 +54,18 @@ Every skill is also a form, generated from its input schema. The model chooses t
 pre-fills the form from a sentence or a document (CSV, PDF); the person confirms, then Python
 computes. See [docs/library.md](docs/library.md) (`uv run --extra api uvicorn peritus.api:app`).
 
+## Playground
+
+The same server shows the library in the browser at `http://127.0.0.1:8000/`: search or pick a
+skill, check the pre-filled form, get the verified result with its sources, trace and a PDF
+export, in French, German, Italian or English. No account and no build step. See
+[docs/playground.md](docs/playground.md).
+
+```bash
+uv sync --extra api --extra documents
+uv run uvicorn peritus.api:app
+```
+
 ## Quickstart (development)
 
 ```bash
