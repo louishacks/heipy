@@ -30,6 +30,11 @@ metadata:                      # optional, strings only
 Instructions for the model.
 ```
 
+`metadata.keywords` (optional) lists words people use for the skill in French, German
+and Italian. When there are more than 12 skills, the router keeps those that share the
+most words with the request (name, title, description, keywords, lexicon terms), so a
+skill described in English needs them to be found from a request in another language.
+
 Other frontmatter keys are rejected. `metadata` values must be strings (no lists or nesting);
 the frontmatter is read with every scalar as a string, so `version: 1.10` stays `"1.10"`.
 
@@ -253,3 +258,13 @@ agreement, then (optionally) explain with the model.
 peritus validate my-skill          # by name, from the skills directory
 peritus validate path/to/my-skill  # any directory
 ```
+
+## Test in every language
+
+Each skill needs one end-to-end case per language listed in `languages` (default `[en]`)
+in [`tests/data/e2e_cases.yaml`](../tests/data/e2e_cases.yaml): the request as a person
+would write it, the model's scripted extraction and explanation, and the expected values,
+derived independently of the tools. `tests/test_e2e_languages.py` runs the whole path
+offline (routing repairs and grounding, the workflow, Swiss data from `recordings/`, the
+number check of the explanation) and fails when a skill or a language has no case, or when
+a request needs a second extraction.

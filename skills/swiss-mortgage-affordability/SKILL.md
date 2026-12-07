@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: housing
   level: workflow
+  keywords: "hypothèque achat maison appartement propriété fonds propres revenu capacité financière, Hypothek Eigenheim Haus Wohnung kaufen Eigenkapital Tragbarkeit Einkommen, ipoteca casa appartamento acquisto fondi propri sostenibilità reddito, mortgage home buy equity"
 ---
 
 # Can I afford this home?
