@@ -122,7 +122,9 @@ async def test_invented_values_trigger_clarification() -> None:
     result = await rt.run("What does CHF 10'000 become at 5%?")
     assert result.status == "needs_clarification"
     assert "years" in result.answer
-    assert result.data is None and len(model.requests) == 2  # nothing was computed
+    # One guided re-extraction (the mock repeats the same inputs), then nothing is computed.
+    assert result.data is None and len(model.requests) == 3
+    assert "not in the request: years" in model.requests[2].messages[-2].content
 
 
 async def test_extraction_failure_asks_for_clarification() -> None:
@@ -250,7 +252,7 @@ async def test_unused_number_triggers_one_corrected_extraction() -> None:
         "route_extract",
         "route_ground",
     ]
-    assert "route_extract_unused" in [s.id for s in result.trace.steps]
+    assert "route_extract_repair" in [s.id for s in result.trace.steps]
 
 
 async def test_still_unused_number_asks_for_clarification() -> None:

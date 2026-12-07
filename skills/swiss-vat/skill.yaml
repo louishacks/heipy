@@ -50,3 +50,35 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Terms that fix an input when the request contains them (peritus.repair). A field whose
+# terms in a request point to two values is left to the model.
+lexicon:
+  - field: category
+    value: reduced
+    source: "LTVA art. 25 al. 2 (SR 641.20)"
+    terms: [taux réduit, reduzierter Satz, reduced rate, aliquota ridotta,
+            livre, Buch, Bücher, Büchern, book, libro, libri,
+            journaux, Zeitung, newspaper, giornale, giornali, magazine, Zeitschrift, rivista,
+            médicament, Medikament, Arzneimittel, medicine, medication, medicinale, medicinali,
+            denrées alimentaires, Lebensmittel, Nahrungsmittel, groceries, derrate alimentari,
+            semence, Saatgut, seeds, fleurs, Blumen, flowers, fiori,
+            engrais, Dünger, fertiliser, fertilizer, Futtermittel, animal feed,
+            protections menstruelles, Menstruationsprodukte, menstrual products]
+  - field: category
+    value: normal
+    source: "LTVA art. 25 al. 1 and 3 (restaurant services at the normal rate)"
+    terms: [taux normal, Normalsatz, standard rate, normal rate, aliquota normale,
+            restaurant, ristorante, restauration, Gastronomie, catering]
+  - field: category
+    value: accommodation
+    source: "LTVA art. 25 al. 4"
+    terms: [taux spécial, Sondersatz, special rate, aliquota speciale,
+            hôtel, hotel, albergo, hébergement, Beherbergung, accommodation, alloggio,
+            nuitée, Übernachtung, overnight stay, pernottamento]
+  - field: nonprofit
+    value: true
+    source: "LTVA art. 10 al. 2 let. c"
+    terms: [sans but lucratif, but non lucratif, non-profit, nonprofit, not-for-profit,
+            gemeinnützig, nicht gewinnorientiert, ohne Gewinnzweck, senza scopo di lucro,
+            utilité publique, utilità pubblica]

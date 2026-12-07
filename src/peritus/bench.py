@@ -249,6 +249,13 @@ async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False)
         "routing_ok": skill == task.peritus.skill if task.peritus.skill else None,
         "inputs": (result.route or {}).get("inputs"),
         "error": error,
+        # Why routing stopped (extraction errors, ungrounded or unused values), kept so a
+        # clarification can be explained afterwards.
+        "route_errors": [
+            f"{st.id}: {st.error}"[:300]
+            for st in result.trace.steps
+            if st.id.startswith("route_") and st.status == "failed" and st.error
+        ],
         "usage": result.trace.usage,
         "model": config.model.model_id,
     }

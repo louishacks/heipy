@@ -25,6 +25,7 @@ from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from peritus.errors import SkillError, SkillNotFoundError
+from peritus.repair import LexiconEntry
 from peritus.workflow import Step
 
 SKILL_FILE = "SKILL.md"
@@ -68,6 +69,8 @@ class SkillSpec(BaseModel):
     tools: list[str] = Field(default_factory=list)
     workflow: list[Step] = Field(default_factory=list)
     result: str | None = None  # id of the step whose output becomes RunResult.data
+    # Terms of a request that fix an input value (`peritus.repair`), e.g. books -> reduced.
+    lexicon: list[LexiconEntry] = Field(default_factory=list)
 
 
 class Skill(BaseModel):
@@ -232,6 +235,18 @@ def _check_workflow(spec: SkillSpec) -> list[str]:
     return errors
 
 
+def _property_names(schema: Any) -> set[str]:
+    names: set[str] = set()
+    if isinstance(schema, dict):
+        names |= set((schema.get("properties") or {}).keys())
+        for value in schema.values():
+            names |= _property_names(value)
+    elif isinstance(schema, list):
+        for value in schema:
+            names |= _property_names(value)
+    return names
+
+
 def load_skill(skill_dir: Path) -> Skill:
     """Load and validate one skill directory. Raises SkillError listing every problem."""
     skill_dir = Path(skill_dir)
@@ -264,6 +279,12 @@ def load_skill(skill_dir: Path) -> Skill:
         output_schema = _load_schema(skill_dir, spec.outputs, "outputs")
     except SkillError as exc:
         errors.append(str(exc))
+
+    if spec.lexicon:
+        fields = _property_names(input_schema)
+        for entry in spec.lexicon:
+            if entry.field not in fields:
+                errors.append(f"lexicon: field '{entry.field}' is not an input")
 
     for step in spec.workflow:
         if step.llm:
