@@ -29,7 +29,7 @@ workflow:
 
   - id: check_consistency
     validate:
-      schema: schemas/verification.json
+      schema: verified
       data: "${verify.output}"
 
   - id: explain

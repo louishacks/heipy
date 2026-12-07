@@ -70,7 +70,7 @@ Steps run in order. Each has an `id` (`a-z`, digits, `_`) and exactly one of:
 
 - id: check
   validate:
-    schema: outputs                 # "outputs", "inputs" or a JSON file in the skill
+    schema: outputs                 # "outputs", "inputs", "verified" or a JSON file in the skill
     data: "${compute.output}"
 
 - id: explain
@@ -112,10 +112,34 @@ def add(p: Pair) -> Number:
 ```
 
 Options: `kind="computed" | "retrieved" | "validated"`, `network=True`, `filesystem=True`.
-Built-in tools are registered in `peritus.tools.default_registry()`; today they are
-`finance.calculate` and `finance.verify`.
+Built-in tools are registered in `peritus.tools.default_registry()`; `ToolRegistry.list()`
+returns them with their descriptions and schemas.
 A tool whose output model has a `sources: list[Source]` field contributes those sources to
 the result.
+
+## Primitives for tool authors
+
+Two modules hold what computing tools share:
+
+- `peritus.rules`: `RuleTable` holds values that change by law on known dates (rates,
+  thresholds), one `Period` each with its sources. `table.at(day)` returns the value, its
+  validity, the sources (with the period filled in) and notes; it refuses dates the table
+  does not cover and notes dates after `checked_on`. `table.for_year(year)` refuses a year
+  split across two periods. `fedlex(eli, sr, title, retrieved)` builds the `Source` of a
+  federal text.
+- `peritus.verify`: `exact(x)` (exact fraction of a number as written), `Tolerance`
+  (`HALF_CENTIME`, `EXACT`, or absolute/relative), `check(name, expected, actual, tolerance)`
+  and `verification(checks, method, conditions=...)`, which builds the common
+  `Verification` output of `*.verify` tools.
+
+A workflow requires that the recomputation agreed with the built-in schema `verified`:
+
+```yaml
+- id: check_consistency
+  validate:
+    schema: verified                # {"consistent": true} required
+    data: "${verify.output}"
+```
 
 ## Example
 

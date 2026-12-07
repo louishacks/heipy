@@ -32,6 +32,7 @@ from peritus.errors import (
 )
 from peritus.result import Source, StepOutput, ValueKind
 from peritus.trace import Redactor, RunTrace, StepTrace, Stopwatch, Usage, preview
+from peritus.verify import VERIFIED_SCHEMA
 
 if TYPE_CHECKING:
     from peritus.models.base import ModelAdapter
@@ -64,7 +65,8 @@ class LLMSpec(BaseModel):
 class ValidateSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    schema_ref: str = Field(alias="schema")  # "outputs", "inputs" or a JSON file path
+    # "outputs", "inputs", "verified" (built-in: a *.verify tool agreed) or a JSON file path
+    schema_ref: str = Field(alias="schema")
     data: Any  # usually a reference such as "${compute.output}"
 
 
@@ -312,6 +314,8 @@ class WorkflowExecutor:
             schema = skill.output_schema
         elif spec.schema_ref == "inputs":
             schema = skill.input_schema
+        elif spec.schema_ref == "verified":
+            schema = VERIFIED_SCHEMA
         else:
             schema = json.loads(skill.read_file(spec.schema_ref))
         if schema is None:

@@ -31,6 +31,10 @@
   - Done: 19 accounting benchmark tasks written before any run (`benchmarks/tasks-accounting.jsonl`).
   - Next: live run of the accounting tasks (bare vs Peritus); yearly update of the pinned tables each January.
 
+## Generic primitives
+- Done: `peritus.rules` (dated, sourced rule tables with staleness notes; VAT and payroll use them), `peritus.verify` (exact fractions, named tolerances, common `Verification`), built-in `verified` workflow schema replacing five identical copies.
+- Next: number types and named roundings (centime, 5 centimes), dates and periods (prorata, day counts), `peritus new` and `peritus test` for skill authors; move finance, stats and payments onto the verification kit.
+
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
 - Phase 6 — FastAPI API and web Playground.
