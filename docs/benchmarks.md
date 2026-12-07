@@ -63,7 +63,35 @@ and the usage ledger.
 
 ## Results
 
-### Run 20261207T140950Z-6efced — 2026-12-07
+### Run 20261207T152910Z-54bb3d — 2026-12-07, after fixes (current)
+
+Files: [`benchmarks/results/20261207T152910Z-54bb3d/`](../benchmarks/results/20261207T152910Z-54bb3d/).
+Same tasks, models and settings as the first run below, after commit `ef6ee09` fixed
+what that run found. Data mode `record`, 16 minutes, CHF 0.77.
+
+| Config | Mode | Correct | Routing | Cost (CHF) | Median latency |
+|---|---|---|---|---|---|
+| Apertus v1.5 70B | bare | 6/36 (17%) | n/a | 0.011 | 1.1 s |
+| Apertus v1.5 70B | Peritus | 33/36 (92%) | 32/32 | 0.056 | 2.9 s |
+| Claude Opus 5.5 | bare | 32/36 (89%) | n/a | 0.247 | 3.5 s |
+| Claude Opus 5.5 | Peritus | 36/36 (100%) | 32/32 | 0.453 | 3.9 s |
+
+- Apertus with Peritus: 33/36. The three misses are finance questions where Apertus
+  could not fill the right parameters (fin-03: no valid JSON; fin-04: compound interest
+  with principal 0 instead of present value; fin-08: monthly deposits left out even after
+  being told about CHF 300). In all three Peritus asked for clarification. **No wrong
+  value was returned in this run**; in the first run fin-08 returned a wrong amount.
+- Claude with Peritus: 36/36. Bare Claude misses the same four questions as in run 1
+  (Geneva 2025 and its CAGR, real and nominal GDP 2024).
+- BFS STAT-TAB timed out again on its first queries; with the longer retry delay the
+  population requests succeeded after about 110 s instead of failing.
+- Bare results are stable across runs (Apertus 6/36, Claude 32/36 both times); the
+  individual wrong values differ, as expected from sampling.
+- Caveat: the fixes were made after seeing these 36 tasks, so run 2 is not an
+  independent test. The unused-number check and the year-range fix are general, but a
+  fresh task set is needed before claiming these numbers generalise.
+
+### Run 20261207T140950Z-6efced — 2026-12-07, first run
 
 Files: [`benchmarks/results/20261207T140950Z-6efced/`](../benchmarks/results/20261207T140950Z-6efced/)
 (`results.jsonl`, `summary.json`, `summary.md`). Run on a Windows PC, data mode `record`,

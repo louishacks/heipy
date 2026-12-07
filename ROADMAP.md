@@ -23,7 +23,8 @@
   - Done: Anthropic adapter (Claude, official SDK, native JSON schema, budget), 36 tasks with independently derived expected values, `peritus bench run` (bare vs Peritus, deterministic grading, versioned JSON/Markdown results). See [docs/benchmarks.md](docs/benchmarks.md).
   - Done: first live run (Apertus 6→30/36 with Peritus, Claude Opus 5.5 32→33/36; CHF 0.78 total), results and failures in docs/benchmarks.md.
   - Done: fixes for what the run found: year ranges ("2020-2024") in the grounding check, longer BFS retry delays (`retry_delay_s`), a check that every number in the request is used (one corrected extraction, then clarification), extraction refusals graded as clarification.
-  - Next: second live run.
+  - Done: second live run after the fixes: Apertus 6→33/36 with Peritus, Claude 32→36/36, no wrong value returned (CHF 0.77).
+  - Next: a fresh, larger task set written before looking at results, to check that the gains generalise.
 
 ## Later
 - Phase 6 — FastAPI API and web Playground.

@@ -8,8 +8,8 @@ combines domain knowledge, deterministic Python tools, Swiss public data and str
 
 > **Status:** Phase 4 complete. Six skills, Swiss data from BFS and SNB through pinned MCP
 > servers with recorded replies, Apertus via Infomaniak, automatic routing. Measured results:
-> [docs/models.md](docs/models.md). In progress: benchmarks against Claude
-> ([docs/benchmarks.md](docs/benchmarks.md)).
+> [docs/models.md](docs/models.md). Benchmark (36 tasks): Apertus 6/36 alone, 33/36 with Peritus;
+> Claude Opus 5.5 32/36 alone, 36/36 with Peritus ([docs/benchmarks.md](docs/benchmarks.md)).
 >
 > Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
 > Public AI, Infomaniak or the institutions behind Apertus.
