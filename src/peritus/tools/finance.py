@@ -94,8 +94,34 @@ class GrowthRateInput(_Input):
     years: Years | None = None
 
 
+class PaymentInput(_Input):
+    """Regular payment that reaches a savings goal or repays a loan."""
+
+    operation: Literal["payment"]
+    purpose: Literal["savings_goal", "loan_repayment"] = "savings_goal"
+    target_amount: Amount = Field(0.0, description="Savings goal (ignored for a loan).")
+    present_value: Amount = Field(0.0, description="Amount already saved, or the loan principal.")
+    annual_rate: Rate
+    years: Years
+    payments_per_year: PerYear = 12
+    payment_timing: Literal["end", "begin"] = "end"
+
+    @model_validator(mode="after")
+    def _amounts(self) -> PaymentInput:
+        if self.purpose == "savings_goal" and self.target_amount <= 0:
+            raise ValueError("a savings goal needs target_amount > 0")
+        if self.purpose == "loan_repayment" and self.present_value <= 0:
+            raise ValueError("a loan repayment needs present_value (the principal) > 0")
+        return self
+
+
 FinanceRequest = Annotated[
-    CompoundInterestInput | FutureValueInput | PresentValueInput | InflationInput | GrowthRateInput,
+    CompoundInterestInput
+    | FutureValueInput
+    | PresentValueInput
+    | InflationInput
+    | GrowthRateInput
+    | PaymentInput,
     Field(discriminator="operation"),
 ]
 
@@ -322,12 +348,60 @@ def growth_rate(req: GrowthRateInput) -> FinanceResult:
     )
 
 
+def payment(req: PaymentInput) -> FinanceResult:
+    m, i = req.payments_per_year, req.annual_rate / req.payments_per_year
+    nper = m * req.years
+    when = _when(req.payment_timing)
+    assumptions = [
+        f"Nominal annual rate {req.annual_rate:.4%}, compounded {m} time(s) per year, "
+        f"once per payment period; payments at period {req.payment_timing}.",
+        "Constant rate and payment; no fees or taxes.",
+    ]
+    if req.purpose == "loan_repayment":
+        pmt = -float(npf.pmt(i, nper, req.present_value, 0, when=when))
+        total = pmt * nper
+        details: dict[str, float | None] = {
+            "payment": _money(pmt),
+            "loan_amount": _money(req.present_value),
+            "total_paid": _money(total),
+            "total_interest": _money(total - req.present_value),
+            "periods": float(nper),
+            "rate_per_period": _ratio(i),
+        }
+        formula = "PMT = PV * i * (1+i)^N / ((1+i)^N - 1) (divided by 1+i if begin)"
+    else:
+        pmt = -float(npf.pmt(i, nper, -req.present_value, req.target_amount, when=when))
+        if pmt < 0:
+            pmt = 0.0
+            assumptions.append("The amount already saved reaches the goal without payments.")
+        total = pmt * nper
+        details = {
+            "payment": _money(pmt),
+            "target_amount": _money(req.target_amount),
+            "already_saved": _money(req.present_value),
+            "total_payments": _money(total),
+            "growth": _money(req.target_amount - req.present_value - total) if pmt > 0 else None,
+            "periods": float(nper),
+            "rate_per_period": _ratio(i),
+        }
+        formula = "PMT = (FV - PV*(1+i)^N) * i / ((1+i)^N - 1) (divided by 1+i if begin)"
+    return FinanceResult(
+        operation=req.operation,
+        result=_money(pmt),
+        unit=req.currency,
+        details=details,
+        formula=formula,
+        assumptions=assumptions,
+    )
+
+
 _DISPATCH: dict[str, Callable[[Any], FinanceResult]] = {
     "compound_interest": compound_interest,
     "future_value": future_value,
     "present_value": present_value,
     "inflation_adjustment": inflation_adjustment,
     "growth_rate": growth_rate,
+    "payment": payment,
 }
 
 
@@ -355,6 +429,15 @@ def _independent(req: Any) -> float:
         if isinstance(req, FutureValueInput):
             return float(req.present_value * growth + req.periodic_payment * annuity)
         return float((req.future_value - req.periodic_payment * annuity) / growth)
+    if isinstance(req, PaymentInput):
+        i, n = req.annual_rate / req.payments_per_year, req.payments_per_year * req.years
+        growth = (1 + i) ** n
+        annuity = n if i == 0 else (growth - 1) / i
+        if req.payment_timing == "begin":
+            annuity *= 1 + i
+        if req.purpose == "loan_repayment":
+            return float(req.present_value * growth / annuity)
+        return max(0.0, float((req.target_amount - req.present_value * growth) / annuity))
     if isinstance(req, InflationInput):
         if req.yearly_rates is not None:
             log_factor = sum(math.log1p(r) for r in req.yearly_rates)
@@ -394,7 +477,8 @@ def register(registry: ToolRegistry) -> None:
     registry.tool(
         "finance.calculate",
         description="Run one financial calculation (compound interest, future value, present "
-        "value, inflation adjustment or growth rate), selected by `operation`.",
+        "value, inflation adjustment, growth rate, or the regular payment for a savings goal or a "
+        "loan), selected by `operation`.",
     )(calculate)
     registry.tool(
         "finance.verify",

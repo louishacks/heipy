@@ -30,7 +30,7 @@ def runtime(model: MockAdapter | None = None, tools: ToolRegistry | None = None)
 def test_skill_is_valid() -> None:
     rt = runtime()
     skill = rt.get_skill("financial-calculator")
-    assert skill.level.value == "workflow" and skill.version == "0.2.0"
+    assert skill.level.value == "workflow" and skill.version == "0.3.0"
     assert rt.validate_skill("financial-calculator") == []
 
 

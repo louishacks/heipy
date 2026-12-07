@@ -1,10 +1,10 @@
 ---
 name: financial-calculator
-description: Exact, deterministic financial calculations - compound interest, future value, present value, inflation adjustment and growth rates (CAGR), for example what savings of a fixed amount per month grow to over the years. Use when a question needs a precise financial figure rather than an estimate.
+description: Exact, deterministic financial calculations - compound interest, future value, present value, inflation adjustment, growth rates (CAGR) and the regular payment needed, for example what savings of a fixed amount per month grow to, how much to save per month to reach a savings goal, or the monthly payment of a loan. Use when a question needs a precise financial figure rather than an estimate.
 license: Apache-2.0
 metadata:
   title: Financial Calculator
-  version: "0.2.0"
+  version: "0.3.0"
   category: finance
   level: workflow
 ---

@@ -237,3 +237,36 @@ def test_future_value_starts_from_zero_by_default() -> None:
         payments_per_year=12,
     )
     assert r.result == 29_449.96
+
+
+def test_payment_for_a_savings_goal_and_a_loan() -> None:
+    from peritus.tools.finance import CalculateInput, VerifyInput, calculate, verify
+
+    cases = [
+        ({"target_amount": 50000, "present_value": 5000, "annual_rate": 0.02, "years": 5}, 705.42),
+        (
+            {"purpose": "loan_repayment", "present_value": 30000, "annual_rate": 0.05, "years": 4},
+            690.88,
+        ),
+        ({"target_amount": 1200, "annual_rate": 0, "years": 1}, 100.0),
+        ({"target_amount": 100, "present_value": 200, "annual_rate": 0.01, "years": 1}, 0.0),
+    ]
+    for fields, expected in cases:
+        req = CalculateInput.model_validate({"operation": "payment", **fields})
+        res = calculate(req)
+        assert res.result == expected
+        assert verify(VerifyInput(request=req.root, computed=res)).consistent
+
+
+def test_payment_needs_a_goal_or_a_principal() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from peritus.tools.finance import CalculateInput
+
+    with pytest.raises(ValidationError):
+        CalculateInput.model_validate({"operation": "payment", "annual_rate": 0.01, "years": 2})
+    with pytest.raises(ValidationError):
+        CalculateInput.model_validate(
+            {"operation": "payment", "purpose": "loan_repayment", "annual_rate": 0.01, "years": 2}
+        )
