@@ -1,0 +1,21 @@
+fr:
+  title: Raison individuelle, Sàrl ou SA ?
+  description: Faits sur les formes juridiques suisses - capital minimal, responsabilité, registre du commerce, acte authentique, imposition - et formes possibles selon les fondateurs et le capital (Code des obligations). Sans recommandation.
+  fields:
+    founders: Nombre de fondateurs
+    revenue: Chiffre d'affaires annuel prévu
+    capital: Capital disponible
+de:
+  title: Einzelfirma, GmbH oder AG?
+  description: Fakten zu den Schweizer Rechtsformen - Mindestkapital, Haftung, Handelsregister, öffentliche Urkunde, Besteuerung - und mögliche Formen nach Gründern und Kapital (Obligationenrecht). Ohne Empfehlung.
+  fields:
+    founders: Anzahl Gründer
+    revenue: Erwarteter Jahresumsatz
+    capital: Verfügbares Kapital
+it:
+  title: Ditta individuale, Sagl o SA?
+  description: Fatti sulle forme giuridiche svizzere - capitale minimo, responsabilità, registro di commercio, atto pubblico, imposizione - e forme possibili secondo i fondatori e il capitale (Codice delle obbligazioni). Senza raccomandazione.
+  fields:
+    founders: Numero di fondatori
+    revenue: Cifra d'affari annua prevista
+    capital: Capitale disponibile

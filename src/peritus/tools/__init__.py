@@ -18,6 +18,7 @@ def default_registry() -> ToolRegistry:
         payroll,
         pension,
         rent,
+        sme,
         stats,
         swiss,
         vat,
@@ -41,6 +42,7 @@ def default_registry() -> ToolRegistry:
     household.register(registry)
     family.register(registry)
     business.register(registry)
+    sme.register(registry)
     return registry
 
 

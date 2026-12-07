@@ -1,0 +1,241 @@
+{
+  "$defs": {
+    "FormFacts": {
+      "properties": {
+        "form": {
+          "enum": [
+            "sole_proprietorship",
+            "general_partnership",
+            "gmbh",
+            "ag"
+          ],
+          "title": "Form",
+          "type": "string"
+        },
+        "possible": {
+          "title": "Possible",
+          "type": "boolean"
+        },
+        "why_not": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Why Not"
+        },
+        "minimum_capital": {
+          "title": "Minimum Capital",
+          "type": "integer"
+        },
+        "paid_in_at_founding": {
+          "title": "Paid In At Founding",
+          "type": "integer"
+        },
+        "liability": {
+          "title": "Liability",
+          "type": "string"
+        },
+        "commercial_register": {
+          "enum": [
+            "required",
+            "voluntary"
+          ],
+          "title": "Commercial Register",
+          "type": "string"
+        },
+        "public_deed": {
+          "title": "Public Deed",
+          "type": "boolean"
+        },
+        "profit_taxed": {
+          "title": "Profit Taxed",
+          "type": "string"
+        },
+        "articles": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Articles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "form",
+        "possible",
+        "why_not",
+        "minimum_capital",
+        "paid_in_at_founding",
+        "liability",
+        "commercial_register",
+        "public_deed",
+        "profit_taxed",
+        "articles"
+      ],
+      "title": "FormFacts",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "forms": {
+      "items": {
+        "$ref": "#/$defs/FormFacts"
+      },
+      "title": "Forms",
+      "type": "array"
+    },
+    "possible_forms": {
+      "items": {
+        "enum": [
+          "sole_proprietorship",
+          "general_partnership",
+          "gmbh",
+          "ag"
+        ],
+        "type": "string"
+      },
+      "title": "Possible Forms",
+      "type": "array"
+    },
+    "result": {
+      "description": "Number of forms possible with these figures.",
+      "title": "Result",
+      "type": "integer"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "forms",
+    "possible_forms",
+    "result",
+    "display",
+    "assumptions",
+    "sources"
+  ],
+  "title": "LegalFormResult",
+  "type": "object"
+}

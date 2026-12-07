@@ -1,0 +1,46 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - sme.legal_forms
+  - sme.verify_legal_forms
+result: forms
+workflow:
+  - id: forms
+    tool: sme.legal_forms
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${forms.output}"
+
+  - id: verify
+    tool: sme.verify_legal_forms
+    input:
+      request: "${inputs}"
+      computed: "${forms.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, forms]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
+lexicon:
+  - {field: founders, value: 1, source: "words for one founder", terms: [seul, seule, alone, on my own, allein, alleine, da solo, da sola]}
+  - {field: founders, value: 2, source: "words for two founders", terms: [à deux, zu zweit, in due, two of us]}

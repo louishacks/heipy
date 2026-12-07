@@ -582,9 +582,15 @@ class Router:
         clock = Stopwatch()
         defaults = _defaults(skill.input_schema or {})
         _, _, unknown_ids = repair.restore_identifiers(inputs, query)
-        missing = ungrounded_values(inputs, query, defaults, self.today) + [
-            f"{p} (identifier not in the request)" for p in unknown_ids
-        ]
+        # A value set from a lexicon term of the request ("alone" -> founders 1) is grounded.
+        named = {
+            field
+            for field, (value, _) in repair.lexicon_matches(skill.spec.lexicon, query).items()
+            if inputs.get(field) == value
+        }
+        missing = [
+            p for p in ungrounded_values(inputs, query, defaults, self.today) if p not in named
+        ] + [f"{p} (identifier not in the request)" for p in unknown_ids]
         unused = unused_numbers(inputs, query, self.today, defaults) if self.check_unused else []
         problems = []
         if missing:

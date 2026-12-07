@@ -10,7 +10,7 @@ import pytest
 
 from peritus import Runtime, SkillRegistry
 from peritus.errors import ToolError
-from peritus.tools import business, default_registry
+from peritus.tools import business, default_registry, sme
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -145,6 +145,95 @@ def test_break_even_rounds_units_up_and_refuses_no_margin() -> None:
         business.break_even(business.BreakEvenRequest(fixed_costs=1, price=5, variable_cost=5))
 
 
+# --------------------------------------------------------------------------- leasing
+
+
+def test_leasing_against_a_loan() -> None:
+    # loan: 36,000 at 5 %/12 over 48 months -> 829.05 a month (annuity formula);
+    # loan cost 4,000 + 48 x 829.05... - 16,000; leasing cost 4,000 + 48 x 450 = 25,600
+    req = sme.LeasingRequest(price=40000, down_payment=4000, monthly_lease=450, months=48,
+                             residual_value=16000, loan_rate=0.05)  # fmt: skip
+    r = sme.leasing(req)
+    assert r.loan_payment == 829.05 and r.leasing_cost == 25600
+    assert r.loan_cost == 27794.62 and r.cheaper == "leasing"
+    assert 0.0151 < r.leasing_effective_rate < 0.0153
+    assert sme.verify_leasing(sme.LeasingVerifyInput(request=req, computed=r)).consistent
+
+
+def test_leasing_without_interest_has_a_zero_rate() -> None:
+    # 12 x 1,000 repays exactly 12,000: rate 0
+    req = sme.LeasingRequest(price=12000, monthly_lease=1000, months=12, loan_rate=0)
+    r = sme.leasing(req)
+    assert abs(r.leasing_effective_rate) < 1e-6 and r.loan_payment == 1000
+    assert r.cheaper == "equal"
+
+
+# --------------------------------------------------------------------------- cash flow
+
+
+def test_cash_flow_by_hand() -> None:
+    # +30,000 - 25,000 - 4,000 = +1,000 a month; VAT 9,000 in months 3, 6, 9, 12
+    # closing 20,000 + 12,000 - 36,000 = -4,000; month 12: 20,000 + 12,000 - 36,000
+    req = sme.CashFlowRequest(
+        start="2027-01-01",
+        opening_balance=20000,
+        items=[
+            sme.CashItem(label="Sales", amount=30000, direction="in"),
+            sme.CashItem(label="Salaries", amount=25000, direction="out"),
+            sme.CashItem(label="Rent", amount=4000, direction="out"),
+            sme.CashItem(label="VAT", amount=9000, direction="out", first_month=3,
+                         every_months=3),
+        ],
+    )  # fmt: skip
+    r = sme.cash_flow(req)
+    assert [m.closing for m in r.months][:3] == [21000, 22000, 14000]
+    assert r.closing_balance == -4000 and r.negative_months == ["2027-12"]
+    assert (r.total_inflows, r.total_outflows) == (360000, 384000)
+    assert sme.verify_cash_flow(sme.CashFlowVerifyInput(request=req, computed=r)).consistent
+
+
+def test_cash_flow_months_run_into_the_next_year() -> None:
+    req = sme.CashFlowRequest(
+        start="2026-11-15",
+        opening_balance=0,
+        items=[sme.CashItem(label="Bonus", amount=100, direction="in", every_months=12)],
+    )
+    r = sme.cash_flow(req)
+    assert r.months[0].month == "2026-11" and r.months[2].month == "2027-01"
+    assert r.total_inflows == 100
+
+
+# --------------------------------------------------------------------------- legal forms
+
+
+@pytest.mark.parametrize(
+    ("founders", "capital", "revenue", "possible", "register"),
+    [
+        (1, 0, 50_000, ["sole_proprietorship"], "voluntary"),
+        (1, 25_000, 100_000, ["sole_proprietorship", "gmbh"], "required"),  # CO 931: >= 100k
+        (2, 30_000, 0, ["general_partnership", "gmbh"], "voluntary"),
+        (3, 60_000, 0, ["general_partnership", "gmbh", "ag"], "voluntary"),
+    ],
+)
+def test_legal_forms(
+    founders: int, capital: float, revenue: float, possible: list[str], register: str
+) -> None:
+    req = sme.LegalFormRequest(founders=founders, capital=capital, revenue=revenue)
+    r = sme.legal_forms(req)
+    assert r.possible_forms == possible
+    assert r.forms[0].commercial_register == register
+    assert sme.verify_legal_forms(sme.LegalFormVerifyInput(request=req, computed=r)).consistent
+
+
+def test_legal_form_articles_exist_in_the_code_snapshot() -> None:
+    from peritus.law import article
+
+    req = sme.LegalFormRequest(founders=2)
+    for form in sme.legal_forms(req).forms:
+        for number in form.articles:
+            assert article("CO", number, "fr").text
+
+
 # --------------------------------------------------------------------------- skills
 
 MODELS = {
@@ -152,6 +241,9 @@ MODELS = {
     "swiss-audit-requirement": (business.AuditRequest, business.AuditResult),
     "swiss-depreciation": (business.DepreciationRequest, business.DepreciationResult),
     "break-even": (business.BreakEvenRequest, business.BreakEvenResult),
+    "leasing-or-loan": (sme.LeasingRequest, sme.LeasingResult),
+    "cash-flow-forecast": (sme.CashFlowRequest, sme.CashFlowResult),
+    "swiss-legal-forms": (sme.LegalFormRequest, sme.LegalFormResult),
 }
 
 

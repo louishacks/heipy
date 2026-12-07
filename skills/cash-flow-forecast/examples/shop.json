@@ -1,0 +1,1 @@
+{"start": "2027-01-01", "opening_balance": 20000, "items": [{"label": "Sales", "amount": 30000, "direction": "in"}, {"label": "Salaries", "amount": 25000, "direction": "out"}, {"label": "Rent", "amount": 4000, "direction": "out"}, {"label": "VAT", "amount": 9000, "direction": "out", "first_month": 3, "every_months": 3}]}

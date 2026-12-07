@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "CashItem": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "amount": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000000.0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "direction": {
+          "enum": [
+            "in",
+            "out"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "first_month": {
+          "default": 1,
+          "description": "Month of the plan (1 to 12) of the first payment.",
+          "maximum": 12,
+          "minimum": 1,
+          "title": "First Month",
+          "type": "integer"
+        },
+        "every_months": {
+          "default": 1,
+          "description": "1 monthly, 3 quarterly, 6 half-yearly, 12 once.",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            12
+          ],
+          "title": "Every Months",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "amount",
+        "direction"
+      ],
+      "title": "CashItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "start": {
+      "description": "First month of the plan (any day of it).",
+      "format": "date",
+      "title": "Start",
+      "type": "string"
+    },
+    "opening_balance": {
+      "maximum": 10000000000.0,
+      "minimum": -10000000000.0,
+      "title": "Opening Balance",
+      "type": "number"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/CashItem"
+      },
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "start",
+    "opening_balance",
+    "items"
+  ],
+  "title": "CashFlowRequest",
+  "type": "object"
+}
