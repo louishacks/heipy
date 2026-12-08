@@ -1,0 +1,93 @@
+fr:
+  title: Contrôler une balance avant le bouclement
+  description: 'Contrôles de bouclement d''une balance : équilibre, soldes inhabituels, variations par
+    rapport à l''exercice précédent, compte bancaire contre un relevé camt.053, perte de capital (art.
+    725a CO) et surendettement (art. 725b CO).'
+  fields:
+    text:
+      label: Balance (CSV)
+      description: 'Une ligne par compte : numéro, libellé et solde (ou débit et crédit).'
+    account_column: Colonne du numéro de compte
+    label_column: Colonne du libellé
+    balance_column: Colonne du solde
+    prior_column: Colonne de l'exercice précédent
+    debit_column: Colonne du débit
+    credit_column: Colonne du crédit
+    sign: Signe des soldes
+    legal_form: Forme juridique
+    bank_statement:
+      label: Relevé bancaire camt.053
+      description: Le fichier XML du relevé à la date de clôture.
+    bank_account: Compte bancaire dans la balance
+    change_threshold: Seuil de variation signalée
+  choices:
+    auto: Détection automatique
+    debit_positive: Débit positif, crédit négatif
+    natural: Tous les soldes positifs
+    ag: SA
+    gmbh: Sàrl
+    cooperative: Société coopérative
+    sole_proprietorship: Entreprise individuelle
+    partnership: Société de personnes
+de:
+  title: Saldenliste vor dem Abschluss prüfen
+  description: 'Abschlusskontrollen einer Saldenliste: ausgeglichen, ungewöhnliche Salden, Veränderungen
+    gegenüber dem Vorjahr, Bankkonto gegen einen camt.053-Kontoauszug, Kapitalverlust (Art. 725a OR) und
+    Überschuldung (Art. 725b OR).'
+  fields:
+    text:
+      label: Saldenliste (CSV)
+      description: 'Eine Zeile pro Konto: Nummer, Bezeichnung und Saldo (oder Soll und Haben).'
+    account_column: Spalte Kontonummer
+    label_column: Spalte Bezeichnung
+    balance_column: Spalte Saldo
+    prior_column: Spalte Vorjahr
+    debit_column: Spalte Soll
+    credit_column: Spalte Haben
+    sign: Vorzeichen der Salden
+    legal_form: Rechtsform
+    bank_statement:
+      label: Kontoauszug camt.053
+      description: Die XML-Datei des Kontoauszugs per Abschlussdatum.
+    bank_account: Bankkonto in der Saldenliste
+    change_threshold: Schwelle für gemeldete Veränderungen
+  choices:
+    auto: Automatisch erkennen
+    debit_positive: Soll positiv, Haben negativ
+    natural: Alle Salden positiv
+    ag: AG
+    gmbh: GmbH
+    cooperative: Genossenschaft
+    sole_proprietorship: Einzelunternehmen
+    partnership: Personengesellschaft
+it:
+  title: Controllare un bilancio di verifica prima della chiusura
+  description: 'Controlli di chiusura di un bilancio di verifica: quadratura, saldi insoliti, variazioni
+    rispetto all''anno precedente, conto bancario contro un estratto camt.053, perdita di capitale (art.
+    725a CO) ed eccedenza dei debiti (art. 725b CO).'
+  fields:
+    text:
+      label: Bilancio di verifica (CSV)
+      description: 'Una riga per conto: numero, descrizione e saldo (o dare e avere).'
+    account_column: Colonna numero di conto
+    label_column: Colonna descrizione
+    balance_column: Colonna saldo
+    prior_column: Colonna anno precedente
+    debit_column: Colonna dare
+    credit_column: Colonna avere
+    sign: Segno dei saldi
+    legal_form: Forma giuridica
+    bank_statement:
+      label: Estratto conto camt.053
+      description: Il file XML dell'estratto alla data di chiusura.
+    bank_account: Conto bancario nel bilancio di verifica
+    change_threshold: Soglia delle variazioni segnalate
+  choices:
+    auto: Riconoscimento automatico
+    debit_positive: Dare positivo, avere negativo
+    natural: Tutti i saldi positivi
+    ag: SA
+    gmbh: Sagl
+    cooperative: Società cooperativa
+    sole_proprietorship: Ditta individuale
+    partnership: Società di persone

@@ -1,0 +1,110 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "profit": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": -1000000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The year's profit (a loss is negative).",
+      "title": "Profit"
+    },
+    "carried_forward": {
+      "default": 0,
+      "description": "Profit carried forward.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Carried Forward",
+      "type": "number"
+    },
+    "loss_carried_forward": {
+      "default": 0,
+      "description": "Loss carried forward.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Loss Carried Forward",
+      "type": "number"
+    },
+    "share_capital": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Share Capital"
+    },
+    "statutory_capital_reserve": {
+      "default": 0,
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Statutory Capital Reserve",
+      "type": "number"
+    },
+    "statutory_retained_earnings": {
+      "default": 0,
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Statutory Retained Earnings",
+      "type": "number"
+    },
+    "voluntary_reserves": {
+      "default": 0,
+      "description": "Voluntary retained earnings free for dividends.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Voluntary Reserves",
+      "type": "number"
+    },
+    "holding": {
+      "default": false,
+      "description": "Main purpose is holding participations (20 % cap).",
+      "title": "Holding",
+      "type": "boolean"
+    },
+    "dividend": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Gross dividend (before withholding tax).",
+      "title": "Dividend"
+    },
+    "net_dividend": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Dividend the shareholders receive in full, the company bearing the withholding tax.",
+      "title": "Net Dividend"
+    }
+  },
+  "title": "AllocationRequest",
+  "type": "object"
+}

@@ -1417,6 +1417,409 @@
   expect: {valid: false, input: CH5604835012345678008}
   answer: "No, this IBAN is not valid: the check digits do not match. Ask the account holder for the correct IBAN."
 
+# ----------------------------------------------------------------- swiss-annual-accounts, swiss-closing-review
+# Trial balances written by hand; every total checked by summing the rows (debit positive).
+- skill: swiss-annual-accounts
+  lang: fr
+  query: 'Quel est le bénéfice selon cette balance ?
+
+    Compte;Libellé;Solde
+
+    1000;Caisse;500
+
+    1020;Banque;20000
+
+    1100;Créances clients;15000
+
+    2000;Dettes fournisseurs;-9000
+
+    2800;Capital social;-20000
+
+    3400;Produits des prestations;-80000
+
+    5000;Charges de personnel;60000
+
+    6000;Charges de locaux;13500'
+  extract:
+    text: 'Compte;Libellé;Solde
+
+      1000;Caisse;500
+
+      1020;Banque;20000
+
+      1100;Créances clients;15000
+
+      2000;Dettes fournisseurs;-9000
+
+      2800;Capital social;-20000
+
+      3400;Produits des prestations;-80000
+
+      5000;Charges de personnel;60000
+
+      6000;Charges de locaux;13500'
+  expect:
+    figures.profit: 6500
+    figures.total_assets: 35500
+    figures.equity: 26500
+  answer: Le bénéfice est de CHF {result}.
+- skill: swiss-annual-accounts
+  lang: de
+  query: 'Wie hoch ist der Jahresgewinn gemäss dieser Saldoliste aus Abacus?
+
+    Kontonummer;Kontobezeichnung;Soll;Haben
+
+    1020;Bank;47000;0
+
+    1100;Debitoren;12000;0
+
+    1500;Maschinen;30000;0
+
+    1509;WB Maschinen;0;6000
+
+    2000;Kreditoren;0;14000
+
+    2400;Darlehen;0;20000
+
+    2800;Stammkapital;0;20000
+
+    3200;Warenertrag;0;150000
+
+    4200;Warenaufwand;90000;0
+
+    5000;Lohnaufwand;25000;0
+
+    6800;Abschreibungen;6000;0'
+  extract:
+    text: 'Kontonummer;Kontobezeichnung;Soll;Haben
+
+      1020;Bank;47000;0
+
+      1100;Debitoren;12000;0
+
+      1500;Maschinen;30000;0
+
+      1509;WB Maschinen;0;6000
+
+      2000;Kreditoren;0;14000
+
+      2400;Darlehen;0;20000
+
+      2800;Stammkapital;0;20000
+
+      3200;Warenertrag;0;150000
+
+      4200;Warenaufwand;90000;0
+
+      5000;Lohnaufwand;25000;0
+
+      6800;Abschreibungen;6000;0'
+  expect:
+    figures.profit: 29000
+    figures.liabilities: 34000
+    figures.gross_profit: 60000
+    figures.total_assets: 83000
+  answer: Der Jahresgewinn beträgt CHF {result}.
+- skill: swiss-annual-accounts
+  lang: it
+  query: 'Qual è l''utile del 2027 secondo questo bilancio di verifica?
+
+    Conto;Descrizione;Saldo 2027;Saldo 2026
+
+    1020;Banca;30000;25000
+
+    1100;Crediti;10000;8000
+
+    2000;Debiti;-5000;-6000
+
+    2800;Capitale azionario;-100000;-100000
+
+    2970;Perdita riportata;70000;75000
+
+    3400;Ricavi;-60000;-50000
+
+    5000;Costi del personale;55000;48000'
+  extract:
+    text: 'Conto;Descrizione;Saldo 2027;Saldo 2026
+
+      1020;Banca;30000;25000
+
+      1100;Crediti;10000;8000
+
+      2000;Debiti;-5000;-6000
+
+      2800;Capitale azionario;-100000;-100000
+
+      2970;Perdita riportata;70000;75000
+
+      3400;Ricavi;-60000;-50000
+
+      5000;Costi del personale;55000;48000'
+  expect:
+    figures.profit: 5000
+    figures.equity: 35000
+    prior_figures.profit: 2000
+  answer: L'utile 2027 è di CHF {result}.
+- skill: swiss-annual-accounts
+  lang: en
+  query: 'What is the profit in this trial balance?
+
+    account,name,balance
+
+    1020,Bank,12000.50
+
+    1300,Prepaid expenses,1000
+
+    2300,Accrued expenses,-2500
+
+    2800,Share capital,-10000
+
+    3400,Service revenue,-45000.50
+
+    6500,Administration,44500'
+  extract:
+    text: 'account,name,balance
+
+      1020,Bank,12000.50
+
+      1300,Prepaid expenses,1000
+
+      2300,Accrued expenses,-2500
+
+      2800,Share capital,-10000
+
+      3400,Service revenue,-45000.50
+
+      6500,Administration,44500'
+  expect:
+    figures.profit: 500.5
+    figures.current_assets: 13000.5
+    figures.equity: 10500.5
+  answer: The profit is CHF {result}.
+- skill: swiss-closing-review
+  lang: fr
+  query: 'Contrôle cette balance avant le bouclement et compare la banque avec le relevé camt.053 :
+
+    Compte;Libellé;Solde
+
+    1020;Banque;18000
+
+    1100;Créances clients;7000
+
+    2000;Dettes fournisseurs;-4000
+
+    2800;Capital-actions;-100000
+
+    2970;Perte reportée;60000
+
+    3400;Produits;-30000
+
+    5000;Charges de personnel;49000
+
+
+    <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><GrpHdr><MsgId>M1</MsgId><CreDtTm>2028-01-01T06:00:00</CreDtTm></GrpHdr><Stmt><Id>S1</Id><Acct><Id><IBAN>CH9300762011623852957</IBAN></Id><Ccy>CHF</Ccy></Acct><Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt
+    Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-01</Dt></Dt></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-31</Dt></Dt></Bal></Stmt></BkToCstmrStmt></Document>'
+  extract:
+    text: 'Compte;Libellé;Solde
+
+      1020;Banque;18000
+
+      1100;Créances clients;7000
+
+      2000;Dettes fournisseurs;-4000
+
+      2800;Capital-actions;-100000
+
+      2970;Perte reportée;60000
+
+      3400;Produits;-30000
+
+      5000;Charges de personnel;49000'
+    bank_statement: <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><GrpHdr><MsgId>M1</MsgId><CreDtTm>2028-01-01T06:00:00</CreDtTm></GrpHdr><Stmt><Id>S1</Id><Acct><Id><IBAN>CH9300762011623852957</IBAN></Id><Ccy>CHF</Ccy></Acct><Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt
+      Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-01</Dt></Dt></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-31</Dt></Dt></Bal></Stmt></BkToCstmrStmt></Document>
+  expect:
+    critical: 2
+    capital.capital_loss: true
+    capital.capital_loss_shortfall: 29000
+    bank.difference: 250
+  answer: 'Il y a des constats critiques : voir le détail.'
+- skill: swiss-closing-review
+  lang: de
+  query: 'Ist unsere GmbH überschuldet? Saldenliste:
+
+    Konto;Bezeichnung;Saldo
+
+    1020;Bank;5000
+
+    2000;Kreditoren;-30000
+
+    2800;Stammkapital;-20000
+
+    2970;Verlustvortrag;30000
+
+    3400;Erlöse;-50000
+
+    5000;Lohnaufwand;65000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo
+
+      1020;Bank;5000
+
+      2000;Kreditoren;-30000
+
+      2800;Stammkapital;-20000
+
+      2970;Verlustvortrag;30000
+
+      3400;Erlöse;-50000
+
+      5000;Lohnaufwand;65000'
+  expect:
+    capital.over_indebted: true
+    capital.over_indebtedness: 25000
+    capital.legal_form: gmbh
+  answer: Ja, die Schulden sind nicht mehr durch die Aktiven gedeckt.
+- skill: swiss-closing-review
+  lang: it
+  query: 'Controlla questo bilancio di verifica prima della chiusura:
+
+    Conto;Descrizione;Saldo
+
+    1000;Cassa;-200
+
+    1020;Banca;10200
+
+    2800;Capitale azionario;-10000
+
+    3400;Ricavi;-20000
+
+    6000;Costi;20000'
+  extract:
+    text: 'Conto;Descrizione;Saldo
+
+      1000;Cassa;-200
+
+      1020;Banca;10200
+
+      2800;Capitale azionario;-10000
+
+      3400;Ricavi;-20000
+
+      6000;Costi;20000'
+  expect:
+    warnings: 1
+    critical: 0
+    findings.0.check: cash_negative
+  answer: 'La cassa ha un saldo in avere: va verificata.'
+- skill: swiss-closing-review
+  lang: en
+  query: 'Check this trial balance against the prior year:
+
+    account;label;balance 2027;balance 2026
+
+    1020;Bank;20000;30000
+
+    1100;Receivables;40000;10000
+
+    2000;Payables;-15000;-5000
+
+    2800;Share capital;-40000;-40000
+
+    2970;Retained earnings;-5000;-5000
+
+    3400;Revenue;-100000;-90000
+
+    5000;Staff costs;100000;100000'
+  extract:
+    text: 'account;label;balance 2027;balance 2026
+
+      1020;Bank;20000;30000
+
+      1100;Receivables;40000;10000
+
+      2000;Payables;-15000;-5000
+
+      2800;Share capital;-40000;-40000
+
+      2970;Retained earnings;-5000;-5000
+
+      3400;Revenue;-100000;-90000
+
+      5000;Staff costs;100000;100000'
+  expect:
+    changes.0.account: '1100'
+    changes.0.change: 30000
+    critical: 0
+    warnings: 0
+  answer: Receivables changed the most against the prior year.
+
+# ----------------------------------------------------------------- swiss-closing-entries
+# 30/360: a year is 360 days, each month 30 days; amounts worked out by hand.
+- skill: swiss-closing-entries
+  lang: fr
+  # 1.10.2026-30.9.2027, closing 31.12.2026: 270 of 360 days after -> 9/12 of 12,000 = 9,000
+  query: "Prime d'assurance de 12 000 francs payée pour la période du 1.10.2026 au 30.9.2027 : quel actif transitoire au 31.12.2026 ?"
+  extract: {operation: prepaid_expense, amount: 12000, period_start: "2026-10-01", period_end: "2027-09-30", closing_date: "2026-12-31"}
+  expect: {result: 9000, days: 270}
+  answer: "L'actif transitoire est de CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: de
+  # interest 6,000 for 1.7.2026-30.6.2027, closing 31.12.2026: 6 of 12 months owed -> 3,000
+  query: "Darlehenszinsen von 6000 Franken für 1.7.2026 bis 30.6.2027 werden nachschüssig bezahlt. Wie viel passive Rechnungsabgrenzung per 31.12.2026?"
+  extract: {operation: accrued_expense, amount: 6000, period_start: "2026-07-01", period_end: "2027-06-30", closing_date: "2026-12-31"}
+  expect: {result: 3000, days: 180}
+  answer: "Abzugrenzen sind CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: it
+  # 5 % of 80,000 + 10 % of 20,000 = 6,000; already 4,000 -> +2,000
+  query: "Crediti svizzeri 80'000 franchi al 5 %, crediti esteri 20'000 al 10 %, delcredere attuale 4'000: di quanto adeguare il delcredere?"
+  extract: {operation: delcredere, receivables_domestic: 80000, rate_domestic: 0.05, receivables_foreign: 20000, rate_foreign: 0.10, current_allowance: 4000}
+  expect: {result: 2000, new_allowance: 6000}
+  answer: "Il delcredere va aumentato di CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: en
+  # 14 % of 120,000 = 16,800
+  query: "Profit before tax is CHF 120,000 and our effective tax rate is 14 %. What tax provision do we book at year end?"
+  extract: {operation: tax_provision, profit_before_tax: 120000, tax_rate: 0.14}
+  expect: {result: 16800}
+  answer: "The tax provision is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-profit-allocation
+# CO 672: 5 % of the profit until the statutory reserves reach 50 % of the capital; WHT 35 %.
+- skill: swiss-profit-allocation
+  lang: fr
+  # 5 % of 80,000 = 4,000 (room 50,000 - 10,000); WHT 35 % of 40,000 = 14,000
+  query: "Notre SA a un bénéfice de 80 000 francs, un capital-actions de 100 000 et une réserve légale issue du bénéfice de 10 000. Combien attribuer à la réserve légale si on verse un dividende brut de 40 000 ?"
+  extract: {profit: 80000, share_capital: 100000, statutory_retained_earnings: 10000, dividend: 40000}
+  expect: {result: 4000, withholding_tax: 14000, distributable: 76000, dividend_within_limit: true}
+  answer: "L'attribution à la réserve légale est de CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: de
+  # (30,000 - 10,000) x 5 % = 1,000; room 10,000 - 9,000 = 1,000; distributable 30,000 - 10,000 - 1,000
+  query: "GmbH mit Jahresgewinn 30'000 Franken, Verlustvortrag 10'000, Stammkapital 20'000 und gesetzlicher Gewinnreserve 9'000: wie viel muss in die Gewinnreserve?"
+  extract: {profit: 30000, loss_carried_forward: 10000, share_capital: 20000, statutory_retained_earnings: 9000}
+  expect: {result: 1000, distributable: 19000}
+  answer: "In die gesetzliche Gewinnreserve gehen CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: it
+  # net 65,000 = 65 % of gross -> gross 100,000, tax 35,000
+  query: "Vogliamo versare agli azionisti un dividendo netto di 65'000 franchi con l'imposta preventiva a carico della società: quanta imposta preventiva?"
+  extract: {net_dividend: 65000}
+  expect: {result: 35000, dividend_gross: 100000}
+  answer: "L'imposta preventiva è di CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: en
+  # room 50,000 - 49,000 = 1,000 < 5 % of 50,000; WHT 35 % of 20,000 = 7,000
+  query: "Our AG made a profit of CHF 50,000; share capital 100,000 and statutory retained earnings already 49,000. How much goes to the legal reserve, and what withholding tax on a 20,000 dividend?"
+  extract: {profit: 50000, share_capital: 100000, statutory_retained_earnings: 49000, dividend: 20000}
+  expect: {result: 1000, withholding_tax: 7000}
+  answer: "CHF {result} goes to the legal reserve."
 # ----------------------------------------------------------------- invoice-check
 # Rates since 2024: 8.1 %, 2.6 %, 3.8 % (LTVA art. 25). 1000 x 0.081 = 81; 200 x 0.026 = 5.20.
 - skill: invoice-check

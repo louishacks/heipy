@@ -123,7 +123,11 @@ Display text is translated into French, German and Italian.
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV or Excel export, or the tables of a PDF statement | Computed |
 | `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN | LTVA art. 25 and 26 |
-| `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 |
+| `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
+| `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
+| `swiss-closing-entries` | Closing entries: accruals and deferrals (30/360), delcredere at given rates, tax provision | CO |
+| `swiss-profit-allocation` | Legal reserve (CO 672), distributable profit, 35 % withholding tax on dividends | CO, LIA |
+| `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |
