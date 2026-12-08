@@ -44,6 +44,13 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
+  Docker image, Compose stack (Caddy TLS, Peritus, Redis on a unix socket, no ports but 80/443,
+  read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script
+  (automatic security updates, SSH by key, fail2ban, restic backups encrypted before upload),
+  and a GitHub Actions release to staging then production with approval. Infrastructure not
+  created yet: waiting for the Public Cloud project and the domain.
+
 - **Files: Excel, CSV and PDF** ([docs/tables-and-documents.md](docs/tables-and-documents.md)):
   `csv-data-analyzer` 0.2 answers questions about a CSV or Excel table with DuckDB (totals per
   group and per month, quarter or year, filters, duplicates, comparison of two files), the

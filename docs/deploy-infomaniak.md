@@ -1,0 +1,210 @@
+# Deploying Peritus on Infomaniak
+
+This guide puts Peritus online in Switzerland: production on one Infomaniak Public Cloud
+instance, staging on a VPS Lite, Apertus through Infomaniak AI Services, encrypted backups in
+Infomaniak Object Storage. Every file it uses is in [`deploy/`](../deploy) and the
+`Dockerfile`. The security reasoning is in [deployment-security.md](deployment-security.md)
+and [encryption.md](encryption.md).
+
+Peritus is an independent project, not affiliated with Infomaniak.
+
+## What runs where
+
+```
+Internet ──HTTPS──> Caddy ──> Peritus API (2 workers) ──unix socket──> Redis (memory only)
+                     │              │
+                     │              ├──> Infomaniak AI Services (Apertus)
+                     │              └──> BFS / SNB public APIs (series ids only)
+                     └── Let's Encrypt certificates (renewed automatically)
+```
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Production | Public Cloud instance `a2-ram4-disk20-perf1` (2 vCPU, 4 GB) | Created by OpenTofu (`deploy/tofu`), set up by `deploy/bootstrap.sh` through cloud-init |
+| Staging | VPS Lite (1 vCPU, 2 GB) | Set up by running `deploy/bootstrap.sh` once by hand |
+| Containers | `deploy/compose.yaml` | Caddy is the only service with open ports; Redis has no network at all; every container has a read-only root, no capabilities beyond what it needs, `no-new-privileges` |
+| Releases | `.github/workflows/deploy.yml` | Builds the image once, ships it over SSH to staging, then to production (after your approval) |
+| Updates | `unattended-upgrades` | Debian and Docker security updates every night, reboot at 03:30 when a kernel needs it |
+| Backups | restic to Object Storage | Encrypted on the server before upload, nightly at about 02:15, 7 daily, 4 weekly, 6 monthly |
+
+What is kept: nothing about the people who use Peritus. Traces are forced off in
+`compose.yaml`, uvicorn and Caddy write no access log, uploads stay in memory and `/tmp` is a
+tmpfs. Backups hold only the settings, the model usage ledger (tokens and cost, no content)
+and the TLS certificates.
+
+Monthly cost at Infomaniak's 2027 prices, excluding VAT and model usage: about CHF 9.40 for
+the instance, CHF 3.35 for its public IPv4, CHF 2.70 for the VPS Lite, cents for backups.
+
+## Steps
+
+Allow about an hour the first time. Steps 1 to 4 happen in the Infomaniak Manager and on your
+computer; the rest is copy and paste.
+
+### 1. Choose the domain
+
+Pick the public name (for example `app.example.ch`) and a staging name (for example
+`staging.example.ch`). You will point both at the servers in step 6. Caddy needs the DNS to
+resolve before it can obtain certificates.
+
+### 2. Create the Public Cloud project
+
+1. In the Infomaniak Manager, open Public Cloud and create a project (choose its
+   password and keep it in your password manager).
+2. Sign Infomaniak's data processing agreement (DPA) for the account. Under the nFADP,
+   Infomaniak processes data on your behalf, and the DPA records it.
+3. Download the OpenRC file of the project (Manager or Horizon dashboard). It names the
+   region (`OS_REGION_NAME`, for example `dc3-a`).
+
+### 3. Create the keys
+
+On your computer:
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/peritus-deploy -C peritus-deploy -N ""   # for GitHub Actions
+ssh-keygen -t ed25519 -f ~/.ssh/peritus-admin -C peritus-admin           # for you, with a passphrase
+```
+
+The deploy key lets GitHub Actions log in as `deploy`, a user in the Docker group with no
+sudo. Docker access is equivalent to root on that machine, so treat the private half as a
+production secret: it only ever goes into GitHub's encrypted secrets.
+
+Create an application credential limited to this project, so automation never uses your
+password. With the OpenStack client (`pip install python-openstackclient`, then
+`source` the OpenRC file):
+
+```sh
+openstack application credential create --role member \
+  --expires-at 2027-12-31T23:59:59 --description "Peritus OpenTofu" peritus-tofu
+```
+
+Save the id and secret in your password manager: the secret is shown once.
+
+### 4. Create the production instance with OpenTofu
+
+Install [OpenTofu](https://opentofu.org/docs/intro/install/), then:
+
+```sh
+cd deploy/tofu
+cp terraform.tfvars.example terraform.tfvars     # paste the two public keys (.pub files)
+export OS_AUTH_TYPE=v3applicationcredential
+export OS_AUTH_URL=https://api.pub1.infomaniak.cloud/identity/v3
+export OS_APPLICATION_CREDENTIAL_ID=...  OS_APPLICATION_CREDENTIAL_SECRET=...
+openstack image list | grep -i debian           # check the image name in variables.tf
+tofu init
+tofu plan                                         # read what will be created
+tofu apply
+```
+
+`tofu apply` creates a key pair, a security group (80 and 443 open, 22 for SSH, ICMP) and
+the instance, and prints its IPv4 and IPv6. Keep `terraform.tfstate` on your computer (it is
+git-ignored); losing it only means importing the resources again.
+
+Cloud-init then runs `bootstrap.sh` (a few minutes). Check it finished:
+
+```sh
+ssh -i ~/.ssh/peritus-admin debian@<ipv4> 'sudo cloud-init status --wait; docker --version'
+```
+
+### 5. Prepare the staging VPS Lite
+
+1. Order a VPS Lite with Debian (the smallest is enough) and, in its firewall in the Manager,
+   allow TCP 22, 80 and 443.
+2. Copy and run the setup script with the public half of the deploy key:
+
+```sh
+scp deploy/bootstrap.sh <user>@<vps-ip>:
+ssh <user>@<vps-ip> "sudo DEPLOY_SSH_PUBLIC_KEY='$(cat ~/.ssh/peritus-deploy.pub)' bash bootstrap.sh"
+```
+
+### 6. Point the DNS
+
+Create `A` and `AAAA` records: the public name to the production instance, the staging
+name to the VPS Lite. Wait until `dig +short <name>` answers with the right address.
+
+### 7. Get the AI Services key
+
+In the Manager, open AI Services, note the product id and create an API token. Fill a copy of
+[`deploy/peritus.env.example`](../deploy/peritus.env.example): `MODEL_BASE_URL` with the
+product id, `MODEL_API_KEY`, the operator and privacy contact, and a `MODEL_BUDGET` with the
+prices per million tokens from Infomaniak's price page. Find the exact Apertus model id with
+`uv run peritus probe` on your computer. Ask Infomaniak to confirm in writing that Apertus
+requests are processed in Switzerland, as the AI Services page states, before you write it in
+the privacy notice.
+
+### 8. Configure GitHub
+
+In the repository settings:
+
+1. Environments: create `staging` and `production`. On `production`, add yourself as a
+   required reviewer, so every release to production waits for your approval.
+2. In each environment, add:
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Variable | `DEPLOY_HOST` | the server's IPv4 |
+   | Variable | `PERITUS_DOMAIN` | the public or staging name |
+   | Variable | `ACME_EMAIL` | the address Let's Encrypt writes to about certificates |
+   | Secret | `DEPLOY_SSH_KEY` | the content of `~/.ssh/peritus-deploy` (private half) |
+   | Secret | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <ip>`, after checking the fingerprint against the server's console |
+   | Secret | `PERITUS_ENV` | the filled `peritus.env` (staging may use a smaller `MODEL_BUDGET`) |
+
+3. Repository variables (Secrets and variables, Actions, Variables): `DEPLOY_STAGING=true`,
+   then `DEPLOY_PRODUCTION=true` once staging works.
+
+From then on, every merge to `main` builds the image, releases it to staging, checks
+`https://<staging>/health` from outside, and waits for your approval before production.
+A release can also be started by hand from the Actions tab (Deploy, Run workflow).
+
+### 9. Turn on the backups
+
+1. In the Manager, create Object Storage credentials (the S3-compatible Ceph platform) and a
+   bucket, for example `peritus-backups`.
+2. On each server, create `/etc/peritus/backup.env` (mode 600, root):
+
+```sh
+sudo install -m 600 /dev/null /etc/peritus/backup.env
+sudoedit /etc/peritus/backup.env
+```
+
+```sh
+RESTIC_REPOSITORY=s3:https://s3.gva2.infomaniak.cloud/peritus-backups/prod
+RESTIC_PASSWORD=<long random password, also in your password manager>
+AWS_ACCESS_KEY_ID=<access key>
+AWS_SECRET_ACCESS_KEY=<secret key>
+```
+
+3. Run it once: `sudo systemctl start peritus-backup && sudo journalctl -u peritus-backup`.
+
+Without `RESTIC_PASSWORD` the backups cannot be read by anyone, including you: keep it
+outside the server. Check the endpoint name in the Manager; the address above is the one
+Infomaniak's documentation gives for the Ceph platform.
+
+## Operating
+
+| Task | Command (on the server, in `/opt/peritus`) |
+| --- | --- |
+| State of the services | `docker compose ps` |
+| Application logs (no request content) | `docker compose logs --tail 100 peritus` |
+| Roll back to the previous release | `cp .env.previous .env && docker compose up -d --wait` |
+| Restart everything | `docker compose up -d --force-recreate --wait` |
+| List backups | `sudo bash -c 'set -a; . /etc/peritus/backup.env; restic snapshots'` |
+| Restore a backup | `sudo bash -c 'set -a; . /etc/peritus/backup.env; restic restore latest --target /root/restore'` |
+
+To give production more power, change `flavor` in `terraform.tfvars` (for example
+`a4-ram8-disk20-perf1`) and run `tofu apply`; the resize restarts the instance (a few
+minutes). Keep instances at 8 GB of RAM or less: from 2027, larger Infomaniak flavors cost
+about three times more, so two small instances behind a load balancer are cheaper than one
+large one.
+
+## Choices and limits
+
+- SSH is open to every address because GitHub-hosted runners have no fixed address. Only key
+  logins are accepted and fail2ban bans repeated failures. To close it, set
+  `ssh_allowed_cidrs` to your own address and deploy from a self-hosted runner.
+- Infomaniak's network protects against DDoS. No managed web application firewall is in its
+  price list; Peritus's own rate limits, body size limit and `MODEL_BUDGET` fill that role.
+- No CDN or proxy outside Switzerland sits in front of the site, because it would decrypt
+  the traffic abroad.
+- One instance means a restart is a short outage (updates, resizes). The next step, when
+  availability matters, is a load balancer and two instances, with Redis moved to a small
+  instance on the private network over `rediss://`.
