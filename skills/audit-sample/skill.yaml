@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+routing:
+  require: [échantillon*, echantillon*, Stichprobe*, campion*, sampl*, MUS]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - audit.sample
+  - audit.verify_sample
+result: sample
+workflow:
+  - id: sample
+    tool: audit.sample
+    input: "${inputs}"
+    timeout_s: 20
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${sample.output}"
+
+  - id: verify
+    tool: audit.verify_sample
+    input:
+      request: "${inputs}"
+      computed: "${sample.output}"
+    timeout_s: 20
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, sample]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
