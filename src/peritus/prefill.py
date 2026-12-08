@@ -51,13 +51,15 @@ class FieldSource(BaseModel):
 
 class Doubt(BaseModel):
     kind: DoubtKind
-    message: str
+    message: str  # in English, for the API; the Playground words each kind itself
     fields: list[str] = Field(default_factory=list)
+    numbers: list[float] = Field(default_factory=list)  # "unused": the numbers left over
 
 
 class Draft(BaseModel):
     status: Literal["ready", "review", "no_match"]
     query: str
+    lang: str | None = None  # language of the request (fr, de, it, en), when clear
     skill: str | None = None
     operation: str | None = None
     values: dict[str, Any] = Field(default_factory=dict)  # as the skill receives them
@@ -261,7 +263,13 @@ def doubts_of(
     unused = (ground[-1].output_preview or {}).get("unused") if ground else None
     if unused and decision.status == "needs_clarification":
         shown = ", ".join(f"{n:g}" for n in unused)
-        out.append(Doubt(kind="unused", message=f"The text also states {shown}, used by no value."))
+        out.append(
+            Doubt(
+                kind="unused",
+                message=f"The text also states {shown}, used by no value.",
+                numbers=[float(n) for n in unused],
+            )
+        )
     repaired = [s for s in decision.steps if s.id == "route_repair"]
     if repaired:
         changes = (repaired[-1].output_preview or {}).get("changes", [])
@@ -289,6 +297,7 @@ def draft_from_decision(
     """A draft from a routing decision (whatever its status), with provenance and doubts."""
     base: dict[str, Any] = dict(
         query=decision.query,
+        lang=normalize.language_of(decision.query),
         skill=decision.skill,
         reason=decision.reason,
         candidates=decision.candidates,

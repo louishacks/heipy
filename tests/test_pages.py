@@ -71,6 +71,10 @@ def test_skill_page_is_translated_and_explains_how_it_computes() -> None:
     assert "Kanton" in html  # the field list, in German
     assert pages.t("de", "page.how_verified") in html  # it has an independent recomputation
     assert pages.t("de", "page.how_online") not in html  # no network
+    # Nothing for developers in the page's head: no version, no "computed on the server".
+    assert f"v{skill.version}" not in html and pages.t("de", "skill.offline") not in html
+    # The field list repeats the form: folded, still in the page for crawlers.
+    assert '<summary><h2 id="needs-title">' in html
 
 
 def test_hidden_inputs_are_not_listed() -> None:
@@ -95,6 +99,19 @@ def test_index_lists_every_skill_and_journey() -> None:
     for j in journeys.default():
         assert f'href="/it/journeys/{j.id}"' in html
     assert ld(html)["@type"] == "WebSite"
+
+
+def test_index_is_the_home_page() -> None:
+    html = C.get("/fr/").text
+    # The question box sends to the Playground, which asks it in the page's language.
+    assert '<form class="ask" action="/" method="get">' in html
+    assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
+    # Journeys first, then calculators by audience, then the letters.
+    order = [html.index(x) for x in ('id="journeys-title"', 'id="aud-people"', 'id="aud-business"',
+                                      'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
+    assert order == sorted(order)
+    assert 'href="/#/letter/payment-reminder"' in html
+    assert pages.AUDIENCE_OF["family"] == "people" and pages.AUDIENCE_OF["accounting"] == "business"
 
 
 def test_text_is_escaped() -> None:

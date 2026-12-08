@@ -180,6 +180,9 @@ def test_page_shows_figures_breakdowns_and_caveats(held_out: Path, lang: str) ->
         safter="10.0 %",
     )
     assert pages._e(key_line) in html
+    # The headline set is open; the other sets and the terms are folded.
+    assert '<details class="bench-set" id="set-v2-heldout" open>' in html
+    assert '<summary><h2 id="bench-terms">' in html
 
 
 def test_empty_directory_gives_a_page(tmp_path: Path) -> None:

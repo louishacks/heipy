@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from peritus import catalog, community, journeys, scoreboard
+from peritus import catalog, community, journeys, letter_templates, scoreboard
 from peritus.journeys import Journey
 from peritus.skills import Skill
 
@@ -287,6 +287,22 @@ def _card(href: str, kicker: str, title: str, text: str, badge: str = "") -> str
 # --------------------------------------------------------------------------- pages
 
 
+# The home page groups categories by who they are for; unknown categories go to "tools".
+AUDIENCES = ("people", "business", "tools")
+AUDIENCE_OF = {
+    "household": "people",
+    "family": "people",
+    "housing": "people",
+    "pensions": "people",
+    "health": "people",
+    "work": "people",
+    "dates": "people",
+    "accounting": "business",
+    "business": "business",
+    "law": "business",
+}
+
+
 def index_page(site: Site, lang: str, base: str) -> str:
     """Every skill by category, and the journeys: what search engines crawl first."""
     entries = site.entries(lang)
@@ -302,28 +318,51 @@ def index_page(site: Site, lang: str, base: str) -> str:
     groups: dict[str, list[Entry]] = {}
     for e in entries:
         groups.setdefault(e.card.category or "other", []).append(e)
+    by_audience: dict[str, list[str]] = {a: [] for a in AUDIENCES}
+    for cat in groups:
+        by_audience[AUDIENCE_OF.get(cat, "tools")].append(cat)
     sections = []
-    for cat in sorted(groups, key=lambda c: category_label(lang, c)):
-        cards = "".join(
-            _card(
-                skill_path(lang, e.skill.name),
-                category_label(lang, cat),
-                e.card.title,
-                e.card.description,
-                trust_badge(lang, e.card),
+    for audience, cats in by_audience.items():
+        if not cats:
+            continue
+        parts = []
+        for cat in sorted(cats, key=lambda c: category_label(lang, c)):
+            cards = "".join(
+                _card(
+                    skill_path(lang, e.skill.name),
+                    category_label(lang, cat),
+                    e.card.title,
+                    e.card.description,
+                    trust_badge(lang, e.card),
+                )
+                for e in sorted(groups[cat], key=lambda e: e.card.title)
             )
-            for e in sorted(groups[cat], key=lambda e: e.card.title)
-        )
+            parts.append(
+                f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h4 id="cat-{_e(cat)}">'
+                f'{_e(category_label(lang, cat))}</h4><ul class="cards">{cards}</ul></section>'
+            )
         sections.append(
-            f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h3 id="cat-{_e(cat)}">'
-            f'{_e(category_label(lang, cat))}</h3><ul class="cards">{cards}</ul></section>'
+            f'<section class="audience" aria-labelledby="aud-{audience}">'
+            f'<h3 id="aud-{audience}">{_e(t(lang, f"audience.{audience}"))}</h3>{"".join(parts)}</section>'
         )
+    letters = "".join(
+        _card(f"/#/letter/{_e(name)}", t(lang, "letters.kind"), t(lang, f"letters.{name}.title"),
+              t(lang, f"letters.{name}.desc"))
+        for name in letter_templates.TEMPLATES
+    )  # fmt: skip
     title = t(lang, "page.home_title")
     main = f"""<section class="hero">
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "page.home_lead"))}</p>
-  <p><a class="button primary" href="/">{_e(t(lang, "page.ask"))}</a>
-     <a class="button" href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>
+  <form class="ask" action="/" method="get">
+    <input type="hidden" name="lang" value="{lang}">
+    <label for="ask-input" class="ask-label">{_e(t(lang, "page.ask_label"))}</label>
+    <div class="ask-row">
+      <textarea id="ask-input" name="q" rows="2" maxlength="4000" required aria-describedby="ask-hint" placeholder="{_e(t(lang, "home.placeholder"))}"></textarea>
+      <button type="submit" class="primary">{_e(t(lang, "page.ask_button"))}</button>
+    </div>
+    <p id="ask-hint" class="hint">{_e(t(lang, "page.ask_hint"))}</p>
+  </form>
 </section>
 <section class="library" aria-labelledby="journeys-title">
   <h2 id="journeys-title">{_e(t(lang, "journey.title"))}</h2>
@@ -333,7 +372,13 @@ def index_page(site: Site, lang: str, base: str) -> str:
 <section class="library" aria-labelledby="library-title">
   <h2 id="library-title">{_e(t(lang, "page.all_skills"))} <span class="count">({len(entries)})</span></h2>
   {"".join(sections)}
-</section>"""
+</section>
+<section class="library letters" aria-labelledby="letters-title">
+  <h2 id="letters-title">{_e(t(lang, "letters.title"))}</h2>
+  <p class="hint">{_e(t(lang, "letters.lead"))}</p>
+  <ul class="cards">{letters}</ul>
+</section>
+<p class="hint"><a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>"""
     return _page(
         lang,
         title=f"{title} · Peritus",
@@ -436,10 +481,14 @@ def skill_page(
     if card.network:
         how.append(t(lang, "page.how_online"))
     how.append(t(lang, "page.how_sources"))
-    tags = (
-        f'<span class="tag">{_e(t(lang, "skill.online_data" if card.network else "skill.offline"))}</span>'
-        + (f' <span class="tag muted">v{_e(card.version)}</span>' if card.version else "")
-        + (" " + trust_badge(lang, card) if trust_badge(lang, card) else "")
+    # Only what tells the reader something: official data read online, community status.
+    tags = " ".join(
+        x
+        for x in (
+            f'<span class="tag">{_e(t(lang, "skill.online_data"))}</span>' if card.network else "",
+            trust_badge(lang, card),
+        )
+        if x
     )
     data = {
         "data-skill": name,
@@ -485,16 +534,16 @@ def skill_page(
   <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a> / {_e(category_label(lang, card.category))}</p>
   <h1>{_e(card.title)}</h1>
   <p class="lead">{_e(card.description)}</p>
-  <p class="tags">{tags}</p>
+  {f'<p class="tags">{tags}</p>' if tags else ""}
   {_trust_notice(lang, card)}
 </header>
 <div id="app" {attrs}>
   <noscript><p class="notice">{_e(t(lang, "page.noscript"))}</p></noscript>
 </div>
-<section class="panel" aria-labelledby="needs-title">
-  <h2 id="needs-title">{_e(t(lang, "page.what_you_need"))}</h2>
+<details class="panel">
+  <summary><h2 id="needs-title">{_e(t(lang, "page.what_you_need"))}</h2></summary>
   {_fields_list(lang, entry)}
-</section>
+</details>
 <section class="panel" aria-labelledby="how-title">
   <h2 id="how-title">{_e(t(lang, "page.how"))}</h2>
   {"".join(f"<p>{_e(p)}</p>" for p in how)}
@@ -879,7 +928,10 @@ def _bench_worse(board: scoreboard.Board, lang: str, groups: list[scoreboard.Gro
     return f'<div class="notice warn"><p><strong>{_e(t(lang, "bench.worse_title"))}</strong></p><ul>{items}</ul></div>'
 
 
-def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet) -> str:
+def _bench_set(
+    board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet, *, open_: bool = False
+) -> str:
+    """One task set, folded unless it is the headline (the page stays short for readers)."""
     groups = board.latest(task_set.id)
     anchor = f"set-{task_set.id}"
     title = scoreboard.text(task_set.title, lang)
@@ -915,8 +967,8 @@ def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet)
         + "</li>"
         for r in runs
     )
-    return f"""<section class="bench-set" aria-labelledby="{anchor}">
-  <h2 id="{anchor}">{_e(title)}</h2>
+    return f"""<details class="bench-set" id="{anchor}"{" open" if open_ else ""}>
+  <summary><h2>{_e(title)}</h2></summary>
   <p>{_e(scoreboard.text(task_set.note, lang))}</p>
   {badge}
   {_bench_chart(board, lang, groups)}
@@ -926,7 +978,7 @@ def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet)
   {_bench_breakdown(board, lang, groups, "by_lang", "lang", title)}
   {_bench_breakdown(board, lang, groups, "by_expect", "expect", title)}
   <ul class="hint bench-meta">{meta}</ul>
-</section>"""
+</details>"""
 
 
 def _bench_history(board: scoreboard.Board, lang: str) -> str:
@@ -1026,12 +1078,12 @@ def benchmarks_page(board: scoreboard.Board, lang: str, base: str) -> str:
   {head_note}
 </header>
 {_bench_key_figures(board, lang, headline) if headline else ""}
-<section class="panel" aria-labelledby="bench-terms">
-  <h2 id="bench-terms">{_e(t(lang, "bench.terms"))}</h2>
+<details class="panel">
+  <summary><h2 id="bench-terms">{_e(t(lang, "bench.terms"))}</h2></summary>
   <dl class="bench-terms">{terms}</dl>
-</section>
+</details>
 <nav class="panel" aria-labelledby="bench-toc"><h2 id="bench-toc">{_e(t(lang, "bench.sets"))}</h2><ul>{toc}</ul></nav>
-{"".join(_bench_set(board, lang, s) for s in shown)}
+{"".join(_bench_set(board, lang, s, open_=headline is not None and s.id == headline.id) for s in shown)}
 <section class="panel" aria-labelledby="bench-caveats">
   <h2 id="bench-caveats">{_e(t(lang, "bench.caveats"))}</h2>
   <ul>{caveats}</ul>

@@ -39,8 +39,6 @@ const state = {
   health: null,
   skills: [],
   privacy: null,
-  filter: "",
-  category: null,
   suggestions: null, // {query, cards, reason}
   draft: null, // the last pre-filled draft, until the person leaves its skill
   skill: null, // {card, forms} of the open skill
@@ -81,6 +79,24 @@ function t(key, vars) {
 function humanize(name) {
   const s = String(name).replace(/[_-]+/g, " ").trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Result keys: a shared glossary (out.<key>) in each language, else the key made readable.
+function outLabel(key) {
+  const skill = state.skill && state.skill.card ? state.skill.card.name : "";
+  for (const k of [`out.${skill}.${key}`, `out.${key}`]) if (k in state.dict || k in state.fallback) return t(k);
+  return humanize(key);
+}
+
+// Rates are ratios in results (0.053): shown as percentages (5.3 %).
+const RATE_KEY = /(^|_)rate$|^cagr$/;
+
+function isRate(key, v) {
+  return typeof v === "number" && RATE_KEY.test(String(key)) && Math.abs(v) <= 1;
+}
+
+function fmtPercent(v) {
+  return `${fmtNumber(Number((v * 100).toPrecision(10)))} %`;
 }
 
 function categoryLabel(cat) {
@@ -179,15 +195,20 @@ async function loadLanguage(lang) {
   state.dict = state.allDicts[state.lang] || {};
   state.fallback = state.allDicts.en || {};
   document.documentElement.lang = state.lang;
-  const select = document.getElementById("lang");
-  if (select) select.value = state.lang;
-  const pagesLink = document.getElementById("pages-link");
-  if (pagesLink) pagesLink.href = `/${state.lang}/`;
+  for (const b of document.querySelectorAll("#lang [data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang));
+  const links = { "pages-link": `/${state.lang}/`, "creator-link": `/${state.lang}/create`, "bench-link": `/${state.lang}/benchmarks` };
+  for (const [id, href] of Object.entries(links)) {
+    const a = document.getElementById(id);
+    if (a) a.href = href;
+  }
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-label]")) el.setAttribute("aria-label", t(el.dataset.i18nLabel));
   renderPrivacy();
 }
 
 function initialLanguage() {
+  const asked = new URLSearchParams(location.search).get("lang"); // from the home page's form
+  if (LANGS.includes(asked)) return asked;
   const saved = localStorage.getItem(LANG_KEY);
   if (LANGS.includes(saved)) return saved;
   for (const l of navigator.languages || [navigator.language || "en"]) {
@@ -280,7 +301,17 @@ function focusHeading(main) {
 
 // ------------------------------------------------------------------ home
 
+// The home page is the server's /{lang}/ page. The Playground's own home only shows the
+// answer to a question asked there (?q=...), or the calculators found for it.
+function homeQuery() {
+  return new URLSearchParams(location.search).get("q") || "";
+}
+
 function renderHome(main) {
+  if (!state.suggestions && !homeQuery()) {
+    location.replace(`/${state.lang}/`);
+    return;
+  }
   const hasModel = Boolean(state.health && state.health.model);
   const askInput = h("textarea", {
     id: "ask-input",
@@ -289,6 +320,7 @@ function renderHome(main) {
     placeholder: t("home.placeholder"),
     "aria-describedby": "ask-hint",
   });
+  askInput.value = state.suggestions ? state.suggestions.query : homeQuery();
   const fileInput = h("input", { id: "home-file", type: "file", accept: ".pdf,.csv,.tsv,.txt,.xml", class: "visually-hidden", onchange: onHomeFile });
 
   const ask = h(
@@ -312,13 +344,17 @@ function renderHome(main) {
   });
 
   main.replaceChildren(
-    h("section", { class: "hero" }, h("h1", {}, t("home.title")), h("p", { class: "lead" }, t("home.lead")), ask),
+    h("section", { class: "hero" }, h("h1", {}, t("home.title")), ask),
     h("section", { id: "suggestions", "aria-live": "polite" }, renderSuggestions()),
-    renderLibrary(),
-    renderLetterCards(),
+    h("p", {}, h("a", { href: `/${state.lang}/` }, t("home.all_link"))),
   );
   if (state.health === null) main.prepend(h("p", { class: "notice error" }, t("error.server_down")));
   focusHeading(main);
+  // A question sent from the home page: asked once, as if typed here.
+  if (!state.suggestions && !state.asked && homeQuery()) {
+    state.asked = true;
+    ask.requestSubmit();
+  }
 }
 
 async function onAsk(event) {
@@ -329,7 +365,7 @@ async function onAsk(event) {
   await withBusy(event.submitter || event.target.querySelector("button"), async () => {
     if (hasModel) {
       const draft = await api("/prefill", { json: { query } });
-      handleDraft(draft, query);
+      await handleDraft(draft, query);
     } else {
       const cards = await api(`/skills?q=${encodeURIComponent(query)}&lang=${state.lang}`);
       state.suggestions = { query, cards };
@@ -352,7 +388,7 @@ async function onHomeFile(event) {
   const label = document.querySelector("label[for=home-file]");
   await withBusy(label, async () => {
     const draft = await api("/prefill/document", { method: "POST", body: form });
-    handleDraft(draft, instruction);
+    await handleDraft(draft, instruction);
   }, (err) => {
     state.suggestions = { query: file.name, cards: [], error: err.message };
     refreshSuggestions();
@@ -360,7 +396,7 @@ async function onHomeFile(event) {
   event.target.value = "";
 }
 
-function handleDraft(draft, query) {
+async function handleDraft(draft, query) {
   if (draft.status === "no_match" || !draft.skill) {
     // The candidates are the router's shortlist, often the whole library: not shown.
     state.suggestions = { query, cards: [], reason: t("home.no_match") };
@@ -370,6 +406,16 @@ function handleDraft(draft, query) {
   }
   state.draft = draft;
   const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
+  // Answer in the language of the question, unless the person chose a language.
+  if (draft.lang && draft.lang !== state.lang && LANGS.includes(draft.lang) && !localStorage.getItem(LANG_KEY)) {
+    await loadLanguage(draft.lang);
+    announce(t("lang.from_request"));
+    try {
+      state.skills = await api(`/skills?lang=${state.lang}`);
+    } catch {
+      /* keep the cards already shown */
+    }
+  }
   go(`#/skill/${encodeURIComponent(draft.skill)}${op}`);
 }
 
@@ -409,71 +455,6 @@ function firstSentence(text) {
   return cut > 0 && cut < 220 ? s.slice(0, cut + 1) : s.length > 220 ? s.slice(0, 217) + "…" : s;
 }
 
-function renderLibrary() {
-  const categories = [...new Set(state.skills.map((c) => c.category || ""))].sort((a, b) =>
-    categoryLabel(a).localeCompare(categoryLabel(b), state.lang),
-  );
-  const filterInput = h("input", {
-    id: "filter",
-    type: "search",
-    value: state.filter,
-    placeholder: t("library.filter_placeholder"),
-    oninput: (e) => {
-      state.filter = e.target.value;
-      refreshGrid();
-    },
-  });
-  const chips = h(
-    "div",
-    { class: "chips", role: "group", "aria-label": t("library.categories") },
-    [null, ...categories].map((cat) =>
-      h(
-        "button",
-        {
-          type: "button",
-          class: "chip",
-          "aria-pressed": String(state.category === cat),
-          onclick: () => {
-            state.category = cat;
-            for (const b of chips.querySelectorAll(".chip")) b.setAttribute("aria-pressed", "false");
-            chips.children[[null, ...categories].indexOf(cat)].setAttribute("aria-pressed", "true");
-            refreshGrid();
-          },
-        },
-        cat === null ? t("library.all") : categoryLabel(cat),
-      ),
-    ),
-  );
-  return h(
-    "section",
-    { class: "library", "aria-labelledby": "library-title" },
-    h("div", { class: "library-head" }, h("h2", { id: "library-title" }, t("library.title"), " ", h("span", { class: "count" }, `(${state.skills.length})`)), h("label", { for: "filter", class: "visually-hidden" }, t("library.filter_label")), filterInput),
-    chips,
-    h("div", { id: "grid" }, renderGrid()),
-  );
-}
-
-function refreshGrid() {
-  const grid = document.getElementById("grid");
-  if (grid) grid.replaceChildren(renderGrid());
-}
-
-function normalizeText(s) {
-  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-
-function renderGrid() {
-  const words = normalizeText(state.filter).split(/\s+/).filter(Boolean);
-  const visible = state.skills.filter((c) => {
-    if (state.category !== null && (c.category || "") !== state.category) return false;
-    const hay = normalizeText(`${c.name} ${c.title} ${c.description} ${categoryLabel(c.category)}`);
-    return words.every((w) => hay.includes(w));
-  });
-  if (!visible.length) return h("p", { class: "notice" }, state.skills.length ? t("library.empty") : state.skillsError || t("library.none"));
-  const sorted = visible.slice().sort((a, b) => categoryLabel(a.category).localeCompare(categoryLabel(b.category), state.lang) || a.title.localeCompare(b.title, state.lang));
-  return h("ul", { class: "cards" }, sorted.map((c) => h("li", {}, skillCard(c))));
-}
-
 // ------------------------------------------------------------------ skill page
 
 async function renderSkill(main, route) {
@@ -485,7 +466,7 @@ async function renderSkill(main, route) {
       state.skill.lang = state.lang;
       if (!keep) state.result = null; // a new language keeps the result on screen
     } catch (err) {
-      main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+      main.replaceChildren(h("h1", {}, t("skill.not_found")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: `/${state.lang}/` }, t("common.back"))));
       focusHeading(main);
       return;
     }
@@ -497,14 +478,13 @@ async function renderSkill(main, route) {
   const head = h(
     "header",
     { class: "skill-head" },
-    h("p", { class: "crumbs" }, h("a", { href: "#/" }, t("common.library")), " / ", categoryLabel(card.category)),
+    h("p", { class: "crumbs" }, h("a", { href: `/${state.lang}/` }, t("common.library")), " / ", categoryLabel(card.category)),
     h("h1", {}, card.title),
     h("p", { class: "lead" }, card.description),
     h(
       "p",
       { class: "tags" },
-      card.network ? h("span", { class: "tag" }, t("skill.online_data")) : h("span", { class: "tag" }, t("skill.offline")),
-      card.version ? h("span", { class: "tag muted" }, `v${card.version}`) : null,
+      card.network ? h("span", { class: "tag" }, t("skill.online_data")) : null,
     ),
   );
 
@@ -544,12 +524,13 @@ async function renderSkill(main, route) {
   main.replaceChildren(
     PAGE ? "" : head,
     carriedNotice(form, values),
-    draft ? renderDraftCard(draft) : "",
+    draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : renderSkillAsk(card, shared),
     shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
       "section",
       { class: "panel", "aria-labelledby": "form-title" },
-      h("h2", { id: "form-title" }, t("skill.form_title")),
+      // In the widget the partner's page gives the context: the heading is for screen readers.
+      h("h2", { id: "form-title", class: PAGE && PAGE.embed ? "visually-hidden" : null }, t("skill.form_title")),
       opPicker,
       form.description && forms.length === 1 ? h("p", { class: "hint" }, form.description) : null,
       formEl,
@@ -558,6 +539,44 @@ async function renderSkill(main, route) {
     h("section", { id: "result", "aria-live": "polite" }, state.result ? renderResult(state.result) : ""),
   );
   focusHeading(main);
+}
+
+// "Describe it in your own words" on a calculator's page: the same pre-filled card as on
+// the home page, for people who arrive on the page from a search engine.
+function renderSkillAsk(card, shared) {
+  if (!state.health || !state.health.model || shared || state.result || (PAGE && PAGE.embed)) return "";
+  const input = h("textarea", { id: "skill-ask-input", rows: 2, maxlength: 4000, "aria-describedby": "skill-ask-hint" });
+  const out = h("div", { "aria-live": "polite" });
+  const form = h(
+    "form",
+    {
+      class: "panel skill-ask",
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const query = input.value.trim();
+        if (!query || state.busy) return;
+        await withBusy(e.submitter || form.querySelector("button"), async () => {
+          const draft = await api("/prefill", { json: { query, skill: card.name } });
+          if (draft.status === "no_match" || !draft.skill) {
+            out.replaceChildren(h("p", { class: "notice" }, t("home.no_match")));
+            return;
+          }
+          state.draft = draft;
+          await render();
+          const title = document.getElementById("draft-title");
+          if (title) {
+            title.setAttribute("tabindex", "-1");
+            title.focus();
+          }
+        }, (err) => out.replaceChildren(h("p", { class: "notice error" }, err.message)));
+      },
+    },
+    h("label", { for: "skill-ask-input", class: "ask-label" }, t("skill.ask_title")),
+    h("div", { class: "ask-row" }, input, h("button", { type: "submit", class: "primary" }, t("skill.ask_button"))),
+    h("p", { id: "skill-ask-hint", class: "hint" }, t("skill.ask_hint")),
+    out,
+  );
+  return form;
 }
 
 // ------------------------------------------------------------------ journeys
@@ -603,8 +622,38 @@ function rememberForJourney(values) {
 
 const ORIGIN_CLASS = { request: "ok", document: "ok", lexicon: "ok", default: "muted", model: "warn" };
 
-function renderDraftCard(draft) {
-  const ready = draft.status === "ready";
+// The form's own labels, in the page's language, for paths such as "sales/0/amount".
+function labelsOf(fields, paths) {
+  const labels = new Map();
+  const walk = (items, prefix) => {
+    for (const f of items || []) {
+      labels.set(prefix + f.name, f.label);
+      if (f.fields) walk(f.fields, `${prefix}${f.name}/`);
+    }
+  };
+  walk(fields, "");
+  const name = (p) => {
+    const parts = String(p).split("/").filter((x) => !/^\d+$/.test(x));
+    return labels.get(parts.join("/")) || labels.get(parts[0]) || humanize(parts[parts.length - 1] || p);
+  };
+  return [...new Set(paths.map(name))].join(", ");
+}
+
+// What the person must look at before computing; the rest of the doubts stay quiet.
+const TODO_KINDS = ["missing", "invalid", "unsupported", "low_confidence", "unused"];
+
+function todoText(d, form) {
+  const fields = labelsOf(form.fields, d.fields || []);
+  if (d.kind === "unused") return t("draft.todo.unused", { numbers: (d.numbers || []).map(fmtNumber).join(", ") || "?" });
+  if (d.kind === "low_confidence") return t("draft.todo.low_confidence");
+  return fields ? t(`draft.todo.${d.kind}`, { fields }) : t(`doubt.${d.kind}`);
+}
+
+function renderDraftCard(draft, form, advanced) {
+  const doubts = draft.doubts || [];
+  const todo = doubts.filter((d) => TODO_KINDS.includes(d.kind));
+  const repaired = doubts.filter((d) => d.kind === "repaired").flatMap((d) => d.fields || []);
+  const ready = !todo.length;
   const source = draft.document ? t("draft.from_document", { name: draft.document.name }) : draft.query ? t("draft.from_text", { text: draft.query }) : "";
   return h(
     "section",
@@ -612,21 +661,9 @@ function renderDraftCard(draft) {
     h("h2", { id: "draft-title" }, ready ? t("draft.ready_title") : t("draft.review_title")),
     source ? h("p", { class: "draft-source" }, source) : null,
     h("p", {}, ready ? t("draft.ready_text") : t("draft.review_text")),
-    draft.doubts && draft.doubts.length
-      ? h(
-          "ul",
-          { class: "doubts" },
-          draft.doubts.map((d) =>
-            h(
-              "li",
-              {},
-              h("strong", {}, t(`doubt.${d.kind}`)),
-              d.fields && d.fields.length ? ` (${d.fields.map(humanize).join(", ")})` : "",
-              d.message ? h("span", { class: "hint" }, " ", d.message) : null,
-            ),
-          ),
-        )
-      : null,
+    todo.length ? h("ul", { class: "doubts" }, todo.map((d) => h("li", {}, todoText(d, form)))) : null,
+    repaired.length ? h("p", { class: "hint" }, t("draft.understood", { fields: labelsOf(form.fields, repaired) })) : null,
+    advanced ? h("p", { class: "hint" }, t("draft.defaults")) : null,
     h("p", { class: "draft-actions" }, h("button", { type: "button", class: "link-button", onclick: () => { state.draft = null; render(); } }, t("draft.discard"))),
   );
 }
@@ -639,11 +676,11 @@ function provenanceFor(draft, path) {
 function doubted(draft, path) {
   if (!draft || !draft.doubts) return false;
   // Defaults are listed in the card but not highlighted: they are often right.
-  return draft.doubts.some((d) => d.kind !== "defaults" && (d.fields || []).some((f) => f === path || f.startsWith(`${path}/`)));
+  return draft.doubts.some((d) => TODO_KINDS.includes(d.kind) && (d.fields || []).some((f) => f === path || f.startsWith(`${path}/`)));
 }
 
 function provenanceBadge(src) {
-  if (!src) return null;
+  if (!src || src.origin === "default") return null; // defaults are the usual case: no badge
   let text = t(`origin.${src.origin}`);
   if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
   if (src.location) text += ` (${src.location})`;
@@ -660,9 +697,40 @@ function fieldId(path) {
   return `f-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
+// Optional numbers, dates and lists that nobody filled in are folded under "Advanced
+// options", when there are enough of them to crowd the form. Choices stay visible.
+const FOLDABLE = new Set(["number", "integer", "date", "string", "text_list", "number_list"]);
+
+function filled(v) {
+  return v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
+}
+
+function advancedFields(form, values, draft) {
+  const fromDraft = (name) => {
+    const src = provenanceFor(draft, name);
+    return src && src.origin !== "default";
+  };
+  const fold = form.fields.filter((f) => !f.required && FOLDABLE.has(f.type) && !fromDraft(f.name) && !(filled(values[f.name]) && !draft));
+  return form.fields.length > 4 && fold.length >= 3 ? fold : [];
+}
+
 function buildForm(form, values, draft, options = {}) {
   const errorSummary = h("div", { class: "error-summary", id: "error-summary", tabindex: "-1", hidden: true });
-  const body = h("div", { class: "fields" }, form.fields.map((f) => renderField(f, values[f.name], f.name, draft)));
+  const advanced = new Set(advancedFields(form, values, draft));
+  const main = form.fields.filter((f) => !advanced.has(f));
+  const body = h(
+    "div",
+    { class: "fields" },
+    main.map((f) => renderField(f, values[f.name], f.name, draft)),
+    advanced.size
+      ? h(
+          "details",
+          { class: "advanced" },
+          h("summary", {}, t("form.advanced", { n: advanced.size })),
+          h("div", { class: "fields" }, [...advanced].map((f) => renderField(f, values[f.name], f.name, draft))),
+        )
+      : null,
+  );
   const submit = h("button", { type: "submit", class: "primary" }, options.submitLabel || t("form.compute"));
   const el = h(
     "form",
@@ -909,6 +977,8 @@ function showErrors(formEl, errors) {
   for (const e of errors) {
     const target = findFieldForPath(formEl, e.path);
     if (target) {
+      const fold = target.wrap.closest("details");
+      if (fold) fold.open = true;
       const errEl = target.wrap.querySelector(":scope > .field-error");
       if (errEl) {
         errEl.hidden = false;
@@ -1043,10 +1113,12 @@ function renderDocumentFill(card, form) {
 function renderValue(v, depth = 0, key = "") {
   if (v === null || v === undefined) return h("span", { class: "muted" }, "—");
   if (typeof v === "number" && /year/i.test(key) && Number.isInteger(v)) return String(v);
+  if (isRate(key, v)) return h("span", { class: "num" }, fmtPercent(v));
   if (typeof v === "number") return h("span", { class: "num" }, fmtNumber(v));
   if (typeof v === "boolean") return t(v ? "common.yes" : "common.no");
   if (typeof v === "string") {
     if (isWebUrl(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
+    if (ISO_DATE.test(v)) return fmtDate(v);
     return v;
   }
   if (Array.isArray(v)) {
@@ -1060,21 +1132,45 @@ function renderValue(v, depth = 0, key = "") {
       return h(
         "div",
         { class: "table-scroll" },
-        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, humanize(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
+        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, outLabel(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
       );
     }
     return h("pre", {}, JSON.stringify(v, null, 2));
   }
   if (depth > 4) return h("pre", {}, JSON.stringify(v, null, 2));
-  return h("dl", { class: "kv" }, Object.entries(v).map(([k, x]) => [h("dt", {}, humanize(k)), h("dd", {}, renderValue(x, depth + 1, k))]));
+  // Machine copies of a value (end_yyyymmdd) are for programs, not for the reader.
+  return h("dl", { class: "kv" }, Object.entries(v).filter(([k]) => !/_yyyymmdd$/.test(k)).map(([k, x]) => [h("dt", {}, outLabel(k)), h("dd", {}, renderValue(x, depth + 1, /(^|_)rates(_|$)/.test(key) ? `${k}_rate` : k))]));
+}
+
+// The key that holds the same value as `result` names the headline ("net_per_salary").
+function resultKey(data) {
+  // The last match: results list intermediate values first and the final one last.
+  const same = (v) => v === data.result && v !== null && v !== undefined;
+  const top = Object.entries(data).filter(([k, v]) => !HEADLINE_KEYS.has(k) && same(v));
+  if (top.length) return top[top.length - 1][0];
+  const details = Object.entries(data.details && typeof data.details === "object" ? data.details : {}).filter(([, v]) => same(v));
+  return details.length ? details[details.length - 1][0] : null;
 }
 
 function headlineOf(data) {
   if (!data || typeof data !== "object") return null;
-  if (data.display || typeof data.result === "number") {
-    return { value: data.display || `${fmtNumber(data.result)}${data.unit ? " " + data.unit : ""}`, label: data.headline || null };
+  if (!data.display && typeof data.result !== "number") return null;
+  const key = resultKey(data);
+  const r = data.result;
+  let value = null;
+  if (typeof r === "number") {
+    if (data.unit === "ratio" || isRate(key, r)) value = fmtPercent(r);
+    else if (data.unit === "CHF") value = `CHF ${fmtNumber(r)}`;
+    else value = `${fmtNumber(r)}${data.unit ? " " + data.unit : ""}`;
+  } else if (typeof r === "string" && ISO_DATE.test(r)) {
+    value = fmtDate(r);
   }
-  return null;
+  // A sentence written by Python is English: other languages show the figure and its label.
+  const display = typeof data.display === "string" ? data.display : null;
+  const sentence = display && /[a-z]{3,}/i.test(display.replace(/\b(CHF|EUR|USD)\b/g, ""));
+  if (display && (!sentence || state.lang === "en" || value === null)) value = display;
+  const label = key ? outLabel(key) : state.lang === "en" ? data.headline || null : null;
+  return { value, label };
 }
 
 function renderResult(res) {
@@ -1091,12 +1187,13 @@ function renderResult(res) {
     h("div", { class: "print-only print-head" }, h("strong", {}, "Peritus"), ` · ${state.skill.card.title} · ${fmtDate(res.at)}`),
     h("h2", { id: "result-title", tabindex: "-1" }, ok ? t("result.title") : t("result.failed")),
     !ok && r.error ? h("p", { class: "notice error" }, r.error.message || JSON.stringify(r.error)) : null,
-    headline ? h("div", { class: "headline" }, h("span", { class: "big" }, headline.value), headline.label ? h("span", { class: "headline-label" }, headline.label) : null) : null,
+    headline ? h("div", { class: "headline" }, headline.label ? h("span", { class: "headline-label" }, headline.label) : null, h("span", { class: "big" }, headline.value)) : null,
     verify ? renderVerify(verify) : null,
     r.answer ? h("div", { class: "answer" }, h("h3", {}, t("result.explanation")), h("p", { class: "label generated" }, t("kind.generated_note")), h("p", {}, r.answer)) : null,
     rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
     data && data.formula ? h("div", {}, h("h3", {}, t("result.formula")), h("p", { class: "formula" }, data.formula)) : null,
-    data && Array.isArray(data.assumptions) && data.assumptions.length ? h("div", {}, h("h3", {}, t("result.assumptions")), h("ul", {}, data.assumptions.map((a) => h("li", {}, a)))) : null,
+    // Secondary parts are folded: the figure, its check and the details come first.
+    data && Array.isArray(data.assumptions) && data.assumptions.length ? h("details", { class: "more" }, h("summary", {}, `${t("result.assumptions")} (${data.assumptions.length})`), h("ul", {}, data.assumptions.map((a) => h("li", {}, a)))) : null,
     renderLetterText(r),
     renderInputs(res),
     renderSources(r.sources || []),
@@ -1212,24 +1309,6 @@ function letterTitle(letter) {
   return key in state.dict || key in state.fallback ? t(key) : letter.title;
 }
 
-function renderLetterCards() {
-  if (!state.letters.length) return "";
-  return h(
-    "section",
-    { class: "library letters", "aria-labelledby": "letters-title" },
-    h("h2", { id: "letters-title" }, t("letters.title")),
-    h("p", { class: "hint" }, t("letters.lead")),
-    h(
-      "ul",
-      { class: "cards" },
-      state.letters.map((l) =>
-        h("li", {}, h("a", { class: "card", href: `#/letter/${encodeURIComponent(l.name)}` }, h("span", { class: "card-cat" }, t("letters.kind")), h("span", { class: "card-title" }, letterTitle(l)), h("span", { class: "card-desc" }, t(`letters.${l.name}.desc`)))),
-      ),
-    ),
-  );
-}
-
-// Letter fields have no translations.yaml: their labels live in the interface texts.
 function localizeLetterForm(form) {
   const walk = (fields) =>
     fields.map((f) => {
@@ -1244,7 +1323,7 @@ function localizeLetterForm(form) {
 function renderLetter(main, name) {
   const letter = state.letters.find((l) => l.name === name);
   if (!letter) {
-    main.replaceChildren(h("h1", {}, t("letters.not_found")), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+    main.replaceChildren(h("h1", {}, t("letters.not_found")), h("p", {}, h("a", { href: `/${state.lang}/` }, t("common.back"))));
     focusHeading(main);
     return;
   }
@@ -1260,7 +1339,7 @@ function renderLetter(main, name) {
   });
   download.addEventListener("click", (e) => onLetter(e, form, formEl, name, "pdf", preview));
   main.replaceChildren(
-    h("header", { class: "skill-head" }, h("p", { class: "crumbs" }, h("a", { href: "#/" }, t("common.library")), " / ", t("letters.title")), h("h1", {}, letterTitle(letter)), h("p", { class: "lead" }, t(`letters.${name}.desc`))),
+    h("header", { class: "skill-head" }, h("p", { class: "crumbs" }, h("a", { href: `/${state.lang}/` }, t("common.library")), " / ", t("letters.title")), h("h1", {}, letterTitle(letter)), h("p", { class: "lead" }, t(`letters.${name}.desc`))),
     h("section", { class: "panel", "aria-labelledby": "form-title" }, h("h2", { id: "form-title" }, t("skill.form_title")), formEl),
     preview,
   );
@@ -1362,7 +1441,7 @@ async function renderShare(main, token) {
     // No explanation by default: the values come from the link, unchecked. "Explain simply" stays available.
     opened = await api("/share/open", { json: { token, explain: false } });
   } catch (err) {
-    main.replaceChildren(h("h1", {}, t("share.invalid")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
+    main.replaceChildren(h("h1", {}, t("share.invalid")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: `/${state.lang}/` }, t("common.back"))));
     focusHeading(main);
     return;
   }
@@ -1393,7 +1472,7 @@ function toDisplay(form, values) {
 }
 
 function renderVerify(v) {
-  if (v.consistent === true) return h("p", { class: "verify ok" }, "✓ ", t("result.verified"), v.method ? h("span", { class: "hint" }, ` (${v.method})`) : null);
+  if (v.consistent === true) return h("p", { class: "verify ok" }, "✓ ", t("result.verified"), v.method && state.lang === "en" ? h("span", { class: "hint" }, ` (${v.method})`) : null);
   if (v.consistent === false) return h("p", { class: "verify warn" }, "⚠ ", t("result.not_verified"));
   return null;
 }
@@ -1401,21 +1480,36 @@ function renderVerify(v) {
 function renderInputs(res) {
   const edits = res.edits;
   const changed = Array.isArray(edits) ? edits.filter((p) => p !== "operation") : [];
+  const fields = (res.form && res.form.fields) || [];
+  const byName = new Map(fields.map((f) => [f.name, f]));
+  const shown = (k, v) => {
+    const f = byName.get(k);
+    if (f && f.choice_labels && v !== null && typeof v !== "object" && f.choice_labels[String(v)]) return f.choice_labels[String(v)];
+    if (f && f.display === "percent" && typeof v === "number") return fmtPercent(v);
+    return renderValue(v, 1, k);
+  };
+  const entries = Object.entries(res.inputs || {}).filter(([k]) => k !== "operation");
+  // A value left at its default was not changed by the person, even if the draft omitted it.
+  const atDefault = (p) => {
+    const f = byName.get(p);
+    return f && f.default !== undefined && f.default !== null && String(res.inputs[p]) === String(f.default);
+  };
+  const edited = changed.filter((p) => !atDefault(p));
   return h(
-    "div",
-    { class: "inputs" },
-    h("h3", {}, t("result.inputs")),
-    renderValue(Object.fromEntries(Object.entries(res.inputs || {}).filter(([k]) => k !== "operation"))),
-    changed.length ? h("p", { class: "hint" }, t("result.edited", { fields: changed.map(humanize).join(", ") })) : null,
+    "details",
+    { class: "inputs more" },
+    h("summary", {}, t("result.inputs")),
+    h("dl", { class: "kv" }, entries.map(([k, v]) => [h("dt", {}, byName.has(k) ? byName.get(k).label : outLabel(k)), h("dd", {}, shown(k, v))])),
+    edited.length ? h("p", { class: "hint" }, t("result.edited", { fields: labelsOf(fields, edited) })) : null,
   );
 }
 
 function renderSources(sources) {
   if (!sources.length) return h("div", { class: "sources" }, h("h3", {}, t("result.sources")), h("p", { class: "hint" }, t("result.no_sources")));
   return h(
-    "div",
-    { class: "sources" },
-    h("h3", {}, t("result.sources")),
+    "details",
+    { class: "sources more" },
+    h("summary", {}, t("result.sources_n", { n: sources.length })),
     h(
       "ol",
       {},
@@ -1564,12 +1658,19 @@ async function start() {
     await boot();
     return;
   }
-  document.getElementById("lang").addEventListener("change", async (e) => {
+  // A plain visit goes straight to the home page, before anything is loaded.
+  if (parseRoute().view === "home" && !homeQuery()) {
+    location.replace(`/${state.lang}/`);
+    return;
+  }
+  document.getElementById("lang").addEventListener("click", async (e) => {
+    const button = e.target.closest("[data-lang]");
+    if (!button || button.dataset.lang === state.lang) return;
     // Keep what was typed: the form is rebuilt with labels in the new language.
     const formEl = document.querySelector("form.skill-form");
     if (formEl && formEl._form) state.typed = { key: formKey(formEl._form), values: collect(formEl, formEl._form.fields, "", []) };
-    localStorage.setItem(LANG_KEY, e.target.value);
-    await loadLanguage(e.target.value);
+    localStorage.setItem(LANG_KEY, button.dataset.lang);
+    await loadLanguage(button.dataset.lang);
     try {
       state.skills = await api(`/skills?lang=${state.lang}`);
     } catch {

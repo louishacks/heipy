@@ -97,6 +97,15 @@ of each phase is in the git log and in the linked docs.
   sitemap, JSON-LD) with the skill's calculator, five life journeys (moving house, expecting a
   child, losing a job, retiring, starting a company) and an embeddable widget for partner sites
   ([docs/web-pages.md](docs/web-pages.md)).
+- **UX review, lot 1** (2026-12-08): confirmation card in plain words (only what to check),
+  advanced options folded, labelled headline figure, result keys and rates in the reader's
+  language, interface in the language of the question, "calculator" instead of "skill".
+- **UX review, lot 2** (2026-12-08): one home page (`/{lang}/`) with a question box, journeys
+  first and calculators grouped by audience; same header and footer in the Playground; "describe
+  it in your own words" on every calculator page; secondary parts of a result folded.
+- **UX review, lot 3** (2026-12-08): Benchmark page folded around its headline set; Skill
+  Creator asks one language first and the GitHub account last, with no problem list before the
+  first word; widget without its "Form" heading; the field list of calculator pages folded.
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by

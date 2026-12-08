@@ -27,7 +27,8 @@ they change. Only summaries are read: a held-out run needs no per-task rows.
   reason shown in the run history.
 - Summaries written before outcomes were counted get their silent errors from their
   `results.jsonl`, with the rule of `bench.classify`.
-- The headline is the first set in `order` that has results.
+- The headline is the first set in `order` that has results. Its section is open; the other
+  sets and the definitions are folded, so the page stays short for readers.
 
 To publish a run: commit its `summary.json` and `summary.md` (and `results.jsonl` for a
 public set) under `benchmarks/results/<run_id>/` or `benchmarks/v2/results/<run_id>/`, add a

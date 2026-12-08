@@ -24,12 +24,13 @@ Every pre-fill and every explanation is a paid model call bound by `MODEL_BUDGET
 
 | Part | Behaviour |
 |---|---|
-| Library | All skills as cards, filter by category (chips) and by words (instant, in the browser). |
-| Search | With a model: `POST /prefill` chooses the skill and fills its form, nothing is computed. Without: `GET /skills?q=`. |
-| Confirmation card | Shown above a pre-filled form. Lists the doubts of the draft (missing, guessed by the model, unused numbers, defaults, repairs); doubted fields are highlighted, and each value shows where it came from ("From your text: «2'500 Franken»", "From the document (row 2, column 'amount')", "Default value", "Guessed by the model, please check"). |
-| Form | Generated from the skill's input schema (`GET /skills/{name}`): one tab per operation; numbers typed the Swiss way (`1'250.50`, `8,1`); percentages shown as %; lists, tables with rows, groups and variables. Errors from the server (422) are shown next to each field and in a summary. |
+| Home | The home page is the server-rendered `/{lang}/` page: a question box, the life journeys, every calculator grouped by audience (individuals, companies, tools and data) then by category, and the letters. A plain visit to `/` goes there; `/?q=...&lang=..` (the home page's question box) asks the question in the Playground. |
+| Search | With a model: `POST /prefill` chooses the skill and fills its form, nothing is computed. Without: `GET /skills?q=`. The answer replaces the home page; if no calculator fits, a link leads back to all of them. |
+| Ask on a calculator | With a model, each calculator (Playground and `/{lang}/skills/{name}`, not the widget) offers "Describe your situation in your own words": `POST /prefill` with that skill, then the same confirmation card. |
+| Confirmation card | Shown above a pre-filled form, in plain words. It lists only what the person must look at (a missing or invalid value, a value guessed by the model, numbers of the text that no value uses, an uncertain choice of calculator), says which fields were understood from the person's words, and that the other values keep their usual setting. Doubted fields are highlighted, and each value taken from the text or a document shows where it came from ("From your text: «2'500 Franken»", "From the document (row 2, column 'amount')", "Guessed by the model, please check"); defaults carry no badge. |
+| Form | Generated from the skill's input schema (`GET /skills/{name}`): one tab per operation; numbers typed the Swiss way (`1'250.50`, `8,1`); percentages shown as %; lists, tables with rows, groups and variables. Optional numbers, dates and lists that nobody filled in are folded under "Advanced options" when there are at least three of them (choices stay visible). Errors from the server (422) are shown next to each field and in a summary, and open the folded part when needed. |
 | Documents | `POST /prefill/document` with the skill and operation; CSV/TSV, PDF with a text layer, up to 10 MB. |
-| Result | Headline figure, independent-verification badge, explanation (labelled generated, figures checked), details, formula, assumptions, values used and the fields the person changed, sources (institution, dataset, period, units, retrieval date, licence, link), and the trace: each step, what ran it, its time, and every output labelled retrieved, computed, validated or generated. |
+| Result | Headline figure with its label (the result key holding the same value, e.g. "Net pay per salary"), independent-verification badge, explanation (labelled generated, figures checked), details and formula; assumptions, values used (with the fields the person changed) and sources are folded, with their count (institution, dataset, period, units, retrieval date, licence, link), and the trace: each step, what ran it, its time, and every output labelled retrieved, computed, validated or generated. |
 | Export | "Save as PDF / print" uses the browser's print dialog with a print stylesheet that keeps only the result (trace expanded). "Download the data" saves the result as JSON. |
 | Share | "Share a link" calls `POST /share` and copies `/#share=<token>`; the token stays in the URL fragment. Opening it calls `POST /share/open`, fills the form with the shared values and shows the result recomputed with today's rules ([outputs.md](outputs.md)). |
 | Calendar | A result whose value is a date (a last working day, a deadline) offers "Add to my calendar": `POST /calendar` returns an `.ics` with reminders 7 days and 1 day before. |
@@ -41,7 +42,11 @@ Every pre-fill and every explanation is a paid model call bound by `MODEL_BUDGET
 Interface text is in French, German, Italian and English (`static/i18n.json`, checked by
 `tests/test_web.py`: same keys and placeholders in every language, every key used by the app
 exists). The language follows the browser, can be changed in the header and is remembered in
-`localStorage`. Skill titles, descriptions, form labels, operations and choices come from each
+`localStorage`. When the person has not chosen one, a question asked in another language
+switches the interface to it (`Draft.lang`, read from the request's short words by
+`normalize.language_of`). Result keys are labelled by a shared glossary (`out.<key>`, or
+`out.<skill>.<key>` where a skill needs its own word) and rates are shown as percentages;
+sentences written by Python (assumptions, some table rows and sources) are still in English. Skill titles, descriptions, form labels, operations and choices come from each
 skill's `translations.yaml` (see [skill-format.md](skill-format.md)) through `?lang=`; a skill
 without one is shown in English.
 

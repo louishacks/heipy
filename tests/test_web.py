@@ -117,3 +117,13 @@ def test_letter_templates_have_forms_and_interface_text() -> None:
         assert missing == [], letter["name"]
     lines = [f for x in letters for f in x["form"]["fields"] if f["type"] == "text_list"]
     assert lines  # address lines and tenants are typed one per line
+
+
+def test_header_and_footer_match_the_server_pages() -> None:
+    html = (WEB_DIR / "index.html").read_text()
+    for lang in LANGS:
+        assert f'data-lang="{lang}"' in html, lang  # FR DE IT EN, as on /{lang}/ pages
+    for link in ("pages-link", "creator-link", "bench-link"):
+        assert f'id="{link}"' in html
+    # A plain visit to the Playground goes to the home page; ?q= asks the question there.
+    assert "location.replace(`/${state.lang}/`)" in APP_JS and "homeQuery()" in APP_JS
