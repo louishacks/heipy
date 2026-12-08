@@ -851,7 +851,9 @@
   "trust.due_note": "Das Überprüfungsdatum der Regeln ({review}) ist überschritten: Prüfen Sie die Werte an der Quelle.",
   "trust.official": "Offiziell",
   "trust.verified": "Von Fachperson geprüft",
-  "trust.verified_note": "Rechner von einer Maintainerin, einem Maintainer oder einer Fachperson geprüft."
+  "trust.verified_note": "Rechner von einer Maintainerin, einem Maintainer oder einer Fachperson geprüft.",
+  "category.physics": "Physik",
+  "category.biology": "Biologie und Labor"
  },
  "en": {
   "a11y.skip": "Skip to content",
@@ -1705,7 +1707,9 @@
   "trust.due_note": "The review date of its rules ({review}) has passed: check the values at their source.",
   "trust.official": "Official",
   "trust.verified": "Expert-verified",
-  "trust.verified_note": "Calculator reviewed by a maintainer or a domain expert."
+  "trust.verified_note": "Calculator reviewed by a maintainer or a domain expert.",
+  "category.physics": "Physics",
+  "category.biology": "Biology and lab"
  },
  "fr": {
   "a11y.skip": "Aller au contenu",
@@ -2559,7 +2563,9 @@
   "trust.due_note": "La date de révision de ses règles ({review}) est passée : vérifiez les valeurs à leur source.",
   "trust.official": "Officiel",
   "trust.verified": "Vérifié par un expert",
-  "trust.verified_note": "Calculateur relu par un mainteneur ou un expert du domaine."
+  "trust.verified_note": "Calculateur relu par un mainteneur ou un expert du domaine.",
+  "category.physics": "Physique",
+  "category.biology": "Biologie et laboratoire"
  },
  "it": {
   "a11y.skip": "Vai al contenuto",
@@ -3413,6 +3419,8 @@
   "trust.due_note": "La data di revisione delle regole ({review}) è passata: verificate i valori alla fonte.",
   "trust.official": "Ufficiale",
   "trust.verified": "Verificato da un esperto",
-  "trust.verified_note": "Calcolatore riletto da un manutentore o da un esperto del settore."
+  "trust.verified_note": "Calcolatore riletto da un manutentore o da un esperto del settore.",
+  "category.physics": "Fisica",
+  "category.biology": "Biologia e laboratorio"
  }
 }

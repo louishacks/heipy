@@ -8,9 +8,11 @@ def default_registry() -> ToolRegistry:
     from peritus.tools import (
         accounts,
         bank,
+        bio,
         business,
         calc,
         checks,
+        chem,
         closing,
         company,
         data,
@@ -19,8 +21,11 @@ def default_registry() -> ToolRegistry:
         finance,
         formula,
         household,
+        lab,
         law,
         ledger,
+        linalg,
+        measure,
         orders,
         payments,
         payroll,
@@ -43,6 +48,11 @@ def default_registry() -> ToolRegistry:
     calc.register(registry)
     symbolic.register(registry)
     physics.register(registry)
+    chem.register(registry)
+    lab.register(registry)
+    bio.register(registry)
+    linalg.register(registry)
+    measure.register(registry)
     formula.register(registry)
     finance.register(registry)
     stats.register(registry)

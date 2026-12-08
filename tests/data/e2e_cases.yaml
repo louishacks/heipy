@@ -1822,6 +1822,121 @@
   expect: {all_ok: true, expected_alv: 135.85, alv_monthly_ceiling: 12350}
   answer: "The payslip is right: ALV CHF {expected_alv}."
 
+# ----------------------------------------------------------------- lab-solutions
+- skill: lab-solutions
+  lang: fr
+  query: "Combien de grammes de NaCl faut-il peser pour préparer 500 mL d'une solution à 0,15 M ?"
+  extract: {operation: molarity, formula: NaCl, concentration: {value: 0.15, unit: M}, volume: {value: 500, unit: mL}}
+  expect: {magnitude: 4.383, unit: g, molar_mass: 58.44, quantity: mass}
+  answer: "Il faut peser {compute.magnitude} g de NaCl (masse molaire {molar_mass} g/mol)."
+
+- skill: lab-solutions
+  lang: de
+  query: "Ich habe einen 10x Puffer und brauche 50 mL 1x Puffer. Wie viel Stammlösung muss ich verdünnen?"
+  extract: {operation: dilution, c1: {value: 10, unit: x}, c2: {value: 1, unit: x}, v2: {value: 50, unit: mL}}
+  expect: {magnitude: 5, unit: mL, rows.4.name: solvent, rows.4.magnitude: 45}
+  answer: "Nehmen Sie {compute.magnitude} mL Stammlösung und ergänzen Sie mit {solvent.magnitude} mL Wasser."
+
+- skill: lab-solutions
+  lang: it
+  query: "Prepara un master mix PCR per 10 reazioni da 20 µL con il 10 % di eccesso: tampone 10x da portare a 1x e dNTP 10 mM da portare a 0,2 mM."
+  extract: {operation: master_mix, reactions: 10, excess_percent: 10, reaction_volume: {value: 20, unit: µL}, components: [{name: tampone, stock: {value: 10, unit: x}, final: {value: 1, unit: x}}, {name: dNTP, stock: {value: 10, unit: mM}, final: {value: 0.2, unit: mM}}]}
+  expect: {magnitude: 220, unit: µL, rows.0.in_mix: 22, rows.1.in_mix: 4.4, rows.2.name: water, rows.2.in_mix: 193.6}
+  answer: "Mescola {tampone.in_mix} µL di tampone, {dntp.in_mix} µL di dNTP e {water.in_mix} µL di acqua: {compute.magnitude} µL in totale."
+
+- skill: lab-solutions
+  lang: en
+  query: "What is the pH of an acetate buffer with 30 mM acetate and 20 mM acetic acid if the pKa is 4.76?"
+  extract: {operation: buffer, pka: 4.76, base: {value: 30, unit: mM}, acid: {value: 20, unit: mM}}
+  expect: {magnitude: 4.936091259055681, quantity: ph, rows.1.magnitude: 1.5}
+  answer: "The pH is {compute.magnitude}, since the ratio of acetate to acetic acid is {ratio.magnitude}."
+
+# ----------------------------------------------------------------- dna-sequence
+- skill: dna-sequence
+  lang: en
+  query: "What is the GC content of the DNA sequence ATGCGCGTAA?"
+  extract: {operation: gc_content, sequence: ATGCGCGTAA}
+  expect: {magnitude: 50, unit: "%", length: 10, counts.G: 3, counts.C: 2}
+  answer: "The GC content is {compute.magnitude} % over {length} bases."
+
+- skill: dna-sequence
+  lang: fr
+  query: "Donne le complément inverse de la séquence d'ADN ATGCCGTTA."
+  extract: {operation: reverse_complement, sequence: ATGCCGTTA}
+  expect: {sequence: TAACGGCAT, length: 9}
+  answer: "Le complément inverse des {length} bases est TAACGGCAT."
+
+- skill: dna-sequence
+  lang: de
+  query: "Übersetze die DNA-Sequenz ATGGCCTTTTAA in eine Aminosäuresequenz."
+  extract: {operation: translate, sequence: ATGGCCTTTTAA}
+  expect: {sequence: "MAF*", magnitude: 4}
+  answer: "Die Sequenz ergibt MAF, danach folgt ein Stoppcodon."
+
+- skill: dna-sequence
+  lang: it
+  query: "Calcola la temperatura di fusione Tm del primer AGCGGATAACAATTTCACACAGGA."
+  extract: {operation: tm, sequence: AGCGGATAACAATTTCACACAGGA}
+  expect: {length: 24, rows.1.name: tm_wallace, rows.1.magnitude: 68, rows.2.magnitude: 53.966666666666676, unit: "°C"}
+  answer: "La Tm stimata con il modello nearest-neighbour è di {compute.magnitude} °C; la regola di Wallace dà {tm_wallace.magnitude} °C."
+
+# ----------------------------------------------------------------- linear-algebra
+- skill: linear-algebra
+  lang: fr
+  query: "Calcule le déterminant de la matrice [[2, 0, 1], [1, 3, 2], [1, 1, 4]]."
+  extract: {operation: determinant, a: ["2 0 1", "1 3 2", "1 1 4"]}
+  expect: {exact: "18", decimal: 18}
+  answer: "Le déterminant vaut {decimal}."
+
+- skill: linear-algebra
+  lang: de
+  query: "Löse A x = b mit der Matrix A = [[2, 1], [1, -1]] und b = [5, 1] mit dem Gauss-Verfahren."
+  extract: {operation: solve, a: ["2 1", "1 -1"], b: ["5", "1"]}
+  expect: {status: unique, solution.0.exact: "2", solution.1.exact: "1"}
+  answer: "Die Lösung ist eindeutig: x1 = {x1.decimal} und x2 = {x2.decimal}."
+
+- skill: linear-algebra
+  lang: it
+  query: "Calcola la matrice inversa di [[4, 7], [2, 6]]."
+  extract: {operation: inverse, a: ["4 7", "2 6"]}
+  expect: {matrix: [["3/5", "-7/10"], ["-1/5", "2/5"]]}
+  answer: "L'inversa è [[3/5, -7/10], [-1/5, 2/5]]."
+
+- skill: linear-algebra
+  lang: en
+  query: "Find the eigenvalues of the matrix [[2, 1], [1, 2]]."
+  extract: {operation: eigenvalues, a: ["2 1", "1 2"]}
+  expect: {eigenvalues.0.exact: "3", eigenvalues.1.exact: "1", eigenvalues.0.multiplicity: 1}
+  answer: "The eigenvalues are {eigenvalues.0.real} and {eigenvalues.1.real}."
+
+# ----------------------------------------------------------------- measurement-uncertainty
+- skill: measurement-uncertainty
+  lang: en
+  query: "I measured g five times: 9.78, 9.82, 9.81, 9.79 and 9.85 m/s². Give the mean with its standard error."
+  extract: {operation: repeated, values: [9.78, 9.82, 9.81, 9.79, 9.85], unit: m/s²}
+  expect: {magnitude: 9.81, text: "9.810 ± 0.012 m/s²", n: 5, std_error: 0.012247448713915889}
+  answer: "Over {n} measurements, g = 9.810 ± 0.012 m/s² (standard error)."
+
+- skill: measurement-uncertainty
+  lang: fr
+  query: "Arrondis 0,0045678 à 3 chiffres significatifs."
+  extract: {operation: significant_figures, number: "0,0045678", figures: 3}
+  expect: {magnitude: 0.00457, text: "0.00457", figures: 3}
+  answer: "Arrondi à {figures} chiffres significatifs : 0.00457."
+
+- skill: measurement-uncertainty
+  lang: de
+  query: "Pendellänge L = 1,00 ± 0,002 m und Periode T = 2,01 ± 0,005 s. Berechne g = 4π²L/T² mit Fehlerfortpflanzung."
+  extract: {operation: propagate, expression: "4*pi^2*L/T^2", variables: {L: {value: 1.0, uncertainty: 0.002}, T: {value: 2.01, uncertainty: 0.005}}, unit: m/s²}
+  expect: {magnitude: 9.77164367326488, text: "9.772 ± 0.052 m/s²", uncertainty: 0.05239629925372895}
+  answer: "g = 9.772 ± 0.052 m/s²; den grössten Beitrag liefert die Periode T."
+
+- skill: measurement-uncertainty
+  lang: it
+  query: "Quante cifre significative ha il numero 0,004500?"
+  extract: {operation: significant_figures, number: "0,004500"}
+  expect: {figures: 4}
+  answer: "Il numero ha {figures} cifre significative."
 # ----------------------------------------------------------------- swiss-vat-return
 # Rates since 2024: 8.1 %, 2.6 %. 299 = 200 - 289; 479 = 400 + 405 + 410 - 415 - 420.
 - skill: swiss-vat-return
