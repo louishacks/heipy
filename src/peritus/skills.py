@@ -96,7 +96,7 @@ class SkillSpec(BaseModel):
     # set the field; forms show canton names in the reader's language.
     territory: dict[str, FieldKind] = Field(default_factory=dict)
     # Document kinds passed whole to one text input, e.g. {csv: text} (`peritus.documents`).
-    documents: dict[Literal["csv", "pdf", "text", "xml"], str] = Field(default_factory=dict)
+    documents: dict[Literal["csv", "xlsx", "pdf", "text", "xml"], str] = Field(default_factory=dict)
     routing: RoutingRules = Field(default_factory=RoutingRules)
 
     def lexicon_for(self, query: str | None = None) -> list[LexiconEntry]:

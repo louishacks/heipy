@@ -11,6 +11,7 @@ from peritus import Runtime, SkillRegistry
 from peritus.errors import ToolError
 from peritus.tools import default_registry
 from peritus.tools.data import CsvProfile, ProfileInput, csv_profile
+from peritus.tools.tables import AnalyzeInput, TableResult
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "csv-data-analyzer"
@@ -83,7 +84,7 @@ def test_empty_csv() -> None:
 
 @pytest.mark.parametrize("name", ["input.json", "output.json"])
 def test_schemas_match_the_tool_models(name: str) -> None:
-    model = ProfileInput if name == "input.json" else CsvProfile
+    model = AnalyzeInput if name == "input.json" else TableResult
     assert json.loads((SKILL / "schemas" / name).read_text()) == model.model_json_schema()
 
 

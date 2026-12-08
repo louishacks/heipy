@@ -1,0 +1,37 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - checks.payslip
+result: check
+workflow:
+  - id: check
+    tool: checks.payslip
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${check.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, check]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+# Routing (peritus.routing): only for a document (see invoice-check); computing a payslip
+# from a salary is swiss-payroll's.
+routing:
+  require: [pdf]
+  exclude: [génère*, générer, crée*, créer, erstell*, generier*, genera*, crea, creare,
+            create*, generate*, facture*, rechnung*, fattur*, invoice*]

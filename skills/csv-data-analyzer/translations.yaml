@@ -1,39 +1,144 @@
 fr:
-  title: Analyse de fichier CSV
-  description: Profil d'un fichier CSV (séparateur, types de colonnes, statistiques, valeurs manquantes, doublons, corrélations), formats suisses compris.
+  title: Analyse de fichier CSV et Excel
+  description: Questions sur un tableau CSV ou Excel calculées par Python - profil (types, statistiques, valeurs manquantes, corrélations), totaux par client, catégorie, mois, trimestre ou année, doublons et comparaison de deux fichiers. Formats suisses compris.
+  operations:
+    profile: Profil du fichier
+    totals: Totaux
+    duplicates: Doublons
+    compare: Comparer deux fichiers
   fields:
     path: "Chemin du fichier"
-    text: {label: Contenu CSV, description: "Collez le contenu ou importez le fichier ci-dessous."}
+    text: {label: Contenu du tableau, description: "Collez le contenu CSV ou importez le fichier (CSV, Excel) ci-dessous."}
+    sheet: {label: Feuille Excel, description: "Par défaut : la première feuille avec des données."}
     delimiter: Séparateur
     max_rows: Lignes au maximum
+    value_column: {label: Colonne à additionner, description: "Nom de la colonne, tel qu'écrit dans l'en-tête."}
+    aggregate: Calcul
+    group_by: {label: Regrouper par, description: "Colonnes qui forment les groupes (client, catégorie...)."}
+    date_column: {label: Colonne de date, description: "Pour les totaux par mois, trimestre ou année."}
+    period: Par période
+    filters: Filtres
+    filters.column: Colonne
+    filters.op: Condition
+    filters.value: Valeur
+    top: {label: Plus grands groupes, description: "Garder seulement les N plus grands groupes."}
+    columns: {label: Colonnes, description: "Colonnes à comparer ; vide = toutes les colonnes."}
+    other_text: {label: Second fichier, description: "Contenu CSV du fichier à comparer."}
+    other_sheet: Feuille Excel du second fichier
+    key_columns: {label: Colonnes clés, description: "Colonnes qui identifient une ligne dans les deux fichiers (numéro de facture, client...)."}
   choices:
     ",": "virgule"
     ";": "point-virgule"
     "\t": "tabulation"
     "|": "barre verticale"
+    sum: Somme
+    count: Nombre de lignes
+    mean: Moyenne
+    min: Minimum
+    max: Maximum
+    month: Mois
+    quarter: Trimestre
+    year: Année
+    equals: est égal à
+    not_equals: est différent de
+    contains: contient
+    greater: plus grand que
+    less: plus petit que
+    from: à partir de
+    until: jusqu'à
 de:
-  title: CSV-Analyse
-  description: Profil einer CSV-Datei (Trennzeichen, Spaltentypen, Statistik, fehlende Werte, Duplikate, Korrelationen), inklusive Schweizer Formate.
+  title: CSV- und Excel-Analyse
+  description: Fragen zu einer CSV- oder Excel-Tabelle, von Python berechnet - Profil (Typen, Statistik, fehlende Werte, Korrelationen), Summen pro Kunde, Kategorie, Monat, Quartal oder Jahr, Duplikate und Vergleich zweier Dateien. Inklusive Schweizer Formate.
+  operations:
+    profile: Profil der Datei
+    totals: Summen
+    duplicates: Duplikate
+    compare: Zwei Dateien vergleichen
   fields:
     path: "Dateipfad"
-    text: {label: CSV-Inhalt, description: "Inhalt einfügen oder die Datei unten hochladen."}
+    text: {label: Tabelleninhalt, description: "CSV-Inhalt einfügen oder die Datei (CSV, Excel) unten hochladen."}
+    sheet: {label: Excel-Blatt, description: "Standard: das erste Blatt mit Daten."}
     delimiter: Trennzeichen
     max_rows: Höchstens Zeilen
+    value_column: {label: Zu summierende Spalte, description: "Spaltenname wie in der Kopfzeile."}
+    aggregate: Berechnung
+    group_by: {label: Gruppieren nach, description: "Spalten, die die Gruppen bilden (Kunde, Kategorie...)."}
+    date_column: {label: Datumsspalte, description: "Für Summen pro Monat, Quartal oder Jahr."}
+    period: Pro Periode
+    filters: Filter
+    filters.column: Spalte
+    filters.op: Bedingung
+    filters.value: Wert
+    top: {label: Grösste Gruppen, description: "Nur die N grössten Gruppen behalten."}
+    columns: {label: Spalten, description: "Zu vergleichende Spalten; leer = alle Spalten."}
+    other_text: {label: Zweite Datei, description: "CSV-Inhalt der zu vergleichenden Datei."}
+    other_sheet: Excel-Blatt der zweiten Datei
+    key_columns: {label: Schlüsselspalten, description: "Spalten, die eine Zeile in beiden Dateien bestimmen (Rechnungsnummer, Kunde...)."}
   choices:
     ",": "Komma"
     ";": "Semikolon"
     "\t": "Tabulator"
     "|": "senkrechter Strich"
+    sum: Summe
+    count: Anzahl Zeilen
+    mean: Mittelwert
+    min: Minimum
+    max: Maximum
+    month: Monat
+    quarter: Quartal
+    year: Jahr
+    equals: ist gleich
+    not_equals: ist nicht gleich
+    contains: enthält
+    greater: grösser als
+    less: kleiner als
+    from: ab
+    until: bis
 it:
-  title: Analisi di file CSV
-  description: Profilo di un file CSV (separatore, tipi di colonna, statistiche, valori mancanti, duplicati, correlazioni), formati svizzeri compresi.
+  title: Analisi di file CSV ed Excel
+  description: Domande su una tabella CSV o Excel calcolate da Python - profilo (tipi, statistiche, valori mancanti, correlazioni), totali per cliente, categoria, mese, trimestre o anno, duplicati e confronto di due file. Formati svizzeri compresi.
+  operations:
+    profile: Profilo del file
+    totals: Totali
+    duplicates: Duplicati
+    compare: Confrontare due file
   fields:
     path: "Percorso del file"
-    text: {label: Contenuto CSV, description: "Incollare il contenuto o caricare il file qui sotto."}
+    text: {label: Contenuto della tabella, description: "Incollare il contenuto CSV o caricare il file (CSV, Excel) qui sotto."}
+    sheet: {label: Foglio Excel, description: "Predefinito: il primo foglio con dati."}
     delimiter: Separatore
     max_rows: Righe al massimo
+    value_column: {label: Colonna da sommare, description: "Nome della colonna come nell'intestazione."}
+    aggregate: Calcolo
+    group_by: {label: Raggruppare per, description: "Colonne che formano i gruppi (cliente, categoria...)."}
+    date_column: {label: Colonna della data, description: "Per i totali per mese, trimestre o anno."}
+    period: Per periodo
+    filters: Filtri
+    filters.column: Colonna
+    filters.op: Condizione
+    filters.value: Valore
+    top: {label: Gruppi più grandi, description: "Tenere solo gli N gruppi più grandi."}
+    columns: {label: Colonne, description: "Colonne da confrontare; vuoto = tutte le colonne."}
+    other_text: {label: Secondo file, description: "Contenuto CSV del file da confrontare."}
+    other_sheet: Foglio Excel del secondo file
+    key_columns: {label: Colonne chiave, description: "Colonne che identificano una riga nei due file (numero di fattura, cliente...)."}
   choices:
     ",": "virgola"
     ";": "punto e virgola"
     "\t": "tabulazione"
     "|": "barra verticale"
+    sum: Somma
+    count: Numero di righe
+    mean: Media
+    min: Minimo
+    max: Massimo
+    month: Mese
+    quarter: Trimestre
+    year: Anno
+    equals: è uguale a
+    not_equals: è diverso da
+    contains: contiene
+    greater: maggiore di
+    less: minore di
+    from: a partire da
+    until: fino a

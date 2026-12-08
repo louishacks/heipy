@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "VatLine": {
+      "additionalProperties": false,
+      "properties": {
+        "rate": {
+          "description": "0.081 for 8.1 %.",
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Rate",
+          "type": "number",
+          "unit": "ratio"
+        },
+        "net": {
+          "anyOf": [
+            {
+              "maximum": 1000000000.0,
+              "minimum": -1000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Taxable amount, excluding VAT.",
+          "title": "Net"
+        },
+        "vat": {
+          "anyOf": [
+            {
+              "maximum": 1000000000.0,
+              "minimum": -1000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "VAT charged at this rate.",
+          "title": "Vat"
+        }
+      },
+      "required": [
+        "rate"
+      ],
+      "title": "VatLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "date": {
+      "description": "Invoice date (or date of the supply).",
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+    },
+    "total": {
+      "description": "Amount due, VAT included.",
+      "maximum": 1000000000.0,
+      "minimum": -1000000000.0,
+      "title": "Total",
+      "type": "number"
+    },
+    "subtotal": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Total excluding VAT.",
+      "title": "Subtotal"
+    },
+    "vat_total": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "All VAT charged.",
+      "title": "Vat Total"
+    },
+    "vat_lines": {
+      "description": "One line per VAT rate.",
+      "items": {
+        "$ref": "#/$defs/VatLine"
+      },
+      "maxItems": 4,
+      "title": "Vat Lines",
+      "type": "array"
+    },
+    "items": {
+      "description": "Amounts of the invoice lines.",
+      "items": {
+        "maximum": 1000000000.0,
+        "minimum": -1000000000.0,
+        "type": "number"
+      },
+      "maxItems": 500,
+      "title": "Items",
+      "type": "array"
+    },
+    "items_include_vat": {
+      "default": false,
+      "description": "True when the line amounts include VAT.",
+      "title": "Items Include Vat",
+      "type": "boolean"
+    },
+    "uid": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Supplier's UID / VAT number, e.g. CHE-123.456.789 MWST.",
+      "title": "Uid"
+    },
+    "iban": {
+      "anyOf": [
+        {
+          "maxLength": 42,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Iban"
+    }
+  },
+  "required": [
+    "date",
+    "total"
+  ],
+  "title": "InvoiceInput",
+  "type": "object"
+}

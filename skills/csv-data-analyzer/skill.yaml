@@ -6,35 +6,50 @@ permissions:
   network: false
   filesystem: true
 tools:
-  - data.csv_profile
-result: profile
+  - tables.analyze
+  - tables.verify
+result: analyze
 workflow:
-  - id: profile
-    tool: data.csv_profile
+  - id: analyze
+    tool: tables.analyze
     input: "${inputs}"
     timeout_s: 60
 
   - id: check_output
     validate:
       schema: outputs
-      data: "${profile.output}"
+      data: "${analyze.output}"
+
+  - id: verify
+    tool: tables.verify
+    input:
+      request: "${inputs}"
+      computed: "${analyze.output}"
+    timeout_s: 60
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
 
   - id: explain
     llm:
       prompt: prompts/explain.md
-      context: [profile]
+      context: [inputs, analyze]
       temperature: 0
       max_tokens: 500
     timeout_s: 60
     retries: 1
     optional: true
 
+# An uploaded CSV, an Excel sheet or the tables of a PDF go whole into `text`
+# (peritus.documents); the model then only names the operation and the columns.
 documents:
   csv: text
 
 # Routing (peritus.routing): only for a file or a table, not for numbers listed in a
 # question (statistical-analysis).
 routing:
-  require: [csv, tsv, fichier*, file*, datei*, tableau*, table*, tabelle*, tabella*,
-            spreadsheet*, colonne*, column*, spalte*, colonna*, Excel, data, dati, données,
-            Daten]
+  require: [csv, tsv, xlsx, fichier*, file*, datei*, tableau*, table*, tabelle*, tabella*,
+            spreadsheet*, colonne*, column*, spalte*, colonna*, Excel, classeur*,
+            Arbeitsmappe*, foglio*, data, dati, données, Daten]

@@ -49,11 +49,15 @@ def test_skill_and_form() -> None:
 
 def test_file_paths_are_hidden_and_refused() -> None:
     c, _ = client()
-    form = c.get("/skills/csv-data-analyzer/form").json()
-    assert "path" not in [f["name"] for f in form["fields"]]
-    assert "path" not in form["schema"]["properties"]
-    r = c.post("/skills/csv-data-analyzer/run", json={"values": {"path": "../.env"}})
-    assert r.status_code == 403
+    for operation in ("profile", "compare"):
+        form = c.get(f"/skills/csv-data-analyzer/form?operation={operation}").json()
+        names = [f["name"] for f in form["fields"]]
+        assert "path" not in names and "other_path" not in names
+        assert not {"path", "other_path"} & set(form["schema"]["properties"])
+    for field in ("path", "other_path"):
+        values = {"operation": "compare", "text": "a\n1", field: "../.env"}
+        r = c.post("/skills/csv-data-analyzer/run", json={"values": values})
+        assert r.status_code == 403
 
 
 def test_run_typed_values_and_record_edits() -> None:
