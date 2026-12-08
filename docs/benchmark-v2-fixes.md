@@ -1,0 +1,67 @@
+# Benchmark v2: fixes after the first run
+
+The first run of benchmark v2 ([benchmark-v2.md](benchmark-v2.md)) showed three
+weaknesses. This page lists what was changed and what was measured **offline**, without
+any model call. The v2 held-out split was published after its first run, so it is no longer
+blind: nothing here is a held-out result, and a new claim needs a new held-out set.
+
+## What changed
+
+1. **Missing data is asked for, not guessed.** Numbers were already checked against the
+   request; dates and cantons were not, so a model could invent them (v2-abs-31, -35, -47,
+   -48, -55). Now every date input must be a day the request names or implies, and every
+   canton input must be named in the request. "Bâle" or "Appenzell" alone, which are two
+   cantons each, and "30 février" are asked about.
+2. **The number check no longer refuses correct extractions** for:
+   - Italian and German thousands: `CHF 410.000`, `fr. 4.000`, `1.414,89`, `1.250.000`;
+   - ordinals: `13. AHV-Rente`, `13th pension`;
+   - values in words: "chaque trimestre" (every 3 months, 4 a year), "premier paiement en
+     mars" (month 3), "Monatsraten" (12 a year);
+   - unit sizes: "pour 100 yuans", "pour 1 dollar canadien";
+   - numbers a skill always uses (`routing.fixed`, the 12 months of a cash plan) and
+     defaults of fields inside lists (12 salaries of each employee);
+   - months named "September" and "November", which the date reader did not know.
+
+   One hole was closed on the way: a request number could ground itself divided by 100
+   ("6'200" grounding an invented 62); only numbers up to 100 are read that way now.
+3. **Finance routing.** New `routing` rules in `skill.yaml` ([skill-format.md](skill-format.md)):
+   `leasing-or-loan` is only offered when the request speaks of leasing, `cash-flow-forecast`
+   only for a cash plan or a balance, `csv-data-analyzer` only for a file or a table, and the
+   payroll skills never for withholding or income tax (v2-abs-11, a silent error). The
+   descriptions of `financial-calculator` (any compounding, loan instalments),
+   `statistical-analysis` (slope of the least-squares line) and `exact-calculator` (not for
+   statistics) were sharpened, with shortlist keywords in four languages.
+4. **LAMal premiums.** "prime mensuelle", "Monatsprämie", "premio mensile", "monthly premium"
+   now set the premium period to monthly (v2-lamal-10, a silent error).
+
+## Offline measurements
+
+Replay: each value task's hand-written inputs are given as the model's extraction, and the
+router's checks run as in production (`tests/test_routing_checks.py`). A correct extraction
+should pass; an invented one should not.
+
+| Check | Before | After |
+|---|---|---|
+| Correct extractions refused, dev split (83 value tasks) | 9 (6) | 3 (0) |
+| Correct extractions refused, all 332 value tasks | 44 (34) | 14 (4) |
+| Invented numbers accepted (each numeric input × 1.37), dev | 0 / 247 | 0 / 247 |
+| Invented numbers accepted, all tasks | 1 / 949 | 1 / 949 |
+| Invented dates accepted (each date + 40 days), all tasks | not checked | 5 / 130 |
+| Clarification traps of the first run's failures, invented inputs accepted | 5 / 5 | 0 / 5 |
+
+Notes:
+
+- The 4 remaining refusals ask for a hypothetical reference rate the rent skill cannot take
+  (known before the first run): asking is the right answer.
+- In brackets: without ten hand-written inputs that state more than their request (an age
+  the coordinated salary does not need, a year the minimum holidays do not depend on). A
+  correct extraction leaves them out, and the skill gives the expected value without them.
+- The 5 shifted dates still accepted are four VAT dates inside a year the request names
+  (the date only picks the VAT rate of that year) and one shift that landed on the other
+  date of the request.
+- The invented number still accepted (v2-emp-23, 7 working days a week) is older than these
+  fixes.
+
+These counts say the checks are less strict where they should be and not looser where
+they must not be. They do not say how often a model now asks instead of guessing: that
+needs a live run on a new held-out set.

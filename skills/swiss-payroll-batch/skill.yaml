@@ -50,3 +50,10 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Routing (peritus.routing): withholding and income tax are not payroll deductions this
+# skill computes.
+routing:
+  exclude: [impôt à la source, impôts à la source, Quellensteuer*, imposta alla fonte,
+            imposte alla fonte, withholding tax, source tax, impôt sur le revenu,
+            Einkommenssteuer*, imposta sul reddito, income tax]

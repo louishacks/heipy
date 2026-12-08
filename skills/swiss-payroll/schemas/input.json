@@ -66,7 +66,7 @@
         }
       ],
       "default": null,
-      "description": "Employee's non-occupational accident premium rate (NBU/AANP), if known.",
+      "description": "Employee's non-occupational accident premium rate (NBU, AANP, INP), if known.",
       "title": "Accident Nonoccupational Rate",
       "unit": "ratio"
     },

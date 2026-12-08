@@ -1,6 +1,6 @@
 ---
 name: exact-calculator
-description: Exact arithmetic on numbers the user gives - sums, differences, products, ratios, percentages of an amount, powers, roots and rounding. Use for plain calculations that no more specific skill (finance, VAT, payroll, statistics) covers.
+description: Exact arithmetic on numbers the user gives - sums, differences, products, ratios, percentages of an amount, powers, roots and rounding. Use for plain calculations that no more specific skill (finance, VAT, payroll, statistics such as means, correlation or regression) covers.
 license: Apache-2.0
 metadata:
   title: Exact Calculator

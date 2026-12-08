@@ -1,13 +1,13 @@
 ---
 name: financial-calculator
-description: Exact, deterministic financial calculations - compound interest, future value, present value, inflation adjustment, growth rates (CAGR) and the regular payment needed, for example what an amount or savings of a fixed amount per month will be worth after some years, how much to save per month to reach a savings goal, or the monthly payment of a loan. Use when a question needs a precise financial figure rather than an estimate.
+description: Exact, deterministic financial calculations - compound interest with any compounding (yearly, quarterly, monthly), future value, present value (how much to invest today), inflation adjustment, growth rates (CAGR) and the regular payment needed, for example what an amount or savings of a fixed amount per month will be worth after some years, how much to save per month to reach a savings goal, or the fixed monthly instalment of a loan or credit (mensualité de crédit, Kreditrate, rata del prestito). Use when a question needs a precise financial figure rather than an estimate.
 license: Apache-2.0
 metadata:
   title: Financial Calculator
   version: "0.3.0"
   category: finance
   level: workflow
-  keywords: "intérêts composés capital épargne placement valeur future inflation rendement taux croissance, Zinseszins Kapital sparen Anlage Endwert Teuerung Rendite Zins Wachstum, interesse composto capitale risparmio investimento valore futuro inflazione rendimento crescita, savings investment interest"
+  keywords: "intérêts composés capital épargne placement valeur future inflation rendement taux croissance, Zinseszins Kapital sparen Anlage Endwert Teuerung Rendite Zins Wachstum, interesse composto capitale risparmio investimento valore futuro inflazione rendimento crescita, crédit prêt mensualité trimestriel, Kredit Darlehen Monatsrate vierteljährlich verzinst, prestito credito rata trimestrale, loan credit instalment quarterly savings investment interest"
 ---
 
 # Financial Calculator

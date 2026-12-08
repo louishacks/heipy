@@ -6,10 +6,10 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
-- **Unseen benchmark, first run.** Benchmark v2 is written and frozen (391 tasks, 28 skills,
-  fr/de/it/en, 59 clarification or refusal tasks, a held-out split kept outside Git, the silent
-  error rate as key metric; [docs/benchmark-v2.md](docs/benchmark-v2.md)). Next is its first live
-  run, after approval of the cost estimate. Results are published whatever they show.
+- **New held-out set.** The fixes after benchmark v2's first run (missing dates and cantons
+  asked for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
+  were measured offline only. A new held-out set, written before any result, will measure them;
+  the goal is a silent error rate under 3 %.
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).

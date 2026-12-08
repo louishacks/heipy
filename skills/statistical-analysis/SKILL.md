@@ -1,13 +1,13 @@
 ---
 name: statistical-analysis
-description: Deterministic statistics on lists of numbers - descriptive statistics, correlation (Pearson or Spearman), simple linear regression and comparison of two means (Welch t-test), with p-values and fixed caveats. Use when a question asks how numbers are spread, related or different.
+description: Deterministic statistics on lists of numbers - descriptive statistics, correlation (Pearson or Spearman), simple linear regression (slope and intercept of the least-squares line of y on x) and comparison of two means (Welch t-test), with p-values and fixed caveats. Use when a question asks how numbers are spread, related or different.
 license: Apache-2.0
 metadata:
   title: Statistical Analysis
   version: "0.1.0"
   category: statistics
   level: workflow
-  keywords: "statistique moyenne médiane écart-type corrélation régression comparer groupes, Statistik Mittelwert Median Standardabweichung Korrelation Regression Gruppen vergleichen, statistica media mediana deviazione correlazione regressione confrontare gruppi, mean median average"
+  keywords: "statistique moyenne médiane écart-type corrélation régression comparer groupes, Statistik Mittelwert Median Standardabweichung Korrelation Regression Gruppen vergleichen, statistica media mediana deviazione correlazione regressione confrontare gruppi, pente droite moindres carrés, Steigung Regressionsgerade kleinste Quadrate, pendenza retta minimi quadrati, slope least squares mean median average"
 ---
 
 # Statistical Analysis

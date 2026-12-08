@@ -234,7 +234,7 @@ class PayrollRequest(BaseModel):
     )
     year: int | None = Field(default=None, description="Calendar year; default: current year.")
     accident_nonoccupational_rate: OptionalRate = Field(
-        description="Employee's non-occupational accident premium rate (NBU/AANP), if known."
+        description="Employee's non-occupational accident premium rate (NBU, AANP, INP), if known."
     )
     accident_occupational_rate: OptionalRate = Field(
         description="Employer's occupational accident premium rate (BU/AAP), if known."
@@ -497,7 +497,7 @@ class BatchRequest(BaseModel):
     period: Literal["month", "year"] = "month"
     year: int | None = Field(default=None, description="Calendar year; default: current year.")
     accident_nonoccupational_rate: OptionalRate = Field(
-        description="Employees' non-occupational accident premium rate (NBU/AANP)."
+        description="Employees' non-occupational accident premium rate (NBU, AANP, INP)."
     )
     accident_occupational_rate: OptionalRate = Field(
         description="Employer's occupational accident premium rate (BU/AAP)."

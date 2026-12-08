@@ -41,3 +41,19 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Terms that fix an input when the request contains them (peritus.repair). Only words tied
+# to the premium: "par an" alone often belongs to the medical costs ("CHF 300 de frais par
+# an"), so it is not a term here.
+lexicon:
+  - field: premium_period
+    value: month
+    source: "wording of the request: a monthly premium"
+    terms: [prime mensuelle, primes mensuelles, mensuellement, par mois, Monatsprämie,
+            monatliche Prämie, Prämie pro Monat, pro Monat, monatlich, premio mensile,
+            premi mensili, al mese, monthly premium, per month, a month, monthly]
+  - field: premium_period
+    value: year
+    source: "wording of the request: a yearly premium"
+    terms: [prime annuelle, primes annuelles, Jahresprämie, jährliche Prämie,
+            premio annuo, premio annuale, premi annui, annual premium, yearly premium]

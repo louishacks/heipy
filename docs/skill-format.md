@@ -59,6 +59,7 @@ All keys are optional; unknown keys are rejected.
 | `lexicon` | terms of a request that fix an input value (below) |
 | `territory` | inputs that name a canton, filled from canton names, towns and postal codes (below) |
 | `documents` | document kinds passed whole to one input, e.g. `{csv: text}`; kinds `csv`, `pdf`, `text`, `xml` ([library](library.md)) |
+| `routing` | terms a request must or must not contain for the router to offer the skill, and numbers the skill always uses (below) |
 
 ### Lexicon
 
@@ -99,6 +100,41 @@ Italian and English. For `canton_code`, also French adjectives (`vaudois`), main
 (`1950 Sion`, `CH-8001 Zürich`). The usual lexicon rules apply: terms for two cantons
 leave the field to the model. Forms show the canton choices in the reader's language;
 `translations.yaml` need not list them (a label it gives wins). The field must be an input.
+
+### Routing
+
+```yaml
+routing:
+  require: [leasing*, lease*]                     # offered only if one of these is written
+  exclude: [impôt à la source, Quellensteuer*]    # never offered if one of these is written
+  fixed: [12]                                     # numbers the skill always uses (12-month plan)
+```
+
+Terms match whole words, case and accents ignored, with plural endings; a term ending in
+`*` matches any word that starts with it. `require` and `exclude` are applied before the
+shortlist, so the model never sees a skill they rule out (a plain loan never reaches
+`leasing-or-loan`, a withholding-tax question never reaches `swiss-payroll`). They do not
+apply when the user picks the skill. `fixed` numbers count as used by the number check,
+like schema defaults (defaults of fields inside lists count too).
+
+### What the router checks
+
+Before a skill runs, Python checks the model's extraction (`peritus.routing`):
+
+- every number is written in the request (also as a percentage, as a frequency in words,
+  "quarterly" giving 4 and 3, or a month name, "first payment in March" giving 3); a number
+  with one dot and three decimals ("410.000") is read both ways, an amount with a currency
+  as thousands;
+- every date is a day the request names or implies (its dates and the days next to them,
+  the first and last days of its months, periods and years, today); an optional date may
+  fall anywhere in a period the request names when it names no day;
+- every canton is named in the request (a canton name, main town, postal code with its
+  place, or the code as a word): "Bâle" or "Appenzell" alone is asked about;
+- every number of the request is used, except names ("3a", "art. 25", "Q4"), ordinals
+  ("13. AHV-Rente", "13th"), unit sizes ("per 100 km", "pour 100 yuans") and answer formats.
+
+When a check fails, the extraction is retried once with the problem stated; if it still
+fails, the user is asked for the missing value instead of getting a guess.
 
 ## Forms
 
