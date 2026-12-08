@@ -95,6 +95,17 @@ configuration and mode: value, status, routed skill, tokens, cost, latency, erro
 `summary.json` and `summary.md`. Spending is capped per configuration by `MODEL_BUDGET`
 and the usage ledger.
 
+The summary also gives, per configuration and mode, total `input_tokens` and
+`output_tokens`, `tokens_per_correct` and `cost_per_correct`: everything spent (wrong
+answers and abstentions included, and in Peritus mode the routing and extraction calls too)
+divided by the number of correct answers, and the p90 latency next to the median. To add
+these to a run made before they existed,
+rebuild its summary from `results.jsonl` (no model call):
+
+```bash
+uv run peritus bench resummarize benchmarks/results/<run_id>
+```
+
 ## Limits
 
 - 36 tasks is small: one task is about 3 points of accuracy. Read differences of one or

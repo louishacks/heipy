@@ -335,6 +335,18 @@ def bench_run(
     typer.echo(f"Results: {run_dir}")
 
 
+@bench_app.command("resummarize")
+def bench_resummarize(run_dir: Path) -> None:
+    """Rebuild summary.json and summary.md of a past run from its results.jsonl (no model call)."""
+    from peritus import bench
+
+    try:
+        bench.resummarize(run_dir)
+    except (OSError, ValueError, KeyError) as exc:
+        _fail(str(exc))
+    typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     app()
 
