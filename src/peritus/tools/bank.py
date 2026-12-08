@@ -168,8 +168,9 @@ def parse_statement(text: str) -> ET.Element:
     stmt = _child(root, "BkToCstmrStmt", "Stmt")
     if _local(root.tag) != "Document" or stmt is None:
         raise ToolError("Not a camt.053 bank statement (Document/BkToCstmrStmt/Stmt missing)")
-    report = _child(root, "BkToCstmrStmt")
-    if sum(1 for _ in _children(report if report is not None else root, "Stmt")) != 1:
+    parent = _child(root, "BkToCstmrStmt")
+    stmt_parent = root if parent is None else parent
+    if sum(1 for _ in _children(stmt_parent, "Stmt")) != 1:
         raise ToolError("The file holds several statements: upload one account at a time")
     return stmt
 

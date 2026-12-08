@@ -65,6 +65,21 @@
       "description": "Rate on the book value, instead of the ESTV rate.",
       "title": "Rate"
     },
+    "useful_life": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Useful life in years: straight-line, the same share of the cost each year.",
+      "title": "Useful Life"
+    },
     "method": {
       "default": "declining",
       "description": "On the book value (declining) or on the cost at half the rate.",
@@ -81,6 +96,49 @@
       "minimum": 1,
       "title": "Years",
       "type": "integer"
+    },
+    "acquired": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Day the asset was acquired or put in use: the first year is pro rata.",
+      "title": "Acquired"
+    },
+    "year_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Closing date of the first financial year (default 31 December of the year of acquisition).",
+      "title": "Year End"
+    },
+    "year": {
+      "anyOf": [
+        {
+          "maximum": 2200,
+          "minimum": 1900,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Financial year asked for (calendar year of its closing date).",
+      "title": "Year"
     }
   },
   "required": [

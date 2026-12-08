@@ -13,6 +13,19 @@
         "book_value": {
           "title": "Book Value",
           "type": "number"
+        },
+        "fiscal_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Calendar year of the closing date.",
+          "title": "Fiscal Year"
         }
       },
       "required": [
@@ -138,6 +151,12 @@
       "title": "Method",
       "type": "string"
     },
+    "first_year_share": {
+      "default": 1.0,
+      "description": "Share of a full year in the first year (pro rata, 30/360).",
+      "title": "First Year Share",
+      "type": "number"
+    },
     "schedule": {
       "items": {
         "$ref": "#/$defs/DepreciationYear"
@@ -154,7 +173,7 @@
       "type": "number"
     },
     "result": {
-      "description": "Depreciation of the first year.",
+      "description": "Depreciation of the year asked, or of the first year.",
       "title": "Result",
       "type": "number"
     },
