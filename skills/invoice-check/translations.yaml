@@ -1,0 +1,48 @@
+fr:
+  title: Cette facture est-elle juste ?
+  description: Vérifie une facture lue dans un PDF - taux de TVA en vigueur à sa date, montants de TVA, lignes et sous-total, total TTC, numéro IDE/TVA du fournisseur et IBAN.
+  fields:
+    date: {label: Date de la facture, description: "Date de la facture ou de la prestation."}
+    total: {label: Total TTC, description: "Montant à payer, TVA comprise."}
+    subtotal: {label: Sous-total HT, description: "Total hors TVA."}
+    vat_total: Total de la TVA
+    vat_lines: TVA par taux
+    vat_lines.rate: Taux
+    vat_lines.net: Montant imposable HT
+    vat_lines.vat: TVA facturée
+    items: {label: Montants des lignes, description: "Montant de chaque ligne de la facture."}
+    items_include_vat: Lignes TVA comprise
+    uid: {label: Numéro IDE / TVA, description: "Par exemple CHE-123.456.789 TVA."}
+    iban: IBAN
+de:
+  title: Stimmt diese Rechnung?
+  description: Prüft eine aus einem PDF gelesene Rechnung - am Rechnungsdatum geltende MWST-Sätze, MWST-Beträge, Positionen und Zwischentotal, Total inkl. MWST, UID/MWST-Nummer des Lieferanten und IBAN.
+  fields:
+    date: {label: Rechnungsdatum, description: "Datum der Rechnung oder der Leistung."}
+    total: {label: Total inkl. MWST, description: "Zu zahlender Betrag inklusive MWST."}
+    subtotal: {label: Zwischentotal exkl. MWST, description: "Total ohne MWST."}
+    vat_total: MWST total
+    vat_lines: MWST pro Satz
+    vat_lines.rate: Satz
+    vat_lines.net: Steuerbarer Betrag exkl. MWST
+    vat_lines.vat: Verrechnete MWST
+    items: {label: Beträge der Positionen, description: "Betrag jeder Rechnungsposition."}
+    items_include_vat: Positionen inkl. MWST
+    uid: {label: UID / MWST-Nummer, description: "Zum Beispiel CHE-123.456.789 MWST."}
+    iban: IBAN
+it:
+  title: Questa fattura è corretta?
+  description: Verifica una fattura letta da un PDF - aliquote IVA in vigore alla sua data, importi IVA, righe e subtotale, totale IVA inclusa, numero IDI/IVA del fornitore e IBAN.
+  fields:
+    date: {label: Data della fattura, description: "Data della fattura o della prestazione."}
+    total: {label: Totale IVA inclusa, description: "Importo da pagare, IVA inclusa."}
+    subtotal: {label: Subtotale senza IVA, description: "Totale IVA esclusa."}
+    vat_total: Totale IVA
+    vat_lines: IVA per aliquota
+    vat_lines.rate: Aliquota
+    vat_lines.net: Importo imponibile senza IVA
+    vat_lines.vat: IVA fatturata
+    items: {label: Importi delle righe, description: "Importo di ogni riga della fattura."}
+    items_include_vat: Righe IVA inclusa
+    uid: {label: Numero IDI / IVA, description: "Per esempio CHE-123.456.789 IVA."}
+    iban: IBAN

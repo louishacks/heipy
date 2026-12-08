@@ -1352,3 +1352,69 @@
   extract: {query: Villnachern}
   expect: {places.0.commune: Brugg, places.0.canton: AG, places.1.kind: former_commune}
   answer: "Villnachern is today part of the commune of Brugg in the canton of Aargau (BFS number 4095)."
+
+# ----------------------------------------------------------------- invoice-check
+# Rates since 2024: 8.1 %, 2.6 %, 3.8 % (LTVA art. 25). 1000 x 0.081 = 81; 200 x 0.026 = 5.20.
+- skill: invoice-check
+  lang: fr
+  query: "Vérifie cette facture PDF du 15.03.2026 : sous-total CHF 1'000.00, TVA 8,1 % CHF 81.00, total CHF 1'081.00, IDE CHE-116.281.710 TVA."
+  extract: {date: "2026-03-15", subtotal: 1000, vat_lines: [{rate: 0.081, vat: 81}], total: 1081,
+            uid: "CHE-116.281.710 TVA"}
+  expect: {all_ok: true, issues: 0, expected_total: 1081, expected_vat: 81}
+  answer: "La facture est juste : total attendu CHF {expected_total}."
+
+- skill: invoice-check
+  lang: de
+  query: "Prüfe diese PDF-Rechnung vom 10.02.2026: Zwischentotal 500.00, MWST 7,7 % 38.50, Total 538.50, UID CHE-116.281.710 MWST."
+  extract: {date: "2026-02-10", subtotal: 500, vat_lines: [{rate: 0.077, vat: 38.5}], total: 538.5,
+            uid: "CHE-116.281.710 MWST"}
+  expect: {all_ok: false, issues: 1, checks.0.status: invalid, rates_in_force.normal: 0.081}
+  answer: "Die Rechnung hat {issues} Fehler: der Satz gilt seit 2024 nicht mehr."
+
+- skill: invoice-check
+  lang: it
+  query: "Controlla questa fattura PDF del 20.01.2026: subtotale 200.00, IVA 2,6 % 5.20, totale 210.20, IDI CHE-116.281.710 IVA."
+  extract: {date: "2026-01-20", subtotal: 200, vat_lines: [{rate: 0.026, vat: 5.2}], total: 210.2,
+            uid: "CHE-116.281.710 IVA"}
+  expect: {issues: 1, expected_total: 205.2, checks.1.status: mismatch, checks.1.difference: 5}
+  answer: "Il totale atteso è CHF {expected_total}."
+
+- skill: invoice-check
+  lang: en
+  query: "Check this PDF invoice dated 2026-05-04: lines 600.00 and 400.00, subtotal 1,000.00, VAT 8.1% 81.00, total 1,081.00, VAT number CHE-116.281.710 MWST."
+  extract: {date: "2026-05-04", items: [600, 400], subtotal: 1000, vat_lines: [{rate: 0.081, vat: 81}],
+            total: 1081, uid: "CHE-116.281.710 MWST"}
+  expect: {all_ok: true, expected_total: 1081, checks.2.name: items}
+  answer: "The invoice adds up: CHF {expected_total}."
+
+# ----------------------------------------------------------------- payslip-check
+# 2026 and 2027: AHV/IV/EO 5.3 %, ALV 1.1 % up to 148'200 a year (12'350 a month).
+- skill: payslip-check
+  lang: fr
+  query: "Vérifie ma fiche de salaire PDF de 2026 : brut 6'000.00, AVS/AI/APG 318.00, AC 66.00, LPP 250.50, allocations familiales 215.00, net 5'580.50."
+  extract: {year: 2026, gross: 6000, ahv_iv_eo: 318, alv: 66,
+            other_deductions: [{label: LPP, amount: 250.5}], allowances: 215, net: 5580.5}
+  expect: {all_ok: true, expected_ahv_iv_eo: 318, expected_alv: 66, expected_net: 5580.5}
+  answer: "La fiche est juste : net attendu CHF {expected_net}."
+
+- skill: payslip-check
+  lang: de
+  query: "Stimmt meine Lohnabrechnung (PDF, 2027)? Brutto 8'500.00, AHV/IV/EO 450.50, ALV 93.50, BVG 410.00, NBU 60.00, Netto 7'486.00."
+  extract: {year: 2027, gross: 8500, ahv_iv_eo: 450.5, alv: 93.5,
+            other_deductions: [{label: BVG, amount: 410}, {label: NBU, amount: 60}], net: 7486}
+  expect: {all_ok: true, expected_net: 7486, deductions_total: 1014}
+  answer: "Die Abrechnung stimmt: Netto CHF {expected_net}."
+
+- skill: payslip-check
+  lang: it
+  query: "Controlla la mia busta paga PDF del 2026: lordo 5'000.00, AVS/AI/IPG 275.00, AD 55.00, netto 4'670.00."
+  extract: {year: 2026, gross: 5000, ahv_iv_eo: 275, alv: 55, net: 4670}
+  expect: {all_ok: false, issues: 1, expected_ahv_iv_eo: 265, checks.0.difference: 10}
+  answer: "La deduzione AVS attesa è CHF {expected_ahv_iv_eo}."
+
+- skill: payslip-check
+  lang: en
+  query: "Check my payslip PDF for 2026: gross 15,000.00, AHV/IV/EO 795.00, ALV 135.85, net 14,069.15."
+  extract: {year: 2026, gross: 15000, ahv_iv_eo: 795, alv: 135.85, net: 14069.15}
+  expect: {all_ok: true, expected_alv: 135.85, alv_monthly_ceiling: 12350}
+  answer: "The payslip is right: ALV CHF {expected_alv}."
