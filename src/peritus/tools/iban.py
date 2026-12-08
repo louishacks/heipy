@@ -178,10 +178,12 @@ def _check_iban(text: str) -> IbanResult:
         problems.append(
             f"IID {iban.bank_code} is not in the bank registry: check it with the bank."
         )
-    if bank and bank.status != "active":
+    if bank and bank.status == "merged":
         assumptions.append(
-            f"The IID {bank.bank_code} is {bank.status}; payments go to {bank.name}."
+            f"The IID {bank.bank_code} was merged into another bank: payments go to {bank.name}."
         )
+    elif bank and bank.status != "active":
+        assumptions.append(f"The IID {bank.bank_code} is no longer listed (closed or delisted).")
     if qr:
         assumptions.append("A QR-IBAN is only for QR-bills with a QR reference (QRR).")
     name = f" ({bank.name})" if bank else ""
@@ -210,9 +212,9 @@ def _check_bic(text: str) -> IbanResult:
     compact = _compact(text)
     try:
         bic = BIC(compact)
-    except exceptions.SchwiftyException as exc:
-        problem = f"Not a valid BIC: {exc}. A BIC has 8 or 11 characters (bank, country, "
-        problem += "location, optional branch)."
+    except exceptions.SchwiftyException:
+        problem = "Not a valid BIC. A BIC has 8 or 11 characters (bank, country, location, "
+        problem += "optional branch)."
         return IbanResult(
             operation="bic",
             valid=False,

@@ -399,14 +399,14 @@ def _exact_text(x: Fraction) -> str | None:
 
 _ASSUME = {
     "cup": "1 cup = 1 US cup = 236.5882365 mL.",
-    "tbsp": "1 tablespoon (c. à soupe, EL) = 15 mL; a US tablespoon is 14.79 mL.",
-    "tsp": "1 teaspoon (c. à café, TL) = 5 mL; a US teaspoon is 4.93 mL.",
+    "tbsp": "1 tablespoon (c. à soupe, EL) = 15 mL, a US tablespoon is 14.79 mL.",
+    "tsp": "1 teaspoon (c. à café, TL) = 5 mL, a US teaspoon is 4.93 mL.",
     "gal_us": "1 gallon = 1 US gallon = 3.785411784 L.",
     "mpg_us": "mpg = miles per US gallon.",
-    "hp": "hp = mechanical horsepower (745.7 W); PS/CV = metric horsepower (735.5 W).",
+    "hp": "hp = mechanical horsepower (745.7 W), PS/CV = metric horsepower (735.5 W).",
     "PS": "PS/CV = metric horsepower (735.49875 W).",
     "BTU": "1 BTU = 1055.056 J (ISO 31-4).",
-    "cal": "1 cal = 4.184 J (thermochemical); food 'calories' are kcal.",
+    "cal": "1 cal = 4.184 J (thermochemical), food 'calories' are kcal.",
     "kcal": "1 kcal = 4.184 kJ (thermochemical).",
 }
 
@@ -432,7 +432,7 @@ def _convert(p: ConvertOp) -> ConvertResult:
         value=p.value,
         from_unit=src.key,
         exact=_exact_text(result),
-        display=f"{_num(value)} {src.key} = {_num(result)} {dst.key}",
+        display=f"Converted: {_num(value)} {src.key} = {_num(result)} {dst.key}",
         assumptions=assumptions,
         steps=steps,
     )
@@ -501,8 +501,8 @@ def _recipe(p: RecipeOp) -> ConvertResult:
                 metric_unit=metric_unit,
             )
         )
-    assumptions.append("Quantities are scaled in proportion; cooking times are not.")
-    shown = "; ".join(f"{i.name} {_num(i.scaled)}{' ' + i.unit if i.unit else ''}" for i in out)
+    assumptions.append("Quantities are scaled in proportion, cooking times are not.")
+    shown = ", ".join(f"{i.name} {_num(i.scaled)}{' ' + i.unit if i.unit else ''}" for i in out)
     return ConvertResult(
         operation="recipe",
         factor=float(factor),
