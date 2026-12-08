@@ -1,0 +1,9 @@
+# OFAS/BSV "Genres et montants des allocations familiales 2026" (Tableau 1), PDF published 2025-12-12,
+# https://www.bsv.admin.ch/dam/fr/sd-web/acU7RgJgeisY/Arten%20und%20Ans%C3%A4tze%20der%20Familienzulagen_2026.pdf
+# Read 2026-12-08 in the browser (PDF text streams). Monthly CHF per child: child allowance / training allowance.
+# Footnotes: ZH child 215 up to 12 years, 268 over 12; LU 215/260 same split; ZG training 330 up to 18, 385 over 18;
+# FR and VD: first amount for each of the first two children, second from the third child (VD: from the third allowance paid).
+BE 250 310; UR 240 290; SZ 230 280; OW 220 270; NW 258 311; GL 215 268; SO 215 268; BS 275 325; BL 215 268;
+SH 230 290; AR 230 280; AI 245 298; SG 245 298; GR 240 290; AG 225 278; TG 215 280; TI 215 268; JU 275 325;
+ZH 215/268 268; LU 215/260 268; ZG 330 330/385; FR 265/285 325/345; VD 322/365 425/468;
+VS 327/435 477/585; NE 240/270 320/350; GE 311/411 415/515 (footnotes not read: not used)

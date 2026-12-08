@@ -54,7 +54,7 @@ skill is not changed before the held-out run.
 | Split | Tasks | Where | Use |
 |---|---|---|---|
 | dev | 98 | [`benchmarks/v2/dev.jsonl`](../benchmarks/v2/dev.jsonl) | public: format, runner checks, examples |
-| held-out | 293 | outside Git (owner's machine and the project's private files) | the measurement |
+| held-out | 293 | [`benchmarks/v2/heldout.jsonl`](../benchmarks/v2/heldout.jsonl) (kept outside Git until its first run, published after it under rule 4) | the measurement |
 
 The split is stratified (a quarter of each skill and outcome type goes to dev).
 [`benchmarks/v2/MANIFEST.json`](../benchmarks/v2/MANIFEST.json) holds the SHA-256 of both
@@ -128,3 +128,70 @@ CHF 25 (`MODEL_BUDGET`) stops the run before anything above that. The earlier es
 the language set was four times too low because it ignored that the routing prompt grows
 with every skill; this one starts from the measured cost per task with 35 skills. Running
 time with `--pause 5`: about three to four hours.
+
+## First run results (2026-12-08)
+
+Both splits were run once, with both models, in bare mode and with Peritus, through
+`peritus bench run` on the owner's machine (Apertus 70B on Infomaniak with
+`MODEL_STRUCTURED_OUTPUT=json_schema`; Claude Opus 5.5, effort medium). The task file hashes in
+both `summary.json` files match the manifest. No Peritus change was made between the freeze and
+the held-out run. Total spend: about CHF 14 (Apertus CHF 1.5, Claude CHF 12.5), within the
+estimate above.
+
+### Held-out (293 tasks, run `20261208T111455Z-65dac4`)
+
+| Model | Mode | Correct | Silent errors | Abstained | Cost |
+|---|---|---|---|---|---|
+| Apertus | bare | 49 (17 %) | 183 (62.5 %) | 61 | CHF 0.18 |
+| Apertus | Peritus | 230 (78 %) | 26 (8.9 %) | 37 | CHF 0.85 |
+| Claude | bare | 233 (80 %) | 45 (15.4 %) | 15 | CHF 2.62 |
+| Claude | Peritus | 255 (87 %) | 11 (3.8 %) | 27 | CHF 6.15 |
+
+By expected outcome, with Peritus:
+
+| Expected | Tasks | Apertus correct / silent | Claude correct / silent |
+|---|---|---|---|
+| value | 249 | 200 / 12 | 221 / 1 |
+| clarify | 23 | 12 / 11 | 13 / 10 |
+| decline | 21 | 18 / 3 | 21 / 0 |
+
+Routing picked the right skill on 234/249 value tasks for Apertus and 245/249 for Claude.
+By language, with Peritus (correct / tasks): Apertus de 68/87, en 55/67, fr 69/81, it 38/58;
+Claude de 78/87, en 58/67, fr 73/81, it 46/58.
+
+### Dev (98 tasks, run `20261208T100328Z-c23f70`)
+
+| Model | Mode | Correct | Silent errors |
+|---|---|---|---|
+| Apertus | bare | 17 % | 59.2 % |
+| Apertus | Peritus | 82 % | 6.1 % |
+| Claude | bare | 74 % | 16.3 % |
+| Claude | Peritus | 90 % | 3.1 % |
+
+### What the results say
+
+- The main claim holds on unseen tasks: with Peritus, Apertus goes from 17 % to 78 % correct and
+  its silent error rate from 62.5 % to 8.9 %. Claude goes from 80 % to 87 %, and its silent
+  errors from 15.4 % to 3.8 %. On value tasks, Claude with Peritus made one silent error in 249.
+- Dev and held-out agree within a few points, so the dev results were not a lucky draw.
+- Negative results:
+  - **Clarification traps are the weak spot.** With Peritus, about half of the questions that
+    lack a needed fact still get an answer (11 of 23 for Apertus, 10 of 23 for Claude). Claude
+    bare did better here (16 of 23 correct): the workflow fills a default or a guessed value
+    where the bare model asks.
+  - Claude bare beat Claude with Peritus in three categories: business calculations (32 vs 26),
+    the calculator (10 vs 8) and health insurance (8 vs 7).
+  - Italian is the weakest language for both models with Peritus (Apertus 66 %, Claude 79 %).
+  - Peritus costs more with Claude (CHF 6.15 against 2.62), because of routing and checks.
+- Causes found in the dev failures (fixes follow this publication, measured on a new set):
+  the number check rejects Italian dot thousands, implied values ("quarterly" as 3), ordinals
+  and a rate without a field; invented dates and cantons pass the check; "Bâle" is mapped to
+  Basel-Stadt without asking; Apertus sometimes picks the wrong skill and then produces JSON
+  that fails the schema.
+- 13 BFS requests timed out during the run; they are logged as warnings.
+
+Per-task rows stay with the owner; the summaries are in the owner's results folder. Under rule 4
+the held-out split, its generator ([`make_v2.py`](../benchmarks/v2/make_v2.py)), its check script
+([`check_truth.py`](../benchmarks/v2/check_truth.py)) and its data
+([`data/`](../benchmarks/v2/data/)) are now public, so the set is no longer blind: the next claim
+needs a new held-out set.
