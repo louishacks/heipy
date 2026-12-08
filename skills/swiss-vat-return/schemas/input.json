@@ -1,0 +1,157 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "period_start": {
+      "description": "First day of the return period.",
+      "format": "date",
+      "title": "Period Start",
+      "type": "string"
+    },
+    "period_end": {
+      "description": "Last day of the return period.",
+      "format": "date",
+      "title": "Period End",
+      "type": "string"
+    },
+    "amounts_include_vat": {
+      "default": false,
+      "description": "The turnover amounts include the VAT.",
+      "title": "Amounts Include Vat",
+      "type": "boolean"
+    },
+    "turnover": {
+      "description": "Figure 200: total consideration (worldwide).",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Turnover",
+      "type": "number"
+    },
+    "exempt": {
+      "default": 0,
+      "description": "Figure 220: exempt supplies (exports...).",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Exempt",
+      "type": "number"
+    },
+    "abroad": {
+      "default": 0,
+      "description": "Figure 221: supplies abroad.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Abroad",
+      "type": "number"
+    },
+    "notification": {
+      "default": 0,
+      "description": "Figure 225: transfers under the notification procedure.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Notification",
+      "type": "number"
+    },
+    "excluded": {
+      "default": 0,
+      "description": "Figure 230: supplies excluded from the tax, not opted.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Excluded",
+      "type": "number"
+    },
+    "reductions": {
+      "default": 0,
+      "description": "Figure 235: discounts, rebates, losses.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Reductions",
+      "type": "number"
+    },
+    "other_deductions": {
+      "default": 0,
+      "description": "Figure 280: other deductions.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Other Deductions",
+      "type": "number"
+    },
+    "normal": {
+      "default": 0,
+      "description": "Taxable turnover at the normal rate.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Normal",
+      "type": "number"
+    },
+    "reduced": {
+      "default": 0,
+      "description": "Taxable turnover at the reduced rate.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Reduced",
+      "type": "number"
+    },
+    "accommodation": {
+      "default": 0,
+      "description": "Taxable turnover at the accommodation rate.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Accommodation",
+      "type": "number"
+    },
+    "acquisitions": {
+      "default": 0,
+      "description": "Figure 383: services from abroad, taxed at the normal rate.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Acquisitions",
+      "type": "number"
+    },
+    "input_materials": {
+      "default": 0,
+      "description": "Figure 400: input tax on materials and services.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Input Materials",
+      "type": "number"
+    },
+    "input_investments": {
+      "default": 0,
+      "description": "Figure 405: input tax on investments and other costs.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Input Investments",
+      "type": "number"
+    },
+    "relief": {
+      "default": 0,
+      "description": "Figure 410: later input tax relief.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Relief",
+      "type": "number"
+    },
+    "input_corrections": {
+      "default": 0,
+      "description": "Figure 415: corrections for mixed use and own use.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Input Corrections",
+      "type": "number"
+    },
+    "input_reductions": {
+      "default": 0,
+      "description": "Figure 420: reductions for subsidies and similar.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Input Reductions",
+      "type": "number"
+    }
+  },
+  "required": [
+    "period_start",
+    "period_end",
+    "turnover"
+  ],
+  "title": "VatReturnRequest",
+  "type": "object"
+}

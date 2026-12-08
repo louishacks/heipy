@@ -32,6 +32,7 @@ def test_health_and_catalog() -> None:
         "swiss-payroll",
         "swiss-qr-bill",
         "iban-check",
+        "payslip-check",
     }
     assert c.get("/skills", params={"q": "MWST"}).json()[0]["name"] == "swiss-vat"
 

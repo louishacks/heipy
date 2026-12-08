@@ -158,8 +158,8 @@ def _amount(el: ET.Element | None) -> tuple[Decimal, str] | None:
 
 
 def parse_statement(text: str) -> ET.Element:
-    head = text[:4096].upper()
-    if "<!DOCTYPE" in head or "<!ENTITY" in text.upper():
+    upper = text.upper()  # a DOCTYPE may follow a long comment: look at the whole text
+    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
         raise ToolError("The XML declares a document type or entities: refused")
     try:
         root = ET.fromstring(text)

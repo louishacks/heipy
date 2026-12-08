@@ -1,0 +1,43 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - vatreturn.reconcile
+  - vatreturn.verify_reconcile
+result: reconciliation
+workflow:
+  - id: reconciliation
+    tool: vatreturn.reconcile
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${reconciliation.output}"
+
+  - id: verify
+    tool: vatreturn.verify_reconcile
+    input:
+      request: "${inputs}"
+      computed: "${reconciliation.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, reconciliation]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

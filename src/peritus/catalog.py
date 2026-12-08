@@ -61,6 +61,7 @@ class FormField(BaseModel):
     max_items: int | None = None
     max_length: int | None = None
     fields: list[FormField] | None = None  # "table": its columns; "group": its sub-fields
+    documents: list[str] | None = None  # file kinds read whole into this field (skill.yaml)
 
 
 class Form(BaseModel):
@@ -235,6 +236,13 @@ def forms(skill: Skill) -> list[Form]:
             for name, prop in (branch.get("properties") or {}).items()
             if name != OPERATION or operation is None
         ]
+        for f in fields:
+            kinds: list[str] = [
+                kind for kind, target in skill.spec.documents.items() if target == f.name
+            ]
+            if "csv" in kinds:  # an Excel sheet or the tables of a PDF arrive as CSV
+                kinds += ["xlsx", "pdf"]
+            f.documents = kinds or None
         own = {k: v for k, v in branch.items() if k not in ("title", "description")}
         own["$schema"] = "https://json-schema.org/draft/2020-12/schema"
         out.append(
