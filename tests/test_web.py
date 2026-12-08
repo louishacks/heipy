@@ -115,6 +115,13 @@ def test_letter_templates_have_forms_and_interface_text() -> None:
             stack.extend(f.get("fields") or [])
         missing = sorted({n for n in names if f"letterfield.{n}" not in I18N["fr"]})
         assert missing == [], letter["name"]
+        for f in letter["form"]["fields"]:
+            if f["name"] not in ("language", "currency") and any(
+                isinstance(v, str) for v in f.get("choices") or []
+            ):
+                for lang in I18N:
+                    for v in f["choices"]:
+                        assert f"letterchoice.{f['name']}.{v}" in I18N[lang], (lang, v)
     lines = [f for x in letters for f in x["form"]["fields"] if f["type"] == "text_list"]
     assert lines  # address lines and tenants are typed one per line
 

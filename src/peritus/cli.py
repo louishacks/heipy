@@ -215,7 +215,12 @@ def run(
 
 @app.command()
 def letter(
-    template: Annotated[str, typer.Argument(help="payment-reminder or lease-termination")],
+    template: Annotated[
+        str,
+        typer.Argument(
+            help="payment-reminder, lease-termination, balance-confirmation or limited-audit-report"
+        ),
+    ],
     input: Annotated[Path, typer.Option("--input", "-i", help="JSON file with the values.")],
     output: Annotated[Path, typer.Option("--output", "-o", help="PDF file to write.")],
 ) -> None:

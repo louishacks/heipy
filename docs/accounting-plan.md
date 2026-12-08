@@ -127,9 +127,13 @@ auditor:
   3.00), systematic selection from a seeded random start, so the sample can be repeated.
 - Already there: `swiss-audit-requirement` (CO 727, 727a), `swiss-closing-review` (CO 725a,
   725b, bank against camt.053).
-- Next: confirmation letters (receivables and payables) as PDF from a sample, a draft of
-  the limited audit report (CO 729b), and journal column layouts checked on real Bexio
-  and Abacus exports.
+- Letters (`peritus.letter_templates`): `balance-confirmation` (a customer or supplier
+  confirms its balance directly to the auditor, stated or blank, with a reply form on its
+  own page) and `limited-audit-report` (draft of the report to the general meeting with the
+  CO 729b elements: nature of the audit, opinion chosen by the auditor, independence and
+  any bookkeeping or other services under CO 729 al. 2, auditor in charge and licence).
+- Next: one confirmation letter per sampled item in a single PDF, and journal column
+  layouts checked on real Bexio and Abacus exports.
 
 ## Corrections to the frozen task set (before any run)
 

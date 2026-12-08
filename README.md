@@ -176,7 +176,7 @@ Display text is translated into French, German and Italian.
 | `csv-data-analyzer` | Questions about a CSV or Excel table: profile, totals per group and month, duplicates, comparison of two files (DuckDB) | Your file |
 
 Results can also become documents: letters as PDF (payment reminders, lease termination, rent
-reduction), deadlines as `.ics`, and share links that recompute the result
+reduction, balance confirmations, limited audit report drafts), deadlines as `.ics`, and share links that recompute the result
 ([docs/outputs.md](docs/outputs.md)). To add a skill, see
 [docs/writing-a-skill.md](docs/writing-a-skill.md).
 
