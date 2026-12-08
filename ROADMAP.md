@@ -6,6 +6,10 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
+- **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,
+  closing checks and entries, profit allocation, VAT and payroll reconciliation, in four lots;
+  [docs/accounting-plan.md](docs/accounting-plan.md). Lot 0 done: uncovered bookkeeping
+  requests are declined, and a 49-task accounting set is frozen outside the repository.
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
