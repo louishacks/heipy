@@ -158,8 +158,8 @@ def _amount(el: ET.Element | None) -> tuple[Decimal, str] | None:
 
 
 def parse_statement(text: str) -> ET.Element:
-    head = text[:4096].upper()
-    if "<!DOCTYPE" in head or "<!ENTITY" in text.upper():
+    upper = text.upper()  # a DOCTYPE may follow a long comment: look at the whole text
+    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
         raise ToolError("The XML declares a document type or entities: refused")
     try:
         root = ET.fromstring(text)
@@ -168,7 +168,8 @@ def parse_statement(text: str) -> ET.Element:
     stmt = _child(root, "BkToCstmrStmt", "Stmt")
     if _local(root.tag) != "Document" or stmt is None:
         raise ToolError("Not a camt.053 bank statement (Document/BkToCstmrStmt/Stmt missing)")
-    if sum(1 for _ in _children(_child(root, "BkToCstmrStmt") or root, "Stmt")) != 1:
+    report = _child(root, "BkToCstmrStmt")
+    if sum(1 for _ in _children(report if report is not None else root, "Stmt")) != 1:
         raise ToolError("The file holds several statements: upload one account at a time")
     return stmt
 
