@@ -49,6 +49,7 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 | `catalog.py`, `prefill.py`, `documents.py` | Skill cards and forms, drafts with provenance, CSV/PDF reading |
 | `models/` | `ModelAdapter`: OpenAI-compatible (Infomaniak), Anthropic, Mock; budget ledger |
 | `api.py`, `cli.py`, `web/` | FastAPI app, Typer CLI and the static Playground on top of `Runtime` |
+| `pages.py`, `journeys.py`, `web/static/widget.js` | Server-rendered page per skill and language, life journeys, embeddable widget ([web-pages.md](web-pages.md)) |
 | `letters.py`, `letter_templates.py`, `ics.py`, `share.py` | Outputs of a result: PDF letters, calendar files, share links |
 | `bench.py`, `probe.py` | Benchmark runner (bare model vs Peritus), model capability probe |
 | `log.py` | Structured log events |

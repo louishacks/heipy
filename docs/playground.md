@@ -65,6 +65,7 @@ src/peritus/web/
   static/style.css    light and dark themes, print stylesheet
   static/i18n.json    interface text in fr, de, it, en
   static/favicon.svg
+  static/widget.js    the embeddable widget for other sites (docs/web-pages.md)
 ```
 
 Accessibility: semantic landmarks and headings, a skip link, a label for every control,

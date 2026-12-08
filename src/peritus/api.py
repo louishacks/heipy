@@ -18,6 +18,10 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /letters/{template}           template values -> PDF (?format=json: letter + notes)
     POST /calendar                     deadlines -> .ics file
     GET  /  and  /static/*             the Playground (static files in `peritus/web`)
+    GET  /{lang}/, /{lang}/skills/{name}, /{lang}/journeys/{id}
+                                       server-rendered pages (peritus.pages), fr/de/it/en
+    GET  /embed/{name}?lang=           one calculator alone, for an iframe (widget.js)
+    GET  /sitemap.xml, /robots.txt     for search engines
 
 Nothing is computed before the person confirms: `/prefill*` only return drafts, and
 `/run` takes the values as confirmed (typed percentages are converted back to ratios).
@@ -38,14 +42,24 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from peritus import catalog, documents, ics, letter_templates, letters, log, prefill, share
+from peritus import (
+    catalog,
+    documents,
+    ics,
+    letter_templates,
+    letters,
+    log,
+    pages,
+    prefill,
+    share,
+)
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
@@ -120,6 +134,7 @@ def create_app(
     security: SecuritySettings | None = None,
     privacy: dict[str, Any] | None = None,
     rate_limiter: Limiter | None = None,
+    public_url: str | None = None,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -262,6 +277,10 @@ def create_app(
             raise HTTPException(422, {"errors": [_dump(e) for e in errors]})
         return values
 
+    def may_explain(http: Request, explain: bool) -> bool:
+        # A run let through without a key (PERITUS_API_PUBLIC_RUNS) never calls the model.
+        return explain and not getattr(http.state, "peritus_public_run", False)
+
     async def run_confirmed(
         name: str,
         values: dict[str, Any],
@@ -278,10 +297,11 @@ def create_app(
         return result.model_dump(mode="json")
 
     @api.post("/skills/{name}/run")
-    async def run(name: str, body: RunBody) -> dict[str, Any]:
+    async def run(name: str, body: RunBody, http: Request) -> dict[str, Any]:
         skill = skill_or_404(name)
         values = confirmed_values(skill, body.values, body.operation, body.as_typed)
-        result = await run_confirmed(name, values, body.explain, body.request, body.style)
+        explain = may_explain(http, body.explain)
+        result = await run_confirmed(name, values, explain, body.request, body.style)
         edits = prefill.edits(body.proposed, values) if body.proposed is not None else None
         return {"result": result, "inputs": values, "edits": edits}
 
@@ -300,7 +320,7 @@ def create_app(
         return {"token": token, "fragment": f"share={token}", "inputs": values}
 
     @api.post("/share/open")
-    async def open_share(body: OpenShareBody) -> dict[str, Any]:
+    async def open_share(body: OpenShareBody, http: Request) -> dict[str, Any]:
         try:
             shared = share.decode(body.token)
         except share.ShareError as exc:
@@ -309,7 +329,8 @@ def create_app(
         if _reads_files(skill):
             raise HTTPException(422, "Results computed from a file cannot be shared as a link")
         values = confirmed_values(skill, shared.values, None, as_typed=False)
-        result = await run_confirmed(skill.name, values, body.explain, None, body.style)
+        explain = may_explain(http, body.explain)
+        result = await run_confirmed(skill.name, values, explain, None, body.style)
         return {"result": result, "inputs": values, "shared_on": shared.shared_on.isoformat()}
 
     # ------------------------------------------------------------- letters
@@ -377,7 +398,67 @@ def create_app(
         def playground() -> FileResponse:
             return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
+        _add_pages(api, runtime, security, public_url)
+
     return api
+
+
+def _add_pages(
+    api: FastAPI, runtime: Runtime, security: SecuritySettings, public_url: str | None
+) -> None:
+    """Server-rendered pages: one per skill and language, journeys, embeds, sitemap."""
+    site = pages.Site(
+        runtime.list_skills(), public_form=_public_form, embed_enabled=bool(security.embed_origins)
+    )
+
+    def base(request: Request) -> str:
+        # PERITUS_PUBLIC_URL when set: behind a proxy the request may not know its own URL.
+        return (public_url or str(request.base_url)).rstrip("/")
+
+    def html(text: str | None, request: Request, lang: str) -> HTMLResponse:
+        if text is None:
+            return HTMLResponse(pages.not_found_page(lang, base(request)), status_code=404)
+        return HTMLResponse(text)
+
+    # Before /{lang}: these paths would match it.
+    @api.get("/sitemap.xml", include_in_schema=False)
+    def sitemap(request: Request) -> Response:
+        return Response(pages.sitemap(site, base(request)), media_type="application/xml")
+
+    @api.get("/robots.txt", include_in_schema=False)
+    def robots(request: Request) -> PlainTextResponse:
+        return PlainTextResponse(pages.robots(base(request)))
+
+    @api.get("/{lang}", include_in_schema=False)
+    def lang_root(lang: str) -> Response:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return RedirectResponse(f"/{lang}/", status_code=308)
+
+    @api.get("/{lang}/", include_in_schema=False)
+    def index(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return HTMLResponse(pages.index_page(site, lang, base(request)))
+
+    @api.get("/{lang}/skills/{name}", include_in_schema=False)
+    def skill_page(
+        lang: str, name: str, request: Request, journey: str | None = None
+    ) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return html(pages.skill_page(site, lang, name, base(request), journey), request, lang)
+
+    @api.get("/{lang}/journeys/{journey_id}", include_in_schema=False)
+    def journey_page(lang: str, journey_id: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return html(pages.journey_page(site, lang, journey_id, base(request)), request, lang)
+
+    @api.get("/embed/{name}", include_in_schema=False)
+    def embed(name: str, request: Request, lang: str = "fr") -> HTMLResponse:
+        lang = lang if lang in pages.LANGS else "fr"
+        return html(pages.embed_page(site, lang, name), request, lang)
 
 
 def _app_from_env() -> FastAPI:
@@ -389,7 +470,11 @@ def _app_from_env() -> FastAPI:
     if not security.keep_traces:
         runtime.traces_dir = None  # traces hold the person's values: not kept by the API
     return create_app(
-        runtime, cors_origins=origins, security=security, privacy=privacy_info(env, security)
+        runtime,
+        cors_origins=origins,
+        security=security,
+        privacy=privacy_info(env, security),
+        public_url=(env.get("PERITUS_PUBLIC_URL") or "").strip() or None,
     )
 
 

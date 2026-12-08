@@ -69,6 +69,10 @@ of each phase is in the git log and in the linked docs.
   `.ics` export, share links, interface and skill text in fr/de/it/en
   ([docs/playground.md](docs/playground.md), [docs/library.md](docs/library.md),
   [docs/outputs.md](docs/outputs.md)).
+- **Web pages, journeys and widget**: one indexable page per skill and language (hreflang,
+  sitemap, JSON-LD) with the skill's calculator, five life journeys (moving house, expecting a
+  child, losing a job, retiring, starting a company) and an embeddable widget for partner sites
+  ([docs/web-pages.md](docs/web-pages.md)).
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by

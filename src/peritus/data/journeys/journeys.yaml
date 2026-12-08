@@ -1,0 +1,199 @@
+# Life journeys: predefined chains of existing skills, shown as guided pages
+# (/{lang}/journeys/{id}). No orchestration: each step is the skill's own calculator.
+# `carry` names fields of this step filled from the same fields of earlier steps of the
+# journey (the person still sees and confirms them). Checked by tests/test_journeys.py.
+- id: moving
+  title:
+    fr: Je déménage
+    de: Ich ziehe um
+    it: Traslocare
+    en: I am moving house
+  intro:
+    fr: Nouvelle adresse, nouveau loyer, peut-être un achat. Quatre calculs pour décider en connaissant les chiffres.
+    de: Neue Adresse, neue Miete, vielleicht ein Kauf. Vier Berechnungen, um mit den richtigen Zahlen zu entscheiden.
+    it: Nuovo indirizzo, nuovo affitto, forse un acquisto. Quattro calcoli per decidere conoscendo le cifre.
+    en: A new address, a new rent, maybe a purchase. Four calculations to decide with the right figures.
+  steps:
+    - skill: swiss-commune-lookup
+      why:
+        fr: Trouver la commune, le canton et le numéro postal de la nouvelle adresse.
+        de: Gemeinde, Kanton und Postleitzahl der neuen Adresse finden.
+        it: Trovare il comune, il cantone e il numero postale del nuovo indirizzo.
+        en: Find the commune, canton and postal code of the new address.
+    - skill: swiss-rent-adjustment
+      why:
+        fr: Vérifier si le loyer suit le taux hypothécaire de référence et le renchérissement.
+        de: Prüfen, ob die Miete dem hypothekarischen Referenzzinssatz und der Teuerung folgt.
+        it: Verificare se la pigione segue il tasso ipotecario di riferimento e il rincaro.
+        en: Check whether the rent follows the reference mortgage rate and inflation.
+    - skill: rent-or-buy
+      why:
+        fr: Comparer le coût de la location et de l'achat sur plusieurs années.
+        de: Die Kosten von Miete und Kauf über mehrere Jahre vergleichen.
+        it: Confrontare il costo dell'affitto e dell'acquisto su più anni.
+        en: Compare the cost of renting and buying over several years.
+    - skill: swiss-mortgage-affordability
+      carry: [price, equity]
+      why:
+        fr: En cas d'achat, vérifier si la banque acceptera la charge et les fonds propres.
+        de: Bei einem Kauf prüfen, ob die Bank Tragbarkeit und Eigenmittel akzeptiert.
+        it: In caso di acquisto, verificare se la banca accetterà la sostenibilità e i fondi propri.
+        en: If you buy, check whether the bank will accept the cost and the equity.
+
+- id: new-child
+  title:
+    fr: J'attends un enfant
+    de: Wir erwarten ein Kind
+    it: Aspetto un figlio
+    en: We are expecting a child
+  intro:
+    fr: Congé, allocations, assurance maladie et vacances. Ce qui change en chiffres avec l'arrivée d'un enfant.
+    de: Urlaub, Zulagen, Krankenkasse und Ferien. Was sich mit der Geburt eines Kindes in Zahlen ändert.
+    it: Congedo, assegni, cassa malati e vacanze. Cosa cambia in cifre con l'arrivo di un figlio.
+    en: Leave, allowances, health insurance and holidays. What changes in figures when a child arrives.
+  steps:
+    - skill: swiss-parental-leave
+      why:
+        fr: Calculer l'allocation de maternité ou de paternité (APG) et la durée du congé.
+        de: Mutterschafts- oder Vaterschaftsentschädigung (EO) und Dauer des Urlaubs berechnen.
+        it: Calcolare l'indennità di maternità o di paternità (IPG) e la durata del congedo.
+        en: Compute the maternity or paternity allowance (EO/APG) and the length of the leave.
+    - skill: swiss-family-allowances
+      why:
+        fr: Connaître l'allocation de naissance et l'allocation pour enfant de votre canton.
+        de: Geburts- und Kinderzulage Ihres Kantons kennen.
+        it: Conoscere l'assegno di nascita e l'assegno per i figli del vostro cantone.
+        en: Find the birth allowance and child allowance of your canton.
+    - skill: swiss-lamal-deductible
+      why:
+        fr: Choisir la franchise d'assurance maladie la moins chère pour l'enfant.
+        de: Die günstigste Krankenkassen-Franchise für das Kind wählen.
+        it: Scegliere la franchigia della cassa malati più conveniente per il figlio.
+        en: Choose the cheapest health insurance deductible for the child.
+    - skill: swiss-vacation-days
+      why:
+        fr: "Vérifier vos jours de vacances : une absence due à la grossesse ne les réduit qu'au-delà de deux mois."
+        de: "Ihre Ferientage prüfen: Eine Abwesenheit wegen Schwangerschaft kürzt sie erst ab zwei Monaten."
+        it: "Verificare i giorni di vacanza: un'assenza per gravidanza li riduce solo oltre i due mesi."
+        en: "Check your holiday days: an absence due to pregnancy only reduces them beyond two months."
+
+- id: job-loss
+  title:
+    fr: Je perds mon emploi
+    de: Ich verliere meine Stelle
+    it: Perdo il lavoro
+    en: I am losing my job
+  intro:
+    fr: Quand se termine le contrat, combien de vacances restent, et ce qui change pour la prévoyance.
+    de: Wann der Vertrag endet, wie viele Ferien bleiben und was sich bei der Vorsorge ändert.
+    it: Quando finisce il contratto, quante vacanze restano e cosa cambia per la previdenza.
+    en: When the contract ends, how much holiday is left, and what changes for your pension savings.
+  steps:
+    - skill: swiss-notice-period
+      why:
+        fr: Calculer la fin du contrat, y compris la prolongation en cas de maladie ou d'accident.
+        de: Das Vertragsende berechnen, auch mit Verlängerung bei Krankheit oder Unfall.
+        it: Calcolare la fine del contratto, anche con la proroga in caso di malattia o infortunio.
+        en: Compute the end of the contract, including the extension for illness or accident.
+    - skill: swiss-vacation-days
+      why:
+        fr: Calculer les jours de vacances dus au prorata jusqu'à la fin du contrat.
+        de: Die anteiligen Ferientage bis zum Vertragsende berechnen.
+        it: Calcolare i giorni di vacanza dovuti pro rata fino alla fine del contratto.
+        en: Compute the holiday days due pro rata until the end of the contract.
+    - skill: swiss-working-days
+      operation: count
+      why:
+        fr: Compter les jours ouvrables qui restent, jours fériés de votre canton compris.
+        de: Die verbleibenden Arbeitstage zählen, mit den Feiertagen Ihres Kantons.
+        it: Contare i giorni lavorativi rimanenti, con i giorni festivi del vostro cantone.
+        en: Count the working days left, with the public holidays of your canton.
+    - skill: swiss-pillar-3a
+      why:
+        fr: Sans caisse de pension, le plafond du pilier 3a change. Vérifier le montant déductible.
+        de: Ohne Pensionskasse ändert sich der Höchstbetrag der Säule 3a. Den abziehbaren Betrag prüfen.
+        it: Senza cassa pensione, il massimo del pilastro 3a cambia. Verificare l'importo deducibile.
+        en: Without a pension fund, the pillar 3a cap changes. Check the deductible amount.
+
+- id: retirement
+  title:
+    fr: Je pars à la retraite
+    de: Ich gehe in Pension
+    it: Vado in pensione
+    en: I am retiring
+  intro:
+    fr: Une estimation de la rente, les derniers versements 3a, le pouvoir d'achat de l'épargne et la franchise maladie.
+    de: Eine Schätzung der Rente, die letzten Einzahlungen in die Säule 3a, die Kaufkraft des Ersparten und die Krankenkassen-Franchise.
+    it: Una stima della rendita, gli ultimi versamenti 3a, il potere d'acquisto dei risparmi e la franchigia della cassa malati.
+    en: An estimate of your pension, the last pillar 3a payments, the purchasing power of your savings and your health insurance deductible.
+  steps:
+    - skill: swiss-pension-estimate
+      why:
+        fr: Estimer la rente AVS et la rente LPP.
+        de: AHV-Rente und BVG-Rente schätzen.
+        it: Stimare la rendita AVS e la rendita LPP.
+        en: Estimate the AHV/AVS and occupational (BVG/LPP) pensions.
+    - skill: swiss-pillar-3a
+      carry: [year]
+      why:
+        fr: Vérifier le dernier versement 3a déductible et l'économie d'impôt.
+        de: Die letzte abziehbare Einzahlung in die Säule 3a und die Steuerersparnis prüfen.
+        it: Verificare l'ultimo versamento 3a deducibile e il risparmio d'imposta.
+        en: Check the last deductible pillar 3a payment and the tax saving.
+    - skill: swiss-purchasing-power
+      why:
+        fr: Voir ce que vaut une somme d'argent après des années de renchérissement.
+        de: Sehen, was ein Geldbetrag nach Jahren der Teuerung noch wert ist.
+        it: Vedere quanto vale una somma di denaro dopo anni di rincaro.
+        en: See what an amount of money is worth after years of inflation.
+    - skill: swiss-lamal-deductible
+      why:
+        fr: Revoir la franchise d'assurance maladie selon les frais attendus.
+        de: Die Krankenkassen-Franchise nach den erwarteten Kosten überprüfen.
+        it: Rivedere la franchigia della cassa malati secondo le spese attese.
+        en: Review the health insurance deductible against your expected costs.
+
+- id: new-company
+  title:
+    fr: Je crée mon entreprise
+    de: Ich gründe ein Unternehmen
+    it: Avvio un'impresa
+    en: I am starting a company
+  intro:
+    fr: Forme juridique, seuil de rentabilité, TVA, salaires et factures QR. Les premiers chiffres d'une entreprise.
+    de: Rechtsform, Gewinnschwelle, MWST, Löhne und QR-Rechnungen. Die ersten Zahlen eines Unternehmens.
+    it: Forma giuridica, soglia di redditività, IVA, salari e fatture QR. Le prime cifre di un'impresa.
+    en: Legal form, break-even point, VAT, salaries and QR-bills. The first figures of a company.
+  steps:
+    - skill: swiss-legal-forms
+      why:
+        fr: Comparer raison individuelle, Sàrl et SA selon vos besoins.
+        de: Einzelunternehmen, GmbH und AG nach Ihren Bedürfnissen vergleichen.
+        it: Confrontare ditta individuale, Sagl e SA secondo le vostre esigenze.
+        en: Compare a sole proprietorship, a GmbH/Sàrl and an AG/SA for your needs.
+    - skill: break-even
+      why:
+        fr: Calculer le volume de ventes nécessaire pour couvrir les coûts.
+        de: Die Verkaufsmenge berechnen, die die Kosten deckt.
+        it: Calcolare il volume di vendite necessario per coprire i costi.
+        en: Compute the sales volume needed to cover your costs.
+    - skill: swiss-vat
+      operation: registration_check
+      why:
+        fr: Savoir si l'entreprise doit s'inscrire à la TVA.
+        de: Wissen, ob das Unternehmen sich für die MWST anmelden muss.
+        it: Sapere se l'impresa deve iscriversi all'IVA.
+        en: Find out whether the company must register for VAT.
+    - skill: swiss-payroll
+      why:
+        fr: Calculer le salaire net et les charges sociales d'un premier employé.
+        de: Nettolohn und Sozialabgaben eines ersten Angestellten berechnen.
+        it: Calcolare il salario netto e gli oneri sociali di un primo dipendente.
+        en: Compute the net salary and social charges of a first employee.
+    - skill: swiss-qr-bill
+      operation: check
+      why:
+        fr: Vérifier les données d'une facture QR avant de l'envoyer.
+        de: Die Angaben einer QR-Rechnung vor dem Versand prüfen.
+        it: Verificare i dati di una fattura QR prima di inviarla.
+        en: Check the data of a QR-bill before sending it.
