@@ -1,0 +1,33 @@
+fr:
+  title: Communes et NPA suisses
+  description: Trouver un canton, une commune, une localité ou un NPA dans les registres officiels (registre des communes de l'OFS, répertoire des localités de swisstopo) avec le canton, la commune, le numéro OFS, le district et les NPA. Donne aussi la commune actuelle d'une ancienne commune fusionnée.
+  fields:
+    query: {label: Lieu ou NPA, description: "Nom d'une commune, d'une localité ou d'un canton, NPA (« 1003 » ou « 1003 Lausanne ») ou numéro OFS (« OFS 5586 »)."}
+    language: {label: Langue, description: "Langue des noms de canton dans le résultat."}
+  choices:
+    en: Anglais
+    fr: Français
+    de: Allemand
+    it: Italien
+de:
+  title: Schweizer Gemeinden und PLZ
+  description: Einen Kanton, eine Gemeinde, eine Ortschaft oder eine PLZ in den amtlichen Verzeichnissen finden (Gemeindeverzeichnis des BFS, Ortschaftenverzeichnis von swisstopo), mit Kanton, Gemeinde, BFS-Nummer, Bezirk und Postleitzahlen. Nennt auch die heutige Gemeinde einer fusionierten früheren Gemeinde.
+  fields:
+    query: {label: Ort oder PLZ, description: "Name einer Gemeinde, Ortschaft oder eines Kantons, PLZ («8001» oder «8001 Zürich») oder BFS-Nummer («BFS 261»)."}
+    language: {label: Sprache, description: "Sprache der Kantonsnamen im Ergebnis."}
+  choices:
+    en: Englisch
+    fr: Französisch
+    de: Deutsch
+    it: Italienisch
+it:
+  title: Comuni e NAP svizzeri
+  description: Trovare un cantone, un comune, una località o un NAP nei registri ufficiali (elenco dei comuni dell'UST, elenco delle località di swisstopo), con cantone, comune, numero UST, distretto e NAP. Indica anche il comune attuale di un ex comune fuso.
+  fields:
+    query: {label: Luogo o NAP, description: "Nome di un comune, di una località o di un cantone, NAP («6900» o «6900 Lugano») o numero UST («UST 5192»)."}
+    language: {label: Lingua, description: "Lingua dei nomi dei cantoni nel risultato."}
+  choices:
+    en: Inglese
+    fr: Francese
+    de: Tedesco
+    it: Italiano

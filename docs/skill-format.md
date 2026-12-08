@@ -52,6 +52,7 @@ All keys are optional; unknown keys are rejected.
 | `workflow` | list of steps (below) |
 | `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
 | `lexicon` | terms of a request that fix an input value (below) |
+| `territory` | inputs that name a canton, filled from canton names, towns and postal codes (below) |
 | `documents` | document kinds passed whole to one input, e.g. `{csv: text}`; kinds `csv`, `pdf`, `text`, `xml` ([library](library.md)) |
 
 ### Lexicon
@@ -77,6 +78,22 @@ exactly one date field and the request names exactly one date, month, quarter or
 that date is used (a period gives its last day, a year its 31 December). Terms for two values of a field ("books and
 a restaurant meal") leave the field to the model. Each change is in the `route_repair`
 trace step.
+
+### Territory
+
+```yaml
+territory:
+  canton: canton_code        # input holding a two-letter code (VD, ZH...)
+  region: canton_bfs_name    # input holding the BFS name ("Valais / Wallis")
+```
+
+Each listed input gets lexicon entries from the Swiss territory reference
+(`peritus.territory`, see [territory.md](territory.md)): canton names in German, French,
+Italian and English. For `canton_code`, also French adjectives (`vaudois`), main towns
+(`Lausanne`, `Winterthur`) and any "postal code + locality" written in the request
+(`1950 Sion`, `CH-8001 Zürich`). The usual lexicon rules apply: terms for two cantons
+leave the field to the model. Forms show the canton choices in the reader's language;
+`translations.yaml` need not list them (a label it gives wins). The field must be an input.
 
 ## Forms
 

@@ -10,9 +10,6 @@ of each phase is in the git log and in the linked docs.
   fr/de/it/en, 59 clarification or refusal tasks, a held-out split kept outside Git, the silent
   error rate as key metric; [docs/benchmark-v2.md](docs/benchmark-v2.md)). Next is its first live
   run, after approval of the cost estimate. Results are published whatever they show.
-- **Swiss territory reference.** Cantons, communes (BFS numbers, mergers by date), postcodes and
-  their links, as a pinned, dated and sourced primitive that skills share (allowances, holidays,
-  taxes and statistics all depend on the commune or canton).
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).
@@ -27,7 +24,7 @@ of each phase is in the git log and in the linked docs.
 
 - Skills: remaining candidates in [docs/showcase-skills.md](docs/showcase-skills.md),
   [docs/skill-categories.md](docs/skill-categories.md) and [docs/use-cases.md](docs/use-cases.md)
-  (PDF payslips, IBAN and bank lookup, calendar deadlines, communes).
+  (PDF payslips, IBAN and bank lookup, calendar deadlines, commune in figures).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
   (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
   statistics and payments onto the verification kit.
@@ -55,8 +52,13 @@ of each phase is in the git log and in the linked docs.
 - **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
-- **Skills**: 35 skills for work and payroll, family and pensions, housing, small companies and
+- **Skills**: 36 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
+- **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
+  numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS
+  commune register and swisstopo (2026-12-08); the `territory` key of `skill.yaml` fills canton
+  inputs from names, towns and postal codes and translates canton choices; skill
+  `swiss-commune-lookup` ([docs/territory.md](docs/territory.md)).
 - **Swiss law**: CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot, with
   citations checked in generated text ([docs/swiss-law.md](docs/swiss-law.md)).
 - **Primitives**: dated rule tables (`peritus.rules`), verification kit (`peritus.verify`),

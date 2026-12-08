@@ -1199,3 +1199,34 @@
   extract: {debtor: Example Ltd, debtor_iban: CH5604835012345678009, execution_date: "2027-04-01", transfers: [{creditor: Supplier AG, town: Basel, iban: CH9300762011623852957, amount: 75.25, message: invoice 9}]}
   expect: {transfers: 1, control_sum: 75.25}
   answer: "The file holds {transfers} transfer of CHF {control_sum}."
+
+# ----------------------------------------------------------------- swiss-commune-lookup
+# Expected values read by hand in the BFS commune register (8 December 2026) and the
+# swisstopo directory of localities (1 December 2026).
+- skill: swiss-commune-lookup
+  lang: fr
+  query: "Dans quelle commune et quel canton se trouve le NPA 1630 ?"
+  extract: {query: "1630", language: fr}
+  expect: {places.0.commune: Bulle, places.0.canton: FR, places.0.commune_bfs: 2125}
+  answer: "Le NPA 1630 correspond à la localité de Bulle, dans la commune de Bulle (numéro OFS 2125), canton de Fribourg. Ce NPA couvre aussi des adresses de Vuadens, Vaulruz et Semsales."
+
+- skill: swiss-commune-lookup
+  lang: de
+  query: "Welche BFS-Nummer hat die Gemeinde Köniz?"
+  extract: {query: Köniz, language: de}
+  expect: {places.0.commune_bfs: 355, places.0.canton: BE}
+  answer: "Die Gemeinde Köniz im Kanton Bern hat die BFS-Nummer 355."
+
+- skill: swiss-commune-lookup
+  lang: it
+  query: "In quale cantone si trova il comune di Mendrisio?"
+  extract: {query: Mendrisio, language: it}
+  expect: {places.0.commune_bfs: 5254, places.0.canton: TI}
+  answer: "Il comune di Mendrisio si trova nel Cantone Ticino (numero UST 5254)."
+
+- skill: swiss-commune-lookup
+  lang: en
+  query: "Villnachern merged with another commune: which commune is it part of today?"
+  extract: {query: Villnachern}
+  expect: {places.0.commune: Brugg, places.0.canton: AG, places.1.kind: former_commune}
+  answer: "Villnachern is today part of the commune of Brugg in the canton of Aargau (BFS number 4095)."

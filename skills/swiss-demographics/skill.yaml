@@ -44,3 +44,7 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Canton names in a request fix the region (peritus.territory); forms show them translated.
+territory:
+  region: canton_bfs_name

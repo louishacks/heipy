@@ -21,6 +21,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
+from peritus import territory
 from peritus.skills import FieldText, Skill, SkillLevel
 
 FieldType = Literal[
@@ -351,6 +352,12 @@ def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:
                 update["description"] = t.description
             if f.choices:
                 labels = {str(c): tr.choices[str(c)] for c in f.choices if str(c) in tr.choices}
+                kind = skill.spec.territory.get(path)
+                if kind:  # canton names from the territory reference, unless translated
+                    for c in f.choices:
+                        name = territory.choice_label(kind, str(c), lang or "")
+                        if name and str(c) not in labels:
+                            labels[str(c)] = name
                 if labels:
                     update["choice_labels"] = labels
             if f.fields:
