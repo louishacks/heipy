@@ -128,6 +128,69 @@ async def test_run_benchmark_grades_both_modes(tmp_path: Path) -> None:
     assert summary["configs"] == {"a": {"MODEL_ID": "mock-a"}}
     md = (run_dir / "summary.md").read_text()
     assert "| a | peritus | 2/2 | 100% | 0 (0.0%) | 0 | 0 | 1/1 |" in md
+    for mode, g in groups.items():
+        mine = [r for r in rows if r["mode"] == mode]
+        assert g["input_tokens"] == sum(r["input_tokens"] for r in mine) > 0
+        assert g["output_tokens"] == sum(r["output_tokens"] for r in mine) > 0
+    assert groups["bare"]["tokens_per_correct"] is None  # nothing correct
+    p = groups["peritus"]
+    assert p["tokens_per_correct"] == round((p["input_tokens"] + p["output_tokens"]) / 2)
+    assert p["cost_per_correct"] == pytest.approx(p["cost"] / 2, abs=1e-6)
+    assert "## Tokens and cost per correct answer" in md
+
+
+def test_resummarize_adds_token_totals_to_an_old_summary(tmp_path: Path) -> None:
+    rows = [
+        {
+            "config": "a",
+            "mode": "bare",
+            "category": "fin",
+            "status": "success",
+            "correct": True,
+            "outcome": "correct",
+            "latency_ms": 10.0,
+            "input_tokens": 100,
+            "output_tokens": 20,
+            "cost": 0.5,
+            "currency": "CHF",
+        },
+        {
+            "config": "a",
+            "mode": "bare",
+            "category": "fin",
+            "status": "success",
+            "correct": False,
+            "outcome": "silent_error",
+            "latency_ms": 12.0,
+            "input_tokens": 80,
+            "output_tokens": 0,
+            "cost": 0.25,
+            "currency": "CHF",
+        },
+    ]
+    (tmp_path / "results.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    meta = {
+        "run_id": "old",
+        "peritus_version": "x",
+        "tasks": 2,
+        "task_file_sha256": None,
+        "data_mode": "record",
+        "started_at": "s",
+        "finished_at": "f",
+        "budget_exhausted": [],
+        "configs": {"a": {"MODEL_ID": "m"}},
+    }
+    (tmp_path / "summary.json").write_text(json.dumps({**meta, "results": []}))
+    result = CliRunner().invoke(app, ["bench", "resummarize", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    assert summary["run_id"] == "old"
+    (g,) = summary["results"]
+    assert (g["input_tokens"], g["output_tokens"]) == (180, 20)
+    assert g["tokens_per_correct"] == 200 and g["cost_per_correct"] == 0.75
+    assert "| a | bare | 180 | 20 | 200 | 0.7500 CHF |" in result.output
+    assert g["latency_ms_median"] == 12.0 and g["latency_ms_p90"] == 12.0
+    assert "| 12 ms | 12 ms |" in result.output
 
 
 async def test_bare_abstention_is_correct(tmp_path: Path) -> None:

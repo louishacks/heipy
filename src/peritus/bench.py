@@ -437,6 +437,23 @@ async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]
     }
 
 
+def resummarize(run_dir: Path) -> None:
+    """Rebuild summary.json and summary.md of a past run from its results.jsonl.
+
+    Keeps the run's metadata; no model call. Used when the summary format gains a field.
+    """
+    run_dir = Path(run_dir)
+    old = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    meta = {k: v for k, v in old.items() if k != "results"}
+    lines = (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines if line.strip()]
+    summary = summarize(rows, meta)
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (run_dir / "summary.md").write_text(summary_markdown(summary), encoding="utf-8")
+
+
 def _sha256(path: Path) -> str:
     """Hash of the task file with LF line endings, so Windows checkouts give the same id."""
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
@@ -462,6 +479,8 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
                 "routing": {"checked": 0, "ok": 0},
                 "cost": 0.0,
                 "currency": None,
+                "input_tokens": 0,
+                "output_tokens": 0,
                 "latency_ms": [],
             },
         )
@@ -488,6 +507,8 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             g["routing"]["checked"] += 1
             g["routing"]["ok"] += int(row["routing_ok"])
         g["cost"] += row.get("cost") or 0.0
+        g["input_tokens"] += row.get("input_tokens") or 0
+        g["output_tokens"] += row.get("output_tokens") or 0
         g["currency"] = g["currency"] or row.get("currency")
         g["latency_ms"].append(row["latency_ms"])
         if row["mode"] == "explained":
@@ -505,7 +526,14 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
         )
         lat = sorted(g.pop("latency_ms"))
         g["latency_ms_median"] = lat[len(lat) // 2] if lat else None
+        g["latency_ms_p90"] = lat[min(len(lat) - 1, (len(lat) * 9) // 10)] if lat else None
         g["cost"] = round(g["cost"], 6)
+        # Spend per correct answer: wrong answers and abstentions still cost tokens.
+        ok = g["correct"]
+        g["tokens_per_correct"] = (
+            round((g["input_tokens"] + g["output_tokens"]) / ok) if ok else None
+        )
+        g["cost_per_correct"] = round(g["cost"] / ok, 6) if ok else None
         if not g["routing"]["checked"]:
             g["routing"] = None
     return {**meta, "results": list(groups.values())}
@@ -527,9 +555,9 @@ def summary_markdown(summary: dict[str, Any]) -> str:
     lines += [
         "",
         "| Config | Mode | Correct | Accuracy | Silent errors | Abstained | Errors | Routing "
-        "| Cost | Median latency |",
+        "| Cost | Median latency | p90 latency |",
     ]
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for g in results:
         routing = f"{g['routing']['ok']}/{g['routing']['checked']}" if g["routing"] else "n/a"
         cost = f"{g['cost']:.4f} {g['currency'] or ''}".strip()
@@ -538,8 +566,24 @@ def summary_markdown(summary: dict[str, Any]) -> str:
             f"| {g['config']} | {g['mode']} | {g['correct']}/{g['tasks']} | "
             f"{g['accuracy']:.0%} | {out.get('silent_error', 0)} "
             f"({g.get('silent_error_rate') or 0:.1%}) | {out.get('abstained', 0)} | "
-            f"{out.get('error', 0)} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms |"
+            f"{out.get('error', 0)} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms | "
+            + (f"{p90:.0f} ms |" if (p90 := g.get("latency_ms_p90")) is not None else "n/a |")
         )
+    if any(g.get("tokens_per_correct") is not None for g in results):
+        lines += ["", "## Tokens and cost per correct answer", ""]
+        lines.append(
+            "| Config | Mode | Input tokens | Output tokens | Tokens / correct | Cost / correct |"
+        )
+        lines.append("|---|---|---|---|---|---|")
+        for g in results:
+            per = g.get("tokens_per_correct")
+            cpc = g.get("cost_per_correct")
+            lines.append(
+                f"| {g['config']} | {g['mode']} | {g.get('input_tokens', 0)} | "
+                f"{g.get('output_tokens', 0)} | {per if per is not None else 'n/a'} | "
+                + (f"{cpc:.4f} {g['currency'] or ''}".strip() if cpc is not None else "n/a")
+                + " |"
+            )
     checked = [g for g in results if g.get("number_check")]
     if checked:
         lines += ["", "## Number check of explanations", ""]
