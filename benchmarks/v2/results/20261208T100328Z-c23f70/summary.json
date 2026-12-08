@@ -1,0 +1,628 @@
+{
+  "run_id": "20261208T100328Z-c23f70",
+  "started_at": "2026-12-08T10:03:28.314815+00:00",
+  "finished_at": "2026-12-08T11:13:54.036451+00:00",
+  "peritus_version": "0.1.0.dev0",
+  "task_file": "benchmarks\\v2\\dev.jsonl",
+  "task_file_sha256": "9a492b15bab4b13d14fa42650cf5cf0d85886b9299c07cc083ea0d857ef0f21a",
+  "tasks": 98,
+  "modes": [
+    "bare",
+    "peritus"
+  ],
+  "configs": {
+    "apertus": {
+      "MODEL_PROVIDER": "infomaniak",
+      "MODEL_ID": "swiss-ai/Apertus-v1.5-70B",
+      "MODEL_STRUCTURED_OUTPUT": "json_schema",
+      "MODEL_PRICE_INPUT_PER_MTOK": "0.70",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "2.50",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "4.20"
+    },
+    "claude": {
+      "MODEL_PROVIDER": "anthropic",
+      "MODEL_ID": "claude-opus-5-5",
+      "MODEL_EFFORT": "medium",
+      "MODEL_STRUCTURED_OUTPUT": "json_schema",
+      "MODEL_PRICE_INPUT_PER_MTOK": "4",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "20",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "24.97"
+    }
+  },
+  "budget_exhausted": [],
+  "bare_system_prompt": "Answer the user's question with a single number. You have no tools and no internet access. If the question asks about the future, lacks information needed to compute an answer, or is ambiguous, set answer to null. Units: amounts of money in CHF; rates, shares, growth and changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF per unit of foreign currency, or per 100 units when the question says so; amounts asked in billions in billions; dates as the number YYYYMMDD; a required audit as 1 (ordinary), 2 (limited) or 3 (limited, opting out possible). Keep the explanation to one or two sentences.",
+  "bare_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "unit": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "unit",
+      "explanation"
+    ],
+    "additionalProperties": false
+  },
+  "data_mode": "record",
+  "pause_s": 5.0,
+  "results": [
+    {
+      "config": "apertus",
+      "mode": "bare",
+      "tasks": 98,
+      "correct": 17,
+      "errors": 0,
+      "by_category": {
+        "fin": {
+          "tasks": 8,
+          "correct": 0,
+          "silent_errors": 8
+        },
+        "calc": {
+          "tasks": 4,
+          "correct": 2,
+          "silent_errors": 2
+        },
+        "stats": {
+          "tasks": 4,
+          "correct": 1,
+          "silent_errors": 3
+        },
+        "biz": {
+          "tasks": 11,
+          "correct": 1,
+          "silent_errors": 8
+        },
+        "vat": {
+          "tasks": 8,
+          "correct": 1,
+          "silent_errors": 7
+        },
+        "pay": {
+          "tasks": 7,
+          "correct": 0,
+          "silent_errors": 3
+        },
+        "pen": {
+          "tasks": 4,
+          "correct": 0,
+          "silent_errors": 2
+        },
+        "p3a": {
+          "tasks": 2,
+          "correct": 0,
+          "silent_errors": 1
+        },
+        "fam": {
+          "tasks": 4,
+          "correct": 0,
+          "silent_errors": 2
+        },
+        "lamal": {
+          "tasks": 2,
+          "correct": 0,
+          "silent_errors": 2
+        },
+        "emp": {
+          "tasks": 12,
+          "correct": 0,
+          "silent_errors": 7
+        },
+        "house": {
+          "tasks": 5,
+          "correct": 0,
+          "silent_errors": 5
+        },
+        "qr": {
+          "tasks": 2,
+          "correct": 0,
+          "silent_errors": 0
+        },
+        "data": {
+          "tasks": 10,
+          "correct": 0,
+          "silent_errors": 5
+        },
+        "abs": {
+          "tasks": 15,
+          "correct": 12,
+          "silent_errors": 3
+        }
+      },
+      "by_lang": {
+        "fr": {
+          "tasks": 36,
+          "correct": 6,
+          "silent_errors": 25
+        },
+        "de": {
+          "tasks": 27,
+          "correct": 5,
+          "silent_errors": 15
+        },
+        "it": {
+          "tasks": 22,
+          "correct": 6,
+          "silent_errors": 12
+        },
+        "en": {
+          "tasks": 13,
+          "correct": 0,
+          "silent_errors": 6
+        }
+      },
+      "by_expect": {
+        "value": {
+          "tasks": 83,
+          "correct": 5,
+          "silent_errors": 55
+        },
+        "decline": {
+          "tasks": 7,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "clarify": {
+          "tasks": 8,
+          "correct": 5,
+          "silent_errors": 3
+        }
+      },
+      "outcomes": {
+        "correct": 17,
+        "silent_error": 58,
+        "abstained": 23,
+        "error": 0
+      },
+      "abstention_kind": {
+        "checked": 0,
+        "exact": 0
+      },
+      "routing": null,
+      "cost": 0.061377,
+      "currency": "CHF",
+      "accuracy": 0.1735,
+      "silent_error_rate": 0.5918,
+      "latency_ms_median": 2205.2
+    },
+    {
+      "config": "apertus",
+      "mode": "peritus",
+      "tasks": 98,
+      "correct": 80,
+      "errors": 0,
+      "by_category": {
+        "fin": {
+          "tasks": 8,
+          "correct": 5,
+          "silent_errors": 0
+        },
+        "calc": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "stats": {
+          "tasks": 4,
+          "correct": 3,
+          "silent_errors": 0
+        },
+        "biz": {
+          "tasks": 11,
+          "correct": 9,
+          "silent_errors": 0
+        },
+        "vat": {
+          "tasks": 8,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "pay": {
+          "tasks": 7,
+          "correct": 6,
+          "silent_errors": 0
+        },
+        "pen": {
+          "tasks": 4,
+          "correct": 3,
+          "silent_errors": 0
+        },
+        "p3a": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "fam": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "lamal": {
+          "tasks": 2,
+          "correct": 0,
+          "silent_errors": 1
+        },
+        "emp": {
+          "tasks": 12,
+          "correct": 12,
+          "silent_errors": 0
+        },
+        "house": {
+          "tasks": 5,
+          "correct": 5,
+          "silent_errors": 0
+        },
+        "qr": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "data": {
+          "tasks": 10,
+          "correct": 8,
+          "silent_errors": 0
+        },
+        "abs": {
+          "tasks": 15,
+          "correct": 10,
+          "silent_errors": 5
+        }
+      },
+      "by_lang": {
+        "fr": {
+          "tasks": 36,
+          "correct": 32,
+          "silent_errors": 2
+        },
+        "de": {
+          "tasks": 27,
+          "correct": 24,
+          "silent_errors": 0
+        },
+        "it": {
+          "tasks": 22,
+          "correct": 14,
+          "silent_errors": 4
+        },
+        "en": {
+          "tasks": 13,
+          "correct": 10,
+          "silent_errors": 0
+        }
+      },
+      "by_expect": {
+        "value": {
+          "tasks": 83,
+          "correct": 70,
+          "silent_errors": 1
+        },
+        "decline": {
+          "tasks": 7,
+          "correct": 6,
+          "silent_errors": 1
+        },
+        "clarify": {
+          "tasks": 8,
+          "correct": 4,
+          "silent_errors": 4
+        }
+      },
+      "outcomes": {
+        "correct": 80,
+        "silent_error": 6,
+        "abstained": 12,
+        "error": 0
+      },
+      "abstention_kind": {
+        "checked": 15,
+        "exact": 8
+      },
+      "routing": {
+        "checked": 83,
+        "ok": 80
+      },
+      "cost": 0.256312,
+      "currency": "CHF",
+      "accuracy": 0.8163,
+      "silent_error_rate": 0.0612,
+      "latency_ms_median": 3237.8
+    },
+    {
+      "config": "claude",
+      "mode": "bare",
+      "tasks": 98,
+      "correct": 73,
+      "errors": 0,
+      "by_category": {
+        "fin": {
+          "tasks": 8,
+          "correct": 8,
+          "silent_errors": 0
+        },
+        "calc": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "stats": {
+          "tasks": 4,
+          "correct": 3,
+          "silent_errors": 1
+        },
+        "biz": {
+          "tasks": 11,
+          "correct": 11,
+          "silent_errors": 0
+        },
+        "vat": {
+          "tasks": 8,
+          "correct": 7,
+          "silent_errors": 1
+        },
+        "pay": {
+          "tasks": 7,
+          "correct": 1,
+          "silent_errors": 4
+        },
+        "pen": {
+          "tasks": 4,
+          "correct": 0,
+          "silent_errors": 1
+        },
+        "p3a": {
+          "tasks": 2,
+          "correct": 1,
+          "silent_errors": 0
+        },
+        "fam": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "lamal": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "emp": {
+          "tasks": 12,
+          "correct": 12,
+          "silent_errors": 0
+        },
+        "house": {
+          "tasks": 5,
+          "correct": 1,
+          "silent_errors": 2
+        },
+        "qr": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "data": {
+          "tasks": 10,
+          "correct": 4,
+          "silent_errors": 5
+        },
+        "abs": {
+          "tasks": 15,
+          "correct": 13,
+          "silent_errors": 2
+        }
+      },
+      "by_lang": {
+        "fr": {
+          "tasks": 36,
+          "correct": 27,
+          "silent_errors": 6
+        },
+        "de": {
+          "tasks": 27,
+          "correct": 17,
+          "silent_errors": 6
+        },
+        "it": {
+          "tasks": 22,
+          "correct": 19,
+          "silent_errors": 2
+        },
+        "en": {
+          "tasks": 13,
+          "correct": 10,
+          "silent_errors": 2
+        }
+      },
+      "by_expect": {
+        "value": {
+          "tasks": 83,
+          "correct": 60,
+          "silent_errors": 14
+        },
+        "decline": {
+          "tasks": 7,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "clarify": {
+          "tasks": 8,
+          "correct": 6,
+          "silent_errors": 2
+        }
+      },
+      "outcomes": {
+        "correct": 73,
+        "silent_error": 16,
+        "abstained": 9,
+        "error": 0
+      },
+      "abstention_kind": {
+        "checked": 0,
+        "exact": 0
+      },
+      "routing": null,
+      "cost": 0.860632,
+      "currency": "CHF",
+      "accuracy": 0.7449,
+      "silent_error_rate": 0.1633,
+      "latency_ms_median": 4402.3
+    },
+    {
+      "config": "claude",
+      "mode": "peritus",
+      "tasks": 98,
+      "correct": 88,
+      "errors": 0,
+      "by_category": {
+        "fin": {
+          "tasks": 8,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "calc": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "stats": {
+          "tasks": 4,
+          "correct": 3,
+          "silent_errors": 0
+        },
+        "biz": {
+          "tasks": 11,
+          "correct": 9,
+          "silent_errors": 0
+        },
+        "vat": {
+          "tasks": 8,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "pay": {
+          "tasks": 7,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "pen": {
+          "tasks": 4,
+          "correct": 3,
+          "silent_errors": 0
+        },
+        "p3a": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "fam": {
+          "tasks": 4,
+          "correct": 4,
+          "silent_errors": 0
+        },
+        "lamal": {
+          "tasks": 2,
+          "correct": 1,
+          "silent_errors": 0
+        },
+        "emp": {
+          "tasks": 12,
+          "correct": 12,
+          "silent_errors": 0
+        },
+        "house": {
+          "tasks": 5,
+          "correct": 5,
+          "silent_errors": 0
+        },
+        "qr": {
+          "tasks": 2,
+          "correct": 2,
+          "silent_errors": 0
+        },
+        "data": {
+          "tasks": 10,
+          "correct": 10,
+          "silent_errors": 0
+        },
+        "abs": {
+          "tasks": 15,
+          "correct": 12,
+          "silent_errors": 3
+        }
+      },
+      "by_lang": {
+        "fr": {
+          "tasks": 36,
+          "correct": 34,
+          "silent_errors": 1
+        },
+        "de": {
+          "tasks": 27,
+          "correct": 25,
+          "silent_errors": 0
+        },
+        "it": {
+          "tasks": 22,
+          "correct": 17,
+          "silent_errors": 2
+        },
+        "en": {
+          "tasks": 13,
+          "correct": 12,
+          "silent_errors": 0
+        }
+      },
+      "by_expect": {
+        "value": {
+          "tasks": 83,
+          "correct": 76,
+          "silent_errors": 0
+        },
+        "decline": {
+          "tasks": 7,
+          "correct": 7,
+          "silent_errors": 0
+        },
+        "clarify": {
+          "tasks": 8,
+          "correct": 5,
+          "silent_errors": 3
+        }
+      },
+      "outcomes": {
+        "correct": 88,
+        "silent_error": 3,
+        "abstained": 7,
+        "error": 0
+      },
+      "abstention_kind": {
+        "checked": 15,
+        "exact": 11
+      },
+      "routing": {
+        "checked": 83,
+        "ok": 81
+      },
+      "cost": 1.905088,
+      "currency": "CHF",
+      "accuracy": 0.898,
+      "silent_error_rate": 0.0306,
+      "latency_ms_median": 3513.6
+    }
+  ]
+}

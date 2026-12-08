@@ -1,0 +1,76 @@
+{
+  "run_id": "20261208T085904Z-43e999",
+  "started_at": "2026-12-08T08:59:04.832160+00:00",
+  "finished_at": "2026-12-08T08:59:08.638495+00:00",
+  "peritus_version": "0.1.0.dev0",
+  "task_file": "benchmarks\\tasks-languages.jsonl",
+  "task_file_sha256": "9139cf23ff59a9131afec37beff6d713e11970434eea9072f6e349285b502f75",
+  "tasks": 1,
+  "modes": [
+    "peritus"
+  ],
+  "configs": {
+    "claude": {
+      "MODEL_PROVIDER": "anthropic",
+      "MODEL_ID": "claude-opus-5-5",
+      "MODEL_EFFORT": "medium",
+      "MODEL_PRICE_INPUT_PER_MTOK": "4",
+      "MODEL_PRICE_OUTPUT_PER_MTOK": "20",
+      "MODEL_PRICE_CURRENCY": "CHF",
+      "MODEL_BUDGET": "5"
+    }
+  },
+  "budget_exhausted": [],
+  "bare_system_prompt": "Answer the user's question with a single number. You have no tools and no internet access. If the question asks about the future, or lacks information needed to compute an answer, set answer to null. Units: amounts of money in CHF; rates, growth and changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF per unit of foreign currency; amounts asked in billions in billions. Keep the explanation to one or two sentences.",
+  "bare_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "unit": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "unit",
+      "explanation"
+    ],
+    "additionalProperties": false
+  },
+  "data_mode": "live",
+  "pause_s": 0.0,
+  "results": [
+    {
+      "config": "claude",
+      "mode": "peritus",
+      "tasks": 1,
+      "correct": 1,
+      "errors": 0,
+      "by_category": {
+        "statistics": {
+          "tasks": 1,
+          "correct": 1
+        }
+      },
+      "routing": {
+        "checked": 1,
+        "ok": 1
+      },
+      "cost": 0.016716,
+      "currency": "CHF",
+      "accuracy": 1.0,
+      "latency_ms_median": 3795.3
+    }
+  ]
+}
