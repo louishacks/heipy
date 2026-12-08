@@ -13,6 +13,7 @@ skill's `translations.yaml`), the journeys file and the interface strings of the
 | `/{lang}/` | every skill by category, and the journeys |
 | `/{lang}/skills/{name}` | one skill: title, description, the calculator, what you need, how it is computed, journeys, related skills |
 | `/{lang}/journeys/{id}` | one journey and its steps |
+| `/{lang}/benchmarks` | benchmark results by task set, model and mode (see [benchmarks.md](benchmarks.md#the-benchmark-page)) |
 | `/sitemap.xml`, `/robots.txt` | for search engines (`/embed/` is disallowed) |
 
 `lang` is `fr`, `de`, `it` or `en`. Pages are rendered on the server as plain HTML, so search

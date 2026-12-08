@@ -61,6 +61,7 @@ from peritus import (
     log,
     pages,
     prefill,
+    scoreboard,
     share,
 )
 from peritus.config import load_env
@@ -73,6 +74,8 @@ from peritus.workflow import ExplainStyle
 FILE_FIELD = "path"  # input of file-reading skills that names a file on the server
 MAX_UPLOAD = documents.MAX_BYTES
 WEB_DIR = Path(__file__).parent / "web"  # the Playground: static files, no build step
+# Committed run summaries for the Benchmark page (`PERITUS_BENCHMARKS_DIR`).
+BENCHMARKS_DIR = Path("benchmarks")
 
 
 class PrefillBody(BaseModel):
@@ -143,6 +146,7 @@ def create_app(
     rate_limiter: Limiter | None = None,
     public_url: str | None = None,
     community_repo: str = community.DEFAULT_REPO,
+    benchmarks_dir: Path | None = None,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -433,13 +437,17 @@ def create_app(
         def playground() -> FileResponse:
             return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
-        _add_pages(api, runtime, security, public_url)
+        _add_pages(api, runtime, security, public_url, benchmarks_dir or BENCHMARKS_DIR)
 
     return api
 
 
 def _add_pages(
-    api: FastAPI, runtime: Runtime, security: SecuritySettings, public_url: str | None
+    api: FastAPI,
+    runtime: Runtime,
+    security: SecuritySettings,
+    public_url: str | None,
+    benchmarks_dir: Path,
 ) -> None:
     """Server-rendered pages: one per skill and language, journeys, embeds, sitemap."""
     site = pages.Site(
@@ -482,6 +490,13 @@ def _add_pages(
             raise HTTPException(404, "Not found")
         return HTMLResponse(pages.creator_page(lang, base(request)))
 
+    @api.get("/{lang}/benchmarks", include_in_schema=False)
+    def benchmarks(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        board = scoreboard.cached(benchmarks_dir)
+        return HTMLResponse(pages.benchmarks_page(board, lang, base(request)))
+
     @api.get("/{lang}/skills/{name}", include_in_schema=False)
     def skill_page(
         lang: str, name: str, request: Request, journey: str | None = None
@@ -517,6 +532,7 @@ def _app_from_env() -> FastAPI:
         privacy=privacy_info(env, security),
         public_url=(env.get("PERITUS_PUBLIC_URL") or "").strip() or None,
         community_repo=(env.get("PERITUS_COMMUNITY_REPO") or "").strip() or community.DEFAULT_REPO,
+        benchmarks_dir=Path(env.get("PERITUS_BENCHMARKS_DIR") or BENCHMARKS_DIR),
     )
 
 
