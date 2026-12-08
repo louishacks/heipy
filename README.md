@@ -190,7 +190,7 @@ Read these with care:
 
 ## Documentation
 
-- Using Peritus: [Playground](docs/playground.md), [skill library API](docs/library.md),
+- Using Peritus: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
   [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
 - Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
   [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),

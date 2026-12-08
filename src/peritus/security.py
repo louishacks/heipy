@@ -19,6 +19,13 @@ rate limits (see docs/deployment-security.md).
 - Headers: `Cache-Control: no-store` (no copy of a result in a browser or proxy cache),
   `X-Content-Type-Options`, `Referrer-Policy`, a Content-Security-Policy that allows
   only the server's own origin, and `frame-ancestors 'none'`.
+- Embedding (`PERITUS_EMBED_ORIGINS`): the sites allowed to show `/embed/*` in a frame
+  (`frame-ancestors`); empty, the default, means no site may. `/static/widget.js` may be
+  loaded by any site (`Cross-Origin-Resource-Policy: cross-origin`).
+- Public calculators (`PERITUS_API_PUBLIC_RUNS`): with API keys set, the skill catalogue,
+  runs, share links and calendar files may be used without a key (the web pages and
+  widgets need them); such runs never call the model (no explanation), and `/prefill*`
+  still needs a key. Rate limits apply as to any API route.
 
 Nothing in this module reads or logs the content of a request.
 """
@@ -30,6 +37,7 @@ import hmac
 import json
 import logging
 import math
+import re
 import threading
 import time
 from collections import deque
@@ -43,8 +51,17 @@ Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
-PUBLIC_PATHS = frozenset({"/", "/health", "/privacy", "/docs", "/redoc", "/openapi.json"})
-PUBLIC_PREFIXES = ("/static/", "/docs/")
+PUBLIC_PATHS = frozenset(
+    {"/", "/health", "/privacy", "/docs", "/redoc", "/openapi.json", "/sitemap.xml", "/robots.txt"}
+    | {f"/{lang}" for lang in ("fr", "de", "it", "en")}
+)
+# Server-rendered pages (peritus.pages): text built from the catalogue, no request content.
+PAGE_PREFIXES = ("/fr/", "/de/", "/it/", "/en/", "/embed/")
+PUBLIC_PREFIXES = ("/static/", "/docs/", *PAGE_PREFIXES)
+EMBED_PREFIX = "/embed/"
+WIDGET_SCRIPT = "/static/widget.js"  # loaded by other sites with a <script> tag
+# Usable without a key when public runs are on: what a calculator page calls.
+PUBLIC_RUN_PREFIXES = ("/skills", "/share", "/calendar")
 MODEL_PREFIX = "/prefill"
 DOC_PATHS = frozenset({"/docs", "/redoc"})  # Swagger/ReDoc pages load scripts from a CDN
 
@@ -90,6 +107,8 @@ class SecuritySettings:
     public_rate_limit_per_minute: int = 600  # public routes (UI files, health)
     max_body_bytes: int = 11 * 1024 * 1024  # an upload of 10 MB plus the multipart frame
     keep_traces: bool = False  # write run traces (with the person's values) to disk
+    embed_origins: tuple[str, ...] = ()  # sites that may frame /embed/* ("*" for any)
+    public_runs: bool = False  # catalogue and runs without a key (never with a model)
     redis_url: str | None = field(default=None, repr=False)  # may hold a password
 
     @classmethod
@@ -112,12 +131,39 @@ class SecuritySettings:
             ),
             max_body_bytes=_int(env, "PERITUS_API_MAX_BODY_BYTES", cls.max_body_bytes),
             keep_traces=_flag(env, "PERITUS_API_KEEP_TRACES"),
+            embed_origins=_origins(env.get("PERITUS_EMBED_ORIGINS") or ""),
+            public_runs=_flag(env, "PERITUS_API_PUBLIC_RUNS"),
             redis_url=(env.get("PERITUS_API_RATE_LIMIT_REDIS_URL") or "").strip() or None,
         )
 
     @property
     def auth_required(self) -> bool:
         return bool(self.api_keys)
+
+
+def _origins(raw: str) -> tuple[str, ...]:
+    """Origins for `frame-ancestors`: "*" or scheme://host[:port], nothing else (no path,
+    no quote or semicolon that could add a directive)."""
+    out = []
+    for item in (x.strip() for x in raw.split(",")):
+        if not item:
+            continue
+        if item != "*" and not re.fullmatch(r"https?://(\*\.)?[A-Za-z0-9.-]+(:\d{1,5})?", item):
+            raise ValueError(
+                f"PERITUS_EMBED_ORIGINS: '{item}' is not '*' or an origin such as https://example.ch"
+            )
+        out.append(item)
+    return tuple(out)
+
+
+def frame_csp(origins: tuple[str, ...]) -> str:
+    """The CSP of an embeddable page: framed only by `origins`."""
+    ancestors = " ".join(origins) if origins else "'none'"
+    return CSP.replace("frame-ancestors 'none'", f"frame-ancestors {ancestors}")
+
+
+def is_public_run(path: str) -> bool:
+    return path.startswith(PUBLIC_RUN_PREFIXES)
 
 
 def _may_explain(path: str) -> bool:
@@ -310,8 +356,13 @@ class SecurityMiddleware:
         public = is_public(path)
         preflight = scope.get("method") == "OPTIONS"
         key = presented_key(headers)
+        keyed = s.auth_required and check_key(key, s.api_keys)
+        public_run = s.auth_required and s.public_runs and not keyed and is_public_run(path)
+        if public_run:
+            # Read by the run routes: no model call for a request without a key.
+            scope.setdefault("state", {})["peritus_public_run"] = True
 
-        if s.auth_required and not public and not preflight and not check_key(key, s.api_keys):
+        if s.auth_required and not public and not public_run and not preflight and not keyed:
             await _json(
                 send,
                 401,
@@ -320,7 +371,8 @@ class SecurityMiddleware:
             )
             return
 
-        who = client_id(scope, key if s.auth_required else None)
+        # Only a valid key names the client: made-up keys must not open new windows.
+        who = client_id(scope, key if keyed else None)
         if public:
             limits = [("public", s.public_rate_limit_per_minute)]
         else:
@@ -358,6 +410,7 @@ class SecurityMiddleware:
 
         started = False
         docs_page = path in DOC_PATHS
+        embed_page = path.startswith(EMBED_PREFIX) and bool(s.embed_origins)
 
         async def secure_send(message: Message) -> None:
             # A body cut by the size limit may surface as an error of the framework
@@ -371,8 +424,14 @@ class SecurityMiddleware:
             if message["type"] == "http.response.start":
                 started = True
                 extra = list(HEADERS)
-                if not docs_page:
+                if embed_page:
+                    extra = [h for h in extra if h[0] != b"x-frame-options"]
+                    extra.append((b"content-security-policy", frame_csp(s.embed_origins).encode()))
+                elif not docs_page:
                     extra.append((b"content-security-policy", CSP.encode()))
+                if path == WIDGET_SCRIPT:
+                    extra = [h for h in extra if h[0] != b"cross-origin-resource-policy"]
+                    extra.append((b"cross-origin-resource-policy", b"cross-origin"))
                 present = {k.lower() for k, _ in message.get("headers", [])}
                 message["headers"] = list(message.get("headers", [])) + [
                     (k, v) for k, v in extra if k not in present

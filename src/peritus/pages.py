@@ -1,0 +1,640 @@
+"""Server-rendered web pages: one page per skill and language, life journeys, the
+embeddable calculator, the sitemap.
+
+Everything is generated from what already exists: the skill catalogue (`catalog.py`,
+translated by each skill's `translations.yaml`), the journeys (`journeys.py`) and the
+interface strings of the Playground (`web/static/i18n.json`). A page carries its text in
+plain HTML (readable by search engines and without JavaScript), and the Playground script
+(`app.js`) mounts the skill's calculator in `#app`. No content of a request is used: the
+only inputs are the skill, the language and a journey id, each checked against known values.
+
+URLs: `/{lang}/` (index), `/{lang}/skills/{name}`, `/{lang}/journeys/{id}`,
+`/embed/{name}?lang=` (calculator alone, for an iframe), `/sitemap.xml`, `/robots.txt`.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+from typing import Any
+
+from peritus import catalog, journeys
+from peritus.journeys import Journey
+from peritus.skills import Skill
+
+LANGS = ("fr", "de", "it", "en")
+DEFAULT_LANG = "en"  # x-default of hreflang
+I18N_FILE = Path(__file__).parent / "web" / "static" / "i18n.json"
+LANG_NAMES = {"fr": "Français", "de": "Deutsch", "it": "Italiano", "en": "English"}
+DESCRIPTION_MAX = 160
+
+
+@lru_cache(maxsize=1)
+def _strings() -> dict[str, dict[str, str]]:
+    data: dict[str, dict[str, str]] = json.loads(I18N_FILE.read_text(encoding="utf-8"))
+    return data
+
+
+def t(lang: str, key: str, **values: Any) -> str:
+    strings = _strings()
+    text = strings.get(lang, {}).get(key) or strings["en"].get(key) or key
+    for name, value in values.items():
+        text = text.replace("{" + name + "}", str(value))
+    return text
+
+
+def _e(value: Any) -> str:
+    return escape(str(value), quote=True)
+
+
+def category_label(lang: str, category: str | None) -> str:
+    name = category or "other"
+    key = f"category.{name}"
+    found = t(lang, key)
+    return found if found != key else name.replace("-", " ").replace("_", " ").capitalize()
+
+
+def _short(text: str, limit: int = DESCRIPTION_MAX) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One skill in one language: its card and the forms a person sees."""
+
+    skill: Skill
+    card: catalog.SkillCard
+    forms: list[catalog.Form]
+
+
+@dataclass
+class Site:
+    """What the pages are built from. `public_form` hides inputs a browser may not send
+    (the API's own rule); `base_url` makes absolute links (canonical, hreflang, sitemap)."""
+
+    skills: list[Skill]
+    public_form: Callable[[Skill, catalog.Form], catalog.Form] = lambda _s, f: f
+    journeys: tuple[Journey, ...] = field(default_factory=journeys.default)
+    embed_enabled: bool = False
+    _entries: dict[str, list[Entry]] = field(default_factory=dict, repr=False)
+
+    def entries(self, lang: str) -> list[Entry]:
+        if lang not in self._entries:
+            out = []
+            for skill in self.skills:
+                forms = catalog.forms(skill)
+                if not forms:
+                    continue
+                card = catalog.localize_card(skill, catalog.card(skill), lang)
+                local = [
+                    self.public_form(skill, catalog.localize_form(skill, f, lang)) for f in forms
+                ]
+                out.append(Entry(skill, card, local))
+            self._entries[lang] = out
+        return self._entries[lang]
+
+    def entry(self, lang: str, name: str) -> Entry | None:
+        return next((e for e in self.entries(lang) if e.skill.name == name), None)
+
+    def journey(self, journey_id: str | None) -> Journey | None:
+        return next((j for j in self.journeys if j.id == journey_id), None)
+
+
+# --------------------------------------------------------------------------- urls
+
+
+def index_path(lang: str) -> str:
+    return f"/{lang}/"
+
+
+def skill_path(lang: str, name: str) -> str:
+    return f"/{lang}/skills/{name}"
+
+
+def journey_path(lang: str, journey_id: str) -> str:
+    return f"/{lang}/journeys/{journey_id}"
+
+
+def embed_path(lang: str, name: str) -> str:
+    return f"/embed/{name}?lang={lang}"
+
+
+# --------------------------------------------------------------------------- shell
+
+
+def _jsonld(data: dict[str, Any]) -> str:
+    # A data block, not a script: CSP does not run it. "<" is escaped so no text in it
+    # can close the element.
+    text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def _key_dialog(lang: str) -> str:
+    return f"""<dialog id="key-dialog" aria-labelledby="key-title">
+    <form method="dialog" id="key-form">
+      <h2 id="key-title">{_e(t(lang, "key.title"))}</h2>
+      <p>{_e(t(lang, "key.text"))}</p>
+      <label for="key-input">{_e(t(lang, "key.label"))}</label>
+      <input id="key-input" type="password" autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button type="submit" value="save" class="primary">{_e(t(lang, "key.save"))}</button>
+        <button type="submit" value="clear">{_e(t(lang, "key.clear"))}</button>
+        <button type="submit" value="cancel">{_e(t(lang, "common.cancel"))}</button>
+      </div>
+    </form>
+  </dialog>"""
+
+
+def _page(
+    lang: str,
+    *,
+    title: str,
+    description: str,
+    main: str,
+    base: str,
+    path: str,
+    alternates: dict[str, str] | None = None,
+    jsonld: dict[str, Any] | None = None,
+    script: bool = False,
+) -> str:
+    """A whole page: head (title, description, canonical, hreflang), header with the
+    language links, `main`, footer. `alternates` maps each language to its path."""
+    alternates = alternates or {}
+    links = [f'<link rel="canonical" href="{_e(base + path)}">']
+    for other, other_path in alternates.items():
+        links.append(f'<link rel="alternate" hreflang="{other}" href="{_e(base + other_path)}">')
+    if DEFAULT_LANG in alternates:
+        links.append(
+            f'<link rel="alternate" hreflang="x-default" href="{_e(base + alternates[DEFAULT_LANG])}">'
+        )
+    langs = "".join(
+        f'<li><a href="{_e(p)}" hreflang="{o}" lang="{o}"'
+        + (' aria-current="true"' if o == lang else "")
+        + f'>{o.upper()}<span class="visually-hidden"> {LANG_NAMES[o]}</span></a></li>'
+        for o, p in alternates.items()
+    )
+    nav = (
+        f'<nav class="langs" aria-label="{_e(t(lang, "lang.label"))}"><ul>{langs}</ul></nav>'
+        if langs
+        else ""
+    )
+    head_script = '\n  <script type="module" src="/static/app.js"></script>' if script else ""
+    head_links = "\n  ".join(links)
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{_e(title)}</title>
+  <meta name="description" content="{_e(_short(description))}">
+  {head_links}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{_e(title)}">
+  <meta property="og:description" content="{_e(_short(description))}">
+  <meta property="og:url" content="{_e(base + path)}">
+  <meta property="og:locale" content="{lang}_CH">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">{head_script}
+  {_jsonld(jsonld) if jsonld else ""}
+</head>
+<body>
+  <a class="skip" href="#main">{_e(t(lang, "a11y.skip"))}</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="{index_path(lang)}">
+        <img src="/static/favicon.svg" alt="" width="28" height="28">
+        <span class="brand-name">Peritus</span>
+        <span class="brand-tag">{_e(t(lang, "brand.tagline"))}</span>
+      </a>
+      <div class="top-tools">
+        <button type="button" class="link-button" id="key-button" hidden>{_e(t(lang, "key.button"))}</button>
+        {nav}
+      </div>
+    </div>
+  </header>
+  <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
+  <main id="main" class="wrap" tabindex="-1">
+{main}
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p id="privacy">{_e(t(lang, "privacy.default"))}</p>
+      <p>{_e(t(lang, "foot.independent"))}</p>
+      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
+    </div>
+  </footer>
+  {_key_dialog(lang) if script else ""}
+</body>
+</html>
+"""
+
+
+def _same_in_every_lang(make: Callable[[str], str]) -> dict[str, str]:
+    return {lang: make(lang) for lang in LANGS}
+
+
+def _card(href: str, kicker: str, title: str, text: str) -> str:
+    return (
+        f'<li><a class="card" href="{_e(href)}"><span class="card-cat">{_e(kicker)}</span>'
+        f'<span class="card-title">{_e(title)}</span>'
+        f'<span class="card-desc">{_e(_short(text, 220))}</span></a></li>'
+    )
+
+
+# --------------------------------------------------------------------------- pages
+
+
+def index_page(site: Site, lang: str, base: str) -> str:
+    """Every skill by category, and the journeys: what search engines crawl first."""
+    entries = site.entries(lang)
+    journey_cards = "".join(
+        _card(
+            journey_path(lang, j.id),
+            t(lang, "journey.steps", n=len(j.steps)),
+            journeys.text(j.title, lang),
+            journeys.text(j.intro, lang),
+        )
+        for j in site.journeys
+    )
+    groups: dict[str, list[Entry]] = {}
+    for e in entries:
+        groups.setdefault(e.card.category or "other", []).append(e)
+    sections = []
+    for cat in sorted(groups, key=lambda c: category_label(lang, c)):
+        cards = "".join(
+            _card(
+                skill_path(lang, e.skill.name),
+                category_label(lang, cat),
+                e.card.title,
+                e.card.description,
+            )
+            for e in sorted(groups[cat], key=lambda e: e.card.title)
+        )
+        sections.append(
+            f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h3 id="cat-{_e(cat)}">'
+            f'{_e(category_label(lang, cat))}</h3><ul class="cards">{cards}</ul></section>'
+        )
+    title = t(lang, "page.home_title")
+    main = f"""<section class="hero">
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(t(lang, "page.home_lead"))}</p>
+  <p><a class="button primary" href="/">{_e(t(lang, "page.ask"))}</a></p>
+</section>
+<section class="library" aria-labelledby="journeys-title">
+  <h2 id="journeys-title">{_e(t(lang, "journey.title"))}</h2>
+  <p class="hint">{_e(t(lang, "journey.lead"))}</p>
+  <ul class="cards">{journey_cards}</ul>
+</section>
+<section class="library" aria-labelledby="library-title">
+  <h2 id="library-title">{_e(t(lang, "page.all_skills"))} <span class="count">({len(entries)})</span></h2>
+  {"".join(sections)}
+</section>"""
+    return _page(
+        lang,
+        title=f"{title} · Peritus",
+        description=t(lang, "page.home_lead"),
+        main=main,
+        base=base,
+        path=index_path(lang),
+        alternates=_same_in_every_lang(index_path),
+        jsonld={
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "Peritus",
+            "url": base + index_path(lang),
+            "inLanguage": lang,
+            "description": t(lang, "page.home_lead"),
+        },
+    )
+
+
+def _fields_list(lang: str, entry: Entry) -> str:
+    parts = []
+    for form in entry.forms:
+        items = []
+        for f in form.fields:
+            optional = (
+                "" if f.required else f' <span class="opt">({_e(t(lang, "page.optional"))})</span>'
+            )
+            desc = (
+                f'<br><span class="hint">{_e(_short(f.description, 200))}</span>'
+                if f.description
+                else ""
+            )
+            items.append(f"<li><strong>{_e(f.label)}</strong>{optional}{desc}</li>")
+        heading = f"<h3>{_e(form.title)}</h3>" if len(entry.forms) > 1 else ""
+        parts.append(f'{heading}<ul class="needs">{"".join(items)}</ul>')
+    return "".join(parts)
+
+
+def _verified(skill: Skill) -> bool:
+    return any(
+        s.validate_ is not None and s.validate_.schema_ref == "verified"
+        for s in skill.spec.workflow
+    )
+
+
+def _journey_bar(lang: str, journey: Journey, index: int) -> str:
+    step = journey.steps[index]
+    total = len(journey.steps)
+    prev_link = next_link = ""
+    if index > 0:
+        prev = journey.steps[index - 1]
+        prev_link = f'<a href="{_e(skill_path(lang, prev.skill))}?journey={journey.id}" rel="prev">← {_e(t(lang, "journey.previous"))}</a>'
+    if index + 1 < total:
+        nxt = journey.steps[index + 1]
+        next_link = f'<a class="button primary" href="{_e(skill_path(lang, nxt.skill))}?journey={journey.id}" rel="next">{_e(t(lang, "journey.next"))} →</a>'
+    else:
+        next_link = f'<span class="hint">{_e(t(lang, "journey.last"))}</span>'
+    return f"""<nav class="journey-bar" aria-label="{_e(journeys.text(journey.title, lang))}">
+  <p class="crumbs"><a href="{_e(journey_path(lang, journey.id))}">{_e(journeys.text(journey.title, lang))}</a> · {_e(t(lang, "journey.step", n=index + 1, total=total))}</p>
+  <p>{_e(journeys.text(step.why, lang))}</p>
+  <p class="journey-links">{prev_link} {next_link}</p>
+</nav>"""
+
+
+def _embed_snippets(lang: str, entry: Entry, base: str) -> str:
+    name = entry.skill.name
+    script = f'<script src="{base}/static/widget.js" data-skill="{name}" data-lang="{lang}" async></script>'
+    iframe = (
+        f'<iframe src="{base}{embed_path(lang, name)}" title="{_e(entry.card.title)}" '
+        f'width="100%" height="760" style="border:0" loading="lazy"></iframe>'
+    )
+    return f"""<details class="panel embed-code">
+  <summary>{_e(t(lang, "page.embed_title"))}</summary>
+  <p>{_e(t(lang, "page.embed_text"))}</p>
+  <pre><code>{_e(script)}</code></pre>
+  <p>{_e(t(lang, "page.embed_iframe"))}</p>
+  <pre><code>{_e(iframe)}</code></pre>
+</details>"""
+
+
+def skill_page(
+    site: Site, lang: str, name: str, base: str, journey_id: str | None = None
+) -> str | None:
+    entry = site.entry(lang, name)
+    if entry is None:
+        return None
+    card, skill = entry.card, entry.skill
+    journey = site.journey(journey_id)
+    index = journey.step_of(name) if journey else None
+    bar = _journey_bar(lang, journey, index) if journey is not None and index is not None else ""
+    step = journey.steps[index] if journey is not None and index is not None else None
+    in_journeys = [j for j in site.journeys if j.step_of(name) is not None]
+    related = [
+        e for e in site.entries(lang) if e.card.category == card.category and e.skill.name != name
+    ]
+
+    how = [t(lang, "page.how_text")]
+    if _verified(skill):
+        how.append(t(lang, "page.how_verified"))
+    if card.network:
+        how.append(t(lang, "page.how_online"))
+    how.append(t(lang, "page.how_sources"))
+    tags = (
+        f'<span class="tag">{_e(t(lang, "skill.online_data" if card.network else "skill.offline"))}</span>'
+        + (f' <span class="tag muted">v{_e(card.version)}</span>' if card.version else "")
+    )
+    data = {
+        "data-skill": name,
+        "data-lang": lang,
+        "data-share": skill_path(lang, name),
+        "data-op": step.operation if step and step.operation else None,
+        "data-journey": journey.id if journey is not None and step is not None else None,
+        "data-carry": ",".join(step.carry) if step and step.carry else None,
+    }
+    attrs = " ".join(f'{k}="{_e(v)}"' for k, v in data.items() if v)
+    journeys_html = (
+        f'<section class="panel"><h2>{_e(t(lang, "page.in_journeys"))}</h2><ul class="cards">'
+        + "".join(
+            _card(
+                journey_path(lang, j.id),
+                t(lang, "journey.steps", n=len(j.steps)),
+                journeys.text(j.title, lang),
+                journeys.text(j.intro, lang),
+            )
+            for j in in_journeys
+        )
+        + "</ul></section>"
+        if in_journeys
+        else ""
+    )
+    related_html = (
+        f'<section class="library"><h2>{_e(t(lang, "page.related"))}</h2><ul class="cards">'
+        + "".join(
+            _card(
+                skill_path(lang, e.skill.name),
+                category_label(lang, e.card.category),
+                e.card.title,
+                e.card.description,
+            )
+            for e in sorted(related, key=lambda e: e.card.title)
+        )
+        + "</ul></section>"
+        if related
+        else ""
+    )
+    main = f"""{bar}
+<header class="skill-head">
+  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a> / {_e(category_label(lang, card.category))}</p>
+  <h1>{_e(card.title)}</h1>
+  <p class="lead">{_e(card.description)}</p>
+  <p class="tags">{tags}</p>
+</header>
+<div id="app" {attrs}>
+  <noscript><p class="notice">{_e(t(lang, "page.noscript"))}</p></noscript>
+</div>
+<section class="panel" aria-labelledby="needs-title">
+  <h2 id="needs-title">{_e(t(lang, "page.what_you_need"))}</h2>
+  {_fields_list(lang, entry)}
+</section>
+<section class="panel" aria-labelledby="how-title">
+  <h2 id="how-title">{_e(t(lang, "page.how"))}</h2>
+  {"".join(f"<p>{_e(p)}</p>" for p in how)}
+</section>
+{journeys_html}
+{_embed_snippets(lang, entry, base) if site.embed_enabled else ""}
+{related_html}"""
+    return _page(
+        lang,
+        title=f"{card.title} · Peritus",
+        description=card.description,
+        main=main,
+        base=base,
+        path=skill_path(lang, name),
+        alternates=_same_in_every_lang(lambda other: skill_path(other, name)),
+        jsonld={
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": card.title,
+            "description": _short(card.description, 300),
+            "url": base + skill_path(lang, name),
+            "inLanguage": lang,
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any",
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CHF"},
+        },
+        script=True,
+    )
+
+
+def _skill_title(site: Site, lang: str, name: str) -> str:
+    entry = site.entry(lang, name)
+    return entry.card.title if entry else name
+
+
+def journey_page(site: Site, lang: str, journey_id: str, base: str) -> str | None:
+    journey = site.journey(journey_id)
+    if journey is None:
+        return None
+    title = journeys.text(journey.title, lang)
+    steps = []
+    for n, step in enumerate(journey.steps, start=1):
+        name = _skill_title(site, lang, step.skill)
+        steps.append(
+            f'<li><a class="card" href="{_e(skill_path(lang, step.skill))}?journey={journey.id}">'
+            f'<span class="card-cat">{_e(t(lang, "journey.step", n=n, total=len(journey.steps)))}</span>'
+            f'<span class="card-title">{_e(name)}</span>'
+            f'<span class="card-desc">{_e(journeys.text(step.why, lang))}</span></a></li>'
+        )
+    first = journey.steps[0].skill
+    main = f"""<header class="skill-head">
+  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "journey.title"))}</a></p>
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(journeys.text(journey.intro, lang))}</p>
+  <p><a class="button primary" href="{_e(skill_path(lang, first))}?journey={journey.id}">{_e(t(lang, "journey.start"))} →</a></p>
+</header>
+<section aria-labelledby="steps-title">
+  <h2 id="steps-title">{_e(t(lang, "journey.overview"))}</h2>
+  <ol class="cards steps">{"".join(steps)}</ol>
+</section>"""
+    return _page(
+        lang,
+        title=f"{title} · Peritus",
+        description=journeys.text(journey.intro, lang),
+        main=main,
+        base=base,
+        path=journey_path(lang, journey.id),
+        alternates=_same_in_every_lang(lambda other: journey_path(other, journey.id)),
+        jsonld={
+            "@context": "https://schema.org",
+            "@type": "HowTo",
+            "name": title,
+            "description": journeys.text(journey.intro, lang),
+            "inLanguage": lang,
+            "step": [
+                {
+                    "@type": "HowToStep",
+                    "position": n,
+                    "name": _skill_title(site, lang, s.skill),
+                    "text": journeys.text(s.why, lang),
+                    "url": base + skill_path(lang, s.skill),
+                }
+                for n, s in enumerate(journey.steps, start=1)
+            ],
+        },
+    )
+
+
+def embed_page(site: Site, lang: str, name: str) -> str | None:
+    """The calculator alone, for an iframe on another site. Not indexed."""
+    entry = site.entry(lang, name)
+    if entry is None:
+        return None
+    return f"""<!DOCTYPE html>
+<html lang="{lang}" class="embedded">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>{_e(entry.card.title)} · Peritus</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body class="embed">
+  <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
+  <main id="main" tabindex="-1">
+    <h1 class="embed-title">{_e(entry.card.title)}</h1>
+    <div id="app" data-skill="{_e(name)}" data-lang="{lang}" data-embed="1" data-share="{_e(skill_path(lang, name))}">
+      <noscript><p class="notice">{_e(t(lang, "page.noscript"))}</p></noscript>
+    </div>
+  </main>
+  <footer class="embed-foot">
+    <p id="privacy">{_e(t(lang, "privacy.default"))}</p>
+    <p>{_e(t(lang, "embed.by"))} · <a href="{_e(skill_path(lang, name))}" target="_blank" rel="noopener">{_e(t(lang, "embed.more"))}</a></p>
+  </footer>
+  <button type="button" id="key-button" hidden>{_e(t(lang, "key.button"))}</button>
+  {_key_dialog(lang)}
+</body>
+</html>
+"""
+
+
+def not_found_page(lang: str, base: str) -> str:
+    lang = lang if lang in LANGS else DEFAULT_LANG
+    main = (
+        f"<h1>{_e(t(lang, 'page.not_found'))}</h1>"
+        f'<p><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>'
+    )
+    return _page(
+        lang,
+        title="Peritus",
+        description=t(lang, "page.home_lead"),
+        main=main,
+        base=base,
+        path=index_path(lang),
+    )
+
+
+# --------------------------------------------------------------------------- crawlers
+
+
+def sitemap(site: Site, base: str) -> str:
+    """Every page in every language, with its translations (xhtml:link alternates)."""
+
+    def url(make: Callable[[str], str]) -> Iterable[str]:
+        alts = "".join(
+            f'<xhtml:link rel="alternate" hreflang="{o}" href="{_e(base + make(o))}"/>'
+            for o in LANGS
+        )
+        for lang in LANGS:
+            yield f"<url><loc>{_e(base + make(lang))}</loc>{alts}</url>"
+
+    urls: list[str] = [*url(index_path)]
+    for j in site.journeys:
+        urls += url(lambda lang, j=j: journey_path(lang, j.id))  # type: ignore[misc]
+    for e in site.entries(DEFAULT_LANG):
+        urls += url(lambda lang, n=e.skill.name: skill_path(lang, n))  # type: ignore[misc]
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(urls) + "\n</urlset>\n"
+    )
+
+
+def robots(base: str) -> str:
+    return f"User-agent: *\nAllow: /\nDisallow: /embed/\nSitemap: {base}/sitemap.xml\n"
+
+
+__all__ = [
+    "LANGS",
+    "Entry",
+    "Site",
+    "embed_page",
+    "index_page",
+    "journey_page",
+    "not_found_page",
+    "robots",
+    "sitemap",
+    "skill_page",
+    "t",
+]

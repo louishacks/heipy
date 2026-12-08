@@ -273,3 +273,30 @@ table.data th { white-space: nowrap; }
   .actions > button { flex: 1 1 100%; }
 }
 .answer .label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .8rem; }
+
+/* server-rendered pages (peritus.pages) */
+a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); text-decoration: none; }
+a.button { text-decoration: none; }
+.langs ul { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.langs a { display: inline-block; min-width: 2.4rem; min-height: 36px; padding: .4rem .5rem; text-align: center; border-radius: 6px; color: var(--ink-2); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.langs a[aria-current=true] { background: var(--accent-soft); color: var(--accent); }
+.langs a:hover { color: var(--ink); }
+#app { margin-bottom: 1.5rem; }
+.needs { padding-left: 1.2rem; margin: 0 0 .5rem; }
+.needs li { margin-bottom: .45rem; }
+.journey-bar { background: var(--accent-soft); border-radius: var(--radius); padding: .9rem 1.1rem; margin-bottom: 1.25rem; max-width: 820px; }
+.journey-bar p { margin: 0 0 .4rem; }
+.journey-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: .4rem 0 0 !important; }
+.steps { counter-reset: none; }
+.embed-code summary { cursor: pointer; font-weight: 600; }
+.embed-code pre { white-space: pre-wrap; word-break: break-all; }
+
+/* the widget's iframe (/embed/*) */
+html.embedded, body.embed { min-height: 0; background: var(--surface); }
+body.embed { display: block; padding: .75rem; }
+body.embed main { padding: 0; }
+.embed-title { font-size: 1.25rem; margin-bottom: .75rem; }
+body.embed .panel { border: 0; padding: 0; box-shadow: none; background: none; }
+.embed-foot { font-size: .8rem; color: var(--ink-2); border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
+.embed-foot p { margin: 0 0 .25rem; }
+.library + .library { margin-top: 2.5rem; }
