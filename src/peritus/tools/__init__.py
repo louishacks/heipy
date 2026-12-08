@@ -21,18 +21,22 @@ def default_registry() -> ToolRegistry:
         payments,
         payroll,
         pension,
+        physics,
         places,
         prices,
         rent,
         sme,
         stats,
         swiss,
+        symbolic,
         vat,
         workdays,
     )
 
     registry = ToolRegistry()
     calc.register(registry)
+    symbolic.register(registry)
+    physics.register(registry)
     formula.register(registry)
     finance.register(registry)
     stats.register(registry)

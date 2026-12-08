@@ -1,0 +1,72 @@
+fr:
+  title: Formules de physique
+  description: Formules de physique scolaires résolues pour n'importe quelle inconnue, avec conversion d'unités (chute libre, vitesse, force, loi d'Ohm, énergie, puissance, pression, masse volumique, chaleur).
+  fields:
+    formula: Formule
+    known: {label: Valeurs connues, description: "Par lettre de la formule, avec l'unité, par ex. t = 3 s. g = 9.81 m/s² par défaut."}
+    unknown: {label: Inconnue, description: "Lettre à calculer ; par défaut, celle qui manque."}
+    unit: {label: Unité, description: "Unité de la réponse, par ex. km/h."}
+  choices:
+    free_fall_distance: "Chute libre : distance (h = g·t²/2)"
+    free_fall_speed: "Chute libre : vitesse (v = g·t)"
+    speed: "Vitesse constante (v = d/t)"
+    acceleration: "Accélération (a = v/t)"
+    newton: "Force (F = m·a)"
+    weight: "Poids (F = m·g)"
+    ohm: "Loi d'Ohm (U = R·I)"
+    electric_power: "Puissance électrique (P = U·I)"
+    kinetic_energy: "Énergie cinétique (E = m·v²/2)"
+    potential_energy: "Énergie potentielle (E = m·g·h)"
+    work: "Travail (W = F·d)"
+    power: "Puissance (P = E/t)"
+    pressure: "Pression (p = F/A)"
+    density: "Masse volumique (ρ = m/V)"
+    heat: "Chaleur (Q = m·c·ΔT)"
+de:
+  title: Physikformeln
+  description: Physikformeln aus der Schule, nach jeder Unbekannten aufgelöst, mit Umrechnung der Einheiten (freier Fall, Geschwindigkeit, Kraft, ohmsches Gesetz, Energie, Leistung, Druck, Dichte, Wärme).
+  fields:
+    formula: Formel
+    known: {label: Bekannte Werte, description: "Nach Buchstabe der Formel, mit Einheit, z. B. t = 3 s. Standard g = 9.81 m/s²."}
+    unknown: {label: Unbekannte, description: "Gesuchter Buchstabe; Standard: der fehlende."}
+    unit: {label: Einheit, description: "Einheit der Antwort, z. B. km/h."}
+  choices:
+    free_fall_distance: "Freier Fall: Strecke (h = g·t²/2)"
+    free_fall_speed: "Freier Fall: Geschwindigkeit (v = g·t)"
+    speed: "Konstante Geschwindigkeit (v = d/t)"
+    acceleration: "Beschleunigung (a = v/t)"
+    newton: "Kraft (F = m·a)"
+    weight: "Gewichtskraft (F = m·g)"
+    ohm: "Ohmsches Gesetz (U = R·I)"
+    electric_power: "Elektrische Leistung (P = U·I)"
+    kinetic_energy: "Kinetische Energie (E = m·v²/2)"
+    potential_energy: "Potentielle Energie (E = m·g·h)"
+    work: "Arbeit (W = F·d)"
+    power: "Leistung (P = E/t)"
+    pressure: "Druck (p = F/A)"
+    density: "Dichte (ρ = m/V)"
+    heat: "Wärme (Q = m·c·ΔT)"
+it:
+  title: Formule di fisica
+  description: Formule di fisica scolastiche risolte per qualsiasi incognita, con conversione delle unità (caduta libera, velocità, forza, legge di Ohm, energia, potenza, pressione, densità, calore).
+  fields:
+    formula: Formula
+    known: {label: Valori noti, description: "Per lettera della formula, con l'unità, ad es. t = 3 s. g = 9.81 m/s² predefinito."}
+    unknown: {label: Incognita, description: "Lettera da calcolare; predefinito: quella mancante."}
+    unit: {label: Unità, description: "Unità della risposta, ad es. km/h."}
+  choices:
+    free_fall_distance: "Caduta libera: distanza (h = g·t²/2)"
+    free_fall_speed: "Caduta libera: velocità (v = g·t)"
+    speed: "Velocità costante (v = d/t)"
+    acceleration: "Accelerazione (a = v/t)"
+    newton: "Forza (F = m·a)"
+    weight: "Peso (F = m·g)"
+    ohm: "Legge di Ohm (U = R·I)"
+    electric_power: "Potenza elettrica (P = U·I)"
+    kinetic_energy: "Energia cinetica (E = m·v²/2)"
+    potential_energy: "Energia potenziale (E = m·g·h)"
+    work: "Lavoro (W = F·d)"
+    power: "Potenza (P = E/t)"
+    pressure: "Pressione (p = F/A)"
+    density: "Densità (ρ = m/V)"
+    heat: "Calore (Q = m·c·ΔT)"

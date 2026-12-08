@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "Root": {
+      "properties": {
+        "set": {
+          "description": "Solution set number (systems can have several).",
+          "title": "Set",
+          "type": "integer"
+        },
+        "variable": {
+          "title": "Variable",
+          "type": "string"
+        },
+        "exact": {
+          "description": "Exact value, e.g. 5/2 or (3 + sqrt(13))/2.",
+          "title": "Exact",
+          "type": "string"
+        },
+        "decimal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Decimal value; null when it has parameters.",
+          "title": "Decimal"
+        }
+      },
+      "required": [
+        "set",
+        "variable",
+        "exact",
+        "decimal"
+      ],
+      "title": "Root",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "equations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Equations",
+      "type": "array"
+    },
+    "unknowns": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unknowns",
+      "type": "array"
+    },
+    "kind": {
+      "enum": [
+        "polynomial",
+        "rational",
+        "linear_system",
+        "nonlinear_system",
+        "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "degree": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Degree"
+    },
+    "discriminant": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Discriminant"
+    },
+    "solutions": {
+      "description": "Real solutions, sorted.",
+      "items": {
+        "$ref": "#/$defs/Root"
+      },
+      "title": "Solutions",
+      "type": "array"
+    },
+    "solution_sets": {
+      "description": "Number of real solutions (sets for systems).",
+      "title": "Solution Sets",
+      "type": "integer"
+    },
+    "complex_solutions": {
+      "description": "Non-real solutions, as text.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Complex Solutions",
+      "type": "array"
+    },
+    "infinite": {
+      "title": "Infinite",
+      "type": "boolean"
+    },
+    "general_solution": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "General Solution"
+    },
+    "excluded": {
+      "description": "Values that make a denominator zero.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded",
+      "type": "array"
+    },
+    "exact": {
+      "description": "False when a root has no closed form (CRootOf).",
+      "title": "Exact",
+      "type": "boolean"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "equations",
+    "unknowns",
+    "kind",
+    "degree",
+    "discriminant",
+    "solutions",
+    "solution_sets",
+    "complex_solutions",
+    "infinite",
+    "general_solution",
+    "excluded",
+    "exact",
+    "steps"
+  ],
+  "title": "SolveResult",
+  "type": "object"
+}

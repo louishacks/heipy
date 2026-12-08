@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "DerivativeInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "derivative",
+          "title": "Operation",
+          "type": "string"
+        },
+        "expression": {
+          "description": "Function, e.g. x^3 - 2x + sin(x).",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Expression",
+          "type": "string"
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "maxLength": 10,
+              "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default: the only letter, or x.",
+          "title": "Variable"
+        },
+        "order": {
+          "default": 1,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Order",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "expression"
+      ],
+      "title": "DerivativeInput",
+      "type": "object"
+    },
+    "IntegralInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "integral",
+          "title": "Operation",
+          "type": "string"
+        },
+        "expression": {
+          "description": "Integrand, e.g. 3x^2 + 1.",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Expression",
+          "type": "string"
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "maxLength": 10,
+              "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default: the only letter, or x.",
+          "title": "Variable"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lower bound; oo = ∞.",
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper bound; oo = ∞.",
+          "title": "Upper"
+        }
+      },
+      "required": [
+        "operation",
+        "expression"
+      ],
+      "title": "IntegralInput",
+      "type": "object"
+    },
+    "LimitInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "limit",
+          "title": "Operation",
+          "type": "string"
+        },
+        "expression": {
+          "description": "Function, e.g. sin(x)/x.",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Expression",
+          "type": "string"
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "maxLength": 10,
+              "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default: the only letter, or x.",
+          "title": "Variable"
+        },
+        "point": {
+          "description": "Point approached, e.g. 0, 2 or oo (∞).",
+          "maxLength": 50,
+          "title": "Point",
+          "type": "string"
+        },
+        "direction": {
+          "default": "both",
+          "enum": [
+            "both",
+            "left",
+            "right"
+          ],
+          "title": "Direction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "expression",
+        "point"
+      ],
+      "title": "LimitInput",
+      "type": "object"
+    }
+  },
+  "description": "One derivative, integral or limit, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "derivative": "#/$defs/DerivativeInput",
+      "integral": "#/$defs/IntegralInput",
+      "limit": "#/$defs/LimitInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DerivativeInput"
+    },
+    {
+      "$ref": "#/$defs/IntegralInput"
+    },
+    {
+      "$ref": "#/$defs/LimitInput"
+    }
+  ],
+  "title": "CalculusInput"
+}

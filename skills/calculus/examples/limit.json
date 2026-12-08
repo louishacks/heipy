@@ -1,0 +1,1 @@
+{"operation": "limit", "expression": "sin(x)/x", "point": "0"}

@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "equations": {
+      "description": "One or more equations, e.g. ['2x^2 - 3x - 5 = 0'] or ['x + y = 10', 'x - y = 2']. Operators + - * / ^, parentheses, implicit products (2x), sqrt, root(x, n), sin, cos, tan, exp, ln, log(x, base), abs, pi, e.",
+      "items": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Equations",
+      "type": "array"
+    },
+    "unknowns": {
+      "anyOf": [
+        {
+          "items": {
+            "maxLength": 10,
+            "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Letters to solve for; other letters are parameters. Default: all.",
+      "title": "Unknowns"
+    }
+  },
+  "required": [
+    "equations"
+  ],
+  "title": "SolveInput",
+  "type": "object"
+}

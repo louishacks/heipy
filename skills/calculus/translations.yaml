@@ -1,0 +1,57 @@
+fr:
+  title: Dérivées, intégrales et limites
+  description: Dérivées, primitives, intégrales définies et limites d'une fonction, calculées exactement avec SymPy et vérifiées numériquement, avec les étapes.
+  operations:
+    derivative: Dérivée
+    integral: Intégrale
+    limit: Limite
+  fields:
+    expression: {label: Fonction, description: "Par ex. x^3 - 2x + sin(x). Opérateurs + - * / ^, sqrt, sin, cos, exp, ln."}
+    variable: {label: Variable, description: "Par défaut : la seule lettre, ou x."}
+    order: Ordre de la dérivée
+    lower: {label: Borne inférieure, description: "Vide pour une primitive ; oo = infini."}
+    upper: {label: Borne supérieure, description: "Vide pour une primitive ; oo = infini."}
+    point: {label: Point, description: "Valeur vers laquelle tend la variable, par ex. 0 ou oo (infini)."}
+    direction: Côté
+  choices:
+    both: Des deux côtés
+    left: Par la gauche
+    right: Par la droite
+de:
+  title: Ableitungen, Integrale und Grenzwerte
+  description: Ableitungen, Stammfunktionen, bestimmte Integrale und Grenzwerte einer Funktion, exakt mit SymPy berechnet und numerisch geprüft, mit Rechenschritten.
+  operations:
+    derivative: Ableitung
+    integral: Integral
+    limit: Grenzwert
+  fields:
+    expression: {label: Funktion, description: "Z. B. x^3 - 2x + sin(x). Operatoren + - * / ^, sqrt, sin, cos, exp, ln."}
+    variable: {label: Variable, description: "Standard: der einzige Buchstabe, sonst x."}
+    order: Ordnung der Ableitung
+    lower: {label: Untere Grenze, description: "Leer für eine Stammfunktion; oo = unendlich."}
+    upper: {label: Obere Grenze, description: "Leer für eine Stammfunktion; oo = unendlich."}
+    point: {label: Stelle, description: "Wert, gegen den die Variable strebt, z. B. 0 oder oo (unendlich)."}
+    direction: Seite
+  choices:
+    both: Beidseitig
+    left: Von links
+    right: Von rechts
+it:
+  title: Derivate, integrali e limiti
+  description: Derivate, primitive, integrali definiti e limiti di una funzione, calcolati esattamente con SymPy e verificati numericamente, con i passaggi.
+  operations:
+    derivative: Derivata
+    integral: Integrale
+    limit: Limite
+  fields:
+    expression: {label: Funzione, description: "Ad es. x^3 - 2x + sin(x). Operatori + - * / ^, sqrt, sin, cos, exp, ln."}
+    variable: {label: Variabile, description: "Predefinito: l'unica lettera, oppure x."}
+    order: Ordine della derivata
+    lower: {label: Estremo inferiore, description: "Vuoto per una primitiva; oo = infinito."}
+    upper: {label: Estremo superiore, description: "Vuoto per una primitiva; oo = infinito."}
+    point: {label: Punto, description: "Valore a cui tende la variabile, ad es. 0 o oo (infinito)."}
+    direction: Lato
+  choices:
+    both: Da entrambi i lati
+    left: Da sinistra
+    right: Da destra
