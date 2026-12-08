@@ -1,0 +1,45 @@
+fr:
+  title: Algèbre linéaire
+  description: Déterminant, matrice inverse, rang, forme échelonnée réduite, système A x = b, produit et valeurs propres, en fractions exactes et avec les opérations sur les lignes.
+  fields:
+    operation: Calcul
+    a: {label: Matrice A, description: "Une ligne par ligne de la matrice, coefficients séparés par des espaces, par ex. 2 1 -1 ; fractions comme 1/3."}
+    b: {label: Second membre b ou matrice B, description: "Système : un nombre par équation. Produit : la matrice B, une ligne par ligne."}
+  choices:
+    determinant: Déterminant
+    inverse: Matrice inverse
+    rank: Rang
+    rref: Forme échelonnée réduite
+    solve: Système linéaire A x = b
+    multiply: Produit de matrices
+    eigenvalues: Valeurs propres
+de:
+  title: Lineare Algebra
+  description: Determinante, inverse Matrix, Rang, reduzierte Stufenform, Gleichungssystem A x = b, Produkt und Eigenwerte, mit exakten Brüchen und den Zeilenumformungen.
+  fields:
+    operation: Berechnung
+    a: {label: Matrix A, description: "Eine Zeile pro Matrixzeile, Einträge durch Leerzeichen getrennt, z. B. 2 1 -1; Brüche als 1/3."}
+    b: {label: Rechte Seite b oder Matrix B, description: "Gleichungssystem: eine Zahl pro Gleichung. Produkt: Matrix B, eine Zeile pro Matrixzeile."}
+  choices:
+    determinant: Determinante
+    inverse: Inverse Matrix
+    rank: Rang
+    rref: Reduzierte Stufenform
+    solve: Lineares Gleichungssystem A x = b
+    multiply: Matrixprodukt
+    eigenvalues: Eigenwerte
+it:
+  title: Algebra lineare
+  description: Determinante, matrice inversa, rango, forma a scala ridotta, sistema A x = b, prodotto e autovalori, con frazioni esatte e le operazioni sulle righe.
+  fields:
+    operation: Calcolo
+    a: {label: Matrice A, description: "Una riga per riga della matrice, elementi separati da spazi, ad es. 2 1 -1; frazioni come 1/3."}
+    b: {label: Termine noto b o matrice B, description: "Sistema: un numero per equazione. Prodotto: la matrice B, una riga per riga."}
+  choices:
+    determinant: Determinante
+    inverse: Matrice inversa
+    rank: Rango
+    rref: Forma a scala ridotta
+    solve: Sistema lineare A x = b
+    multiply: Prodotto di matrici
+    eigenvalues: Autovalori

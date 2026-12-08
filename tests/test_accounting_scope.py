@@ -30,8 +30,6 @@ DECLINED = [
     ("Quel compte du plan comptable PME pour les frais de leasing d'un véhicule ?", BOOKKEEPING),
     ("Réserve latente sur un stock de marchandises de CHF 90'000 : combien ?", BOOKKEEPING),
     ("Part privée voiture de société 2026 pour un véhicule acheté CHF 48'000 HT ?", BOOKKEEPING),
-    ("Taux d'intérêt admis par l'AFC sur un prêt actionnaire en 2026 ?", BOOKKEEPING),
-    ("Muss ich nach Swiss GAAP FER abschliessen?", FRAMEWORKS),
     ("Wie bilanziere ich Leasing nach IFRS 16?", FRAMEWORKS),
     ("Comment consolider les comptes de nos filiales ?", FRAMEWORKS),
     ("Quanto pagherà la SA di imposta sull'utile in Ticino?", TAXES),
@@ -99,6 +97,31 @@ LOT_2 = [
 
 @pytest.mark.parametrize(("query", "skill"), LOT_2)
 def test_lot_2_questions_reach_their_skill(query: str, skill: str) -> None:
+    assert out_of_scope(query) is None
+    allowed = [s for s in SKILLS if offered(query, s)]
+    assert skill in [s.name for s in shortlist(query, allowed, 5)]
+
+
+# Covered since lots 3 and 4.
+LOT_3_4 = [
+    (
+        "Taux d'intérêt admis par l'AFC sur un prêt actionnaire en 2026 ?",
+        "swiss-shareholder-loan-interest",
+    ),
+    ("Muss ich nach Swiss GAAP FER abschliessen?", "swiss-gaap-fer-size"),
+    ("Kern-FER oder alle FER bei 12 Mio. Bilanzsumme?", "swiss-gaap-fer-size"),
+    ("Décompte TVA du 2e trimestre : chiffre 200 = 300 000, montant à payer ?", "swiss-vat-return"),
+    (
+        "Umsatzabstimmung MWST: verbuchter Umsatz gegen die vier Abrechnungen",
+        "swiss-vat-reconciliation",
+    ),
+    ("Lohnabstimmung: verbuchte Löhne gegen die AHV-Lohnsumme", "swiss-payroll-reconciliation"),
+    ("Höchstzins auf einem Aktionärsdarlehen 2026?", "swiss-shareholder-loan-interest"),
+]
+
+
+@pytest.mark.parametrize(("query", "skill"), LOT_3_4)
+def test_lot_3_and_4_questions_reach_their_skill(query: str, skill: str) -> None:
     assert out_of_scope(query) is None
     allowed = [s for s in SKILLS if offered(query, s)]
     assert skill in [s.name for s in shortlist(query, allowed, 5)]

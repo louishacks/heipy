@@ -1,0 +1,98 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "year": {
+      "description": "Year of the interest.",
+      "maximum": 2100,
+      "minimum": 2000,
+      "title": "Year",
+      "type": "integer"
+    },
+    "loan": {
+      "description": "to_shareholder: the company lends to a shareholder; the others: a shareholder lends to the company (real estate or operating loan).",
+      "enum": [
+        "to_shareholder",
+        "real_estate_housing",
+        "real_estate_industry",
+        "operating_trading",
+        "operating_holding"
+      ],
+      "title": "Loan",
+      "type": "string"
+    },
+    "amount": {
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+    },
+    "financed_by_debt": {
+      "default": false,
+      "description": "Loan to a shareholder financed with borrowed money.",
+      "title": "Financed By Debt",
+      "type": "boolean"
+    },
+    "own_cost": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Interest the company pays on its own debt.",
+      "title": "Own Cost"
+    },
+    "market_value": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Market value of the property (real estate loans).",
+      "title": "Market Value"
+    },
+    "rate_charged": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Interest rate agreed.",
+      "title": "Rate Charged"
+    },
+    "months": {
+      "default": 12,
+      "description": "Months of the year the loan ran.",
+      "maximum": 12,
+      "minimum": 1,
+      "title": "Months",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "year",
+    "loan",
+    "amount"
+  ],
+  "title": "LoanRequest",
+  "type": "object"
+}

@@ -1,0 +1,1 @@
+{"text": "Konto;Bezeichnung;Saldo;Vorjahr\n1020;Bank;50000;40000\n1100;Debitoren;30000;10000\n2000;Kreditoren;-20000;-15000\n2800;Aktienkapital;-50000;-50000\n3400;Erlös;-200000;-180000\n4000;Material;80000;70000\n5000;Personal;90000;100000\n6000;Raum;20000;25000\n", "threshold": 10000}

@@ -24,3 +24,32 @@ jobs:
       - run: uv run ruff format --check src tests
       - run: uv run mypy
       - run: uv run pytest
+
+  # Accessibility of the web app in Chromium (axe-core): every kind of page and the main flows,
+  # four languages, desktop and phone widths. Offline server with a scripted model: no paid call.
+  browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests/browser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - run: uv sync --locked
+        working-directory: .
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the offline server
+        working-directory: .
+        run: |
+          uv run python scripts/ui_server.py 8765 > /tmp/ui_server.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8765/health > /dev/null && exit 0; sleep 1; done
+          cat /tmp/ui_server.log; exit 1
+      - run: npm run a11y

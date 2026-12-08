@@ -1,0 +1,69 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "year": {
+      "maximum": 2100,
+      "minimum": 2025,
+      "title": "Year",
+      "type": "integer"
+    },
+    "booked_wages": {
+      "description": "Gross wages in the books (accounts 5000...).",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Booked Wages",
+      "type": "number"
+    },
+    "ahv_wages": {
+      "description": "AHV wages declared to the compensation fund.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Ahv Wages",
+      "type": "number"
+    },
+    "alv_wages": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Wages subject to ALV (each salary up to the ceiling).",
+      "title": "Alv Wages"
+    },
+    "booked_contributions": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "AHV/IV/EO (and ALV) contributions booked, employee and employer sides.",
+      "title": "Booked Contributions"
+    },
+    "tolerance": {
+      "default": 0,
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Tolerance",
+      "type": "number"
+    }
+  },
+  "required": [
+    "year",
+    "booked_wages",
+    "ahv_wages"
+  ],
+  "title": "PayrollReconciliationRequest",
+  "type": "object"
+}

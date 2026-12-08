@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+routing:
+  require: [FER, RPC, GAAP, Kern-FER]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - company.fer_size
+  - company.verify_fer_size
+result: fer
+workflow:
+  - id: fer
+    tool: company.fer_size
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${fer.output}"
+
+  - id: verify
+    tool: company.verify_fer_size
+    input:
+      request: "${inputs}"
+      computed: "${fer.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, fer]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

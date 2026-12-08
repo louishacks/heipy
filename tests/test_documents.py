@@ -178,3 +178,41 @@ async def test_long_document_is_refused_not_cut() -> None:
     doc = read_document("long.txt", ("x" * 100 + "\n").encode() * (MAX_MODEL_CHARS // 100 + 5))
     with pytest.raises(InputValidationError, match="at most"):
         await rt.prefill_document(doc, skill="swiss-vat")
+
+
+TEAM_CSV = "Nom;Salaire mensuel brut;Âge\nAnna Muster;6500;34\nLuca Rossi;5200,50;28\n".encode()
+
+
+async def test_headers_that_name_no_field_ask_the_person_for_the_columns() -> None:
+    rt, model = runtime([])  # a model is set but never asked: the person chooses the columns
+    doc = read_document("team.csv", TEAM_CSV)
+    draft = await rt.prefill_document(doc, skill="swiss-payroll-batch")
+    assert draft.status == "columns" and not draft.values and model is not None
+    assert not model.requests
+    choice = draft.columns
+    assert choice is not None and choice.header == ["Nom", "Salaire mensuel brut", "Âge"]
+    assert choice.preview[0] == ["Anna Muster", "6500", "34"]
+    targets = {c.path: c for c in choice.targets}
+    assert targets["employees/name"].required and targets["employees/gross_salary"].required
+    assert not targets["employees/age"].required and targets["employees/age"].found == "Âge"
+    assert targets["employees/name"].found is None  # "Nom" is not "name"
+
+    columns = {"employees/name": "Nom", "employees/gross_salary": "Salaire mensuel brut",
+               "employees/age": "Âge", "employees/salaries_per_year": ""}  # fmt: skip
+    draft = await rt.prefill_document(doc, skill="swiss-payroll-batch", columns=columns)
+    assert draft.status in ("ready", "review")
+    assert draft.values["employees"] == [
+        {"name": "Anna Muster", "gross_salary": 6500.0, "age": 34},
+        {"name": "Luca Rossi", "gross_salary": 5200.5, "age": 28},
+    ]
+    by = {f.path: f for f in draft.fields}
+    assert by["employees/1/gross_salary"].location == "row 2, column 'Salaire mensuel brut'"
+
+
+async def test_a_required_column_left_out_asks_again() -> None:
+    rt, _ = runtime()
+    doc = read_document("team.csv", TEAM_CSV)
+    draft = await rt.prefill_document(
+        doc, skill="swiss-payroll-batch", columns={"employees/name": "Nom"}
+    )
+    assert draft.status == "columns"

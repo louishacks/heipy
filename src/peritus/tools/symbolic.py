@@ -824,11 +824,55 @@ def _verify_solve(req: dict[str, Any]) -> dict[str, Any]:
     return {"checks": checks, "conditions": conditions}
 
 
+def _propagate(req: dict[str, Any]) -> dict[str, Any]:
+    """Value and first-order partial derivatives of an expression at the given point."""
+    import sympy as sp
+
+    tree = _no_equals(req["expression"])
+    f = _sympy(tree, sp)
+    point = {sp.Symbol(k): sp.Rational(v) for k, v in req["values"].items()}
+    missing = sorted(str(s) for s in f.free_symbols if s not in point)
+    if missing:
+        raise ToolError(f"No value for {', '.join(missing)}")
+    value = _float(f.subs(point))
+    if value is None:
+        raise ToolError("The formula has no real value at these values")
+    partials = []
+    for name in req["values"]:
+        d = sp.simplify(sp.diff(f, sp.Symbol(name)))
+        at = _float(d.subs(point))
+        if at is None:
+            raise ToolError(f"The derivative with respect to {name} is not defined here")
+        partials.append({"name": name, "derivative": _text(d), "at_point": at})
+    return {"value": value, "partials": partials}
+
+
+def _verify_propagate(req: dict[str, Any]) -> dict[str, Any]:
+    """Value and partial derivatives again, numerically with mpmath (central differences)."""
+    import mpmath
+
+    mpmath.mp.dps = 30
+    tree = _no_equals(req["expression"])
+    env = {k: mpmath.mpf(Fraction(v).numerator) / Fraction(v).denominator
+           for k, v in req["values"].items()}  # fmt: skip
+    value = float(_mp(tree, env, mpmath))
+    partials = {}
+    for name in env:
+
+        def g(x: Any, name: str = name) -> Any:
+            return _mp(tree, {**env, name: x}, mpmath)
+
+        partials[name] = float(mpmath.diff(g, env[name]))
+    return {"value": value, "partials": partials}
+
+
 OPERATIONS = {
     "solve": _solve,
     "calculus": _calculus,
     "verify_solve": _verify_solve,
     "verify_calculus": _verify_calculus,
+    "propagate": _propagate,
+    "verify_propagate": _verify_propagate,
 }
 
 WORKER = Worker(

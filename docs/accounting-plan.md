@@ -90,6 +90,47 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 - Not covered: the net tax rate method return, the old and new rate columns of a period
   across a rate change, the reconciliation by rate.
 
+## Lot 4 (done, except bookings from camt)
+
+- `tools/company.py`, skill `swiss-shareholder-loan-interest`: ESTV circular 2-218-DV-2026
+  (29 January 2026, checked 2026-12-08): minimum on loans to shareholders (3/4 %, or own
+  cost plus 1/2 % up to CHF 10 m and 1/4 % above), maximum on loans from shareholders (real
+  estate: 1 1/4 % or 1 3/4 % up to 2/3 of the market value, 2 % or 2 1/2 % on the rest;
+  operating loans: 3 1/2 % or 3 % up to CHF 1 m, 1 1/2 % or 1 1/4 % above). The circular
+  lists the operating loan rates "up to" and "from" CHF 1 m; applying them by tier like the
+  real estate loans is our reading, stated in the result. Only 2026 is pinned: each
+  January the new circular must be added. Hidden distribution and 35 % withholding tax
+  when an agreed rate falls outside. Hidden equity (circular 6a) is not checked.
+- Skill `swiss-gaap-fer-size`: fer.ch size criteria (10 m, 20 m, 50 jobs, two of three
+  not exceeded in two successive years; read literally: two criteria exceeded in either
+  year rule out the core FER), FER 30 for groups, FER 31 for listed companies.
+- Skill `swiss-payroll-reconciliation`: booked wages against declared AHV wages, booked
+  contributions against AHV/IV/EO and ALV at the pinned rates of `tools/payroll.py`.
+- Out of the out-of-scope list: safe harbour and core FER terms, "Swiss GAAP FER".
+- Still to do: booking proposals from a camt.053 statement (needs the client's account
+  mapping; waiting for a real export).
+
+## Audit procedures (asked by Louis on 2026-12-08, after lots 1 to 4)
+
+A fiduciary that audits many SMEs (mostly limited audits) spends its time on the same
+procedures. `tools/audit.py` and three skills cover the first ones; none of them gives an
+opinion, each points at what the auditor looks at, and every threshold comes from the
+auditor:
+
+- `audit-analytical-review`: ratios of both years (current ratio, equity ratio, gross and
+  net margin, personnel expenses, days of sales outstanding on 365 days) and the accounts
+  whose change reaches the auditor's threshold (and share of the prior balance).
+- `audit-journal-tests`: duplicates, round amounts, weekend entries, entries after the
+  year end, voucher gaps, amounts just below an approval limit (10 % band), Benford's law on
+  first digits with the mean absolute deviation and Nigrini's ranges.
+- `audit-sample`: monetary unit sampling without expected error (Poisson factors 2.31 and
+  3.00), systematic selection from a seeded random start, so the sample can be repeated.
+- Already there: `swiss-audit-requirement` (CO 727, 727a), `swiss-closing-review` (CO 725a,
+  725b, bank against camt.053).
+- Next: confirmation letters (receivables and payables) as PDF from a sample, a draft of
+  the limited audit report (CO 729b), and journal column layouts checked on real Bexio
+  and Abacus exports.
+
 ## Corrections to the frozen task set (before any run)
 
 - The `peritus.path` of most review and annual-accounts tasks points at `result`; the

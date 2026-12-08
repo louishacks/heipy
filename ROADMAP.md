@@ -15,6 +15,10 @@ of each phase is in the git log and in the linked docs.
   `swiss-closing-entries` (accruals, delcredere, tax provision), `swiss-profit-allocation`
   (CO 672, withholding tax) and depreciation pro rata. Lot 3 done: `swiss-vat-return` (ESTV
   figures 200 to 510) and `swiss-vat-reconciliation` (books against returns, LTVA art. 72).
+  Lot 4: `swiss-shareholder-loan-interest` (ESTV safe harbour 2026), `swiss-gaap-fer-size`
+  and `swiss-payroll-reconciliation`; bookings from camt still to do. Audit procedures:
+  `audit-analytical-review`, `audit-journal-tests` (Benford), `audit-sample` (MUS); next:
+  confirmation letters and a limited audit report draft (CO 729b).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
@@ -79,6 +83,12 @@ of each phase is in the git log and in the linked docs.
   never reads text), a time- and memory-limited worker process and numerical checks with
   mpmath. Next candidates: geometry, percentages and rule of three, inequalities.
 
+- **Sciences, lot 1** ([docs/sciences.md](docs/sciences.md)): primitives `chem.molar_mass`
+  (IUPAC atomic weights), `lab.compute`, `bio.sequence`, `linalg.compute`, `measure.compute`,
+  each with an independent check; skills `lab-solutions`, `dna-sequence`, `linear-algebra`
+  and `measurement-uncertainty`, offered only when the request names their subject
+  (`routing.require`). Next: probability, enzyme kinetics and growth, more physics formulas.
+
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
@@ -136,6 +146,12 @@ of each phase is in the git log and in the linked docs.
   statistics, chemistry and biology; result tables with right-aligned numbers and amounts in
   cents, rates per period in %, no repeated "Details"; a file field (`documents` in
   `skill.yaml`) takes its file where it is, by button or drag and drop; axe 0 violations.
+- **Accessibility check in CI** (2026-12-08): axe-core in Chromium on every kind of page and the
+  main flows, four languages, desktop and phone, against an offline server with a scripted model
+  (`scripts/ui_server.py`, `tests/browser/`).
+- **CSV columns chosen by the person** (2026-12-08): when the headers of a CSV or Excel file do
+  not name the fields, the person picks the column of each value from a preview, then Python
+  reads the cells (`status: "columns"` drafts, `columns` on `/prefill/document`); no model.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep

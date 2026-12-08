@@ -17,3 +17,4 @@ deploy/tofu/*.tfstate.*
 deploy/tofu/terraform.tfvars
 deploy/tofu/.terraform.lock.hcl
 deploy/peritus.env
+node_modules/

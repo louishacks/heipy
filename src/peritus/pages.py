@@ -536,14 +536,9 @@ def skill_page(
         else ""
     )
     related_html = (
-        f'<section class="library"><h2>{_e(t(lang, "page.related"))}</h2><ul class="cards">'
+        f'<section class="library"><h2>{_e(t(lang, "page.related"))}</h2><ul class="picks related">'
         + "".join(
-            _card(
-                skill_path(lang, e.skill.name),
-                category_label(lang, e.card.category),
-                e.card.title,
-                e.card.description,
-            )
+            _link(skill_path(lang, e.skill.name), e.card.title, e.card.description)
             for e in sorted(related, key=lambda e: e.card.title)
         )
         + "</ul></section>"

@@ -282,6 +282,10 @@ computing):
   read by the same kind of parser and turned into SymPy objects (SymPy never reads text),
   computed in a worker process with a time limit, and checked numerically with mpmath
   ([symbolic-maths.md](symbolic-maths.md)).
+- Sciences ([sciences.md](sciences.md)): `chem.molar_mass`, `lab.compute`, `bio.sequence`,
+  `linalg.compute`, `measure.compute`, each with a `verify` tool that recomputes another
+  way (atoms recounted, equations with fractions, a codon table per amino acid, cofactor
+  expansion, numerical derivatives).
 - `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision
   written and percent/decimal forms. `llm` steps use it by default (`check_numbers`).

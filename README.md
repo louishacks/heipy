@@ -130,6 +130,12 @@ Display text is translated into French, German and Italian.
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
 | `swiss-vat-return` | VAT return with the effective method by the ESTV figures, 200 to 510 | ESTV form 0535, LTVA |
 | `swiss-vat-reconciliation` | Turnover, output and input tax in the books against the year's VAT returns | LTVA art. 72 |
+| `swiss-shareholder-loan-interest` | Minimum or maximum interest on shareholder loans, hidden distribution and withholding tax | ESTV circular 2-218-DV-2026 |
+| `swiss-gaap-fer-size` | Core FER or the other FER standards too, by the size criteria | Swiss GAAP FER foundation |
+| `swiss-payroll-reconciliation` | Booked wages and contributions against the AHV wage declaration | AHVG, payroll rates |
+| `audit-analytical-review` | Ratios of two years and the accounts whose change reaches the auditor's threshold | Computed |
+| `audit-journal-tests` | Journal export: duplicates, round amounts, weekends, after year end, voucher gaps, Benford | Nigrini (2012) |
+| `audit-sample` | Monetary unit sample with a repeatable seeded selection | Computed |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |
@@ -161,6 +167,10 @@ Display text is translated into French, German and Italian.
 | `equation-solver` | Equations and systems solved exactly (SymPy), with steps and every solution substituted back | Computed |
 | `calculus` | Derivatives, integrals and limits (SymPy), checked numerically | Computed |
 | `physics-formulas` | 15 school physics formulas solved for any unknown, with unit conversion | Computed |
+| `linear-algebra` | Determinant, inverse, rank, row echelon form, A x = b, product and eigenvalues with exact fractions | Computed |
+| `measurement-uncertainty` | Significant figures, mean ± standard error and t interval, propagation of uncertainty through a formula | Computed |
+| `lab-solutions` | Molar mass, molarity, dilutions, buffers (Henderson-Hasselbalch), PCR master mix, DNA/RNA from A260 | IUPAC atomic weights |
+| `dna-sequence` | GC content, reverse complement, transcription, translation, ORFs, molecular weight, primer Tm (SantaLucia 1998) | NCBI genetic code, published parameters |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |
 | `csv-data-analyzer` | Questions about a CSV or Excel table: profile, totals per group and month, duplicates, comparison of two files (DuckDB) | Your file |

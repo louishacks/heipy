@@ -1,0 +1,45 @@
+fr:
+  title: Incertitudes de mesure
+  description: Arrondi significatif, moyenne ± erreur standard et intervalle de Student de mesures répétées, propagation des incertitudes dans une formule, avec la part de chaque grandeur.
+  operations:
+    significant_figures: Chiffres significatifs
+    repeated: Mesures répétées
+    propagate: Propagation des incertitudes
+  fields:
+    number: {label: Nombre, description: "Tel qu'il est écrit, avec ses zéros, par ex. 0.004500."}
+    figures: {label: Chiffres significatifs, description: "Pour arrondir ; vide pour les compter."}
+    values: Valeurs mesurées
+    confidence: Niveau de confiance
+    unit: Unité
+    expression: {label: Formule, description: "Par ex. 4*pi^2*L/T^2 ; une lettre par grandeur."}
+    variables: {label: Grandeurs mesurées, description: "Valeur et incertitude (±) de chaque lettre."}
+de:
+  title: Messunsicherheit
+  description: Signifikant runden, Mittelwert ± Standardfehler und Student-Intervall einer Messreihe, Fehlerfortpflanzung durch eine Formel, mit dem Anteil jeder Grösse.
+  operations:
+    significant_figures: Signifikante Ziffern
+    repeated: Messreihe
+    propagate: Fehlerfortpflanzung
+  fields:
+    number: {label: Zahl, description: "So wie geschrieben, mit ihren Nullen, z. B. 0.004500."}
+    figures: {label: Signifikante Stellen, description: "Zum Runden; leer, um sie zu zählen."}
+    values: Messwerte
+    confidence: Vertrauensniveau
+    unit: Einheit
+    expression: {label: Formel, description: "Z. B. 4*pi^2*L/T^2; ein Buchstabe pro Grösse."}
+    variables: {label: Messgrössen, description: "Wert und Unsicherheit (±) jedes Buchstabens."}
+it:
+  title: Incertezza di misura
+  description: Arrotondamento significativo, media ± errore standard e intervallo di Student di misure ripetute, propagazione delle incertezze in una formula, con la quota di ogni grandezza.
+  operations:
+    significant_figures: Cifre significative
+    repeated: Misure ripetute
+    propagate: Propagazione delle incertezze
+  fields:
+    number: {label: Numero, description: "Come è scritto, con i suoi zeri, ad es. 0.004500."}
+    figures: {label: Cifre significative, description: "Per arrotondare; vuoto per contarle."}
+    values: Valori misurati
+    confidence: Livello di confidenza
+    unit: Unità
+    expression: {label: Formula, description: "Ad es. 4*pi^2*L/T^2; una lettera per grandezza."}
+    variables: {label: Grandezze misurate, description: "Valore e incertezza (±) di ogni lettera."}

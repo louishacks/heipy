@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+routing:
+  require: [journal*, Journal*, Buchungsjournal, giornale, ledger, "grand livre", Hauptbuch, "libro mastro", Benford, doublon*, Duplikat*, duplicat*, duplicate*, "montants ronds", "runde Beträge", "importi tondi", "round amounts"]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - audit.journal
+  - audit.verify_journal
+result: journal
+workflow:
+  - id: journal
+    tool: audit.journal
+    input: "${inputs}"
+    timeout_s: 20
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${journal.output}"
+
+  - id: verify
+    tool: audit.verify_journal
+    input:
+      request: "${inputs}"
+      computed: "${journal.output}"
+    timeout_s: 20
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, journal]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

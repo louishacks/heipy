@@ -109,7 +109,7 @@ _CUR = "|".join(re.escape(c) for c in sorted(_CURRENCIES, key=len, reverse=True)
 # point or comma. No sign after a digit or letter ("2020-2024" is a range).
 _NUM = (
     r"(?:(?<![\w.,'])[-+])?(?<![\w.,'])"
-    r"(?:\d{1,3}(?:[' ’ ]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|"
+    r"(?:\d{1,3}(?:[' ’ ]\d{3})+(?:[.,]\d+)?|[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|"
     r"[1-9]\d{0,2}(?:(?:\.\d{3})+,\d+|(?:\.\d{3}){2,})|\d+(?:[.,]\d+)?)"
     r"(?![\d])"
 )
@@ -137,7 +137,7 @@ def parse_number(raw: str) -> float:
     '1.250.000' -> 1250000. A single dot is a decimal point ('8.000' -> 8): see
     `dot_thousands` for the other reading."""
     token = re.sub(r"[' ’ ]", "", raw)
-    if re.fullmatch(r"[-+]?\d{1,3}(,\d{3})+(\.\d+)?", token):
+    if re.fullmatch(r"[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?", token):  # 0,002 is a decimal
         token = token.replace(",", "")
     elif re.fullmatch(r"[-+]?[1-9]\d{0,2}((\.\d{3})+,\d+|(\.\d{3}){2,})", token):
         token = token.replace(".", "").replace(",", ".")
