@@ -1,0 +1,42 @@
+fr:
+  title: Cinétique enzymatique et croissance
+  description: Km et Vmax de Michaelis-Menten par ajustement non linéaire (avec erreurs types et R²), et croissance exponentielle de cellules ou de bactéries (taux spécifique, temps de doublement, générations).
+  operations:
+    michaelis_menten: Michaelis-Menten (Km, Vmax)
+    growth: Courbe de croissance
+  fields:
+    substrate: Concentrations de substrat
+    rate: Vitesses initiales
+    substrate_unit: Unité du substrat
+    rate_unit: Unité de vitesse
+    times: Temps
+    values: {label: Mesures, description: "DO, cellules/mL ou biomasse, dans l'ordre des temps."}
+    time_unit: Unité de temps
+de:
+  title: Enzymkinetik und Wachstum
+  description: Km und Vmax nach Michaelis-Menten mit nichtlinearer Anpassung (mit Standardfehlern und R²) und exponentielles Wachstum von Zellen oder Bakterien (spezifische Wachstumsrate, Verdopplungszeit, Generationen).
+  operations:
+    michaelis_menten: Michaelis-Menten (Km, Vmax)
+    growth: Wachstumskurve
+  fields:
+    substrate: Substratkonzentrationen
+    rate: Anfangsgeschwindigkeiten
+    substrate_unit: Einheit des Substrats
+    rate_unit: Einheit der Geschwindigkeit
+    times: Zeiten
+    values: {label: Messwerte, description: "OD, Zellen/mL oder Biomasse, in der Reihenfolge der Zeiten."}
+    time_unit: Zeiteinheit
+it:
+  title: Cinetica enzimatica e crescita
+  description: Km e Vmax di Michaelis-Menten con adattamento non lineare (con errori standard e R²) e crescita esponenziale di cellule o batteri (tasso specifico, tempo di raddoppio, generazioni).
+  operations:
+    michaelis_menten: Michaelis-Menten (Km, Vmax)
+    growth: Curva di crescita
+  fields:
+    substrate: Concentrazioni di substrato
+    rate: Velocità iniziali
+    substrate_unit: Unità del substrato
+    rate_unit: Unità di velocità
+    times: Tempi
+    values: {label: Misure, description: "OD, cellule/mL o biomassa, nell'ordine dei tempi."}
+    time_unit: Unità di tempo

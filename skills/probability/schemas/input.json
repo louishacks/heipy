@@ -1,0 +1,284 @@
+{
+  "$defs": {
+    "BinomialInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "binomial",
+          "title": "Operation",
+          "type": "string"
+        },
+        "n": {
+          "description": "Number of trials.",
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "p": {
+          "description": "Probability of success in one trial (0 to 1).",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "P",
+          "type": "number"
+        },
+        "event": {
+          "description": "equal, at_most, less_than, at_least, more_than, between.",
+          "enum": [
+            "equal",
+            "at_most",
+            "less_than",
+            "at_least",
+            "more_than",
+            "between"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "k": {
+          "description": "Number of successes (lower bound for between).",
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "K",
+          "type": "integer"
+        },
+        "k2": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper bound for between.",
+          "title": "K2"
+        }
+      },
+      "required": [
+        "operation",
+        "n",
+        "p",
+        "event",
+        "k"
+      ],
+      "title": "BinomialInput",
+      "type": "object"
+    },
+    "CombinatoricsInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "combinatorics",
+          "title": "Operation",
+          "type": "string"
+        },
+        "kind": {
+          "description": "n!, C(n,k), P(n,k), C(n+k-1,k) or n^k.",
+          "enum": [
+            "factorial",
+            "combinations",
+            "permutations",
+            "combinations_with_repetition",
+            "arrangements_with_repetition"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "n": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "k": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "K"
+        }
+      },
+      "required": [
+        "operation",
+        "kind",
+        "n"
+      ],
+      "title": "CombinatoricsInput",
+      "type": "object"
+    },
+    "NormalInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "normal",
+          "title": "Operation",
+          "type": "string"
+        },
+        "mean": {
+          "description": "Mean μ.",
+          "title": "Mean",
+          "type": "number"
+        },
+        "sd": {
+          "description": "Standard deviation σ.",
+          "exclusiveMinimum": 0,
+          "title": "Sd",
+          "type": "number"
+        },
+        "event": {
+          "description": "P(X < x), P(X > x), P(a < X < b), or the x with P(X < x) = probability.",
+          "enum": [
+            "below",
+            "above",
+            "between",
+            "quantile"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Value x (lower bound for between).",
+          "title": "X"
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper bound for between.",
+          "title": "X2"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For quantile.",
+          "title": "Probability"
+        }
+      },
+      "required": [
+        "operation",
+        "mean",
+        "sd",
+        "event"
+      ],
+      "title": "NormalInput",
+      "type": "object"
+    },
+    "PoissonInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "poisson",
+          "title": "Operation",
+          "type": "string"
+        },
+        "rate": {
+          "description": "Mean number of events λ in the interval.",
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Rate",
+          "type": "number"
+        },
+        "event": {
+          "enum": [
+            "equal",
+            "at_most",
+            "less_than",
+            "at_least",
+            "more_than",
+            "between"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "k": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "K",
+          "type": "integer"
+        },
+        "k2": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "K2"
+        }
+      },
+      "required": [
+        "operation",
+        "rate",
+        "event",
+        "k"
+      ],
+      "title": "PoissonInput",
+      "type": "object"
+    }
+  },
+  "description": "One probability or counting question, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "binomial": "#/$defs/BinomialInput",
+      "combinatorics": "#/$defs/CombinatoricsInput",
+      "normal": "#/$defs/NormalInput",
+      "poisson": "#/$defs/PoissonInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/BinomialInput"
+    },
+    {
+      "$ref": "#/$defs/PoissonInput"
+    },
+    {
+      "$ref": "#/$defs/NormalInput"
+    },
+    {
+      "$ref": "#/$defs/CombinatoricsInput"
+    }
+  ],
+  "title": "ProbInput"
+}

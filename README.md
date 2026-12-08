@@ -163,10 +163,12 @@ Display text is translated into French, German and Italian.
 | `exact-calculator` | Arithmetic with exact fractions, so the model never computes in its head | Computed |
 | `equation-solver` | Equations and systems solved exactly (SymPy), with steps and every solution substituted back | Computed |
 | `calculus` | Derivatives, integrals and limits (SymPy), checked numerically | Computed |
-| `physics-formulas` | 15 school physics formulas solved for any unknown, with unit conversion | Computed |
+| `physics-formulas` | 26 school physics formulas (mechanics, electricity, ideal gas, waves, photons, gravitation, Coulomb) solved for any unknown, with unit conversion | Computed |
 | `linear-algebra` | Determinant, inverse, rank, row echelon form, A x = b, product and eigenvalues with exact fractions | Computed |
 | `measurement-uncertainty` | Significant figures, mean ± standard error and t interval, propagation of uncertainty through a formula | Computed |
 | `lab-solutions` | Molar mass, molarity, dilutions, buffers (Henderson-Hasselbalch), PCR master mix, DNA/RNA from A260 | IUPAC atomic weights |
+| `probability` | Binomial, Poisson and normal probabilities and quantiles, factorials, combinations and permutations | Computed |
+| `enzyme-kinetics` | Michaelis-Menten Km and Vmax (non-linear fit, Lineweaver-Burk shown), growth rate and doubling time | Computed |
 | `dna-sequence` | GC content, reverse complement, transcription, translation, ORFs, molecular weight, primer Tm (SantaLucia 1998) | NCBI genetic code, published parameters |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |

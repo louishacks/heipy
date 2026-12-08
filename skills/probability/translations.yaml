@@ -1,0 +1,108 @@
+fr:
+  title: Probabilités et dénombrement
+  description: Probabilités binomiales et de Poisson (exactement, au plus, au moins, entre), loi normale avec quantiles et z, factorielles, combinaisons et permutations, vérifiées par un second calcul.
+  operations:
+    binomial: Loi binomiale
+    poisson: Loi de Poisson
+    normal: Loi normale
+    combinatorics: Dénombrement
+  fields:
+    n: {label: n, description: "Nombre d'essais, ou d'éléments."}
+    p: {label: Probabilité de succès p, description: "Entre 0 et 1, par ex. 0.3 pour 30 %."}
+    event: Événement
+    k: {label: k, description: "Nombre de succès (borne inférieure pour « entre »)."}
+    k2: Borne supérieure
+    rate: {label: Moyenne λ, description: "Nombre moyen d'événements dans l'intervalle."}
+    mean: Moyenne μ
+    sd: Écart-type σ
+    x: Valeur x
+    x2: Borne supérieure
+    probability: Probabilité (pour un quantile)
+    kind: Type de dénombrement
+  choices:
+    equal: Exactement k
+    at_most: Au plus k
+    less_than: Moins de k
+    at_least: Au moins k
+    more_than: Plus de k
+    between: Entre k et k2
+    below: En dessous de x
+    above: Au-dessus de x
+    quantile: Quantile (x pour une probabilité)
+    factorial: Factorielle n!
+    combinations: Combinaisons C(n, k)
+    permutations: Arrangements P(n, k)
+    combinations_with_repetition: Combinaisons avec répétition
+    arrangements_with_repetition: Arrangements avec répétition (n^k)
+de:
+  title: Wahrscheinlichkeit und Kombinatorik
+  description: Binomial- und Poisson-Wahrscheinlichkeiten (genau, höchstens, mindestens, zwischen), Normalverteilung mit Quantilen und z-Werten, Fakultäten, Kombinationen und Permutationen, mit einer zweiten Rechnung geprüft.
+  operations:
+    binomial: Binomialverteilung
+    poisson: Poisson-Verteilung
+    normal: Normalverteilung
+    combinatorics: Kombinatorik
+  fields:
+    n: {label: n, description: "Anzahl Versuche oder Elemente."}
+    p: {label: Erfolgswahrscheinlichkeit p, description: "Zwischen 0 und 1, z. B. 0.3 für 30 %."}
+    event: Ereignis
+    k: {label: k, description: "Anzahl Erfolge (untere Grenze für «zwischen»)."}
+    k2: Obere Grenze
+    rate: {label: Mittelwert λ, description: "Mittlere Anzahl Ereignisse im Intervall."}
+    mean: Mittelwert μ
+    sd: Standardabweichung σ
+    x: Wert x
+    x2: Obere Grenze
+    probability: Wahrscheinlichkeit (für ein Quantil)
+    kind: Art der Abzählung
+  choices:
+    equal: Genau k
+    at_most: Höchstens k
+    less_than: Weniger als k
+    at_least: Mindestens k
+    more_than: Mehr als k
+    between: Zwischen k und k2
+    below: Unter x
+    above: Über x
+    quantile: Quantil (x zu einer Wahrscheinlichkeit)
+    factorial: Fakultät n!
+    combinations: Kombinationen C(n, k)
+    permutations: Variationen P(n, k)
+    combinations_with_repetition: Kombinationen mit Wiederholung
+    arrangements_with_repetition: Variationen mit Wiederholung (n^k)
+it:
+  title: Probabilità e calcolo combinatorio
+  description: Probabilità binomiali e di Poisson (esattamente, al massimo, almeno, tra), distribuzione normale con quantili e z, fattoriali, combinazioni e permutazioni, verificate con un secondo calcolo.
+  operations:
+    binomial: Distribuzione binomiale
+    poisson: Distribuzione di Poisson
+    normal: Distribuzione normale
+    combinatorics: Calcolo combinatorio
+  fields:
+    n: {label: n, description: "Numero di prove o di elementi."}
+    p: {label: Probabilità di successo p, description: "Tra 0 e 1, ad es. 0.3 per 30 %."}
+    event: Evento
+    k: {label: k, description: "Numero di successi (limite inferiore per «tra»)."}
+    k2: Limite superiore
+    rate: {label: Media λ, description: "Numero medio di eventi nell'intervallo."}
+    mean: Media μ
+    sd: Deviazione standard σ
+    x: Valore x
+    x2: Limite superiore
+    probability: Probabilità (per un quantile)
+    kind: Tipo di conteggio
+  choices:
+    equal: Esattamente k
+    at_most: Al massimo k
+    less_than: Meno di k
+    at_least: Almeno k
+    more_than: Più di k
+    between: Tra k e k2
+    below: Sotto x
+    above: Sopra x
+    quantile: Quantile (x per una probabilità)
+    factorial: Fattoriale n!
+    combinations: Combinazioni C(n, k)
+    permutations: Disposizioni P(n, k)
+    combinations_with_repetition: Combinazioni con ripetizione
+    arrangements_with_repetition: Disposizioni con ripetizione (n^k)

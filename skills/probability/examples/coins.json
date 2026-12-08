@@ -1,0 +1,1 @@
+{"operation": "binomial", "n": 10, "p": 0.5, "event": "at_least", "k": 8}

@@ -1,0 +1,56 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - prob.compute
+  - prob.verify
+result: compute
+workflow:
+  - id: compute
+    tool: prob.compute
+    input: "${inputs}"
+    timeout_s: 40
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${compute.output}"
+
+  - id: verify
+    tool: prob.verify
+    input:
+      request: "${inputs}"
+      computed: "${compute.output}"
+    timeout_s: 40
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, compute]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+# Routing (peritus.routing): offered only for probabilities, distributions and counting,
+# so that a mean or a standard deviation alone stays with statistical-analysis.
+routing:
+  require: [probabilit*, Wahrscheinlich*, binomial*, binomiale, Poisson, loi normale,
+            distribution normale, Normalverteilung, normalverteilt, distribuzione normale,
+            normal distribution, normally distributed, Gauss*, gaussien*, quantile*, Quantil*,
+            percentile*, Perzentil*, z-score, combinaison*, Kombination*, combinazion*,
+            combination*, permutation*, Permutation*, permutazion*, factorielle, Fakultät,
+            fattoriale, factorial, arrangement*, anagramme*, Anagramm*, anagramm*, loto,
+            Lotto, lotteria, lottery, Würfel*, dadi, dice, pile ou face, Münzwurf,
+            testa o croce, coin flip*, chance*, Chance*]
+  exclude: [CHF, franc*, Franken, franchi, Prämie*, prime*, premio, premium*]

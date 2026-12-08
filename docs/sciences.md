@@ -40,7 +40,7 @@ and shortlist keywords so routing stays at 100 %.
 
 | Skill | Operations | Notes |
 |---|---|---|
-| `probability` | binomial, Poisson, normal, Student t probabilities and quantiles, combinatorics (factorial, combinations, permutations) | SciPy computes; exact fractions or mpmath check |
+| `probability` | binomial, Poisson, normal probabilities and quantiles, combinatorics (factorial, combinations, permutations) | SciPy computes; exact fractions or mpmath check |
 | `enzyme-kinetics` and growth | Michaelis-Menten Km, Vmax (non-linear least squares, with the Lineweaver-Burk estimate shown for comparison), doubling time and growth rate | Fit residuals and refit from a different start |
 | `physics-formulas` (more formulas) | ideal gas, waves, photon energy, momentum, gravitation, Coulomb, centripetal acceleration, charge | Exact SI 2019 constants (h, c, e, k_B, N_A) and CODATA 2018 G |
 
@@ -95,3 +95,8 @@ Biopython uses other atomic weights.
 ## Status
 
 - 2026-12-08: plan written; lot 1 done (4 skills, 5 primitives).
+- 2026-12-09: lot 2 done: `probability`, `enzyme-kinetics`, 11 more physics formulas
+  (26 in all). Student t probabilities stay with `statistical-analysis` for now. The
+  shortlist replay of every benchmark and e2e request shows no request ranked lower than
+  on main; two keyword changes were needed ("Km" matched kilometres, "quantità" pulled
+  physics into a VAT question).

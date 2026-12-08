@@ -84,7 +84,12 @@ of each phase is in the git log and in the linked docs.
   (IUPAC atomic weights), `lab.compute`, `bio.sequence`, `linalg.compute`, `measure.compute`,
   each with an independent check; skills `lab-solutions`, `dna-sequence`, `linear-algebra`
   and `measurement-uncertainty`, offered only when the request names their subject
-  (`routing.require`). Next: probability, enzyme kinetics and growth, more physics formulas.
+  (`routing.require`).
+- **Sciences, lot 2**: primitives `prob.compute` (binomial, Poisson, normal, combinatorics;
+  checked with exact fractions and 40-digit mpmath) and `kinetics.compute` (Michaelis-Menten
+  fit, growth curves; checked by a refit from another start and a fraction regression);
+  skills `probability` and `enzyme-kinetics`; 11 more physics formulas with exact SI 2019
+  constants filled in and named.
 
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
