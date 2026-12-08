@@ -12,6 +12,7 @@ All optional, read from the environment or `.env` (see `.env.example`).
 | `PERITUS_API_KEYS` | empty (no auth) | Comma-separated keys, 24 characters or more. When set, every route except `/`, `/static/*`, `/health`, `/privacy` and the API docs needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
 | `PERITUS_API_RATE_LIMIT` | 120 | Requests per minute per client on API routes. 0 disables. |
 | `PERITUS_API_MODEL_RATE_LIMIT` | 10 | Requests per minute per client on `/prefill*` (model calls). 0 disables. |
+| `PERITUS_API_RUN_RATE_LIMIT` | 30 | When a model is configured: requests per minute per client on `/skills/{name}/run` and `/share/open`, which call it for explanations. |
 | `PERITUS_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
 | `PERITUS_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
 | `PERITUS_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL may hold a password: it is never shown. |

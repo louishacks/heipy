@@ -82,7 +82,9 @@ class ShareBody(BaseModel):
 
 class OpenShareBody(BaseModel):
     token: str = Field(min_length=3, max_length=share.MAX_TOKEN)
-    explain: bool = True
+    # Off by default: the values in a link are not checked by anyone, and a generated text
+    # about them would appear on this site. The recipient can ask for an explanation.
+    explain: bool = False
     style: ExplainStyle = "standard"
 
 
@@ -126,7 +128,12 @@ def create_app(
         version="0.1.0",
     )
     # Added first, so CORS (added after) wraps it: a 401 or 429 still carries CORS headers.
-    api.add_middleware(SecurityMiddleware, settings=security, limiter=rate_limiter)
+    api.add_middleware(
+        SecurityMiddleware,
+        settings=security,
+        limiter=rate_limiter,
+        model_configured=runtime.model is not None,
+    )
     if cors_origins:
         api.add_middleware(
             CORSMiddleware,

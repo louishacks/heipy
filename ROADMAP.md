@@ -67,7 +67,7 @@
   - Done: skill titles, descriptions, form labels, operations and choices in fr/de/it (`translations.yaml` per skill, `?lang=` on the catalog routes), for the 16 skills.
   - Done: letters and calendar in the Playground (letter templates as forms with preview and PDF, the letter drafted by a skill shown with copy/download, "add to my calendar" for date results).
   - Next: CSV column mapping by the person; browser tests in CI.
-  - Done: API protection (`peritus.security`): optional API keys, per-client rate limits (lower on model routes), request size limit, strict headers, `GET /privacy`; no traces or content logs in the API by default; hardened upload reading; gitleaks and pip-audit in CI, Dependabot; `SECURITY.md`, threat model, nFADP notes and privacy notice template. Next: shared rate-limit store for several instances, per-request CPU timeout for PDF parsing.
+  - Done: API protection (`peritus.security`): optional API keys, per-client rate limits (lower on model routes), request size limit, strict headers, `GET /privacy`; no traces or content logs in the API by default; hardened upload reading; gitleaks and pip-audit in CI, Dependabot; `SECURITY.md`, threat model, nFADP notes and privacy notice template. Also done: privacy notice in de/it, optional Redis backend for shared rate limits, security review of letters, share links, `.ics` and the Playground ([docs/security-review-2026-12.md](docs/security-review-2026-12.md), 6 fixes). Next: per-request CPU timeout for PDF parsing, browser tests in CI.
 - Phase 7 — Open-source release.
 
 ## Open inputs

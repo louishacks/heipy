@@ -9,7 +9,9 @@ rate limits (see docs/deployment-security.md).
   `Authorization: Bearer <key>` or `X-API-Key: <key>`. Keys are compared in constant time
   and never logged.
 - Rate limits: a sliding window of one minute per client (the API key when there is one,
-  otherwise the client address). `/prefill*` calls the model and has a lower limit.
+  otherwise the client address). `/prefill*` calls the model and has a lower limit; runs
+  and opened share links, which call it for explanations, have their own when a model is
+  configured.
   By default limits live in the memory of one process; with several workers or instances,
   set `PERITUS_API_RATE_LIMIT_REDIS_URL` to share them through Redis.
 - Body size: requests larger than `max_body_bytes` get 413, counted while the body is
@@ -84,6 +86,7 @@ class SecuritySettings:
     api_keys: tuple[str, ...] = ()
     rate_limit_per_minute: int = 120  # every route; 0 disables
     model_rate_limit_per_minute: int = 10  # /prefill*; 0 disables
+    run_rate_limit_per_minute: int = 30  # runs and opened share links, when a model explains
     public_rate_limit_per_minute: int = 600  # public routes (UI files, health)
     max_body_bytes: int = 11 * 1024 * 1024  # an upload of 10 MB plus the multipart frame
     keep_traces: bool = False  # write run traces (with the person's values) to disk
@@ -101,6 +104,9 @@ class SecuritySettings:
             model_rate_limit_per_minute=_int(
                 env, "PERITUS_API_MODEL_RATE_LIMIT", cls.model_rate_limit_per_minute
             ),
+            run_rate_limit_per_minute=_int(
+                env, "PERITUS_API_RUN_RATE_LIMIT", cls.run_rate_limit_per_minute
+            ),
             public_rate_limit_per_minute=_int(
                 env, "PERITUS_API_PUBLIC_RATE_LIMIT", cls.public_rate_limit_per_minute
             ),
@@ -112,6 +118,11 @@ class SecuritySettings:
     @property
     def auth_required(self) -> bool:
         return bool(self.api_keys)
+
+
+def _may_explain(path: str) -> bool:
+    """Routes that call the model when an explanation is asked for (the default of a run)."""
+    return path == "/share/open" or (path.startswith("/skills/") and path.endswith("/run"))
 
 
 def is_public(path: str) -> bool:
@@ -272,10 +283,15 @@ class SecurityMiddleware:
     """ASGI middleware applying `SecuritySettings` before any route runs."""
 
     def __init__(
-        self, app: ASGIApp, settings: SecuritySettings, limiter: Limiter | None = None
+        self,
+        app: ASGIApp,
+        settings: SecuritySettings,
+        limiter: Limiter | None = None,
+        model_configured: bool = False,
     ) -> None:
         self.app = app
         self.settings = settings
+        self.model_configured = model_configured
         if limiter is None:
             limiter = (
                 RedisRateLimiter.from_url(settings.redis_url)
@@ -311,6 +327,8 @@ class SecurityMiddleware:
             limits = [("all", s.rate_limit_per_minute)]
             if path.startswith(MODEL_PREFIX):
                 limits.append(("model", s.model_rate_limit_per_minute))
+            elif self.model_configured and _may_explain(path):
+                limits.append(("run", s.run_rate_limit_per_minute))
         for bucket, limit in limits:
             wait = await self.limiter.check(bucket, who, limit)
             if wait is not None:
