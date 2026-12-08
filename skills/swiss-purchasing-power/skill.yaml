@@ -1,0 +1,62 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: true
+  filesystem: false
+tools:
+  - snb.economic_indicator
+  - prices.purchasing_power
+  - prices.verify_purchasing_power
+result: power
+workflow:
+  - id: series
+    tool: snb.economic_indicator
+    input:
+      indicator: inflation
+      start_year: "${inputs.from_year}"
+      end_year: "${inputs.to_year}"
+    timeout_s: 120
+    retries: 1
+
+  - id: power
+    tool: prices.purchasing_power
+    input:
+      amount: "${inputs.amount}"
+      from_year: "${inputs.from_year}"
+      to_year: "${inputs.to_year}"
+      observations: "${series.output.observations}"
+      sources: "${series.output.sources}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${power.output}"
+
+  - id: verify
+    tool: prices.verify_purchasing_power
+    input:
+      request:
+        amount: "${inputs.amount}"
+        from_year: "${inputs.from_year}"
+        to_year: "${inputs.to_year}"
+        observations: "${series.output.observations}"
+      computed: "${power.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, power]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

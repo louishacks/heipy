@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "What the person gives: the CPI series is retrieved by the workflow.",
+  "properties": {
+    "amount": {
+      "description": "Amount in CHF.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+    },
+    "from_year": {
+      "description": "Year of the amount.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "From Year",
+      "type": "integer"
+    },
+    "to_year": {
+      "description": "Year to compare with (later year).",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "To Year",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "amount",
+    "from_year",
+    "to_year"
+  ],
+  "title": "PurchasingPowerInput",
+  "type": "object"
+}
