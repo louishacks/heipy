@@ -1119,7 +1119,7 @@ function renderValue(v, depth = 0, key = "") {
   if (typeof v === "string") {
     if (isWebUrl(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
     if (ISO_DATE.test(v)) return fmtDate(v);
-    return v;
+    return tr(v);
   }
   if (Array.isArray(v)) {
     if (!v.length) return h("span", { class: "muted" }, "—");
@@ -1165,15 +1165,25 @@ function headlineOf(data) {
   } else if (typeof r === "string" && ISO_DATE.test(r)) {
     value = fmtDate(r);
   }
-  // A sentence written by Python is English: other languages show the figure and its label.
+  // A sentence written by Python is English: without a translation, other languages show the
+  // figure and its label.
   const display = typeof data.display === "string" ? data.display : null;
   const sentence = display && /[a-z]{3,}/i.test(display.replace(/\b(CHF|EUR|USD)\b/g, ""));
-  if (display && (!sentence || state.lang === "en" || value === null)) value = display;
-  const label = key ? outLabel(key) : state.lang === "en" ? data.headline || null : null;
+  const known = (text) => typeof text === "string" && (state.lang === "en" || tr(text) !== text);
+  if (display && (!sentence || known(display) || value === null)) value = tr(display);
+  const label = key ? outLabel(key) : known(data.headline) ? tr(data.headline) : null;
   return { value, label };
 }
 
+// Sentences the tools write in English, in the page's language (`phrases` of the run,
+// from peritus.phrases). A sentence without a template stays in English.
+let phrasesNow = {};
+function tr(text) {
+  return typeof text === "string" && Object.prototype.hasOwnProperty.call(phrasesNow, text) ? phrasesNow[text] : text;
+}
+
 function renderResult(res) {
+  phrasesNow = (res.phrases && res.phrases[state.lang]) || {};
   const r = res.result;
   const data = r.data;
   const headline = headlineOf(data);
@@ -1193,7 +1203,7 @@ function renderResult(res) {
     rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
     data && data.formula ? h("div", {}, h("h3", {}, t("result.formula")), h("p", { class: "formula" }, data.formula)) : null,
     // Secondary parts are folded: the figure, its check and the details come first.
-    data && Array.isArray(data.assumptions) && data.assumptions.length ? h("details", { class: "more" }, h("summary", {}, `${t("result.assumptions")} (${data.assumptions.length})`), h("ul", {}, data.assumptions.map((a) => h("li", {}, a)))) : null,
+    data && Array.isArray(data.assumptions) && data.assumptions.length ? h("details", { class: "more" }, h("summary", {}, `${t("result.assumptions")} (${data.assumptions.length})`), h("ul", {}, data.assumptions.map((a) => h("li", {}, tr(a))))) : null,
     renderLetterText(r),
     renderInputs(res),
     renderSources(r.sources || []),
@@ -1225,8 +1235,8 @@ async function addToCalendar(event, res) {
   const data = res.result.data;
   const date = deadlineOf(data);
   const source = (res.result.sources || []).find((s) => s.url);
-  const title = `${state.skill.card.title}: ${data.display || fmtDate(date)}`.slice(0, 200);
-  const description = [data.headline, ...(Array.isArray(data.assumptions) ? data.assumptions : [])].filter(Boolean).join("\n").slice(0, 2000);
+  const title = `${state.skill.card.title}: ${tr(data.display) || fmtDate(date)}`.slice(0, 200);
+  const description = [tr(data.headline), ...(Array.isArray(data.assumptions) ? data.assumptions.map(tr) : [])].filter(Boolean).join("\n").slice(0, 2000);
   await withBusy(event.currentTarget, async () => {
     const blob = await apiBlob("/calendar", { calendar: "Peritus", deadlines: [{ title, date, description: description || null, source_url: source ? source.url : null }] });
     saveBlob(blob, `peritus-${date}.ics`);
@@ -1458,7 +1468,7 @@ async function renderShare(main, token) {
   state.draft = null;
   state.shared = { skill: name, operation, shared_on: opened.shared_on, display: toDisplay(form, opened.inputs) };
   const body = { values: { ...state.shared.display, ...(operation ? { operation } : {}) }, operation, as_typed: true, explain: Boolean(state.health && state.health.model) };
-  state.result = { result: opened.result, inputs: opened.inputs, edits: null, form, body, at: new Date().toISOString() };
+  state.result = { result: opened.result, inputs: opened.inputs, phrases: opened.phrases, edits: null, form, body, at: new Date().toISOString() };
   await renderSkill(main, { name, op: operation });
 }
 
@@ -1517,13 +1527,13 @@ function renderSources(sources) {
         h(
           "li",
           {},
-          h("strong", {}, s.institution || ""),
-          s.title ? [" — ", s.title] : "",
+          h("strong", {}, tr(s.institution || "")),
+          s.title ? [" — ", tr(s.title)] : "",
           s.dataset_id ? h("span", { class: "tag muted" }, s.dataset_id) : null,
           h(
             "span",
             { class: "source-meta" },
-            [s.period ? `${t("source.period")}${t("punct.colon")}${s.period}` : null, s.units ? `${t("source.units")}${t("punct.colon")}${s.units}` : null, s.retrieved_at ? `${t("source.retrieved")}${t("punct.colon")}${fmtDate(s.retrieved_at)}` : null, s.licence ? `${t("source.licence")}${t("punct.colon")}${s.licence}` : null]
+            [s.period ? `${t("source.period")}${t("punct.colon")}${tr(s.period)}` : null, s.units ? `${t("source.units")}${t("punct.colon")}${tr(s.units)}` : null, s.retrieved_at ? `${t("source.retrieved")}${t("punct.colon")}${fmtDate(s.retrieved_at)}` : null, s.licence ? `${t("source.licence")}${t("punct.colon")}${tr(s.licence)}` : null]
               .filter(Boolean)
               .join(" · "),
           ),

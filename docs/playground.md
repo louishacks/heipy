@@ -45,8 +45,17 @@ exists). The language follows the browser, can be changed in the header and is r
 `localStorage`. When the person has not chosen one, a question asked in another language
 switches the interface to it (`Draft.lang`, read from the request's short words by
 `normalize.language_of`). Result keys are labelled by a shared glossary (`out.<key>`, or
-`out.<skill>.<key>` where a skill needs its own word) and rates are shown as percentages;
-sentences written by Python (assumptions, some table rows and sources) are still in English. Skill titles, descriptions, form labels, operations and choices come from each
+`out.<skill>.<key>` where a skill needs its own word) and rates are shown as percentages.
+Sentences written by Python (assumptions, the result line, table rows, check messages and
+sources) stay in English in the result, which is what traces, grounding and the JSON download
+keep; `POST /skills/{name}/run` and `/share/open` add `phrases`, each sentence in French,
+German and Italian, and the page shows them in its language (switching language needs no new
+run). `peritus.phrases` finds them in a catalogue of templates,
+`data/phrases/phrases.yaml`: a lookup, not machine translation, so a sentence without a
+template stays in English. `tests/test_e2e_languages.py` fails when a skill's case produces an
+assumption, caveat, result line or source without a template; titles of official documents and
+retrieved dataset titles keep their original wording. A new tool sentence needs a template
+(`{name}` for a value, `{name:d}` for a date, `{name:t}` for a part translated again). Skill titles, descriptions, form labels, operations and choices come from each
 skill's `translations.yaml` (see [skill-format.md](skill-format.md)) through `?lang=`; a skill
 without one is shown in English.
 
