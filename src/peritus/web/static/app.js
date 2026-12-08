@@ -115,6 +115,14 @@ function fmtNumber(n, decimals) {
   return new Intl.NumberFormat(NUMBER_LOCALE, opts).format(n);
 }
 
+// Where Python found a value ("row 2, column 'Nom'", "page 3", "line 4"), in the page's language.
+function fmtLocation(text) {
+  const m = /^(?:row (\d+), )?column '(.*)'$|^(page|line) (\d+)$/.exec(text);
+  if (!m) return text;
+  if (m[3]) return t(`doc.${m[3]}`, { n: m[4] });
+  return m[1] ? t("doc.row_column", { n: m[1], column: m[2] }) : t("doc.column", { column: m[2] });
+}
+
 function fmtSize(bytes) {
   return bytes < 1024 ? t("doc.bytes", { n: fmtNumber(bytes) }) : t("doc.kb", { n: fmtNumber(Math.round(bytes / 102.4) / 10) });
 }
@@ -390,6 +398,7 @@ async function onHomeFile(event) {
   form.append("file", file);
   if (instruction) form.append("instruction", instruction);
   const label = document.querySelector("label[for=home-file]");
+  state.docFile = file;
   await withBusy(label, async () => {
     const draft = await api("/prefill/document", { method: "POST", body: form });
     await handleDraft(draft, instruction);
@@ -528,7 +537,7 @@ async function renderSkill(main, route) {
   main.replaceChildren(
     PAGE ? "" : head,
     carriedNotice(form, values),
-    draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : renderSkillAsk(card, shared),
+    draft && draft.status === "columns" ? renderColumnsCard(card, form, draft) : draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : renderSkillAsk(card, shared),
     shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
       "section",
@@ -689,7 +698,7 @@ function provenanceBadge(src) {
   const whole = src.evidence && /^(the whole file|sheet '(.*)'|the tables of the PDF) \((\d+) bytes\)$/.exec(src.evidence);
   if (whole) text += `${t("punct.colon")}${t(whole[2] !== undefined ? "doc.whole_sheet" : whole[1] === "the whole file" ? "doc.whole_file" : "doc.whole_pdf", { sheet: whole[2], size: fmtSize(Number(whole[3])) })}`;
   else if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
-  if (src.location) text += ` (${src.location})`;
+  if (src.location) text += ` (${fmtLocation(src.location)})`;
   return h("span", { class: `prov ${ORIGIN_CLASS[src.origin] || ""}` }, text);
 }
 
@@ -1081,12 +1090,65 @@ async function withBusy(button, task, onError) {
 
 // ------------------------------------------------------------------ documents
 
+// The file's headers do not name the fields: the person says which column holds what, then
+// Python reads the cells (the same file is sent again, with the chosen columns).
+function renderColumnsCard(card, form, draft) {
+  const choice = draft.columns;
+  const out = h("div", { class: "doc-out", "aria-live": "polite" });
+  const selects = choice.targets.map((target, i) => {
+    const id = `col-${i}`;
+    const select = h(
+      "select",
+      { id, "data-path": target.path, required: target.required },
+      h("option", { value: "" }, target.required ? t("form.choose") : t("columns.none")),
+      choice.header.map((name) => h("option", { value: name, selected: name === target.found }, name)),
+    );
+    return h("div", { class: "field" }, h("label", { for: id }, labelsOf(form.fields, [target.path]), target.required ? h("span", { class: "req", "aria-hidden": "true" }, " *") : null), select);
+  });
+  const preview = h(
+    "div",
+    { class: "table-scroll", tabindex: "0", role: "region", "aria-label": t("columns.preview") },
+    h("table", { class: "data" }, h("thead", {}, h("tr", {}, choice.header.map((name) => h("th", { scope: "col" }, name)))), h("tbody", {}, choice.preview.map((row) => h("tr", {}, row.map((cell) => h("td", {}, cell)))))),
+  );
+  const submit = h("button", { type: "submit", class: "primary" }, t("columns.read"));
+  return h(
+    "form",
+    {
+      class: "draft review columns",
+      "aria-labelledby": "draft-title",
+      novalidate: true,
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const missing = selects.map((w) => w.querySelector("select")).filter((el) => el.required && !el.value);
+        if (missing.length) {
+          out.replaceChildren(h("p", { class: "notice error" }, t("columns.missing", { fields: labelsOf(form.fields, missing.map((el) => el.dataset.path)) })));
+          missing[0].focus();
+          return;
+        }
+        if (!state.docFile) return;
+        const columns = Object.fromEntries(selects.map((w) => w.querySelector("select")).map((el) => [el.dataset.path, el.value]));
+        await uploadDocument(card, form, state.docFile, submit, out, columns);
+      },
+    },
+    h("h2", { id: "draft-title" }, t("columns.title")),
+    h("p", { class: "draft-source" }, t("draft.from_document", { name: draft.document ? draft.document.name : "" })),
+    h("p", {}, t("columns.text")),
+    h("div", { class: "fields" }, selects),
+    h("h3", {}, t("columns.preview")),
+    preview,
+    h("div", { class: "actions" }, submit, h("button", { type: "button", onclick: () => { state.draft = null; render(); } }, t("common.cancel"))),
+    out,
+  );
+}
+
 // Python reads the file (`/prefill/document`) and the form comes back pre-filled.
-async function uploadDocument(card, form, file, busy, out) {
+async function uploadDocument(card, form, file, busy, out, columns = null) {
   const data = new FormData();
   data.append("file", file);
   data.append("skill", card.name);
   if (form.operation) data.append("operation", form.operation);
+  if (columns) data.append("columns", JSON.stringify(columns));
+  state.docFile = file;
   await withBusy(busy, async () => {
     const draft = await api("/prefill/document", { method: "POST", body: data });
     state.draft = draft;

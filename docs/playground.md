@@ -93,5 +93,4 @@ the language changes.
 
 ## Not done yet
 
-- Choosing CSV columns by hand when headers do not match field names.
 - Automated browser tests in CI (the UI was checked by hand with Playwright, desktop and mobile).

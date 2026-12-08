@@ -56,8 +56,26 @@ class Doubt(BaseModel):
     numbers: list[float] = Field(default_factory=list)  # "unused": the numbers left over
 
 
+class ColumnTarget(BaseModel):
+    """A value the form takes from a file column: a table column ("employees/name") or a
+    list ("values")."""
+
+    path: str
+    required: bool = False
+    found: str | None = None  # the file column chosen by name, if any
+
+
+class ColumnChoice(BaseModel):
+    """What the person needs to say which file column holds which value, when the headers
+    do not name the fields. Python then reads the cells; no model is involved."""
+
+    header: list[str]
+    preview: list[list[str]]  # the first rows, as read
+    targets: list[ColumnTarget]
+
+
 class Draft(BaseModel):
-    status: Literal["ready", "review", "no_match"]
+    status: Literal["ready", "review", "no_match", "columns"]
     query: str
     lang: str | None = None  # language of the request (fr, de, it, en), when clear
     skill: str | None = None
@@ -68,6 +86,7 @@ class Draft(BaseModel):
     doubts: list[Doubt] = Field(default_factory=list)
     form: Form | None = None
     document: dict[str, Any] | None = None  # name, kind, size, sha256 of a source file
+    columns: ColumnChoice | None = None  # status "columns": which file column holds what
     reason: str | None = None
     candidates: list[str] = Field(default_factory=list)
     steps: list[StepTrace] = Field(default_factory=list)

@@ -262,6 +262,7 @@ class Runtime:
         instruction: str | None = None,
         skill: str | None = None,
         operation: str | None = None,
+        columns: documents.Columns | None = None,
     ) -> Draft:
         """Fill a form from a document, without running anything.
 
@@ -301,7 +302,7 @@ class Runtime:
             chosen = self.skills.get(selection.skill)
 
         clock = Stopwatch()
-        fill = documents.deterministic_fill(chosen, doc, operation)
+        fill = documents.deterministic_fill(chosen, doc, operation, columns)
         if (
             fill is not None
             and fill.method == "whole document"
@@ -338,6 +339,22 @@ class Runtime:
                 doubts=doubts,
                 form=fill.form,
                 document=info,
+                steps=steps,
+                usage=usage,
+            )
+        # A table whose headers do not name the fields: the person says which column holds
+        # what, and Python reads the cells. More reliable than a model reading the rows.
+        choice = documents.column_choice(chosen, doc, operation)
+        if choice is not None:
+            form, columns_needed = choice
+            return prefill.Draft(
+                status="columns",
+                query=instruction or "",
+                skill=chosen.name,
+                operation=form.operation,
+                form=form,
+                document=info,
+                columns=columns_needed,
                 steps=steps,
                 usage=usage,
             )
