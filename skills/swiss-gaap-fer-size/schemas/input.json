@@ -1,0 +1,62 @@
+{
+  "$defs": {
+    "YearFigures": {
+      "additionalProperties": false,
+      "properties": {
+        "balance_sheet_total": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Balance Sheet Total",
+          "type": "number"
+        },
+        "revenue": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Revenue",
+          "type": "number"
+        },
+        "full_time_jobs": {
+          "description": "Full-time jobs, yearly average.",
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "title": "Full Time Jobs",
+          "type": "number"
+        }
+      },
+      "required": [
+        "balance_sheet_total",
+        "revenue",
+        "full_time_jobs"
+      ],
+      "title": "YearFigures",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "previous_year": {
+      "$ref": "#/$defs/YearFigures"
+    },
+    "last_year": {
+      "$ref": "#/$defs/YearFigures"
+    },
+    "listed": {
+      "default": false,
+      "description": "Shares listed on a stock exchange.",
+      "title": "Listed",
+      "type": "boolean"
+    },
+    "group": {
+      "default": false,
+      "description": "Prepares group accounts.",
+      "title": "Group",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "previous_year",
+    "last_year"
+  ],
+  "title": "FerRequest",
+  "type": "object"
+}

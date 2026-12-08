@@ -1,0 +1,30 @@
+fr:
+  title: Concordance des salaires avec la déclaration AVS
+  description: Salaires comptabilisés comparés aux salaires déclarés à la caisse de compensation, et cotisations AVS/AI/APG et AC comptabilisées comparées aux cotisations attendues.
+  fields:
+    year: Année
+    booked_wages: Salaires bruts comptabilisés
+    ahv_wages: Salaires AVS déclarés
+    alv_wages: Salaires soumis à l'AC
+    booked_contributions: Cotisations comptabilisées (employé et employeur)
+    tolerance: Écart toléré
+de:
+  title: Lohnabstimmung mit der AHV-Deklaration
+  description: Verbuchte Löhne im Vergleich mit den der Ausgleichskasse deklarierten Löhnen, und verbuchte AHV/IV/EO- und ALV-Beiträge im Vergleich mit den erwarteten Beiträgen.
+  fields:
+    year: Jahr
+    booked_wages: Verbuchte Bruttolöhne
+    ahv_wages: Deklarierte AHV-Löhne
+    alv_wages: ALV-pflichtige Löhne
+    booked_contributions: Verbuchte Beiträge (Arbeitnehmer und Arbeitgeber)
+    tolerance: Tolerierte Differenz
+it:
+  title: Riconciliazione dei salari con la dichiarazione AVS
+  description: Salari contabilizzati confrontati con i salari dichiarati alla cassa di compensazione, e contributi AVS/AI/IPG e AD contabilizzati confrontati con quelli attesi.
+  fields:
+    year: Anno
+    booked_wages: Salari lordi contabilizzati
+    ahv_wages: Salari AVS dichiarati
+    alv_wages: Salari soggetti all'AD
+    booked_contributions: Contributi contabilizzati (dipendente e datore di lavoro)
+    tolerance: Differenza tollerata
