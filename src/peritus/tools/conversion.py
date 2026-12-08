@@ -277,7 +277,7 @@ def registry() -> Any:
     """The Pint registry, with exact fractions and the units Pint lacks."""
     import pint
 
-    ureg = pint.UnitRegistry(non_int_type=Fraction)
+    ureg: Any = pint.UnitRegistry(non_int_type=Fraction)
     ureg.define("hundred_km = 100 * kilometer")
     ureg.define("metric_tablespoon = 15 * milliliter")
     ureg.define("metric_teaspoon = 5 * milliliter")
