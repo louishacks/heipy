@@ -40,6 +40,10 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
+  errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
+  ([docs/benchmarks.md](docs/benchmarks.md#the-benchmark-page)).
+
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
