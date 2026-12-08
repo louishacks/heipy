@@ -2,103 +2,62 @@
 
 **The Capability Layer for Swiss AI.** Skills for Apertus and other open models.
 
-Peritus is an open-source runtime that makes open-weight language models more useful on specialised
-tasks. It does this by improving the environment the model runs in, not the model itself. The runtime
-combines domain knowledge, deterministic Python tools, Swiss public data and structured workflows.
+Peritus is a free, open-source (Apache-2.0) toolkit that lets a language model answer everyday
+Swiss questions for people and small companies with figures it did not make up. The model
+understands the request, picks a skill and explains the answer. Deterministic Python computes
+the result, checks it a second, independent way, and records where every input came from:
+federal law, official statistics, published rates.
 
-> **Status:** Phase 5 complete, plus an SME accounting pack (VAT, payroll, QR-bill). Eleven skills, Swiss data from BFS and SNB through pinned MCP
-> servers with recorded replies, Apertus via Infomaniak, automatic routing. Measured results:
-> [docs/models.md](docs/models.md). Benchmark (36 tasks): Apertus 6/36 alone, 33/36 with Peritus;
-> Claude Opus 5.5 32/36 alone, 36/36 with Peritus ([docs/benchmarks.md](docs/benchmarks.md)).
->
-> Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI Initiative,
-> Public AI, Infomaniak or the institutions behind Apertus.
+It runs with Apertus, the open Swiss model, and with any OpenAI-compatible or Anthropic model.
+Peritus improves the environment the model runs in, not the model itself.
 
-## Research question
+> Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI
+> Initiative, Public AI, Infomaniak or the institutions behind Apertus.
 
-*To what extent can deterministic skill orchestration compensate for the limitations of open-weight
-language models on specialised tasks?* This is a hypothesis to test. Negative results will be published.
+## How it works
 
-## Principles
+1. **The model understands.** It chooses a skill from the catalogue and fills its form from a
+   sentence or a document (CSV, PDF). Python checks that every value it extracted appears in
+   the request, or asks a question instead of guessing.
+2. **The person confirms.** In the Playground, the pre-filled form is shown as a card, with the
+   origin of each value and any doubt. The person corrects it if needed.
+3. **Python computes.** Registered tools compute the result from pinned, dated rule tables (VAT,
+   payroll, pensions, ...), Swiss public data (BFS, SNB) or the request itself. No `eval()`, no
+   model-generated code.
+4. **Python verifies.** Each result is recomputed independently, and every figure of the
+   model's explanation must be in the data or the request.
+5. **Every result is traceable.** It separates `retrieved`, `computed` and `generated` values
+   and lists its sources (institution, URL, dataset, retrieval date, period, units, licence).
 
-1. The LLM understands, interprets, selects and explains.
-2. Python computes, transforms, aggregates and validates.
-3. APIs and MCP servers retrieve information.
-4. Workflows orchestrate; tests verify; sources make results traceable.
+## Quickstart
 
-## Skills
-
-| Skill | What it does | Data |
-|---|---|---|
-| `exact-calculator` | Arithmetic expressions evaluated with exact fractions (percentages, powers, rounding), so the model never computes in its head | none (computed) |
-| `financial-calculator` | Compound interest, future/present value, inflation adjustment, CAGR | none (computed) |
-| `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | numbers in the request |
-| `csv-data-analyzer` | Profile a CSV file (types, statistics, missing values, correlations) | local file |
-| `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
-| `swiss-economic-indicators` | Inflation, unemployment rate, real GDP growth, nominal GDP by year | BFS and SECO via the SNB data portal |
-| `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
-| `swiss-vat` | VAT by date: add/extract VAT, effective vs net tax rate method, registration threshold | pinned table of LTVA and ESTV ordinance |
-| `swiss-payroll` | Net salary, employee deductions and employer cost (AHV/IV/EO, ALV, BVG minimum) | pinned table of the federal laws, per year |
-| `swiss-qr-bill` | Check QR-bill data and build its payload; create QR / RF references | none (check digits computed) |
-| `swiss-law-lookup` | Exact text of an article of the CC, CO or CP (fr/de/it), with its citation | pinned Fedlex snapshot |
-| `swiss-rent-adjustment` | Rent change allowed by the reference mortgage rate (and 40 % of inflation), with a reduction request letter in fr/de/it/en | pinned BWO/OFL reference rate history |
-| `swiss-working-days` | Working days between two dates or N working days after a date, by canton | public holidays of the 26 cantons (`holidays` package) |
-| `swiss-notice-period` | Last day of an employment after notice: probation, legal or agreed notice, suspension by illness (CO 335b-336c) | Code of Obligations |
-| `swiss-vacation-days` | Holiday entitlement, pro rata, reductions for absence, days left (CO 329a-329b) | Code of Obligations |
-| `swiss-mortgage-affordability` | Yearly costs of a home purchase, their share of income, highest affordable price | Swiss Bankers Association rules and stated bank practice |
-| `swiss-lamal-deductible` | Yearly cost of each LAMal deductible for expected medical costs, break-even | OAMal art. 93 and 103; premiums given by the person |
-| `swiss-pillar-3a` | Pillar 3a maximum deduction of the year and the tax saving at a given marginal rate | pinned OPP 3 limits (2025-2027) |
-| `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
-| `rent-or-buy` | Cost of owning a home against renting a similar one over a horizon | none (computed) |
-| `swiss-family-allowances` | Child, training and birth allowances of a canton | OFAS table 2026 (pinned) |
-| `swiss-parental-leave` | Maternity and paternity allowance (APG/EO) | AHV/IV information centre, LAPG |
-| `swiss-purchasing-power` | What an amount from a past year is worth today | BFS CPI via the SNB data portal |
-| `swiss-late-interest` | Late interest on an unpaid amount (CO 104) | none (computed) |
-| `swiss-audit-requirement` | Ordinary or limited audit, opting out (CO 727, 727a) | none (computed) |
-| `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 (pinned) |
-| `break-even` | Break-even units and revenue | none (computed) |
-| `leasing-or-loan` | Effective leasing rate and leasing against a loan | none (computed) |
-| `cash-flow-forecast` | 12-month cash-flow plan, lowest balance | none (computed) |
-| `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | Code of Obligations |
-| `swiss-payroll-batch` | Payslips of a whole team, e.g. from a CSV | pinned payroll parameters |
-| `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | none (computed) |
-| `swiss-payment-order` | A pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards (SIX), ISO 20022 |
-| `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 bank statement shows as paid | Swiss Payment Standards (SIX) |
-| `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
-
-Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
-replies offline: see [docs/swiss-data.md](docs/swiss-data.md).
-
-## Skill library API
-
-Every skill is also a form, generated from its input schema. The model chooses the skill and
-pre-fills the form from a sentence or a document (CSV, PDF); the person confirms, then Python
-computes. See [docs/library.md](docs/library.md) (`uv run --extra api uvicorn peritus.api:app`).
-
-## Playground
-
-The same server shows the library in the browser at `http://127.0.0.1:8000/`: search or pick a
-skill, check the pre-filled form, get the verified result with its sources, trace and a PDF
-export, in French, German, Italian or English. No account and no build step. See
-[docs/playground.md](docs/playground.md).
-
-```bash
-uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app
-```
-
-## Quickstart (development)
+Requirements: Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
 uv run pytest
-uv run peritus --help
+uv run peritus list
+uv run peritus run financial-calculator --input examples/compound-interest.json --no-llm
 ```
 
+Playground and API (no account, no build step), then open `http://127.0.0.1:8000/`:
+
 ```bash
-uv run peritus list
-uv run peritus run financial-calculator --input examples/compound-interest.json
+uv sync --extra api --extra documents
+uv run uvicorn peritus.api:app --no-access-log
 ```
+
+With a model: copy [.env.example](.env.example) to `.env` and set `MODEL_PROVIDER` and its key,
+then ask in plain language (French, German, Italian or English):
+
+```bash
+uv run peritus ask "Combien coûte un employé à 6'500 francs par mois en 2027 ?"
+```
+
+Swiss data skills need `uv sync --extra swissdata` for live calls; tests replay real recorded
+replies offline ([docs/swiss-data.md](docs/swiss-data.md)).
+
+From Python:
 
 ```python
 import asyncio
@@ -115,26 +74,148 @@ print(result.trace.steps)              # every step, duration, tokens, errors
 ```
 
 CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
-`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`,
-`peritus ask "How much is CHF 10'000 after 20 years at 5 %?"` (automatic routing, needs a
-model), `peritus probe` (measure the configured model, see [docs/models.md](docs/models.md)).
+`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`, `peritus ask "..."`
+(automatic routing), `peritus form <skill>`, `peritus letter`, `peritus probe` (measure the configured model),
+`peritus bench run` (benchmarks).
 
-Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
-prints one JSON line per run on stderr, without the content of requests;
-`PERITUS_CACHE_TTL_S` sets how long live Swiss data answers are reused (default one hour).
+## Skill catalogue
+
+35 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+Display text is translated into French, German and Italian.
+
+**Work and payroll**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-payroll` | Net salary, employee deductions, employer cost (AHV/IV/EO, ALV, BVG minimum), 2025-2027 | Federal laws, pinned per year |
+| `swiss-payroll-batch` | Payslips of a whole team, e.g. from a CSV | Same tables |
+| `swiss-notice-period` | Last day of employment after notice, probation, suspension by illness | CO 335b-336c |
+| `swiss-vacation-days` | Holiday entitlement, pro rata, reductions for absence | CO 329a-329b |
+| `swiss-working-days` | Working days between two dates, or N working days after a date, per canton | Cantonal public holidays |
+
+**Family, health and pensions**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-family-allowances` | Child, training and birth allowances of a canton | OFAS table 2026 |
+| `swiss-parental-leave` | Maternity and other-parent allowance (APG/EO) | LAPG, AHV/IV information centre |
+| `swiss-lamal-deductible` | Yearly cost of each LAMal deductible, break-even | OAMal art. 93 and 103 |
+| `swiss-pension-estimate` | AHV pension (LAVS art. 34, 13th pension), BVG minimum projection, reference age | OFAS amounts, BVG minimum interest |
+| `swiss-pillar-3a` | Maximum pillar 3a deduction and the tax saving at a given marginal rate | OPP 3 limits 2025-2027 |
+
+**Housing and household**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-rent-adjustment` | Rent change allowed by the reference rate and inflation, with a request letter | BWO/OFL reference rate history |
+| `swiss-mortgage-affordability` | Yearly costs of a purchase, share of income, highest affordable price | Swiss Bankers Association rules |
+| `rent-or-buy` | Owning against renting over a horizon | Computed |
+| `car-cost` | Monthly cost of owning a car | Computed |
+
+**Small companies and accounting**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-vat` | VAT by date, effective and net tax rate methods, registration threshold | LTVA and ESTV ordinance |
+| `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references | Swiss Payment Standards |
+| `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
+| `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
+| `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | Computed |
+| `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 |
+| `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
+| `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
+| `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |
+| `break-even` | Break-even units and revenue | Computed |
+| `leasing-or-loan` | Effective leasing rate, leasing against a loan | Computed |
+| `cash-flow-forecast` | 12-month cash-flow plan and lowest balance | Computed |
+
+**Law**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-law-lookup` | Exact text of an article of the CC, CO or CP (fr/de/it), with its citation | Pinned Fedlex snapshot |
+
+**Swiss data**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
+| `swiss-economic-indicators` | Inflation, unemployment, real GDP growth, nominal GDP | BFS and SECO via the SNB data portal |
+| `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
+| `swiss-purchasing-power` | What an amount from a past year is worth today | BFS CPI |
+
+**Calculation and data**
+
+| Skill | What it does | Source |
+|---|---|---|
+| `exact-calculator` | Arithmetic with exact fractions, so the model never computes in its head | Computed |
+| `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
+| `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |
+| `csv-data-analyzer` | Profile a CSV file: types, statistics, missing values, correlations | Local file |
+
+Results can also become documents: letters as PDF (payment reminders, lease termination, rent
+reduction), deadlines as `.ics`, and share links that recompute the result
+([docs/outputs.md](docs/outputs.md)). To add a skill, see
+[docs/writing-a-skill.md](docs/writing-a-skill.md).
+
+## Benchmarks
+
+Each task is answered by the model alone (`bare`) and with Peritus, graded deterministically
+against values derived independently of the Peritus tools. A task is correct with Peritus only
+if the right skill gave the right value; declining a question that cannot be answered counts as
+correct. Full results, misses and costs: [docs/benchmarks.md](docs/benchmarks.md).
+
+| Task set | Apertus v1.5 70B alone | Apertus + Peritus | Claude Opus 5.5 alone | Claude + Peritus |
+|---|---|---|---|---|
+| Main set, 36 tasks (run 2) | 6/36 | 33/36 | 32/36 | 36/36 |
+| German and Italian, 24 tasks (run L) | 7/24 | 23/24 | 19/24 | 24/24 |
+| Held-out, 32 tasks (run F) | 5/32 | 21/32 | not run | not run |
+| Third set, 31 tasks (run G) | 4/31 | 28/31 | not run | not run |
+| Accounting, 19 tasks (run A) | 3/19 | 12/19 | 19/19 | 16/19 |
+
+Read these with care:
+
+- **Small and not independent.** About 140 tasks in all, written by the same project that wrote
+  the skills. The main and language sets were run after fixes drawn from earlier runs on the
+  same tasks. The held-out and third sets were frozen before the fixes they measured, which
+  makes them the fairest figures here.
+- **Peritus can lose.** On the accounting set Claude did better alone (19/19) than with Peritus
+  (16/19): the routing checks sent three QR-reference questions back for clarification. Fixed
+  since, not re-run.
+- **Narrow scope.** Peritus only answers what its skills cover; the gain on open questions
+  outside the catalogue is not measured.
+- **In progress:** a larger set of tasks that no one working on the code has seen, to check
+  whether the gains generalise.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): layers, one run step by step, time limits, cache, logs
-- [Writing a skill](docs/writing-a-skill.md): a worked example, from tool to tests
-- [Skill format](docs/skill-format.md)
-- [Model providers](docs/models.md)
-- [Swiss data through MCP](docs/swiss-data.md)
-- [Security policy](SECURITY.md), [threat model](docs/threat-model.md), [secure deployment](docs/deployment-security.md)
-- [Data protection (nFADP)](docs/privacy.md) and a [privacy notice template](docs/privacy-notice.md)
-- [Ecosystem review](docs/ecosystem-review.md)
-- [Phase 0 proposal (FR)](docs/phase-0-proposal.md)
-- [Roadmap](ROADMAP.md)
+- Using Peritus: [Playground](docs/playground.md), [skill library API](docs/library.md),
+  [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
+- Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
+  [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),
+  [showcase skills](docs/showcase-skills.md), [use cases](docs/use-cases.md)
+- Sources: [Swiss data through MCP](docs/swiss-data.md), [Swiss law (CC, CO, CP)](docs/swiss-law.md),
+  [cantonal and federal sources](docs/cantonal-sources.md)
+- Evaluation: [benchmarks](docs/benchmarks.md)
+- Security and privacy: [security policy](SECURITY.md), [threat model](docs/threat-model.md),
+  [secure deployment](docs/deployment-security.md), [security review 2026-12](docs/security-review-2026-12.md),
+  [data protection (nFADP)](docs/privacy.md), [privacy notice template](docs/privacy-notice.md)
+- Background: [ecosystem review](docs/ecosystem-review.md), [Phase 0 proposal (FR)](docs/phase-0-proposal.md),
+  [roadmap](ROADMAP.md)
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check src tests && uv run ruff format src tests
+uv run mypy
+```
+
+Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
+prints one JSON line per run on stderr, without the content of requests; `PERITUS_CACHE_TTL_S`
+sets how long live Swiss data answers are reused (default one hour). Working principles for
+contributors are in [CLAUDE.md](CLAUDE.md).
 
 ## Licence
 
