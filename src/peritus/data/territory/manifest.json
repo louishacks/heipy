@@ -1,0 +1,40 @@
+{
+ "retrieved": "2026-12-08",
+ "state": "communes as on 2026-12-08",
+ "counts": {
+  "cantons": 26,
+  "communes": 2110,
+  "localities": 5719,
+  "mutations": 3706
+ },
+ "sources": {
+  "communes": {
+   "institution": "Federal Statistical Office (BFS/OFS)",
+   "title": "Official commune register of Switzerland (Amtliches Gemeindeverzeichnis)",
+   "dataset_id": "historisiertes-gemeindeverzeichnis-der-schweiz",
+   "url": "https://www.agvchapp.bfs.admin.ch/api/communes/snapshot?date=08-12-2026",
+   "licence": "opendata.swiss terms_open: free use, including commercial use (https://opendata.swiss/terms-of-use#terms_open)",
+   "file": "bfs_snapshot.csv",
+   "sha256": "e0748c06c754dbde20f04425a7f58c2a718e77982ea10fb8f969ac9d21a83b7d"
+  },
+  "mutations": {
+   "institution": "Federal Statistical Office (BFS/OFS)",
+   "title": "Official commune register: mutations since 1960",
+   "dataset_id": "historisiertes-gemeindeverzeichnis-der-schweiz",
+   "url": "https://www.agvchapp.bfs.admin.ch/api/communes/mutations?startPeriod=01-01-1960&endPeriod=08-12-2026&includeTerritoryExchange=false",
+   "licence": "opendata.swiss terms_open: free use, including commercial use (https://opendata.swiss/terms-of-use#terms_open)",
+   "file": "bfs_mutations.csv",
+   "sha256": "e6344b94b44fd4dd55f43b7b2745f1e48c50441c92d04e6d02e87aad8c4d91d7"
+  },
+  "localities": {
+   "institution": "Federal Office of Topography (swisstopo)",
+   "title": "Official directory of towns and cities with postal codes (Amtliches Ortschaftenverzeichnis mit Postleitzahl)",
+   "dataset_id": "amtliches-ortschaftenverzeichnis-mit-postleitzahl-und-perimeter",
+   "url": "https://data.geo.admin.ch/ch.swisstopo-vd.ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz_2056.csv.zip",
+   "licence": "opendata.swiss terms_open: free use, including commercial use; source: swisstopo (https://opendata.swiss/terms-of-use#terms_open)",
+   "file": "ortschaftenverzeichnis_plz_2056.csv.zip",
+   "sha256": "09d92162a726384ee0377d717ef2f488fc4ae3c3a877360bc548a8d1f819bf70"
+  }
+ },
+ "canton_names": "Curated table in scripts/territory_build.py (de, fr, it, en)."
+}

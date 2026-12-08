@@ -26,7 +26,9 @@ MAX_LIST = 50  # longer lists contribute their total only
 _NAME_KEYS = ("item", "name", "label", "kind", "operation", "id", "code", "region", "currency")
 _RATE = re.compile(r"(rate|ratio|share|percent|pct|growth|inflation)", re.I)
 _PLAIN = re.compile(
-    r"(year|period|date|age|count|^n$|_n$|number|periods|salaries|children|digits|id$)", re.I
+    r"(year|period|date|age|count|^n$|_n$|number|periods|salaries|children|digits|id$"
+    r"|postal|bfs)",  # postal codes and BFS commune numbers are identifiers: 1003, not 1'003
+    re.I,
 )
 _NOT_ADDITIVE = re.compile(r"(base|rate|threshold|limit|max|min|price|ratio|share)", re.I)
 PLACEHOLDER = re.compile(r"\{([^{}\n]{1,80})\}")

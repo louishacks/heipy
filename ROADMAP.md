@@ -10,9 +10,6 @@ of each phase is in the git log and in the linked docs.
   fr/de/it/en, 59 clarification or refusal tasks, a held-out split kept outside Git, the silent
   error rate as key metric; [docs/benchmark-v2.md](docs/benchmark-v2.md)). Next is its first live
   run, after approval of the cost estimate. Results are published whatever they show.
-- **Swiss territory reference.** Cantons, communes (BFS numbers, mergers by date), postcodes and
-  their links, as a pinned, dated and sourced primitive that skills share (allowances, holidays,
-  taxes and statistics all depend on the commune or canton).
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).
@@ -27,7 +24,7 @@ of each phase is in the git log and in the linked docs.
 
 - Skills: remaining candidates in [docs/showcase-skills.md](docs/showcase-skills.md),
   [docs/skill-categories.md](docs/skill-categories.md) and [docs/use-cases.md](docs/use-cases.md)
-  (PDF payslips, IBAN and bank lookup, calendar deadlines, communes).
+  (PDF payslips, IBAN and bank lookup, calendar deadlines, commune in figures).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
   (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
   statistics and payments onto the verification kit.
@@ -40,6 +37,14 @@ of each phase is in the git log and in the linked docs.
 - Open-source release (Phase 7); name checks (GitHub, domains, Swissreg).
 
 ## Done
+
+- **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
+  a page in four languages that writes a skill as data (inputs, dated constants with official
+  sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
+  request; primitive `formula.evaluate`/`formula.verify`; CI without network for
+  `skills/community/`; trust levels (community, verified, official) with badges, owner and
+  review date, automatic withdrawal of stale community skills. Next: Python in a WebAssembly
+  sandbox (V2), ratings and reports on the catalogue.
 
 - **Phase 0, research and architecture**: [ecosystem review](docs/ecosystem-review.md),
   [proposal](docs/phase-0-proposal.md).
@@ -55,8 +60,13 @@ of each phase is in the git log and in the linked docs.
 - **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
-- **Skills**: 35 skills for work and payroll, family and pensions, housing, small companies and
+- **Skills**: 36 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
+- **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
+  numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS
+  commune register and swisstopo (2026-12-08); the `territory` key of `skill.yaml` fills canton
+  inputs from names, towns and postal codes and translates canton choices; skill
+  `swiss-commune-lookup` ([docs/territory.md](docs/territory.md)).
 - **Swiss law**: CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot, with
   citations checked in generated text ([docs/swiss-law.md](docs/swiss-law.md)).
 - **Primitives**: dated rule tables (`peritus.rules`), verification kit (`peritus.verify`),
@@ -67,6 +77,10 @@ of each phase is in the git log and in the linked docs.
   `.ics` export, share links, interface and skill text in fr/de/it/en
   ([docs/playground.md](docs/playground.md), [docs/library.md](docs/library.md),
   [docs/outputs.md](docs/outputs.md)).
+- **Web pages, journeys and widget**: one indexable page per skill and language (hreflang,
+  sitemap, JSON-LD) with the skill's calculator, five life journeys (moving house, expecting a
+  child, losing a job, retiring, starting a company) and an embeddable widget for partner sites
+  ([docs/web-pages.md](docs/web-pages.md)).
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by

@@ -6,11 +6,31 @@
 //   POST /skills/{name}/run, and GET /privacy when the server offers it.
 // Nothing is computed here: the browser shows forms, sends confirmed values and renders the
 // result. Every text from the server is inserted as text, never as HTML.
+//
+// The same script runs the calculator of the server-rendered pages (peritus.pages): when the
+// page has an element #app with data-skill, only that skill is shown, in the page's language
+// (data-lang), mounted in #app. data-embed marks the iframe of the widget: the page tells its
+// parent its height. data-journey and data-carry fill fields from earlier steps of a journey.
 
 const LANGS = ["fr", "de", "it", "en"];
 const LANG_KEY = "peritus.lang";
 const API_KEY = "peritus.key"; // sessionStorage only: gone when the tab closes
 const HEADLINE_KEYS = new Set(["operation", "result", "headline", "unit", "display", "formula", "assumptions", "sources"]);
+
+// Storage can be refused (a third-party iframe with blocked storage): then nothing is kept.
+function safeStorage(name) {
+  try {
+    const store = window[name];
+    store.getItem("peritus.test");
+    return store;
+  } catch {
+    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  }
+}
+const session = typeof window !== "undefined" ? safeStorage("sessionStorage") : null;
+
+const PAGE = (typeof document !== "undefined" && document.getElementById("app")?.dataset) || null;
+const CARRY_KEY = "peritus.journey."; // sessionStorage: values of the journey's earlier steps
 
 const state = {
   lang: "en",
@@ -113,7 +133,7 @@ class ApiError extends Error {
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  const key = sessionStorage.getItem(API_KEY);
+  const key = session.getItem(API_KEY);
   if (key) headers.set("Authorization", `Bearer ${key}`);
   if (options.json !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -159,7 +179,10 @@ async function loadLanguage(lang) {
   state.dict = state.allDicts[state.lang] || {};
   state.fallback = state.allDicts.en || {};
   document.documentElement.lang = state.lang;
-  document.getElementById("lang").value = state.lang;
+  const select = document.getElementById("lang");
+  if (select) select.value = state.lang;
+  const pagesLink = document.getElementById("pages-link");
+  if (pagesLink) pagesLink.href = `/${state.lang}/`;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
   renderPrivacy();
 }
@@ -187,7 +210,7 @@ function renderPrivacy() {
 function openKeyDialog() {
   const dialog = document.getElementById("key-dialog");
   if (dialog.open) return;
-  document.getElementById("key-input").value = sessionStorage.getItem(API_KEY) || "";
+  document.getElementById("key-input").value = session.getItem(API_KEY) || "";
   dialog.showModal();
 }
 
@@ -196,8 +219,8 @@ function setupKeyDialog() {
   document.getElementById("key-button").addEventListener("click", openKeyDialog);
   dialog.addEventListener("close", () => {
     const value = document.getElementById("key-input").value.trim();
-    if (dialog.returnValue === "save" && value) sessionStorage.setItem(API_KEY, value);
-    if (dialog.returnValue === "clear") sessionStorage.removeItem(API_KEY);
+    if (dialog.returnValue === "save" && value) session.setItem(API_KEY, value);
+    if (dialog.returnValue === "clear") session.removeItem(API_KEY);
     if (dialog.returnValue === "save" || dialog.returnValue === "clear") boot();
   });
 }
@@ -210,6 +233,11 @@ function parseRoute() {
   const params = new URLSearchParams(query || "");
   const parts = path.split("/").filter(Boolean);
   if (raw.startsWith("share=")) return { view: "share", token: raw.slice("share=".length) };
+  if (PAGE) {
+    // A skill page: its own skill only; the hash may pick an operation.
+    const op = parts[0] === "skill" && parts[1] === PAGE.skill ? params.get("op") : null;
+    return { view: "skill", name: PAGE.skill, op: op || PAGE.op || null };
+  }
   if (parts[0] === "letter" && parts[1]) return { view: "letter", name: decodeURIComponent(parts[1]) };
   if (parts[0] === "skill" && parts[1]) return { view: "skill", name: decodeURIComponent(parts[1]), op: params.get("op") };
   return { view: "home" };
@@ -220,9 +248,13 @@ function go(hash) {
   else location.hash = hash;
 }
 
+function mountPoint() {
+  return document.getElementById(PAGE ? "app" : "main");
+}
+
 async function render() {
   const route = parseRoute();
-  const main = document.getElementById("main");
+  const main = mountPoint();
   if (route.view === "share") {
     await renderShare(main, route.token);
   } else if (route.view === "letter") {
@@ -237,6 +269,7 @@ async function render() {
 }
 
 function focusHeading(main) {
+  if (PAGE) return; // the server wrote the page's heading and title: keep the reader's place
   const h1 = main.querySelector("h1");
   document.title = h1 && parseRoute().view !== "home" ? `${h1.textContent} · Peritus` : "Peritus";
   if (h1) {
@@ -503,12 +536,14 @@ async function renderSkill(main, route) {
 
   // Draft values fill the form of the operation they were found for, and no other.
   const shared = state.shared && state.shared.skill === card.name && (state.shared.operation ?? null) === (form.operation ?? null) ? state.shared : null;
-  const values = shared ? shared.display : draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
+  let values = shared ? shared.display : draft && (draft.operation ?? null) === (form.operation ?? null) ? draft.display || {} : {};
+  if (!shared && !draft && !state.result) values = { ...carried(form), ...values };
   const typed = state.typed && state.typed.key === formKey(form) ? state.typed.values : null;
   state.typed = null;
   const formEl = buildForm(form, typed || values, draft);
   main.replaceChildren(
-    head,
+    PAGE ? "" : head,
+    carriedNotice(form, values),
     draft ? renderDraftCard(draft) : "",
     shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
@@ -523,6 +558,47 @@ async function renderSkill(main, route) {
     h("section", { id: "result", "aria-live": "polite" }, state.result ? renderResult(state.result) : ""),
   );
   focusHeading(main);
+}
+
+// ------------------------------------------------------------------ journeys
+
+// Fields named in data-carry take the value typed in an earlier step of the journey (same
+// field name). Only those fields, only in this tab, and the person sees and confirms them.
+function carryNames() {
+  return PAGE && PAGE.journey && PAGE.carry ? PAGE.carry.split(",") : [];
+}
+
+function journeyValues() {
+  if (!PAGE || !PAGE.journey) return {};
+  try {
+    return JSON.parse(session.getItem(CARRY_KEY + PAGE.journey) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function carried(form) {
+  const names = new Set(form.fields.map((f) => f.name));
+  const saved = journeyValues();
+  const out = {};
+  for (const name of carryNames()) if (names.has(name) && saved[name] !== undefined && saved[name] !== null && saved[name] !== "") out[name] = saved[name];
+  return out;
+}
+
+function carriedNotice(form, values) {
+  const used = Object.keys(carried(form)).filter((k) => values[k] !== undefined);
+  return used.length ? h("p", { class: "notice" }, t("journey.carried")) : "";
+}
+
+function rememberForJourney(values) {
+  if (!PAGE || !PAGE.journey) return;
+  const saved = journeyValues();
+  for (const [k, v] of Object.entries(values)) if (v !== null && typeof v !== "object") saved[k] = v;
+  try {
+    session.setItem(CARRY_KEY + PAGE.journey, JSON.stringify(saved));
+  } catch {
+    /* storage full or refused: the next step starts empty */
+  }
 }
 
 const ORIGIN_CLASS = { request: "ok", document: "ok", lexicon: "ok", default: "muted", model: "warn" };
@@ -627,7 +703,9 @@ function renderField(field, value, path, draft) {
   const wrapClass = `field type-${field.type}${doubted(draft, path) ? " doubt" : ""}`;
   const desc = field.description ? h("span", { class: "hint", id: descId }, field.description) : null;
   const err = h("span", { class: "field-error", id: errId, hidden: true });
-  const def = field.default !== null && field.default !== undefined && typeof field.default !== "object" ? field.default : null;
+  let def = field.default !== null && field.default !== undefined && typeof field.default !== "object" ? field.default : null;
+  // The schema's default is the stored ratio (0.01): show it as typed, a percentage (1).
+  if (field.display === "percent" && typeof def === "number") def = Number((def * 100).toPrecision(12));
   const initial = value !== undefined && value !== null ? value : def;
   const common = { id, name: path, "data-path": path, "aria-describedby": describedBy(descId, errId), required: field.required };
 
@@ -888,6 +966,7 @@ async function onCompute(event, form, formEl) {
   const button = formEl.querySelector("button[type=submit]");
   await withBusy(button, async () => {
     const res = await api(`/skills/${encodeURIComponent(form.skill)}/run`, { json: body });
+    rememberForJourney(values);
     state.result = { ...res, form, body, at: new Date().toISOString() };
     const box = document.getElementById("result");
     box.replaceChildren(renderResult(state.result));
@@ -1061,7 +1140,7 @@ async function addToCalendar(event, res) {
 // POST that returns a file (PDF, .ics): same errors as api(), the body as a Blob.
 async function apiBlob(path, json) {
   const headers = new Headers({ "Content-Type": "application/json" });
-  const key = sessionStorage.getItem(API_KEY);
+  const key = session.getItem(API_KEY);
   if (key) headers.set("Authorization", `Bearer ${key}`);
   let res;
   try {
@@ -1259,7 +1338,7 @@ function showShareMessage(node) {
 async function shareResult(event, res) {
   await withBusy(event.currentTarget, async () => {
     const shared = await api("/share", { json: { skill: res.form.skill, operation: res.form.operation, values: res.body ? res.body.values : res.inputs, as_typed: Boolean(res.body) } });
-    const url = `${location.origin}${location.pathname}#${shared.fragment}`;
+    const url = `${location.origin}${PAGE && PAGE.share ? PAGE.share : location.pathname}#${shared.fragment}`;
     const input = h("input", { type: "text", readonly: true, value: url, id: "share-url", onfocus: (e) => e.target.select() });
     let copied = false;
     try {
@@ -1435,18 +1514,21 @@ async function boot() {
   } catch {
     state.health = null;
   }
-  try {
-    state.skills = await api(`/skills?lang=${state.lang}`);
-    state.skillsError = null;
-  } catch (err) {
-    state.skills = [];
-    // Say why (access key needed, too many requests...) rather than a bare failure.
-    state.skillsError = err instanceof ApiError && err.status ? err.message : null;
-  }
-  try {
-    state.letters = await api("/letters");
-  } catch {
-    state.letters = [];
+  if (!PAGE) {
+    // The library and letter cards: only the Playground's home shows them.
+    try {
+      state.skills = await api(`/skills?lang=${state.lang}`);
+      state.skillsError = null;
+    } catch (err) {
+      state.skills = [];
+      // Say why (access key needed, too many requests...) rather than a bare failure.
+      state.skillsError = err instanceof ApiError && err.status ? err.message : null;
+    }
+    try {
+      state.letters = await api("/letters");
+    } catch {
+      state.letters = [];
+    }
   }
   try {
     state.privacy = await api("/privacy");
@@ -1457,10 +1539,31 @@ async function boot() {
   await render();
 }
 
+// In the widget's iframe: tell the embedding page how tall the content is, so that its
+// frame needs no scroll bar. Only a number is sent, never a value or a result.
+function reportHeight() {
+  if (!PAGE || !PAGE.embed || window.parent === window) return;
+  let last = 0;
+  const send = () => {
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (height === last) return;
+    last = height;
+    window.parent.postMessage({ type: "peritus:height", height }, "*");
+  };
+  new ResizeObserver(send).observe(document.body);
+  send();
+}
+
 async function start() {
-  await loadLanguage(initialLanguage());
+  await loadLanguage(PAGE ? PAGE.lang : initialLanguage());
   setupKeyDialog();
-  if (sessionStorage.getItem(API_KEY)) document.getElementById("key-button").hidden = false;
+  if (session.getItem(API_KEY)) document.getElementById("key-button").hidden = false;
+  reportHeight();
+  if (PAGE) {
+    window.addEventListener("hashchange", () => render());
+    await boot();
+    return;
+  }
   document.getElementById("lang").addEventListener("change", async (e) => {
     // Keep what was typed: the form is rebuilt with labels in the new language.
     const formEl = document.querySelector("form.skill-form");
@@ -1478,4 +1581,4 @@ async function start() {
   await boot();
 }
 
-if (typeof document !== "undefined" && document.getElementById("main")) start();
+if (typeof document !== "undefined" && (PAGE || document.getElementById("main"))) start();

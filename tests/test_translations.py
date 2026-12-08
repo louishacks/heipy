@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry
+from peritus import Runtime, SkillRegistry, territory
 from peritus.api import FILE_FIELD, create_app
 from peritus.catalog import FormField, forms, localize_form, translation_problems
 from peritus.skills import Skill, SkillTranslation, load_skill
@@ -46,7 +46,10 @@ def test_translations_cover_every_field_and_operation(skill: Skill) -> None:
                     f"{lang}: choice {c!r} of {path}"
                     for c in f.choices or []
                     # numbers (1, 3, 12 months) read the same in every language
-                    if str(c) not in tr.choices and not isinstance(c, int | float)
+                    if str(c) not in tr.choices
+                    and not isinstance(c, int | float)
+                    # canton names come from the territory reference (`peritus.territory`)
+                    and not (path in skill.spec.territory and territory.canton(str(c)))
                 )
                 if f.fields:
                     walk(f.fields, f"{path}.")

@@ -21,6 +21,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
+from peritus import community, territory
 from peritus.skills import FieldText, Skill, SkillLevel
 
 FieldType = Literal[
@@ -84,6 +85,10 @@ class SkillCard(BaseModel):
     operations: list[str] = Field(default_factory=list)
     network: bool = False  # retrieves data from an outside service
     has_form: bool = False
+    trust: str = community.DEFAULT_TRUST  # community, verified or official
+    owner: str | None = None  # GitHub account of a community skill's maintainer
+    review_by: str | None = None  # date by which its rules must be checked again
+    due_for_review: bool = False
 
 
 class FieldError(BaseModel):
@@ -286,6 +291,10 @@ def card(skill: Skill) -> SkillCard:
         operations=[f.operation for f in available if f.operation],
         network=skill.spec.permissions.network,
         has_form=bool(available),
+        trust=community.trust(skill),
+        owner=skill.metadata.get("owner"),
+        review_by=skill.metadata.get("review_by"),
+        due_for_review=community.due_for_review(skill),
     )
 
 
@@ -351,6 +360,12 @@ def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:
                 update["description"] = t.description
             if f.choices:
                 labels = {str(c): tr.choices[str(c)] for c in f.choices if str(c) in tr.choices}
+                kind = skill.spec.territory.get(path)
+                if kind:  # canton names from the territory reference, unless translated
+                    for c in f.choices:
+                        name = territory.choice_label(kind, str(c), lang or "")
+                        if name and str(c) not in labels:
+                            labels[str(c)] = name
                 if labels:
                     update["choice_labels"] = labels
             if f.fields:

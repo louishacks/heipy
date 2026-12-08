@@ -80,7 +80,7 @@ CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 
 ## Skill catalogue
 
-35 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+36 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -143,6 +143,7 @@ Display text is translated into French, German and Italian.
 | `swiss-economic-indicators` | Inflation, unemployment, real GDP growth, nominal GDP | BFS and SECO via the SNB data portal |
 | `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
 | `swiss-purchasing-power` | What an amount from a past year is worth today | BFS CPI |
+| `swiss-commune-lookup` | Canton, commune, BFS number and postal codes of a place, today's commune of a former one | BFS commune register, swisstopo (local copy) |
 
 **Calculation and data**
 
@@ -189,11 +190,12 @@ Read these with care:
 
 ## Documentation
 
-- Using Peritus: [Playground](docs/playground.md), [skill library API](docs/library.md),
+- Using Peritus: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
   [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
 - Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
   [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),
-  [showcase skills](docs/showcase-skills.md), [use cases](docs/use-cases.md)
+  [showcase skills](docs/showcase-skills.md), [use cases](docs/use-cases.md),
+  [community skills and the Skill Creator](docs/community-skills.md)
 - Sources: [Swiss data through MCP](docs/swiss-data.md), [Swiss law (CC, CO, CP)](docs/swiss-law.md),
   [cantonal and federal sources](docs/cantonal-sources.md)
 - Evaluation: [benchmarks](docs/benchmarks.md)

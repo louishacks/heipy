@@ -38,16 +38,18 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 |---|---|
 | `skills.py` | Load and validate `SKILL.md` + `skill.yaml`; `SkillRegistry` |
 | `tools/registry.py` | `ToolRegistry`: typed tools (Pydantic in, Pydantic out) with permissions |
-| `tools/*.py` | Built-in tools: `calc`, `finance`, `stats`, `data`, `swiss`, `vat`, `payroll`, `payments`, `law`, `rent`, `pension`, `workdays`, `employment` (`money.py`: decimal amounts, rounding to centimes, Swiss format) |
+| `tools/*.py` | Built-in tools: `calc`, `finance`, `stats`, `data`, `swiss`, `vat`, `payroll`, `payments`, `law`, `rent`, `pension`, `workdays`, `employment`, `places` (`money.py`: decimal amounts, rounding to centimes, Swiss format) |
 | `tools/gateway.py` | `DataGateway`: pinned MCP servers and allow-listed APIs; live, record, replay; cache |
 | `workflow.py` | `${...}` references, step executor, timeouts and retries |
 | `runtime.py` | `Runtime`: the entry point (`run_skill`, `run`, `prefill`, `prefill_document`) |
 | `routing.py`, `normalize.py`, `repair.py` | Skill choice and input extraction, checked by Python |
 | `rules.py`, `verify.py`, `units.py` | Dated rule tables, independent recomputation, units of tool outputs |
+| `territory.py` | Swiss cantons, communes, postal codes and commune history (local copy in `data/territory/`) |
 | `grounding.py`, `facts.py`, `law.py` | Checks on generated text: figures, placeholders, citations |
 | `catalog.py`, `prefill.py`, `documents.py` | Skill cards and forms, drafts with provenance, CSV/PDF reading |
 | `models/` | `ModelAdapter`: OpenAI-compatible (Infomaniak), Anthropic, Mock; budget ledger |
 | `api.py`, `cli.py`, `web/` | FastAPI app, Typer CLI and the static Playground on top of `Runtime` |
+| `pages.py`, `journeys.py`, `web/static/widget.js` | Server-rendered page per skill and language, life journeys, embeddable widget ([web-pages.md](web-pages.md)) |
 | `letters.py`, `letter_templates.py`, `ics.py`, `share.py` | Outputs of a result: PDF letters, calendar files, share links |
 | `bench.py`, `probe.py` | Benchmark runner (bare model vs Peritus), model capability probe |
 | `log.py` | Structured log events |

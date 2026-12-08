@@ -13,6 +13,7 @@ def default_registry() -> ToolRegistry:
         employment,
         family,
         finance,
+        formula,
         household,
         law,
         ledger,
@@ -20,6 +21,7 @@ def default_registry() -> ToolRegistry:
         payments,
         payroll,
         pension,
+        places,
         prices,
         rent,
         sme,
@@ -31,6 +33,7 @@ def default_registry() -> ToolRegistry:
 
     registry = ToolRegistry()
     calc.register(registry)
+    formula.register(registry)
     finance.register(registry)
     stats.register(registry)
     data.register(registry)
@@ -51,6 +54,7 @@ def default_registry() -> ToolRegistry:
     prices.register(registry)
     bank.register(registry)
     orders.register(registry)
+    places.register(registry)
     return registry
 
 

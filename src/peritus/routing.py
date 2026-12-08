@@ -119,7 +119,7 @@ def _profile(skill: Skill) -> str:
     translated titles, descriptions and operation names."""
     title = skill.metadata.get("title", "")
     keywords = skill.metadata.get("keywords", "")
-    terms = " ".join(t for entry in skill.spec.lexicon for t in entry.terms)
+    terms = " ".join(t for entry in skill.spec.lexicon_for() for t in entry.terms)
     translated = " ".join(
         f"{t.title or ''} {t.description or ''} {' '.join(t.operations.values())}"
         for t in skill.translations.values()
@@ -559,7 +559,9 @@ class Router:
         """Identifiers copied from the request and lexicon values (`peritus.repair`)."""
         clock = Stopwatch()
         inputs, changed, _ = repair.restore_identifiers(inputs, query)
-        inputs, notes = repair.apply_lexicon(skill.spec.lexicon, skill.input_schema, inputs, query)
+        inputs, notes = repair.apply_lexicon(
+            skill.spec.lexicon_for(query), skill.input_schema, inputs, query
+        )
         inputs, dated = repair.fill_date(skill.input_schema, inputs, query, self.today)
         notes = [f"{p}: identifier copied from the request" for p in changed] + notes + dated
         if notes:
@@ -585,7 +587,9 @@ class Router:
         # A value set from a lexicon term of the request ("alone" -> founders 1) is grounded.
         named = {
             field
-            for field, (value, _) in repair.lexicon_matches(skill.spec.lexicon, query).items()
+            for field, (value, _) in repair.lexicon_matches(
+                skill.spec.lexicon_for(query), query
+            ).items()
             if inputs.get(field) == value
         }
         missing = [
@@ -697,7 +701,7 @@ class Router:
             out += "\n\nIdentifiers in the request (copy them exactly):\n" + "\n".join(
                 f"- {i} ({len(i)} characters)" for i in ids
             )
-        matches = repair.lexicon_matches(skill.spec.lexicon, query) if skill else {}
+        matches = repair.lexicon_matches(skill.spec.lexicon_for(query), query) if skill else {}
         if matches:
             out += "\n\nTerms of the request that fix a value:\n" + "\n".join(
                 f"- '{term}' -> {field} = {json.dumps(value)}"

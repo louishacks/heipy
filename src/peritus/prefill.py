@@ -301,7 +301,12 @@ def draft_from_decision(
     form = _form_for(skill, values)
     fields = (
         provenance(
-            form, values, decision.query, lexicon=skill.spec.lexicon, today=today, origin=origin
+            form,
+            values,
+            decision.query,
+            lexicon=skill.spec.lexicon_for(decision.query),
+            today=today,
+            origin=origin,
         )
         if form is not None
         else []

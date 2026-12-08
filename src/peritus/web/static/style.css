@@ -273,3 +273,53 @@ table.data th { white-space: nowrap; }
   .actions > button { flex: 1 1 100%; }
 }
 .answer .label { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .8rem; }
+
+/* server-rendered pages (peritus.pages) */
+a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); text-decoration: none; }
+a.button { text-decoration: none; }
+.langs ul { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.langs a { display: inline-block; min-width: 2.4rem; min-height: 36px; padding: .4rem .5rem; text-align: center; border-radius: 6px; color: var(--ink-2); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.langs a[aria-current=true] { background: var(--accent-soft); color: var(--accent); }
+.langs a:hover { color: var(--ink); }
+#app { margin-bottom: 1.5rem; }
+.needs { padding-left: 1.2rem; margin: 0 0 .5rem; }
+.needs li { margin-bottom: .45rem; }
+.journey-bar { background: var(--accent-soft); border-radius: var(--radius); padding: .9rem 1.1rem; margin-bottom: 1.25rem; max-width: 820px; }
+.journey-bar p { margin: 0 0 .4rem; }
+.journey-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: .4rem 0 0 !important; }
+.steps { counter-reset: none; }
+.embed-code summary { cursor: pointer; font-weight: 600; }
+.embed-code pre { white-space: pre-wrap; word-break: break-all; }
+
+/* the widget's iframe (/embed/*) */
+html.embedded, body.embed { min-height: 0; background: var(--surface); }
+body.embed { display: block; padding: .75rem; }
+body.embed main { padding: 0; }
+.embed-title { font-size: 1.25rem; margin-bottom: .75rem; }
+body.embed .panel { border: 0; padding: 0; box-shadow: none; background: none; }
+.embed-foot { font-size: .8rem; color: var(--ink-2); border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .5rem; }
+.embed-foot p { margin: 0 0 .25rem; }
+.library + .library { margin-top: 2.5rem; }
+
+/* Trust levels (community skills) and the Skill Creator */
+.notice.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.notice.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+.badge { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-left: .35rem; }
+.badge.trust-community, .badge.trust-due, .badge.bad { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); }
+.badge.trust-verified, .badge.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ink); }
+.card .badges .badge { margin-left: 0; }
+.trust-notice { margin-top: .75rem; }
+.stepper ol { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: 0; margin: 0 0 1rem; }
+.stepper [aria-current="step"] { font-weight: 700; text-decoration: none; color: var(--ink); }
+.creator-tools { margin: 0 0 1rem; justify-content: flex-end; }
+.status-line:empty { display: none; }
+.status-line { margin: 0 0 1rem; }
+fieldset.panel.item { border: 1px solid var(--line); margin: 0 0 1rem; }
+fieldset.panel.item > legend { font-weight: 700; padding: 0 .35rem; }
+.langs4 { margin-top: .75rem; }
+.fields.one { grid-template-columns: 1fr; margin-top: .75rem; }
+.item-row { border-top: 1px dashed var(--line); padding-top: .75rem; margin-top: .75rem; }
+ul.problems { margin: .25rem 0 0; padding-left: 1.2rem; }
+ul.problems code { overflow-wrap: anywhere; }
+.tags .badges { display: inline-flex; vertical-align: middle; }
