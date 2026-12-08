@@ -133,6 +133,9 @@ Display text is translated into French, German and Italian.
 | `swiss-shareholder-loan-interest` | Minimum or maximum interest on shareholder loans, hidden distribution and withholding tax | ESTV circular 2-218-DV-2026 |
 | `swiss-gaap-fer-size` | Core FER or the other FER standards too, by the size criteria | Swiss GAAP FER foundation |
 | `swiss-payroll-reconciliation` | Booked wages and contributions against the AHV wage declaration | AHVG, payroll rates |
+| `audit-analytical-review` | Ratios of two years and the accounts whose change reaches the auditor's threshold | Computed |
+| `audit-journal-tests` | Journal export: duplicates, round amounts, weekends, after year end, voucher gaps, Benford | Nigrini (2012) |
+| `audit-sample` | Monetary unit sample with a repeatable seeded selection | Computed |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |

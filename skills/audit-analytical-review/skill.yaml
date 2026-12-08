@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+routing:
+  require: [analyti*, analytisch*, Kennzahl*, ratio*, indicateur*, indic*, Wesentlichkeit*, materiality, signification, significativ*, seuil, Schwelle*, soglia, threshold]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - audit.analytical
+  - audit.verify_analytical
+result: analytical
+workflow:
+  - id: analytical
+    tool: audit.analytical
+    input: "${inputs}"
+    timeout_s: 20
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${analytical.output}"
+
+  - id: verify
+    tool: audit.verify_analytical
+    input:
+      request: "${inputs}"
+      computed: "${analytical.output}"
+    timeout_s: 20
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, analytical]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true

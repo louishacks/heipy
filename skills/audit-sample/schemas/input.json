@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "description": "The items (CSV): one row per item with an amount (an open-items list).",
+      "maxLength": 5242880,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "amount_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Column"
+    },
+    "tolerable_misstatement": {
+      "description": "Tolerable misstatement in CHF (from the materiality).",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "title": "Tolerable Misstatement",
+      "type": "number"
+    },
+    "confidence": {
+      "default": 95,
+      "description": "Confidence level, %.",
+      "enum": [
+        90,
+        95
+      ],
+      "title": "Confidence",
+      "type": "integer"
+    },
+    "seed": {
+      "default": 1,
+      "description": "Seed of the random start: the same seed gives the same sample.",
+      "maximum": 2147483648,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "text",
+    "tolerable_misstatement"
+  ],
+  "title": "SampleRequest",
+  "type": "object"
+}

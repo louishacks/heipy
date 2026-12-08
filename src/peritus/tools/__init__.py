@@ -7,6 +7,7 @@ def default_registry() -> ToolRegistry:
     """A registry with every built-in primitive."""
     from peritus.tools import (
         accounts,
+        audit,
         bank,
         business,
         calc,
@@ -53,6 +54,7 @@ def default_registry() -> ToolRegistry:
     vat.register(registry)
     vatreturn.register(registry)
     company.register(registry)
+    audit.register(registry)
     payroll.register(registry)
     payments.register(registry)
     law.register(registry)
