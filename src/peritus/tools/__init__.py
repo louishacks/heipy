@@ -14,6 +14,7 @@ def default_registry() -> ToolRegistry:
         finance,
         household,
         law,
+        ledger,
         payments,
         payroll,
         pension,
@@ -43,6 +44,7 @@ def default_registry() -> ToolRegistry:
     family.register(registry)
     business.register(registry)
     sme.register(registry)
+    ledger.register(registry)
     return registry
 
 

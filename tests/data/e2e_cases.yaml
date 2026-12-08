@@ -1006,3 +1006,72 @@
   extract: {founders: 1, capital: 60000, revenue: 80000}
   expect: {result: 3}
   answer: "Three legal forms are possible."
+
+# ----------------------------------------------------------------- swiss-payroll-batch
+# 2027: AHV/IV/EO 5.3 % + ALV 1.1 % = 6.4 % deducted; BVG only with an age.
+- skill: swiss-payroll-batch
+  lang: fr
+  # Anna 6,000: - 318 - 66 - 72 (AANP 1.2 %) - 188 (LPP 5 % of 45,120 / 12) = 5,356;
+  # Marc 4,500, 13 salaries, 24 years: no LPP credit -> 4,500 x (1 - 0.064 - 0.012) = 4,158
+  query: "Fiches de salaire 2027 : Anna, 35 ans, 6 000 francs par mois ; Marc, 24 ans, 4 500 francs avec 13 salaires ; taux AANP 1,2 %."
+  extract: {year: 2027, employees: [{name: Anna, age: 35, gross_salary: 6000}, {name: Marc, age: 24, gross_salary: 4500, salaries_per_year: 13}], accident_nonoccupational_rate: 0.012}
+  expect: {payslips.0.net_per_salary: 5356, payslips.1.net_per_salary: 4158, total_gross_annual: 130500}
+  answer: "La masse salariale brute est de CHF {total_gross_annual} par an."
+
+- skill: swiss-payroll-batch
+  lang: de
+  # (5,000 + 4,000) x 12 = 108,000 gross; net 108,000 x 0.936 = 101,088
+  query: "Lohnabrechnungen 2027 für Lena mit 5'000 Franken und Tom mit 4'000 Franken Monatslohn."
+  extract: {year: 2027, employees: [{name: Lena, gross_salary: 5000}, {name: Tom, gross_salary: 4000}]}
+  expect: {total_gross_annual: 108000, total_net_annual: 101088}
+  answer: "Die Nettolöhne betragen zusammen CHF {total_net_annual} pro Jahr."
+
+- skill: swiss-payroll-batch
+  lang: it
+  # (7,000 + 3,000) x 12 = 120,000 gross; net x 0.936 = 112,320
+  query: "Buste paga 2027 per Sara con 7'000 franchi e Luca con 3'000 franchi al mese."
+  extract: {year: 2027, employees: [{name: Sara, gross_salary: 7000}, {name: Luca, gross_salary: 3000}]}
+  expect: {total_gross_annual: 120000, total_net_annual: 112320}
+  answer: "I salari netti ammontano a CHF {total_net_annual} all'anno."
+
+- skill: swiss-payroll-batch
+  lang: en
+  # 3 x 5,000 x 12 = 180,000 gross; net x 0.936 = 168,480
+  query: "Payslips for 2027: Ann, Bob and Carl each earn CHF 5,000 a month."
+  extract: {year: 2027, employees: [{name: Ann, gross_salary: 5000}, {name: Bob, gross_salary: 5000}, {name: Carl, gross_salary: 5000}]}
+  expect: {total_gross_annual: 180000, total_net_annual: 168480}
+  answer: "Net salaries total CHF {total_net_annual} a year."
+
+# ----------------------------------------------------------------- accounting-export-summary
+# Net = sum of the signed amounts; months grouped by the date.
+- skill: accounting-export-summary
+  lang: fr
+  # 1,500 - 400 + 800 = 1,900; inflows 2,300, outflows 400
+  query: "Résume cet export :\ndate;libellé;montant\n2027-01-10;Vente;1500\n2027-01-20;Loyer;-400\n2027-02-05;Vente;800"
+  extract: {text: "date;libellé;montant\n2027-01-10;Vente;1500\n2027-01-20;Loyer;-400\n2027-02-05;Vente;800"}
+  expect: {net: 1900, total_inflows: 2300, total_outflows: 400, bookings: 3}
+  answer: "Le solde net est de CHF {result}."
+
+- skill: accounting-export-summary
+  lang: de
+  # 2,000 - 750 - 250 = 1,000
+  query: "Fasse diesen Kontoauszug zusammen:\nDatum;Text;Betrag\n01.03.2027;Kunde;2000\n15.03.2027;Miete;-750\n02.04.2027;Strom;-250"
+  extract: {text: "Datum;Text;Betrag\n01.03.2027;Kunde;2000\n15.03.2027;Miete;-750\n02.04.2027;Strom;-250"}
+  expect: {net: 1000, total_outflows: 1000}
+  answer: "Der Nettosaldo beträgt CHF {result}."
+
+- skill: accounting-export-summary
+  lang: it
+  # 900 - 300 = 600 over two months
+  query: "Riassumi questo estratto conto:\ndata;descrizione;importo\n2027-05-02;Incasso;900\n2027-06-03;Affitto;-300"
+  extract: {text: "data;descrizione;importo\n2027-05-02;Incasso;900\n2027-06-03;Affitto;-300"}
+  expect: {net: 600, total_inflows: 900}
+  answer: "Il saldo netto è di CHF {result}."
+
+- skill: accounting-export-summary
+  lang: en
+  # credit - debit: 5,000 - 1,200 - 300 = 3,500
+  query: "Summarise this bank export:\ndate,description,debit,credit\n2027-07-01,Invoice 12,,5000\n2027-07-15,Rent,1200,\n2027-08-01,Phone,300,"
+  extract: {text: "date,description,debit,credit\n2027-07-01,Invoice 12,,5000\n2027-07-15,Rent,1200,\n2027-08-01,Phone,300,"}
+  expect: {net: 3500, total_outflows: 1500}
+  answer: "The net is CHF {result}."

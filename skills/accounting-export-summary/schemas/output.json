@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "LedgerCategory": {
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "total": {
+          "title": "Total",
+          "type": "number"
+        },
+        "bookings": {
+          "title": "Bookings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "category",
+        "total",
+        "bookings"
+      ],
+      "title": "LedgerCategory",
+      "type": "object"
+    },
+    "LedgerMonth": {
+      "properties": {
+        "month": {
+          "title": "Month",
+          "type": "string"
+        },
+        "inflows": {
+          "title": "Inflows",
+          "type": "number"
+        },
+        "outflows": {
+          "title": "Outflows",
+          "type": "number"
+        },
+        "net": {
+          "title": "Net",
+          "type": "number"
+        },
+        "bookings": {
+          "title": "Bookings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "month",
+        "inflows",
+        "outflows",
+        "net",
+        "bookings"
+      ],
+      "title": "LedgerMonth",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "columns": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Columns",
+      "type": "object"
+    },
+    "bookings": {
+      "title": "Bookings",
+      "type": "integer"
+    },
+    "skipped_rows": {
+      "title": "Skipped Rows",
+      "type": "integer"
+    },
+    "first_date": {
+      "title": "First Date",
+      "type": "string"
+    },
+    "last_date": {
+      "title": "Last Date",
+      "type": "string"
+    },
+    "months": {
+      "items": {
+        "$ref": "#/$defs/LedgerMonth"
+      },
+      "title": "Months",
+      "type": "array"
+    },
+    "categories": {
+      "description": "Largest 15 by absolute total.",
+      "items": {
+        "$ref": "#/$defs/LedgerCategory"
+      },
+      "title": "Categories",
+      "type": "array"
+    },
+    "total_inflows": {
+      "title": "Total Inflows",
+      "type": "number"
+    },
+    "total_outflows": {
+      "title": "Total Outflows",
+      "type": "number"
+    },
+    "net": {
+      "title": "Net",
+      "type": "number"
+    },
+    "result": {
+      "description": "Net of all bookings.",
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "columns",
+    "bookings",
+    "skipped_rows",
+    "first_date",
+    "last_date",
+    "months",
+    "categories",
+    "total_inflows",
+    "total_outflows",
+    "net",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "LedgerResult",
+  "type": "object"
+}

@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "Payslip": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "gross_per_salary": {
+          "title": "Gross Per Salary",
+          "type": "number"
+        },
+        "deductions_per_salary": {
+          "title": "Deductions Per Salary",
+          "type": "number"
+        },
+        "net_per_salary": {
+          "title": "Net Per Salary",
+          "type": "number"
+        },
+        "employer_cost_per_salary": {
+          "title": "Employer Cost Per Salary",
+          "type": "number"
+        },
+        "net_annual": {
+          "title": "Net Annual",
+          "type": "number"
+        },
+        "employer_cost_annual": {
+          "title": "Employer Cost Annual",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "gross_per_salary",
+        "deductions_per_salary",
+        "net_per_salary",
+        "employer_cost_per_salary",
+        "net_annual",
+        "employer_cost_annual"
+      ],
+      "title": "Payslip",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "year": {
+      "title": "Year",
+      "type": "integer"
+    },
+    "payslips": {
+      "items": {
+        "$ref": "#/$defs/Payslip"
+      },
+      "title": "Payslips",
+      "type": "array"
+    },
+    "total_gross_annual": {
+      "title": "Total Gross Annual",
+      "type": "number"
+    },
+    "total_net_annual": {
+      "title": "Total Net Annual",
+      "type": "number"
+    },
+    "total_employer_cost_annual": {
+      "title": "Total Employer Cost Annual",
+      "type": "number"
+    },
+    "result": {
+      "description": "Total employer cost a year.",
+      "title": "Result",
+      "type": "number"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "year",
+    "payslips",
+    "total_gross_annual",
+    "total_net_annual",
+    "total_employer_cost_annual",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "BatchResult",
+  "type": "object"
+}

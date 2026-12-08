@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
+from peritus import Runtime, SkillRegistry, documents
 from peritus.errors import ToolError
-from peritus.tools import business, default_registry, sme
+from peritus.tools import business, default_registry, ledger, payroll, sme
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -234,6 +234,77 @@ def test_legal_form_articles_exist_in_the_code_snapshot() -> None:
             assert article("CO", number, "fr").text
 
 
+# --------------------------------------------------------------------------- payslips
+
+
+def test_payslips_of_a_team_by_hand() -> None:
+    # 2027: AHV/IV/EO 5.3 %, ALV 1.1 %, NBU 1.2 % as given; BVG age 35: 10 % / 2 of the
+    # coordinated salary 72,000 - 26,880 = 45,120 -> 2,256 a year = 188 a month.
+    # Anna: 6,000 - 318 - 66 - 72 - 188 = 5,356.
+    # Marc (24, 13 salaries): 4,500 - 238.50 - 49.50 - 54 - 0 (no BVG credit below 25) = 4,158
+    params = payroll.parameters(payroll.ParametersInput(year=2027))
+    req = payroll.BatchRequest(
+        year=2027,
+        employees=[
+            payroll.Employee(name="Anna", gross_salary=6000, age=35),
+            payroll.Employee(name="Marc", gross_salary=4500, age=24, salaries_per_year=13),
+        ],
+        accident_nonoccupational_rate=0.012,
+    )
+    r = payroll.batch(payroll.BatchInput(request=req, parameters=params))
+    assert [s.net_per_salary for s in r.payslips] == [5356, 4158]
+    assert r.total_gross_annual == 72000 + 58500
+    assert payroll.verify_batch(
+        payroll.BatchVerifyInput(request=req, parameters=params, computed=r)
+    ).consistent
+
+
+async def test_payslips_csv_fills_the_table_without_a_model() -> None:
+    csv = b"name;gross_salary;age;salaries_per_year\nAnna;6000;35;12\nMarc;4500;24;13\n"
+    doc = documents.read_document("team.csv", csv)
+    draft = await runtime().prefill_document(doc, skill="swiss-payroll-batch")
+    rows = draft.values["employees"]
+    assert [(r["name"], r["gross_salary"], r["age"]) for r in rows] == [
+        ("Anna", 6000, 35),
+        ("Marc", 4500, 24),
+    ]
+
+
+# --------------------------------------------------------------------------- ledger
+
+BANK = (
+    "Datum;Text;Kategorie;Betrag\n"
+    "05.01.2027;Kunde A;Verkauf;1'200.50\n"
+    "12.01.2027;Miete;Miete;-2'000.00\n"
+    "03.02.2027;Kunde B;Verkauf;3'400.00\n"
+    "15.02.2027;Lohn;Personal;-2'500.00\n"
+    "xx;unreadable;;12\n"
+)
+
+
+def test_ledger_summary_by_hand() -> None:
+    # January: +1,200.50 -2,000 = -799.50; February: +3,400 -2,500 = +900; net 100.50
+    req = ledger.LedgerRequest(text=BANK)
+    r = ledger.summary(req)
+    assert [(m.month, m.net) for m in r.months] == [("2027-01", -799.5), ("2027-02", 900)]
+    assert (r.total_inflows, r.total_outflows, r.net) == (4600.5, 4500, 100.5)
+    assert r.categories[0].category == "Verkauf" and r.categories[0].total == 4600.5
+    assert r.skipped_rows == 1 and r.columns["amount"] == "Betrag"
+    assert ledger.verify(ledger.LedgerVerifyInput(request=req, computed=r)).consistent
+
+
+def test_ledger_debit_and_credit_columns_with_decimal_commas() -> None:
+    text = "date;libellé;débit;crédit\n2027-03-01;Vente;;1000,50\n2027-03-02;Achat;250,25;\n"
+    r = ledger.summary(ledger.LedgerRequest(text=text))
+    assert (r.total_inflows, r.total_outflows, r.net) == (1000.5, 250.25, 750.25)
+    assert "category" not in r.columns
+
+
+def test_ledger_without_a_date_column_asks_for_it() -> None:
+    with pytest.raises(ToolError, match="date_column"):
+        ledger.summary(ledger.LedgerRequest(text="a;b\n1;2\n"))
+
+
 # --------------------------------------------------------------------------- skills
 
 MODELS = {
@@ -244,6 +315,8 @@ MODELS = {
     "leasing-or-loan": (sme.LeasingRequest, sme.LeasingResult),
     "cash-flow-forecast": (sme.CashFlowRequest, sme.CashFlowResult),
     "swiss-legal-forms": (sme.LegalFormRequest, sme.LegalFormResult),
+    "swiss-payroll-batch": (payroll.BatchRequest, payroll.BatchResult),
+    "accounting-export-summary": (ledger.LedgerRequest, ledger.LedgerResult),
 }
 
 

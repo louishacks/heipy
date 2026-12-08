@@ -1,0 +1,105 @@
+fr:
+  title: Fiches de salaire de toute l'équipe
+  description: Salaires nets et coût employeur de plusieurs employés à la fois, par exemple depuis un CSV avec une ligne par employé (AVS/AI/APG, AC, LPP minimum, accidents), avec les totaux de l'entreprise.
+  fields:
+    employees: Employés
+    employees.name: Nom
+    employees.gross_salary:
+      label: Salaire brut
+      description: Salaire brut par période (voir Période).
+    employees.age:
+      label: Âge
+      description: 'Âge LPP : année civile moins année de naissance. Sans lui, pas de bonification LPP.'
+    employees.salaries_per_year:
+      label: Salaires par an
+      description: Nombre de salaires par an (13 avec un 13e salaire).
+    employees.children_under_16: Enfants de moins de 16 ans
+    employees.children_in_training:
+      label: Enfants en formation
+      description: Enfants de 16 à 25 ans en formation.
+    period: Période
+    year:
+      label: Année
+      description: 'Année civile ; par défaut : l''année en cours.'
+    accident_nonoccupational_rate:
+      label: Taux accidents non professionnels
+      description: Taux de prime AANP à la charge de l'employé, s'il est connu.
+    accident_occupational_rate:
+      label: Taux accidents professionnels
+      description: Taux de prime AAP à la charge de l'employeur, s'il est connu.
+    family_compensation_rate:
+      label: Taux de la caisse d'allocations familiales
+      description: Taux de cotisation cantonal CAF de l'employeur, s'il est connu.
+  choices:
+    month: Mois
+    year: Année
+de:
+  title: Lohnabrechnungen für das ganze Team
+  description: Nettolöhne und Arbeitgeberkosten mehrerer Mitarbeitender auf einmal, zum Beispiel aus einer CSV-Datei mit einer Zeile pro Person (AHV/IV/EO, ALV, BVG-Minimum, Unfall), mit Firmentotalen.
+  fields:
+    employees: Mitarbeitende
+    employees.name: Name
+    employees.gross_salary:
+      label: Bruttolohn
+      description: Bruttolohn pro Periode (siehe Periode).
+    employees.age:
+      label: Alter
+      description: 'BVG-Alter: Kalenderjahr minus Geburtsjahr. Ohne Angabe keine BVG-Gutschrift.'
+    employees.salaries_per_year:
+      label: Löhne pro Jahr
+      description: Anzahl Löhne pro Jahr (13 mit einem 13. Monatslohn).
+    employees.children_under_16: Kinder unter 16
+    employees.children_in_training:
+      label: Kinder in Ausbildung
+      description: Kinder von 16 bis 25 Jahren in Ausbildung.
+    period: Periode
+    year:
+      label: Jahr
+      description: 'Kalenderjahr; Standard: laufendes Jahr.'
+    accident_nonoccupational_rate:
+      label: Prämiensatz NBU
+      description: Prämiensatz der Nichtberufsunfallversicherung des Arbeitnehmers, falls bekannt.
+    accident_occupational_rate:
+      label: Prämiensatz BU
+      description: Prämiensatz der Berufsunfallversicherung des Arbeitgebers, falls bekannt.
+    family_compensation_rate:
+      label: Beitragssatz FAK
+      description: Kantonaler Beitragssatz der Familienausgleichskasse des Arbeitgebers, falls bekannt.
+  choices:
+    month: Monat
+    year: Jahr
+it:
+  title: Buste paga di tutto il team
+  description: Salari netti e costo del datore di lavoro di più dipendenti in una volta, per esempio da un CSV con una riga per dipendente (AVS/AI/IPG, AD, LPP minimo, infortuni), con i totali dell'azienda.
+  fields:
+    employees: Dipendenti
+    employees.name: Nome
+    employees.gross_salary:
+      label: Salario lordo
+      description: Salario lordo per periodo (vedi Periodo).
+    employees.age:
+      label: Età
+      description: 'Età LPP: anno civile meno anno di nascita. Senza di essa, nessun accredito LPP.'
+    employees.salaries_per_year:
+      label: Salari all'anno
+      description: Numero di salari all'anno (13 con una tredicesima).
+    employees.children_under_16: Figli sotto i 16 anni
+    employees.children_in_training:
+      label: Figli in formazione
+      description: Figli dai 16 ai 25 anni in formazione.
+    period: Periodo
+    year:
+      label: Anno
+      description: 'Anno civile; predefinito: l''anno in corso.'
+    accident_nonoccupational_rate:
+      label: Aliquota infortuni non professionali
+      description: Aliquota di premio INP a carico del dipendente, se nota.
+    accident_occupational_rate:
+      label: Aliquota infortuni professionali
+      description: Aliquota di premio IP a carico del datore di lavoro, se nota.
+    family_compensation_rate:
+      label: Aliquota cassa assegni familiari
+      description: Aliquota cantonale CAF del datore di lavoro, se nota.
+  choices:
+    month: Mese
+    year: Anno

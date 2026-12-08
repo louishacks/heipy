@@ -1,0 +1,30 @@
+fr:
+  title: Mes comptes mois par mois
+  description: Résumé d'un export comptable ou d'un relevé bancaire en CSV - entrées, sorties et solde par mois et par catégorie ou compte.
+  fields:
+    text: {label: Export CSV, description: "Une ligne par écriture : date et montant (ou débit et crédit)."}
+    date_column: Colonne de la date
+    amount_column: Colonne du montant
+    debit_column: Colonne du débit
+    credit_column: Colonne du crédit
+    category_column: Colonne de la catégorie
+de:
+  title: Meine Buchhaltung Monat für Monat
+  description: Zusammenfassung eines Buchhaltungsexports oder Kontoauszugs als CSV - Eingänge, Ausgänge und Saldo pro Monat und pro Kategorie oder Konto.
+  fields:
+    text: {label: CSV-Export, description: "Eine Zeile pro Buchung: Datum und Betrag (oder Soll und Haben)."}
+    date_column: Spalte Datum
+    amount_column: Spalte Betrag
+    debit_column: Spalte Soll
+    credit_column: Spalte Haben
+    category_column: Spalte Kategorie
+it:
+  title: I miei conti mese per mese
+  description: Riepilogo di un export contabile o di un estratto conto in CSV - entrate, uscite e saldo per mese e per categoria o conto.
+  fields:
+    text: {label: Export CSV, description: "Una riga per registrazione: data e importo (o dare e avere)."}
+    date_column: Colonna data
+    amount_column: Colonna importo
+    debit_column: Colonna dare
+    credit_column: Colonna avere
+    category_column: Colonna categoria
