@@ -1,0 +1,152 @@
+{
+  "$defs": {
+    "Employee": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "gross_salary": {
+          "description": "Gross salary per period (see `period`).",
+          "maximum": 1000000000.0,
+          "minimum": 0,
+          "title": "Gross Salary",
+          "type": "number"
+        },
+        "age": {
+          "anyOf": [
+            {
+              "maximum": 80,
+              "minimum": 15,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BVG age (calendar year minus year of birth).",
+          "title": "Age"
+        },
+        "salaries_per_year": {
+          "default": 12,
+          "maximum": 14,
+          "minimum": 12,
+          "title": "Salaries Per Year",
+          "type": "integer"
+        },
+        "children_under_16": {
+          "default": 0,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Children Under 16",
+          "type": "integer"
+        },
+        "children_in_training": {
+          "default": 0,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Children In Training",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "gross_salary"
+      ],
+      "title": "Employee",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Several employees with the rates of the company (one CSV row per employee).",
+  "properties": {
+    "employees": {
+      "items": {
+        "$ref": "#/$defs/Employee"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Employees",
+      "type": "array"
+    },
+    "period": {
+      "default": "month",
+      "enum": [
+        "month",
+        "year"
+      ],
+      "title": "Period",
+      "type": "string"
+    },
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Calendar year; default: current year.",
+      "title": "Year"
+    },
+    "accident_nonoccupational_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employees' non-occupational accident premium rate (NBU/AANP).",
+      "title": "Accident Nonoccupational Rate",
+      "unit": "ratio"
+    },
+    "accident_occupational_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employer's occupational accident premium rate (BU/AAP).",
+      "title": "Accident Occupational Rate",
+      "unit": "ratio"
+    },
+    "family_compensation_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employer's cantonal family-allowance contribution rate (FAK/CAF).",
+      "title": "Family Compensation Rate",
+      "unit": "ratio"
+    }
+  },
+  "required": [
+    "employees"
+  ],
+  "title": "BatchRequest",
+  "type": "object"
+}

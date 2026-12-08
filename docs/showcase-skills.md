@@ -41,13 +41,13 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 19 | Create a QR-bill in 30 seconds | `swiss-qr-bill` | done, wave 3 extension | payload and references today; payment part as PDF/SVG in wave 3 |
 | 20 | VAT: effective or net tax rate method? | `swiss-vat` | done | comparison already built |
 | 21 | Total cost of an employee | `swiss-payroll` | done | employer cost; 2027 parameters |
-| 22 | Monthly payslips from a CSV | `swiss-payroll` + documents | wave 3 | one row per employee, PDF payslips |
+| 22 | Monthly payslips from a CSV | `swiss-payroll-batch` | done (wave 3) | one CSV row per employee fills the table without a model; net and employer cost per employee and totals, each recomputed. PDF payslips not yet |
 | 23 | Must I register for VAT? Do I need an audit? | `swiss-vat` + `swiss-audit-requirement` | done (wave 3) | VAT threshold in `swiss-vat`; audit thresholds of CO art. 727 and opting-out art. 727a, text checked against the CO snapshot |
 | 24 | Late interest on an unpaid invoice and a reminder | `swiss-late-interest` | done (wave 3) | CO art. 104 (5 % or a higher agreed rate), actual/365 or 30/360; the amount goes into the payment reminder letter template |
 | 25 | Tax depreciation of my equipment | `swiss-depreciation` | done (wave 3) | ESTV notice A 1995 normal rates (26 categories), declining or straight-line at half the rate |
 | 26 | Break-even and selling price | `break-even` | done (wave 3) | units and revenue, target profit, safety margin |
 | 27 | Loan or leasing: the real cost? | `leasing-or-loan` | done (wave 3) | effective leasing rate from price, down payment, instalments and residual value; cost against a loan; checked by discounting |
-| 28 | Analyse my accounting CSV export | `csv-data-analyzer` | wave 3 extension | DuckDB for larger files, monthly trends |
+| 28 | Analyse my accounting CSV export | `accounting-export-summary` | done (wave 3) | inflows, outflows and net per month and per category, amount or debit/credit columns found by name in four languages, decimal sums. DuckDB not needed so far |
 | 29 | Sole proprietorship, GmbH or AG? | `swiss-legal-forms` | done (wave 3), reduced | facts of four forms (capital, liability, register, public deed, taxation; CO articles checked against the snapshot), which forms the figures allow, no recommendation |
 | 30 | 12-month cash-flow forecast | `cash-flow-forecast` | done (wave 3) | monthly, quarterly or yearly items, lowest balance, months in the red; no statistical forecast |
 

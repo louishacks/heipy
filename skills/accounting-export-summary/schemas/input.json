@@ -1,0 +1,77 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "description": "The CSV export.",
+      "maxLength": 5242880,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "date_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date Column"
+    },
+    "amount_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Column"
+    },
+    "debit_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Debit Column"
+    },
+    "credit_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Credit Column"
+    },
+    "category_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Category Column"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "LedgerRequest",
+  "type": "object"
+}

@@ -58,6 +58,8 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `leasing-or-loan` | Effective leasing rate and leasing against a loan | none (computed) |
 | `cash-flow-forecast` | 12-month cash-flow plan, lowest balance | none (computed) |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | Code of Obligations |
+| `swiss-payroll-batch` | Payslips of a whole team, e.g. from a CSV | pinned payroll parameters |
+| `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | none (computed) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded

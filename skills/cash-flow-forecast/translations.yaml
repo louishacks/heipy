@@ -13,6 +13,12 @@ fr:
   choices:
     in: Encaissement
     out: Paiement
+    "1": "Chaque mois"
+    "2": "Tous les 2 mois"
+    "3": "Chaque trimestre"
+    "4": "Tous les 4 mois"
+    "6": "Chaque semestre"
+    "12": "Une fois par an"
 de:
   title: Reicht meine Liquidität für die nächsten 12 Monate?
   description: Liquiditätsplan über 12 Monate - Anfangsbestand, monatliche, vierteljährliche oder jährliche Einnahmen und Zahlungen, tiefster Stand und Monate im Minus.
@@ -28,6 +34,12 @@ de:
   choices:
     in: Einnahme
     out: Zahlung
+    "1": "Monatlich"
+    "2": "Alle 2 Monate"
+    "3": "Vierteljährlich"
+    "4": "Alle 4 Monate"
+    "6": "Halbjährlich"
+    "12": "Einmal im Jahr"
 it:
   title: Avrò abbastanza liquidità nei prossimi 12 mesi?
   description: Piano di liquidità su 12 mesi - saldo iniziale, incassi e pagamenti mensili, trimestrali o annuali, saldo più basso e mesi in rosso.
@@ -43,3 +55,9 @@ it:
   choices:
     in: Incasso
     out: Pagamento
+    "1": "Ogni mese"
+    "2": "Ogni 2 mesi"
+    "3": "Ogni trimestre"
+    "4": "Ogni 4 mesi"
+    "6": "Ogni semestre"
+    "12": "Una volta all'anno"

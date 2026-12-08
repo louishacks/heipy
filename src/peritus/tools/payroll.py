@@ -434,10 +434,9 @@ class VerifyInput(BaseModel):
     computed: PayrollResult
 
 
-def verify(params: VerifyInput) -> Verification:
-    """Recompute from the request and the parameters with fractions, without the lines."""
-    req, p, c = params.request, params.parameters, params.computed
-
+def expected(req: PayrollRequest, p: PayrollParameters) -> tuple[Fraction, Fraction]:
+    """Net salary and employer cost a year, from the request and the parameters with
+    fractions, without the lines of `calculate`."""
     f = exact
     annual = f(req.gross_salary) * (req.salaries_per_year if req.period == "month" else 1)
     first = annual * (f(p.ahv_rate) + f(p.iv_rate) + f(p.eo_rate))
@@ -459,6 +458,13 @@ def verify(params: VerifyInput) -> Verification:
     fak = annual * f(req.family_compensation_rate or 0)
     net = annual - first - alv - bvg - nbu
     cost = annual + first + alv + bvg + bu + fak
+    return net, cost
+
+
+def verify(params: VerifyInput) -> Verification:
+    """Recompute from the request and the parameters with fractions, without the lines."""
+    net, cost = expected(params.request, params.parameters)
+    c = params.computed
     return verification(
         [
             check("net_annual", net, c.net_annual, HALF_CENTIME),
@@ -466,6 +472,141 @@ def verify(params: VerifyInput) -> Verification:
         ],
         "independent recomputation with exact fractions",
     )
+
+
+# --------------------------------------------------------------------------- several employees
+
+
+class Employee(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    gross_salary: Amount = Field(description="Gross salary per period (see `period`).")
+    age: Annotated[int, Field(ge=15, le=80)] | None = Field(
+        default=None, description="BVG age (calendar year minus year of birth)."
+    )
+    salaries_per_year: Annotated[int, Field(ge=12, le=14)] = 12
+    children_under_16: Annotated[int, Field(ge=0, le=20)] = 0
+    children_in_training: Annotated[int, Field(ge=0, le=20)] = 0
+
+
+class BatchRequest(BaseModel):
+    """Several employees with the rates of the company (one CSV row per employee)."""
+
+    model_config = ConfigDict(extra="forbid")
+    employees: Annotated[list[Employee], Field(min_length=1, max_length=500)]
+    period: Literal["month", "year"] = "month"
+    year: int | None = Field(default=None, description="Calendar year; default: current year.")
+    accident_nonoccupational_rate: OptionalRate = Field(
+        description="Employees' non-occupational accident premium rate (NBU/AANP)."
+    )
+    accident_occupational_rate: OptionalRate = Field(
+        description="Employer's occupational accident premium rate (BU/AAP)."
+    )
+    family_compensation_rate: OptionalRate = Field(
+        description="Employer's cantonal family-allowance contribution rate (FAK/CAF)."
+    )
+
+
+class BatchInput(BaseModel):
+    request: BatchRequest
+    parameters: PayrollParameters
+
+
+class Payslip(BaseModel):
+    name: str
+    gross_per_salary: float
+    deductions_per_salary: float
+    net_per_salary: float
+    employer_cost_per_salary: float
+    net_annual: float
+    employer_cost_annual: float
+
+
+class BatchResult(BaseModel):
+    year: int
+    payslips: list[Payslip]
+    total_gross_annual: float
+    total_net_annual: float
+    total_employer_cost_annual: float
+    result: float = Field(description="Total employer cost a year.")
+    display: str
+    assumptions: list[str]
+
+
+def _one(req: BatchRequest, e: Employee) -> PayrollRequest:
+    return PayrollRequest(
+        gross_salary=e.gross_salary,
+        period=req.period,
+        salaries_per_year=e.salaries_per_year,
+        age=e.age,
+        year=req.year,
+        accident_nonoccupational_rate=req.accident_nonoccupational_rate,
+        accident_occupational_rate=req.accident_occupational_rate,
+        family_compensation_rate=req.family_compensation_rate,
+        children_under_16=e.children_under_16,
+        children_in_training=e.children_in_training,
+    )
+
+
+def batch(params: BatchInput) -> BatchResult:
+    req, p = params.request, params.parameters
+    slips, gross = [], Decimal(0)
+    net_total = cost_total = Decimal(0)
+    notes: list[str] = []
+    for e in req.employees:
+        r = calculate(CalculateInput(request=_one(req, e), parameters=p))
+        slips.append(
+            Payslip(
+                name=e.name,
+                gross_per_salary=r.gross_per_salary,
+                deductions_per_salary=r.total_deductions_per_salary,
+                net_per_salary=r.net_per_salary,
+                employer_cost_per_salary=r.employer_cost_per_salary,
+                net_annual=r.net_annual,
+                employer_cost_annual=r.employer_cost_annual,
+            )
+        )
+        gross += dec(r.gross_annual)
+        net_total += dec(r.net_annual)
+        cost_total += dec(r.employer_cost_annual)
+        notes.extend(n for n in r.assumptions if n not in notes)
+    return BatchResult(
+        year=p.year,
+        payslips=slips,
+        total_gross_annual=money(gross),
+        total_net_annual=money(net_total),
+        total_employer_cost_annual=money(cost_total),
+        result=money(cost_total),
+        display=f"{len(slips)} payslips; employer cost {display(money(cost_total))} a year",
+        assumptions=notes,
+    )
+
+
+class BatchVerifyInput(BaseModel):
+    request: BatchRequest
+    parameters: PayrollParameters
+    computed: BatchResult
+
+
+def verify_batch(params: BatchVerifyInput) -> Verification:
+    """Each employee recomputed with fractions; totals as the sum of the payslips."""
+    req, p, c = params.request, params.parameters, params.computed
+    checks = []
+    for e, slip in zip(req.employees, c.payslips, strict=True):
+        net, cost = expected(_one(req, e), p)
+        checks.append(check(f"{e.name}: net_annual", net, slip.net_annual, HALF_CENTIME))
+        checks.append(
+            check(f"{e.name}: employer_cost_annual", cost, slip.employer_cost_annual, HALF_CENTIME)
+        )
+    checks.append(
+        check(
+            "total_employer_cost_annual",
+            sum((exact(s.employer_cost_annual) for s in c.payslips), Fraction(0)),
+            c.total_employer_cost_annual,
+            HALF_CENTIME,
+        )
+    )
+    return verification(checks, "each employee recomputed with exact fractions")
 
 
 def register(registry: ToolRegistry) -> None:
@@ -486,3 +627,13 @@ def register(registry: ToolRegistry) -> None:
         "independently with exact fractions.",
         kind=ValueKind.VALIDATED,
     )(verify)
+    registry.tool(
+        "payroll.batch",
+        description="Payslips of several employees (one row each): net salary and employer "
+        "cost, with totals.",
+    )(batch)
+    registry.tool(
+        "payroll.verify_batch",
+        description="Recompute every payslip of payroll.batch with exact fractions.",
+        kind=ValueKind.VALIDATED,
+    )(verify_batch)
