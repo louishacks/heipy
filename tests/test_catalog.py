@@ -113,7 +113,7 @@ def test_search_is_deterministic(registry):
     assert names[0] == "swiss-vat"
     assert catalog.search("zzzz", registry.list()) == []
     accounting = catalog.catalog(registry.list(), category="accounting")
-    assert {c.name for c in accounting} == {"swiss-vat", "swiss-payroll", "swiss-qr-bill"}
+    assert {c.name for c in accounting} == {"swiss-vat", "swiss-payroll", "swiss-qr-bill", "iban-check"}
 
 
 def test_knowledge_skill_has_no_form(tmp_path):

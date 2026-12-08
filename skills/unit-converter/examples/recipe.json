@@ -1,0 +1,1 @@
+{"operation": "recipe", "ingredients": [{"name": "flour", "value": 250, "unit": "g"}, {"name": "milk", "value": 1, "unit": "cup"}, {"name": "eggs", "value": 3}], "servings": 4, "target_servings": 6, "metric": true}

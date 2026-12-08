@@ -26,7 +26,8 @@ of each phase is in the git log and in the linked docs.
 
 - Skills: remaining candidates in [docs/showcase-skills.md](docs/showcase-skills.md),
   [docs/skill-categories.md](docs/skill-categories.md) and [docs/use-cases.md](docs/use-cases.md)
-  (PDF payslips, IBAN and bank lookup, calendar deadlines, commune in figures).
+  (PDF payslips, calendar deadlines, commune in figures). Done 2026-12-08: `unit-converter`
+  (Pint) and `iban-check` (schwifty, SIX bank master).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
   (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
   statistics and payments onto the verification kit.

@@ -1317,3 +1317,67 @@
   extract: {query: Villnachern}
   expect: {places.0.commune: Brugg, places.0.canton: AG, places.1.kind: former_commune}
   answer: "Villnachern is today part of the commune of Brugg in the canton of Aargau (BFS number 4095)."
+
+# ----------------------------------------------------------------- unit-converter
+- skill: unit-converter
+  lang: fr
+  query: "Ma voiture consomme 6,5 litres aux 100 km. Ça fait combien de km par litre ?"
+  extract: {operation: convert, value: 6.5, from_unit: litres aux 100 km, to_unit: km/L}
+  # 100 / 6.5 = 15.384615...
+  expect: {magnitude: 15.384615384615385, unit: km/L, from_unit: L/100km}
+  answer: "Votre voiture fait {magnitude} km par litre."
+
+- skill: unit-converter
+  lang: de
+  query: "Mein Heizlüfter hat 2 kW und läuft 6 Stunden pro Tag, 30 Tage lang. Wie viele kWh verbraucht er und was kostet das bei 0.30 Franken pro kWh?"
+  extract: {operation: energy_use, power: {value: 2, unit: kW}, hours_per_day: 6, days: 30, price_per_kwh: 0.30}
+  # 2 kW x 6 h = 12 kWh pro Tag; x 30 = 360 kWh; x 0.30 = 108 Franken
+  expect: {energy_kwh: 360, kwh_per_day: 12, cost: 108}
+  answer: "Der Heizlüfter verbraucht {energy_kwh} kWh ({kwh_per_day} kWh pro Tag), das kostet CHF {cost}."
+
+- skill: unit-converter
+  lang: it
+  query: "Una ricetta per 4 persone richiede 250 g di farina e 3 uova. Quanto serve per 6 persone?"
+  extract: {operation: recipe, ingredients: [{name: farina, value: 250, unit: g}, {name: uova, value: 3}], servings: 4, target_servings: 6}
+  # factor 6 / 4 = 1.5: 375 g of flour, 4.5 eggs
+  expect: {factor: 1.5, ingredients.0.scaled: 375, ingredients.0.scaled_unit: g, ingredients.1.scaled: 4.5}
+  answer: "Per 6 persone servono 375 g di farina e 4.5 uova."
+
+- skill: unit-converter
+  lang: en
+  query: "How many kilometres is a marathon of 26.2 miles?"
+  extract: {operation: convert, value: 26.2, from_unit: miles, to_unit: km}
+  # 26.2 x 1.609344 = 42.1648128
+  expect: {magnitude: 42.1648128, unit: km}
+  answer: "26.2 miles are {magnitude} km."
+
+# ----------------------------------------------------------------- iban-check
+- skill: iban-check
+  lang: fr
+  query: "Cet IBAN est-il valable : CH56 0483 5012 3456 7800 9 ? De quelle banque s'agit-il ?"
+  extract: {operation: iban, iban: CH56 0483 5012 3456 7800 9}
+  # mod 97 of 048350123456780091217 56 -> 1; IID 04835 is UBS (formerly Credit Suisse) in the SIX bank master
+  expect: {valid: true, bank_code: "04835", qr_iban: false, bank.short_name: UBS Switzerland AG}
+  answer: "Oui, l'IBAN CH56 0483 5012 3456 7800 9 est valable ; il appartient à UBS Switzerland AG. Cela ne prouve pas que le compte existe."
+
+- skill: iban-check
+  lang: de
+  query: "Welche Bank hat die Clearingnummer 9000?"
+  extract: {operation: clearing, clearing: "9000"}
+  expect: {valid: true, input: "09000", bank.name: PostFinance AG}
+  answer: "Die Clearingnummer 9000 gehört der PostFinance AG."
+
+- skill: iban-check
+  lang: it
+  query: "Il codice BIC POFICHBEXXX è valido? Di quale banca è?"
+  extract: {operation: bic, bic: POFICHBEXXX}
+  expect: {valid: true, country: CH, banks.0.name: PostFinance AG}
+  answer: "Sì, POFICHBEXXX è un BIC valido della PostFinance AG."
+
+- skill: iban-check
+  lang: en
+  # Last digit changed: the mod-97 check no longer holds.
+  query: "Is CH56 0483 5012 3456 7800 8 a valid IBAN?"
+  extract: {operation: iban, iban: CH56 0483 5012 3456 7800 8}
+  expect: {valid: false, input: CH5604835012345678008}
+  answer: "No, this IBAN is not valid: the check digits do not match. Ask the account holder for the correct IBAN."

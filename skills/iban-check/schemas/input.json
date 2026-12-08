@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "BicOp": {
+      "additionalProperties": false,
+      "description": "Check a BIC (SWIFT code) and name its bank.",
+      "properties": {
+        "operation": {
+          "const": "bic",
+          "title": "Operation",
+          "type": "string"
+        },
+        "bic": {
+          "description": "The BIC as written.",
+          "maxLength": 15,
+          "minLength": 4,
+          "title": "Bic",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "bic"
+      ],
+      "title": "BicOp",
+      "type": "object"
+    },
+    "ClearingOp": {
+      "additionalProperties": false,
+      "description": "Name the Swiss bank of a clearing number (IID).",
+      "properties": {
+        "operation": {
+          "const": "clearing",
+          "title": "Operation",
+          "type": "string"
+        },
+        "clearing": {
+          "description": "The clearing number.",
+          "maxLength": 10,
+          "minLength": 1,
+          "title": "Clearing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "clearing"
+      ],
+      "title": "ClearingOp",
+      "type": "object"
+    },
+    "IbanOp": {
+      "additionalProperties": false,
+      "description": "Check an IBAN and name its bank.",
+      "properties": {
+        "operation": {
+          "const": "iban",
+          "title": "Operation",
+          "type": "string"
+        },
+        "iban": {
+          "description": "The IBAN as written.",
+          "maxLength": 50,
+          "minLength": 5,
+          "title": "Iban",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "iban"
+      ],
+      "title": "IbanOp",
+      "type": "object"
+    }
+  },
+  "description": "One check, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "bic": "#/$defs/BicOp",
+      "clearing": "#/$defs/ClearingOp",
+      "iban": "#/$defs/IbanOp"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/IbanOp"
+    },
+    {
+      "$ref": "#/$defs/BicOp"
+    },
+    {
+      "$ref": "#/$defs/ClearingOp"
+    }
+  ],
+  "title": "IbanInput"
+}
