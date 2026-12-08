@@ -1,0 +1,67 @@
+{
+  "properties": {
+    "leasing_effective_rate": {
+      "title": "Leasing Effective Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "leasing_cost": {
+      "description": "Down payment + instalments; the asset is returned.",
+      "title": "Leasing Cost",
+      "type": "number"
+    },
+    "loan_payment": {
+      "title": "Loan Payment",
+      "type": "number"
+    },
+    "loan_cost": {
+      "description": "Down payment + loan instalments - value of the asset at the end.",
+      "title": "Loan Cost",
+      "type": "number"
+    },
+    "difference": {
+      "description": "leasing_cost - loan_cost (> 0: the loan costs less).",
+      "title": "Difference",
+      "type": "number"
+    },
+    "cheaper": {
+      "enum": [
+        "loan",
+        "leasing",
+        "equal"
+      ],
+      "title": "Cheaper",
+      "type": "string"
+    },
+    "result": {
+      "description": "Effective yearly leasing rate.",
+      "title": "Result",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "leasing_effective_rate",
+    "leasing_cost",
+    "loan_payment",
+    "loan_cost",
+    "difference",
+    "cheaper",
+    "result",
+    "display",
+    "assumptions"
+  ],
+  "title": "LeasingResult",
+  "type": "object"
+}

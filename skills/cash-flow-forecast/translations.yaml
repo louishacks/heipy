@@ -1,0 +1,45 @@
+fr:
+  title: Aurai-je assez de liquidités ces 12 prochains mois ?
+  description: Plan de trésorerie sur 12 mois - solde initial, encaissements et paiements mensuels, trimestriels ou annuels, solde le plus bas et mois dans le rouge.
+  fields:
+    start: Premier mois
+    opening_balance: Solde initial
+    items: {label: Encaissements et paiements, description: "Une ligne par poste."}
+    items.label: Poste
+    items.amount: Montant
+    items.direction: Sens
+    items.first_month: {label: Premier mois du poste, description: "1 à 12."}
+    items.every_months: Tous les (mois)
+  choices:
+    in: Encaissement
+    out: Paiement
+de:
+  title: Reicht meine Liquidität für die nächsten 12 Monate?
+  description: Liquiditätsplan über 12 Monate - Anfangsbestand, monatliche, vierteljährliche oder jährliche Einnahmen und Zahlungen, tiefster Stand und Monate im Minus.
+  fields:
+    start: Erster Monat
+    opening_balance: Anfangsbestand
+    items: {label: Einnahmen und Zahlungen, description: "Eine Zeile pro Posten."}
+    items.label: Posten
+    items.amount: Betrag
+    items.direction: Richtung
+    items.first_month: {label: Erster Monat des Postens, description: "1 bis 12."}
+    items.every_months: Alle (Monate)
+  choices:
+    in: Einnahme
+    out: Zahlung
+it:
+  title: Avrò abbastanza liquidità nei prossimi 12 mesi?
+  description: Piano di liquidità su 12 mesi - saldo iniziale, incassi e pagamenti mensili, trimestrali o annuali, saldo più basso e mesi in rosso.
+  fields:
+    start: Primo mese
+    opening_balance: Saldo iniziale
+    items: {label: Incassi e pagamenti, description: "Una riga per voce."}
+    items.label: Voce
+    items.amount: Importo
+    items.direction: Direzione
+    items.first_month: {label: Primo mese della voce, description: "Da 1 a 12."}
+    items.every_months: Ogni (mesi)
+  choices:
+    in: Incasso
+    out: Pagamento

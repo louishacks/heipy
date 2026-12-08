@@ -906,3 +906,103 @@
   extract: {fixed_costs: 200000, price: 500, variable_cost: 300}
   expect: {break_even_units: 1000, break_even_revenue: 500000}
   answer: "The break-even revenue is CHF {break_even_revenue}."
+
+# ----------------------------------------------------------------- leasing-or-loan
+# Loan instalment = financed x i / (1 - (1 + i)^-n), i = rate / 12; leasing cost =
+# down payment + months x instalment (the asset is returned).
+- skill: leasing-or-loan
+  lang: fr
+  # 36,000 at 5 % over 48 months: 829.05; leasing 4,000 + 48 x 450 = 25,600
+  query: "Leasing d'une voiture à 40 000 francs : acompte 4 000 francs, 450 francs par mois pendant 48 mois, valeur résiduelle 16 000 francs. Est-ce plus cher qu'un crédit à 5 % ?"
+  extract: {price: 40000, down_payment: 4000, monthly_lease: 450, months: 48, residual_value: 16000, loan_rate: 0.05}
+  expect: {loan_payment: 829.05, leasing_cost: 25600}
+  answer: "Le leasing coûte CHF {leasing_cost} et la mensualité du crédit serait de CHF {loan_payment}."
+
+- skill: leasing-or-loan
+  lang: de
+  # 27,000 at 4 % over 36 months: 797.15; leasing 3,000 + 36 x 520 = 21,720
+  query: "Leasing für 30'000 Franken mit 3'000 Franken Anzahlung, 520 Franken pro Monat während 36 Monaten und 12'000 Franken Restwert, oder ein Kredit zu 4 %?"
+  extract: {price: 30000, down_payment: 3000, monthly_lease: 520, months: 36, residual_value: 12000, loan_rate: 0.04}
+  expect: {loan_payment: 797.15, leasing_cost: 21720}
+  answer: "Das Leasing kostet CHF {leasing_cost}, die Kreditrate wäre CHF {loan_payment}."
+
+- skill: leasing-or-loan
+  lang: it
+  # 45,000 at 6 % over 60 months: 869.98; leasing 5,000 + 60 x 690 = 46,400
+  query: "Leasing di un furgone da 50'000 franchi: acconto 5'000, 690 franchi al mese per 60 mesi, valore residuo 15'000. Conviene di più un prestito al 6 %?"
+  extract: {price: 50000, down_payment: 5000, monthly_lease: 690, months: 60, residual_value: 15000, loan_rate: 0.06}
+  expect: {loan_payment: 869.98, leasing_cost: 46400}
+  answer: "Il leasing costa CHF {leasing_cost}, la rata del prestito sarebbe di CHF {loan_payment}."
+
+- skill: leasing-or-loan
+  lang: en
+  # 20,000 at 3 % over 24 months: 859.62; leasing 24 x 800 = 19,200
+  query: "A machine costs CHF 20,000. Leasing is CHF 800 a month for 24 months with a residual value of CHF 2,000. Is a loan at 3 % cheaper?"
+  extract: {price: 20000, monthly_lease: 800, months: 24, residual_value: 2000, loan_rate: 0.03}
+  expect: {loan_payment: 859.62, leasing_cost: 19200}
+  answer: "The leasing costs CHF {leasing_cost}; a loan instalment would be CHF {loan_payment}."
+
+# ----------------------------------------------------------------- cash-flow-forecast
+# Closing = opening + sum over items of amount x number of payments in 12 months.
+- skill: cash-flow-forecast
+  lang: fr
+  # 10,000 + 12 x (15,000 - 12,000 - 2,000) = 22,000
+  query: "Plan de trésorerie dès janvier 2027 : solde de départ 10 000 francs, ventes 15 000 francs par mois, salaires 12 000 francs par mois, loyer 2 000 francs par mois."
+  extract: {start: "2027-01-01", opening_balance: 10000, items: [{label: Ventes, amount: 15000, direction: in}, {label: Salaires, amount: 12000, direction: out}, {label: Loyer, amount: 2000, direction: out}]}
+  expect: {closing_balance: 22000, total_inflows: 180000}
+  answer: "Après 12 mois, votre solde serait de CHF {closing_balance}."
+
+- skill: cash-flow-forecast
+  lang: de
+  # 5,000 + 12 x 1,000 - 4 x 2,500 (months 3, 6, 9, 12) = 7,000
+  query: "Liquiditätsplan ab April 2027: Anfangsbestand 5'000 Franken, Einnahmen 8'000 Franken monatlich, Ausgaben 7'000 Franken monatlich, MWST 2'500 Franken vierteljährlich ab dem 3. Monat."
+  extract: {start: "2027-04-01", opening_balance: 5000, items: [{label: Einnahmen, amount: 8000, direction: in}, {label: Ausgaben, amount: 7000, direction: out}, {label: MWST, amount: 2500, direction: out, first_month: 3, every_months: 3}]}
+  expect: {closing_balance: 7000, total_outflows: 94000}
+  answer: "Nach 12 Monaten beträgt der Bestand CHF {closing_balance}."
+
+- skill: cash-flow-forecast
+  lang: it
+  # 12 x (4,000 - 1,500) - 2,400 = 27,600; lowest after month 1: 4,000 - 1,500 - 2,400 = 100
+  query: "Piano di liquidità da gennaio 2027, saldo iniziale 0 franchi: incassi 4'000 franchi al mese, affitto 1'500 franchi al mese, assicurazione 2'400 franchi una volta all'anno a gennaio."
+  extract: {start: "2027-01-01", opening_balance: 0, items: [{label: Incassi, amount: 4000, direction: in}, {label: Affitto, amount: 1500, direction: out}, {label: Assicurazione, amount: 2400, direction: out, every_months: 12}]}
+  expect: {closing_balance: 27600, lowest_balance: 100}
+  answer: "Dopo 12 mesi il saldo sarà di CHF {closing_balance}."
+
+- skill: cash-flow-forecast
+  lang: en
+  # 3,000 + 12 x (6,000 - 6,500) = -3,000
+  query: "Cash-flow plan from July 2027: opening balance CHF 3,000, revenue CHF 6,000 a month and costs CHF 6,500 a month. Will I run out of cash?"
+  extract: {start: "2027-07-01", opening_balance: 3000, items: [{label: Revenue, amount: 6000, direction: in}, {label: Costs, amount: 6500, direction: out}]}
+  expect: {closing_balance: -3000, lowest_balance: -3000}
+  answer: "After 12 months the balance would be CHF {closing_balance}."
+
+# ----------------------------------------------------------------- swiss-legal-forms
+# Possible: sole proprietorship with one founder; partnership with two or more; GmbH
+# with CHF 20,000; AG with CHF 50,000 paid in (CO 773, 621, 632).
+- skill: swiss-legal-forms
+  lang: fr
+  query: "Je me lance seul avec 25 000 francs et un chiffre d'affaires prévu de 120 000 francs : quelles formes juridiques sont possibles ?"
+  extract: {founders: 1, capital: 25000, revenue: 120000}
+  expect: {result: 2}
+  answer: "Deux formes juridiques sont possibles."
+
+- skill: swiss-legal-forms
+  lang: de
+  query: "Wir gründen zu zweit mit 10'000 Franken Kapital. Welche Rechtsform ist möglich?"
+  extract: {founders: 2, capital: 10000}
+  expect: {result: 1}
+  answer: "Eine Rechtsform ist möglich."
+
+- skill: swiss-legal-forms
+  lang: it
+  query: "Siamo 3 fondatori con 100'000 franchi di capitale: quali forme giuridiche possiamo scegliere?"
+  extract: {founders: 3, capital: 100000}
+  expect: {result: 3}
+  answer: "Sono possibili tre forme giuridiche."
+
+- skill: swiss-legal-forms
+  lang: en
+  query: "I am starting alone with CHF 60,000 and expect revenue of CHF 80,000. Sole proprietorship, GmbH or AG?"
+  extract: {founders: 1, capital: 60000, revenue: 80000}
+  expect: {result: 3}
+  answer: "Three legal forms are possible."

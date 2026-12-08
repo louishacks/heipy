@@ -1,0 +1,33 @@
+fr:
+  title: Leasing ou crédit ?
+  description: Taux effectif d'une offre de leasing à partir du prix, de l'acompte, des mensualités et de la valeur résiduelle, et coût du leasing face à un crédit.
+  fields:
+    price: Prix au comptant
+    down_payment: {label: Acompte, description: "Premier versement plus élevé."}
+    monthly_lease: Mensualité de leasing
+    months: Durée (mois)
+    residual_value: {label: Valeur résiduelle, description: "Prix de rachat en fin de contrat."}
+    loan_rate: {label: Taux du crédit, description: "Taux annuel d'un crédit sur la même durée."}
+    value_at_end: {label: Valeur en fin de contrat, description: "Valeur de marché ; par défaut la valeur résiduelle."}
+de:
+  title: Leasing oder Kredit?
+  description: Effektiver Zins eines Leasingangebots aus Preis, Anzahlung, Monatsraten und Restwert, und Kosten des Leasings im Vergleich zu einem Kredit.
+  fields:
+    price: Barpreis
+    down_payment: {label: Anzahlung, description: "Erste, höhere Rate."}
+    monthly_lease: Leasingrate pro Monat
+    months: Laufzeit (Monate)
+    residual_value: {label: Restwert, description: "Kaufpreis am Vertragsende."}
+    loan_rate: {label: Kreditzins, description: "Jahreszins eines Kredits mit gleicher Laufzeit."}
+    value_at_end: {label: Wert am Ende, description: "Marktwert; Standard: der Restwert."}
+it:
+  title: Leasing o prestito?
+  description: Tasso effettivo di un'offerta di leasing dal prezzo, dall'acconto, dalle rate e dal valore residuo, e costo del leasing rispetto a un prestito.
+  fields:
+    price: Prezzo in contanti
+    down_payment: {label: Acconto, description: "Prima rata più alta."}
+    monthly_lease: Rata mensile di leasing
+    months: Durata (mesi)
+    residual_value: {label: Valore residuo, description: "Prezzo di riscatto a fine contratto."}
+    loan_rate: {label: Tasso del prestito, description: "Tasso annuo di un prestito sulla stessa durata."}
+    value_at_end: {label: Valore a fine contratto, description: "Valore di mercato; predefinito: il valore residuo."}
