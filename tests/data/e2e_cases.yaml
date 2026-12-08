@@ -1317,3 +1317,339 @@
   extract: {query: Villnachern}
   expect: {places.0.commune: Brugg, places.0.canton: AG, places.1.kind: former_commune}
   answer: "Villnachern is today part of the commune of Brugg in the canton of Aargau (BFS number 4095)."
+
+# ----------------------------------------------------------------- swiss-annual-accounts, swiss-closing-review
+# Trial balances written by hand; every total checked by summing the rows (debit positive).
+- skill: swiss-annual-accounts
+  lang: fr
+  query: 'Quel est le bénéfice selon cette balance ?
+
+    Compte;Libellé;Solde
+
+    1000;Caisse;500
+
+    1020;Banque;20000
+
+    1100;Créances clients;15000
+
+    2000;Dettes fournisseurs;-9000
+
+    2800;Capital social;-20000
+
+    3400;Produits des prestations;-80000
+
+    5000;Charges de personnel;60000
+
+    6000;Charges de locaux;13500'
+  extract:
+    text: 'Compte;Libellé;Solde
+
+      1000;Caisse;500
+
+      1020;Banque;20000
+
+      1100;Créances clients;15000
+
+      2000;Dettes fournisseurs;-9000
+
+      2800;Capital social;-20000
+
+      3400;Produits des prestations;-80000
+
+      5000;Charges de personnel;60000
+
+      6000;Charges de locaux;13500'
+  expect:
+    figures.profit: 6500
+    figures.total_assets: 35500
+    figures.equity: 26500
+  answer: Le bénéfice est de CHF {result}.
+- skill: swiss-annual-accounts
+  lang: de
+  query: 'Wie hoch ist der Jahresgewinn gemäss dieser Saldoliste aus Abacus?
+
+    Kontonummer;Kontobezeichnung;Soll;Haben
+
+    1020;Bank;47000;0
+
+    1100;Debitoren;12000;0
+
+    1500;Maschinen;30000;0
+
+    1509;WB Maschinen;0;6000
+
+    2000;Kreditoren;0;14000
+
+    2400;Darlehen;0;20000
+
+    2800;Stammkapital;0;20000
+
+    3200;Warenertrag;0;150000
+
+    4200;Warenaufwand;90000;0
+
+    5000;Lohnaufwand;25000;0
+
+    6800;Abschreibungen;6000;0'
+  extract:
+    text: 'Kontonummer;Kontobezeichnung;Soll;Haben
+
+      1020;Bank;47000;0
+
+      1100;Debitoren;12000;0
+
+      1500;Maschinen;30000;0
+
+      1509;WB Maschinen;0;6000
+
+      2000;Kreditoren;0;14000
+
+      2400;Darlehen;0;20000
+
+      2800;Stammkapital;0;20000
+
+      3200;Warenertrag;0;150000
+
+      4200;Warenaufwand;90000;0
+
+      5000;Lohnaufwand;25000;0
+
+      6800;Abschreibungen;6000;0'
+  expect:
+    figures.profit: 29000
+    figures.liabilities: 34000
+    figures.gross_profit: 60000
+    figures.total_assets: 83000
+  answer: Der Jahresgewinn beträgt CHF {result}.
+- skill: swiss-annual-accounts
+  lang: it
+  query: 'Qual è l''utile del 2027 secondo questo bilancio di verifica?
+
+    Conto;Descrizione;Saldo 2027;Saldo 2026
+
+    1020;Banca;30000;25000
+
+    1100;Crediti;10000;8000
+
+    2000;Debiti;-5000;-6000
+
+    2800;Capitale azionario;-100000;-100000
+
+    2970;Perdita riportata;70000;75000
+
+    3400;Ricavi;-60000;-50000
+
+    5000;Costi del personale;55000;48000'
+  extract:
+    text: 'Conto;Descrizione;Saldo 2027;Saldo 2026
+
+      1020;Banca;30000;25000
+
+      1100;Crediti;10000;8000
+
+      2000;Debiti;-5000;-6000
+
+      2800;Capitale azionario;-100000;-100000
+
+      2970;Perdita riportata;70000;75000
+
+      3400;Ricavi;-60000;-50000
+
+      5000;Costi del personale;55000;48000'
+  expect:
+    figures.profit: 5000
+    figures.equity: 35000
+    prior_figures.profit: 2000
+  answer: L'utile 2027 è di CHF {result}.
+- skill: swiss-annual-accounts
+  lang: en
+  query: 'What is the profit in this trial balance?
+
+    account,name,balance
+
+    1020,Bank,12000.50
+
+    1300,Prepaid expenses,1000
+
+    2300,Accrued expenses,-2500
+
+    2800,Share capital,-10000
+
+    3400,Service revenue,-45000.50
+
+    6500,Administration,44500'
+  extract:
+    text: 'account,name,balance
+
+      1020,Bank,12000.50
+
+      1300,Prepaid expenses,1000
+
+      2300,Accrued expenses,-2500
+
+      2800,Share capital,-10000
+
+      3400,Service revenue,-45000.50
+
+      6500,Administration,44500'
+  expect:
+    figures.profit: 500.5
+    figures.current_assets: 13000.5
+    figures.equity: 10500.5
+  answer: The profit is CHF {result}.
+- skill: swiss-closing-review
+  lang: fr
+  query: 'Contrôle cette balance avant le bouclement et compare la banque avec le relevé camt.053 :
+
+    Compte;Libellé;Solde
+
+    1020;Banque;18000
+
+    1100;Créances clients;7000
+
+    2000;Dettes fournisseurs;-4000
+
+    2800;Capital-actions;-100000
+
+    2970;Perte reportée;60000
+
+    3400;Produits;-30000
+
+    5000;Charges de personnel;49000
+
+
+    <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><GrpHdr><MsgId>M1</MsgId><CreDtTm>2028-01-01T06:00:00</CreDtTm></GrpHdr><Stmt><Id>S1</Id><Acct><Id><IBAN>CH9300762011623852957</IBAN></Id><Ccy>CHF</Ccy></Acct><Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt
+    Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-01</Dt></Dt></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-31</Dt></Dt></Bal></Stmt></BkToCstmrStmt></Document>'
+  extract:
+    text: 'Compte;Libellé;Solde
+
+      1020;Banque;18000
+
+      1100;Créances clients;7000
+
+      2000;Dettes fournisseurs;-4000
+
+      2800;Capital-actions;-100000
+
+      2970;Perte reportée;60000
+
+      3400;Produits;-30000
+
+      5000;Charges de personnel;49000'
+    bank_statement: <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><GrpHdr><MsgId>M1</MsgId><CreDtTm>2028-01-01T06:00:00</CreDtTm></GrpHdr><Stmt><Id>S1</Id><Acct><Id><IBAN>CH9300762011623852957</IBAN></Id><Ccy>CHF</Ccy></Acct><Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt
+      Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-01</Dt></Dt></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">18250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-12-31</Dt></Dt></Bal></Stmt></BkToCstmrStmt></Document>
+  expect:
+    critical: 2
+    capital.capital_loss: true
+    capital.capital_loss_shortfall: 29000
+    bank.difference: 250
+  answer: 'Il y a des constats critiques : voir le détail.'
+- skill: swiss-closing-review
+  lang: de
+  query: 'Ist unsere GmbH überschuldet? Saldenliste:
+
+    Konto;Bezeichnung;Saldo
+
+    1020;Bank;5000
+
+    2000;Kreditoren;-30000
+
+    2800;Stammkapital;-20000
+
+    2970;Verlustvortrag;30000
+
+    3400;Erlöse;-50000
+
+    5000;Lohnaufwand;65000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo
+
+      1020;Bank;5000
+
+      2000;Kreditoren;-30000
+
+      2800;Stammkapital;-20000
+
+      2970;Verlustvortrag;30000
+
+      3400;Erlöse;-50000
+
+      5000;Lohnaufwand;65000'
+  expect:
+    capital.over_indebted: true
+    capital.over_indebtedness: 25000
+    capital.legal_form: gmbh
+  answer: Ja, die Schulden sind nicht mehr durch die Aktiven gedeckt.
+- skill: swiss-closing-review
+  lang: it
+  query: 'Controlla questo bilancio di verifica prima della chiusura:
+
+    Conto;Descrizione;Saldo
+
+    1000;Cassa;-200
+
+    1020;Banca;10200
+
+    2800;Capitale azionario;-10000
+
+    3400;Ricavi;-20000
+
+    6000;Costi;20000'
+  extract:
+    text: 'Conto;Descrizione;Saldo
+
+      1000;Cassa;-200
+
+      1020;Banca;10200
+
+      2800;Capitale azionario;-10000
+
+      3400;Ricavi;-20000
+
+      6000;Costi;20000'
+  expect:
+    warnings: 1
+    critical: 0
+    findings.0.check: cash_negative
+  answer: 'La cassa ha un saldo in avere: va verificata.'
+- skill: swiss-closing-review
+  lang: en
+  query: 'Check this trial balance against the prior year:
+
+    account;label;balance 2027;balance 2026
+
+    1020;Bank;20000;30000
+
+    1100;Receivables;40000;10000
+
+    2000;Payables;-15000;-5000
+
+    2800;Share capital;-40000;-40000
+
+    2970;Retained earnings;-5000;-5000
+
+    3400;Revenue;-100000;-90000
+
+    5000;Staff costs;100000;100000'
+  extract:
+    text: 'account;label;balance 2027;balance 2026
+
+      1020;Bank;20000;30000
+
+      1100;Receivables;40000;10000
+
+      2000;Payables;-15000;-5000
+
+      2800;Share capital;-40000;-40000
+
+      2970;Retained earnings;-5000;-5000
+
+      3400;Revenue;-100000;-90000
+
+      5000;Staff costs;100000;100000'
+  expect:
+    changes.0.account: '1100'
+    changes.0.change: 30000
+    critical: 0
+    warnings: 0
+  answer: Receivables changed the most against the prior year.

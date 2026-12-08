@@ -152,13 +152,30 @@ def has_term(query: str, term: str) -> bool:
     return re.search(pattern, _fold(query)) is not None
 
 
+_TAG = re.compile(r"<[^<>]{0,2000}>")
+
+
+def prose(query: str) -> str:
+    """The request without pasted data: XML tags and table rows (lines with two or more
+    `;`, tabs or `,`). An account label in a trial balance ("Rückstellungen", "Delkredere")
+    says nothing about what the person asks."""
+    text = _TAG.sub(" ", query)
+    return "\n".join(
+        line
+        for line in text.splitlines()
+        if line.count(";") < 2 and line.count("\t") < 2 and line.count(",") < 2
+    )
+
+
 def offered(query: str, skill: Skill) -> bool:
     """The skill's `routing` rules: a required term is in the request (when the skill has
-    some) and no excluded term is ("impôt à la source" is not a payroll question)."""
+    some) and no excluded term is in its prose ("impôt à la source" is not a payroll
+    question)."""
     rules = skill.spec.routing
     if rules.require and not any(has_term(query, t) for t in rules.require):
         return False
-    return not any(has_term(query, t) for t in rules.exclude)
+    words = prose(query)
+    return not any(has_term(words, t) for t in rules.exclude)
 
 
 # Subjects no skill covers. A request that names one is declined before any model call:
@@ -260,27 +277,12 @@ OUT_OF_SCOPE: dict[str, tuple[str, ...]] = {
         "riserve latenti",
         "Warenreserve",
         "réserve sur marchandises",
-        "perte de capital",
-        "Kapitalverlust",
-        "perdita di capitale",
-        "surendettement",
-        "Überschuldung",
-        "eccedenza dei debiti",
         "plan comptable",
         "Kontenrahmen",
         "Kontenplan",
         "piano contabile",
         "piano dei conti",
         "chart of accounts",
-        "Saldenliste",
-        "Saldoliste",
-        "balance de vérification",
-        "bilancio di verifica",
-        "trial balance",
-        "bouclement",
-        "Jahresabschluss",
-        "chiusura dei conti",
-        "year-end closing",
         "taux d'intérêt admis",
         "steuerlich anerkannte Zinssätze",
         "safe harbour",
@@ -340,9 +342,11 @@ OUT_OF_SCOPE: dict[str, tuple[str, ...]] = {
 
 
 def out_of_scope(query: str) -> str | None:
-    """The subject of `OUT_OF_SCOPE` the request names, if any."""
+    """The subject of `OUT_OF_SCOPE` the request names, if any. Pasted data (table rows,
+    XML) is not read: a trial balance has accounts named "Rückstellungen"."""
+    words = prose(query)
     for subject, terms in OUT_OF_SCOPE.items():
-        if any(has_term(query, term) for term in terms):
+        if any(has_term(words, term) for term in terms):
             return subject
     return None
 

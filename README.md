@@ -121,6 +121,8 @@ Display text is translated into French, German and Italian.
 | `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | Computed |
+| `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
+| `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |

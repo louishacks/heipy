@@ -109,6 +109,7 @@ leave the field to the model. Forms show the canton choices in the reader's lang
 routing:
   require: [leasing*, lease*]                     # offered only if one of these is written
   exclude: [impôt à la source, Quellensteuer*]    # never offered if one of these is written
+                                                  # outside pasted data (table rows, XML)
   fixed: [12]                                     # numbers the skill always uses (12-month plan)
 ```
 

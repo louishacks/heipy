@@ -36,10 +36,7 @@ DECLINED = [
     ("Part privée voiture de société 2026 pour un véhicule acheté CHF 48'000 HT ?", BOOKKEEPING),
     ("Impôt anticipé sur un dividende de CHF 100'000 : combien verser à l'AFC ?", BOOKKEEPING),
     ("Quanto accantonare per la tredicesima al 30 giugno?", BOOKKEEPING),
-    ("Is my company in a capital loss situation? Perte de capital art. 725a CO", BOOKKEEPING),
-    ("Ist meine GmbH in Überschuldung?", BOOKKEEPING),
     ("Taux d'intérêt admis par l'AFC sur un prêt actionnaire en 2026 ?", BOOKKEEPING),
-    ("Here is our trial balance: what is the profit?", BOOKKEEPING),
     ("Muss ich nach Swiss GAAP FER abschliessen?", FRAMEWORKS),
     ("Wie bilanziere ich Leasing nach IFRS 16?", FRAMEWORKS),
     ("Comment consolider les comptes de nos filiales ?", FRAMEWORKS),
@@ -60,6 +57,12 @@ def test_uncovered_bookkeeping_is_declined(query: str, subject: str) -> None:
         "Amortissement dégressif d'une machine de CHF 60'000 sur 5 ans, taux AFC ?",
         "Muss meine AG eine ordentliche Revision machen? Bilanzsumme 25 Mio.",
         "QR-Referenz Prüfziffer für 26 Ziffern?",
+        # covered since lot 1 (swiss-closing-review, swiss-annual-accounts)
+        "Is my company in a capital loss situation under CO 725a?",
+        "Ist meine GmbH überschuldet?",
+        "Here is our trial balance: what is the profit?",
+        # account labels in pasted data are not what the person asks about
+        "Jahresgewinn?\nKonto;Bezeichnung;Saldo\n1109;Delkredere;-500\n2600;Rückstellungen;-900",
     ],
 )
 def test_covered_accounting_questions_still_reach_their_skills(query: str) -> None:

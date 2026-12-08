@@ -30,6 +30,35 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
   repository until its first run. File `tasks-compta.jsonl`, SHA-256
   `9d8f48363437e26c4a60954905877fc77d35f18ee80095e966fba343b00ffbf6`.
 
+## Lot 1 (done)
+
+- `tools/accounts.py`: reads a trial balance export (account, label, one signed balance
+  column or debit and credit, optional prior year; headers in four languages, "Saldo 2027"
+  and "Saldo 2026" read as year and prior year; group and subtotal rows left out), groups
+  accounts by the first digits of the Swiss SME chart and lays out CO art. 959a and 959b.
+  An unbalanced trial balance is refused by the annual accounts and reported by the review.
+- `swiss-annual-accounts`: totals, balance sheet and income statement by nature.
+- `swiss-closing-review`: unusual balances (contra accounts ending in 9 left out), changes
+  against the prior year, bank account against a camt.053 closing balance, capital loss
+  (CO 725a: half of share capital and statutory reserves, all reserves counted as not
+  repayable) and over-indebtedness (CO 725b: equity below zero). The legal form is read from
+  the capital account's label, or given.
+- Routing: the two skills split on words of checking (`routing.require` and `exclude`).
+  The out-of-scope list and `exclude` now read only the prose of a request: account labels
+  in pasted data ("Rückstellungen", "Delkredere") no longer decline a request. These word
+  lists were written after the accounting task set, by the same author: for routing, that
+  set is not blind.
+- Known limits: column layouts of real Bexio and Abacus exports not checked yet; an export
+  with every balance positive is read only when it then balances.
+
+## Corrections to the frozen task set (before any run)
+
+- The `peritus.path` of most review and annual-accounts tasks points at `result`; the
+  values they ask for are in `figures`, `capital`, `bank` or `changes`. Paths will be set
+  before the first run; queries and expected values stay as frozen.
+- The prior-year column of one fictitious balance (company D) does not balance (difference
+  CHF 42,000). The review reports it as a warning; the tasks on it ask for other figures.
+
 ## The work, in the order an accountant does it
 
 An accounting firm starts from a client's trial balance exported from Bexio or Abacus, checks

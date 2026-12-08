@@ -1,0 +1,45 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+routing:
+  require: [contrôl*, controle*, vérifier, vérifie, verificare, verifichi, verify, prüf*, Kontrolle, controll*, check*, "perte de capital", Kapitalverlust, "perdita di capitale", "capital loss", surendett*, Überschuldung, überschuldet, "eccedenza dei debiti", over-indebted*, 725a, 725b, camt*, Kontoauszug, relevé, "estratto conto", "bank statement", écart*, Differenz, differenza, difference, Abweichung*, ausgeglichen, équilibr*, bilanciat*, balanced, variation*, Veränderung*, variazion*, aumentat*, augment*, gestiegen, increase*, "par rapport à", "gegenüber dem Vorjahr", "rispetto al", "compared with", "moitié du capital", Hälfte, metà, "dépassent les actifs", "no longer covered", "nicht mehr gedeckt", "non più coperti"]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - accounts.review
+  - accounts.verify_review
+result: review
+workflow:
+  - id: review
+    tool: accounts.review
+    input: "${inputs}"
+    timeout_s: 10
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${review.output}"
+
+  - id: verify
+    tool: accounts.verify_review
+    input:
+      request: "${inputs}"
+      computed: "${review.output}"
+    timeout_s: 10
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, review]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
