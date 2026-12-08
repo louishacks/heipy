@@ -12,7 +12,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from peritus import catalog, community, documents, log, prefill
+from peritus import catalog, community, documents, encryption, log, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
@@ -35,6 +35,7 @@ class Runtime:
         model: ModelAdapter | None = None,
         *,
         traces_dir: Path | None = None,
+        traces_key: str | None = None,
         secrets: list[str] | None = None,
         retry_delay_s: float = 0.5,
     ) -> None:
@@ -42,6 +43,8 @@ class Runtime:
         self.tools = tools if tools is not None else default_registry()
         self.model = model
         self.traces_dir = Path(traces_dir) if traces_dir else None
+        # With a key, traces are written encrypted (`*.json.enc`); see peritus.encryption.
+        self.traces_key = encryption.check_key(traces_key) if traces_key else None
         self.redact = Redactor(secrets)
         self._executor = WorkflowExecutor(
             self.tools, self.model, self.redact, retry_delay_s=retry_delay_s
@@ -54,12 +57,18 @@ class Runtime:
         """Configure from environment variables (see .env.example)."""
         env = os.environ if env is None else env
         traces = env.get("PERITUS_TRACES_DIR")
+        traces_key = (env.get(encryption.KEY_ENV) or "").strip() or None
         return cls(
             SkillRegistry.discover(Path(env.get("PERITUS_SKILLS_DIR", "skills"))),
             tools=tools,
             model=adapter_from_env(env),
             traces_dir=Path(traces) if traces else None,
-            secrets=[env.get("MODEL_API_KEY", ""), env.get("ANTHROPIC_API_KEY", "")],
+            traces_key=traces_key,
+            secrets=[
+                env.get("MODEL_API_KEY", ""),
+                env.get("ANTHROPIC_API_KEY", ""),
+                traces_key or "",
+            ],
         )
 
     # ----------------------------------------------------------------- inspection
@@ -400,8 +409,11 @@ class Runtime:
         if self.traces_dir is None:
             return
         self.traces_dir.mkdir(parents=True, exist_ok=True)
-        path = (
-            self.traces_dir
-            / f"{trace.started_at:%Y%m%dT%H%M%S}-{trace.skill}-{trace.run_id[:8]}.json"
-        )
-        path.write_text(trace.model_dump_json(indent=2), encoding="utf-8")
+        stem = f"{trace.started_at:%Y%m%dT%H%M%S}-{trace.skill}-{trace.run_id[:8]}"
+        data = trace.model_dump_json(indent=2).encode("utf-8")
+        if self.traces_key:
+            (self.traces_dir / f"{stem}{encryption.SUFFIX}").write_bytes(
+                encryption.encrypt(data, self.traces_key)
+            )
+        else:
+            (self.traces_dir / f"{stem}.json").write_bytes(data)

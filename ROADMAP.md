@@ -102,3 +102,5 @@ of each phase is in the git log and in the linked docs.
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by
   default, secret and dependency scans in CI, threat model, security review, nFADP notes and a
   privacy notice template ([SECURITY.md](SECURITY.md), [docs/privacy.md](docs/privacy.md)).
+  Encryption in transit (TLS-only model, Redis and data links, HSTS) and at rest (encrypted
+  run traces) ([docs/encryption.md](docs/encryption.md)).

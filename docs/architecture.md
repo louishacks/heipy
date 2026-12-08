@@ -54,6 +54,7 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 | `letters.py`, `letter_templates.py`, `ics.py`, `share.py` | Outputs of a result: PDF letters, calendar files, share links |
 | `bench.py`, `probe.py` | Benchmark runner (bare model vs Peritus), model capability probe |
 | `log.py` | Structured log events |
+| `security.py`, `encryption.py`, `config.py` | API protection and headers; encrypted traces at rest; TLS-only URLs ([encryption.md](encryption.md)) |
 
 ## Swiss data
 

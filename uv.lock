@@ -1321,6 +1321,7 @@ name = "peritus"
 version = "0.1.0.dev0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "fpdf2" },
     { name = "holidays" },
     { name = "httpx" },
@@ -1381,6 +1382,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", marker = "extra == 'anthropic'", specifier = ">=2.17,<3" },
+    { name = "cryptography", specifier = ">=44" },
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.165,<1" },
     { name = "fpdf2", specifier = ">=2.8" },
     { name = "holidays", specifier = ">=0.110" },
