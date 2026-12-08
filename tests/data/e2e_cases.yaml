@@ -1890,3 +1890,106 @@
   extract: {year_end: "2026-06-30", booked_turnover: 812000, declared_turnover: [400000, 410000]}
   expect: {result: 2000, correction_deadline: "2026-12-27"}
   answer: "The difference is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-shareholder-loan-interest
+# ESTV circular 2-218-DV-2026 (safe harbour 2026).
+- skill: swiss-shareholder-loan-interest
+  lang: fr
+  # minimum 3/4 % of 200,000 = 1,500; charged 0.25 % = 500 -> hidden distribution 1,000
+  query: "Notre SA a prêté 200 000 francs à son actionnaire en 2026 au taux de 0,25 %, financé par fonds propres. Quelle prestation appréciable en argent par rapport au taux admis ?"
+  extract: {year: 2026, loan: to_shareholder, amount: 200000, rate_charged: 0.0025}
+  expect: {result: 1000, interest: 1500, withholding_tax: 350}
+  answer: "La prestation appréciable en argent est de CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: de
+  # 1,000,000 x 3.5 % + 500,000 x 1.5 % = 35,000 + 7,500 = 42,500
+  query: "Ein Aktionär gewährt unserer Handels-AG 2026 einen Betriebskredit von 1,5 Mio. Franken. Welcher steuerlich anerkannte Höchstzins gilt?"
+  extract: {year: 2026, loan: operating_trading, amount: 1500000}
+  expect: {result: 42500, limit: maximum}
+  answer: "Der Höchstzins beträgt CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: it
+  # 2/3 x 900,000 = 600,000 at 1.25 % = 7,500; 200,000 at 2 % = 4,000 -> 11,500;
+  # charged 2 % x 800,000 = 16,000 -> excess 4,500
+  query: "Prestito ipotecario dell'azionista di 800'000 franchi su una casa d'abitazione con valore venale di 900'000, nel 2026 al 2 %: quale eccedenza rispetto ai tassi d'interesse ammessi?"
+  extract: {year: 2026, loan: real_estate_housing, amount: 800000, market_value: 900000, rate_charged: 0.02}
+  expect: {result: 4500, interest: 11500}
+  answer: "L'eccedenza è di CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: en
+  # 600,000 x 3 % x 6/12 = 9,000
+  query: "A shareholder lends CHF 600,000 to our holding company for 6 months in 2026. What is the safe harbour maximum interest?"
+  extract: {year: 2026, loan: operating_holding, amount: 600000, months: 6}
+  expect: {result: 9000}
+  answer: "The maximum interest is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-gaap-fer-size
+# fer.ch: core FER when two of 10 m, 20 m, 50 jobs are not exceeded in two successive years.
+- skill: swiss-gaap-fer-size
+  lang: fr
+  # each year only total assets 12 m > 10 m: one criterion -> allowed
+  query: "Pouvons-nous appliquer les Swiss GAAP RPC fondamentales ? Les deux dernières années : total du bilan 12 millions, chiffre d'affaires 15 millions, 40 emplois à plein temps."
+  extract: {previous_year: {balance_sheet_total: 12000000, revenue: 15000000, full_time_jobs: 40}, last_year: {balance_sheet_total: 12000000, revenue: 15000000, full_time_jobs: 40}}
+  expect: {result: 1, criteria_exceeded_last: 1}
+  answer: "Oui, les RPC fondamentales sont autorisées."
+
+- skill: swiss-gaap-fer-size
+  lang: de
+  # all three exceeded in both years -> not allowed
+  query: "Dürfen wir nur die Kern-FER anwenden? Vorjahr: Bilanzsumme 25 Mio., Umsatz 30 Mio., 60 Vollzeitstellen; letztes Jahr: Bilanzsumme 26 Mio., Umsatz 32 Mio., 55 Vollzeitstellen."
+  extract: {previous_year: {balance_sheet_total: 25000000, revenue: 30000000, full_time_jobs: 60}, last_year: {balance_sheet_total: 26000000, revenue: 32000000, full_time_jobs: 55}}
+  expect: {result: 0, criteria_exceeded_previous: 3}
+  answer: "Nein, die Kern-FER allein genügen nicht."
+
+- skill: swiss-gaap-fer-size
+  lang: it
+  # revenue only exceeded (22 m, 25 m > 20 m): one criterion each year -> allowed
+  query: "Possiamo applicare le Swiss GAAP FER fondamentali? Esercizio precedente: totale di bilancio 8 milioni, cifra d'affari 22 milioni, 45 posti a tempo pieno; ultimo esercizio: 9 milioni, 25 milioni, 48 posti."
+  extract: {previous_year: {balance_sheet_total: 8000000, revenue: 22000000, full_time_jobs: 45}, last_year: {balance_sheet_total: 9000000, revenue: 25000000, full_time_jobs: 48}}
+  expect: {result: 1}
+  answer: "Sì, le FER fondamentali sono ammesse."
+
+- skill: swiss-gaap-fer-size
+  lang: en
+  # listed: never core FER alone
+  query: "Can a listed company apply only the core FER? Total assets 5 million, revenue 8 million, 30 full-time jobs in both years."
+  extract: {previous_year: {balance_sheet_total: 5000000, revenue: 8000000, full_time_jobs: 30}, last_year: {balance_sheet_total: 5000000, revenue: 8000000, full_time_jobs: 30}, listed: true}
+  expect: {result: 0, criteria_exceeded_last: 0}
+  answer: "No, a listed company cannot keep to the core FER."
+
+# ----------------------------------------------------------------- swiss-payroll-reconciliation
+# 2026 rates: AHV/IV/EO 2 x 5.3 % = 10.6 %, ALV 2 x 1.1 % = 2.2 %.
+- skill: swiss-payroll-reconciliation
+  lang: fr
+  # 520,000 - 500,000 = 20,000
+  query: "Concordance des salaires 2026 : salaires bruts comptabilisés 520 000, salaires AVS déclarés 500 000. Quel écart ?"
+  extract: {year: 2026, booked_wages: 520000, ahv_wages: 500000}
+  expect: {result: 20000, expected_contributions: 53000}
+  answer: "L'écart de salaires est de CHF {result}."
+
+- skill: swiss-payroll-reconciliation
+  lang: de
+  # 300,000 x 10.6 % + 300,000 x 2.2 % = 31,800 + 6,600 = 38,400 -> no difference
+  query: "Lohnabstimmung 2026: verbuchte Löhne 300'000, deklarierte AHV-Löhne 300'000, ALV-Löhne 300'000, verbuchte Beiträge 38'400. Stimmen die Beiträge?"
+  extract: {year: 2026, booked_wages: 300000, ahv_wages: 300000, alv_wages: 300000, booked_contributions: 38400}
+  expect: {result: 0, expected_contributions: 38400, contribution_difference: 0}
+  answer: "Erwartet sind CHF {expected_contributions} Beiträge."
+
+- skill: swiss-payroll-reconciliation
+  lang: it
+  # 410,000 - 400,000 = 10,000
+  query: "Riconciliazione dei salari 2026: salari contabilizzati 410'000, salari AVS dichiarati 400'000. Differenza?"
+  extract: {year: 2026, booked_wages: 410000, ahv_wages: 400000}
+  expect: {result: 10000}
+  answer: "La differenza salariale è di CHF {result}."
+
+- skill: swiss-payroll-reconciliation
+  lang: en
+  # 250,000 x 12.8 % = 32,000; booked 33,000 -> 1,000
+  query: "Payroll reconciliation 2026: booked wages 250,000, AHV wages declared 250,000, ALV wages 250,000, contributions booked 33,000. What is the contributions difference?"
+  extract: {year: 2026, booked_wages: 250000, ahv_wages: 250000, alv_wages: 250000, booked_contributions: 33000}
+  expect: {result: 0, expected_contributions: 32000, contribution_difference: 1000}
+  answer: "The contributions difference is CHF {contribution_difference}."

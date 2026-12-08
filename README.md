@@ -130,6 +130,9 @@ Display text is translated into French, German and Italian.
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
 | `swiss-vat-return` | VAT return with the effective method by the ESTV figures, 200 to 510 | ESTV form 0535, LTVA |
 | `swiss-vat-reconciliation` | Turnover, output and input tax in the books against the year's VAT returns | LTVA art. 72 |
+| `swiss-shareholder-loan-interest` | Minimum or maximum interest on shareholder loans, hidden distribution and withholding tax | ESTV circular 2-218-DV-2026 |
+| `swiss-gaap-fer-size` | Core FER or the other FER standards too, by the size criteria | Swiss GAAP FER foundation |
+| `swiss-payroll-reconciliation` | Booked wages and contributions against the AHV wage declaration | AHVG, payroll rates |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |

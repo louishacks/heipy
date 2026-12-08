@@ -12,6 +12,7 @@ def default_registry() -> ToolRegistry:
         calc,
         checks,
         closing,
+        company,
         data,
         employment,
         family,
@@ -51,6 +52,7 @@ def default_registry() -> ToolRegistry:
     swiss.register(registry)
     vat.register(registry)
     vatreturn.register(registry)
+    company.register(registry)
     payroll.register(registry)
     payments.register(registry)
     law.register(registry)

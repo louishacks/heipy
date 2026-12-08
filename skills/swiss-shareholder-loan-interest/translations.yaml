@@ -1,0 +1,54 @@
+fr:
+  title: Intérêts sur prêts d'actionnaires (taux admis par l'AFC)
+  description: Intérêt minimum sur un prêt à un actionnaire, intérêt maximum sur un prêt d'un actionnaire, et prestation appréciable en argent avec l'impôt anticipé de 35 % si le taux convenu s'en écarte.
+  fields:
+    year: Année
+    loan: Type de prêt
+    amount: Montant du prêt
+    financed_by_debt: Financé par des fonds étrangers
+    own_cost: Coût des fonds étrangers de la société
+    market_value: Valeur vénale de l'immeuble
+    rate_charged: Taux convenu
+    months: Mois de l'année
+  choices:
+    to_shareholder: Prêt de la société à un actionnaire
+    real_estate_housing: Prêt immobilier d'un actionnaire (habitation, agriculture)
+    real_estate_industry: Prêt immobilier d'un actionnaire (industrie, artisanat)
+    operating_trading: Crédit d'exploitation d'un actionnaire (commerce, fabrication)
+    operating_holding: Crédit d'exploitation d'un actionnaire (holding, gestion de fortune)
+de:
+  title: Zinsen auf Aktionärsdarlehen (steuerlich anerkannte Sätze)
+  description: Mindestzins auf einem Darlehen an einen Aktionär, Höchstzins auf einem Darlehen eines Aktionärs, und geldwerte Leistung mit 35 % Verrechnungssteuer, wenn der vereinbarte Satz abweicht.
+  fields:
+    year: Jahr
+    loan: Art des Darlehens
+    amount: Darlehensbetrag
+    financed_by_debt: Mit Fremdkapital finanziert
+    own_cost: Fremdkapitalkosten der Gesellschaft
+    market_value: Verkehrswert der Liegenschaft
+    rate_charged: Vereinbarter Zinssatz
+    months: Monate im Jahr
+  choices:
+    to_shareholder: Darlehen der Gesellschaft an einen Aktionär
+    real_estate_housing: Liegenschaftskredit eines Aktionärs (Wohnbau, Landwirtschaft)
+    real_estate_industry: Liegenschaftskredit eines Aktionärs (Industrie, Gewerbe)
+    operating_trading: Betriebskredit eines Aktionärs (Handel, Fabrikation)
+    operating_holding: Betriebskredit eines Aktionärs (Holding, Vermögensverwaltung)
+it:
+  title: Interessi sui prestiti degli azionisti (tassi ammessi dall'AFC)
+  description: Interesse minimo su un prestito a un azionista, interesse massimo su un prestito di un azionista, e prestazione valutabile in denaro con l'imposta preventiva del 35 % se il tasso convenuto se ne discosta.
+  fields:
+    year: Anno
+    loan: Tipo di prestito
+    amount: Importo del prestito
+    financed_by_debt: Finanziato con capitale di terzi
+    own_cost: Costo del capitale di terzi della società
+    market_value: Valore venale dell'immobile
+    rate_charged: Tasso convenuto
+    months: Mesi dell'anno
+  choices:
+    to_shareholder: Prestito della società a un azionista
+    real_estate_housing: Credito immobiliare di un azionista (abitazione, agricoltura)
+    real_estate_industry: Credito immobiliare di un azionista (industria, artigianato)
+    operating_trading: Credito d'esercizio di un azionista (commercio, fabbricazione)
+    operating_holding: Credito d'esercizio di un azionista (holding, gestione patrimoniale)
