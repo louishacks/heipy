@@ -7,7 +7,7 @@ metadata:
   version: "0.1.0"
   category: math
   level: workflow
-  keywords: "calcul calculer combien font pourcentage de, rechnen berechnen ergibt Prozent von, calcola calcolo quanto fa percentuale di, calculate compute percent of"
+  keywords: "calcul calculer combien font pourcentage de, rechnen berechnen ergibt Prozent von, calcola calcolo quanto fa percentuale di, calculate compute percent of, total somme additionner partager parts égales chacun par personne, Summe Total addieren aufteilen teilen gleiche Teile pro Person, somma totale sommare dividere parti uguali ciascuno a testa, sum total add up split share equal parts each per person"
 ---
 
 # Exact Calculator

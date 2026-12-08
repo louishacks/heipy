@@ -264,7 +264,9 @@ async def test_excluded_skill_is_not_offered_to_the_model() -> None:
     )
     assert decision.status == "no_match"
     assert "swiss-payroll" not in decision.candidates
-    assert "swiss-payroll" not in model.requests[0].messages[1].content
+    # Withholding tax is out of scope: declined before any model call (test_shortlist.py).
+    assert model.requests == [] and decision.reason is not None
+    assert "out of scope" in decision.reason
 
 
 # --------------------------------------------------------------- the v2 tasks

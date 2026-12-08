@@ -16,8 +16,9 @@ request ──► routing ──► inputs (validated) ──► workflow ──
             (model)      (JSON Schema)          tool → validate → verify → llm
 ```
 
-1. **Routing** (`routing.py`, only for `Runtime.run` / `peritus ask`). A word-overlap
-   shortlist, then one model call to pick a skill (or none), then a schema-constrained
+1. **Routing** (`routing.py`, only for `Runtime.run` / `peritus ask`). Requests on a
+   subject no skill covers (income tax, customs, weather, ...) are declined by Python. A
+   weighted word shortlist of 5 skills, then one model call to pick a skill (or none), then a schema-constrained
    extraction of its inputs. Python checks every extracted value against the request
    (`normalize.py`, `repair.py`); a value it cannot find means a clarification, not a run.
    `Runtime.prefill` stops here and returns a `Draft` (form values with their provenance

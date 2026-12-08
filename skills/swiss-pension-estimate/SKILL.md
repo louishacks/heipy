@@ -6,6 +6,7 @@ metadata:
   title: How much will I get at retirement?
   version: "0.1.0"
   category: pensions
+  keywords: "retraite rente vieillesse treizième rente AVS, Rente Altersrente Pensionierung dreizehnte AHV-Rente, pensione rendita vecchiaia tredicesima AVS, retirement pension old-age thirteenth AHV"
   level: workflow
 ---
 

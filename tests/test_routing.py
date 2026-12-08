@@ -108,7 +108,7 @@ async def test_routes_and_runs_financial_calculator() -> None:
 
 async def test_no_matching_skill_is_not_forced() -> None:
     rt, model = runtime([select("none")])
-    result = await rt.run("What will the weather be in Bern tomorrow?")
+    result = await rt.run("Who won the Swiss football league in 1998?")
     assert result.status == "no_match"
     assert result.data is None and "None of the available skills" in result.answer
     assert len(model.requests) == 1

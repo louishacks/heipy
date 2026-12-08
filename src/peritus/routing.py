@@ -2,10 +2,13 @@
 
 Deliberately simple and auditable:
 
-1. Shortlist: if there are more than `max_candidates` skills, keep those whose name and
-   description share the most words with the request (no embeddings, no vector store).
-2. Select: the model picks one skill name from an enum, or "none". It is never forced to
-   pick a skill.
+0. Scope: a request on a subject no skill covers (income tax, customs, share prices,
+   weather, ...) is declined by Python, before any model call (`OUT_OF_SCOPE`).
+1. Shortlist: if there are more than `max_candidates` (5) skills, keep those whose words
+   match the request best, rare and curated words counting more (no embeddings, no
+   vector store).
+2. Select: the model picks one skill name from the shortlist, or "none". It is never
+   forced to pick a skill.
 3. Extract: the model fills the selected skill's input JSON Schema (structured output,
    validated, bounded repairs).
 4. Repair (`peritus.repair`): identifiers (QR references, IBANs, long digit runs) are
@@ -28,6 +31,7 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import json
+import math
 import re
 import unicodedata
 from typing import Any, Literal
@@ -94,6 +98,7 @@ _STOP = frozenset(
     de la le du en et au un si se ne je tu il on of to in an at by or is it as be my we us
     im am zu da es er ob di da al lo uno ho ha
     ich mich mir habe hat haben bin kann muss soll wird werden puis dois suis ai ma posso devo mi io do am
+    chf fr franc francs franken franchi franco
     """.split()  # noqa: SIM905
 )
 
@@ -104,14 +109,16 @@ def _fold(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
+def _full_words(text: str) -> set[str]:
+    """Content words, whole (acronyms such as QR or AVS included). "%" counts as the word
+    "percent". Numbers are left out: they say nothing about the skill."""
+    folded = _fold(text.replace("%", " percent "))
+    return {w for w in _WORD.findall(folded) if len(w) > 1 and w not in _STOP and not w.isdigit()}
+
+
 def _words(text: str) -> set[str]:
-    """Content words (acronyms such as QR or AVS included), cut to five letters so that
-    "month" meets "monthly". Numbers are left out: they say nothing about the skill."""
-    return {
-        w[:5]
-        for w in _WORD.findall(_fold(text))
-        if len(w) > 1 and w not in _STOP and not w.isdigit()
-    }
+    """Content words cut to five letters, so that "month" meets "monthly"."""
+    return {w[:5] for w in _full_words(text)}
 
 
 def _profile(skill: Skill) -> str:
@@ -126,6 +133,12 @@ def _profile(skill: Skill) -> str:
         for t in skill.translations.values()
     )
     return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms} {translated}"
+
+
+def _curated(skill: Skill) -> str:
+    """The words a skill's author chose to name it: name, title and `keywords`."""
+    title = skill.metadata.get("title", "")
+    return f"{skill.name.replace('-', ' ')} {title} {skill.metadata.get('keywords', '')}"
 
 
 def has_term(query: str, term: str) -> bool:
@@ -148,12 +161,131 @@ def offered(query: str, skill: Skill) -> bool:
     return not any(has_term(query, t) for t in rules.exclude)
 
 
+# Subjects no skill covers. A request that names one is declined before any model call:
+# a model offered the closest skill tends to answer with it ("imposta alla fonte" with the
+# payroll skill). Checked on every benchmark request: no request that has an answer
+# names one of these terms.
+OUT_OF_SCOPE: dict[str, tuple[str, ...]] = {
+    "income, wealth and property taxes": (
+        "impôt à la source",
+        "impôts à la source",
+        "Quellensteuer",
+        "imposta alla fonte",
+        "withholding tax",
+        "impôt sur le revenu",
+        "impôts cantonaux",
+        "impôts communaux",
+        "imposte comunali",
+        "Gemeindesteuer*",
+        "Kantonssteuer*",
+        "municipal tax*",
+        "cantonal tax*",
+        "Einkommenssteuer",
+        "Einkommensteuer",
+        "imposta sul reddito",
+        "imposte cantonali",
+        "income tax",
+        "Grundstückgewinnsteuer",
+        "gain immobilier",
+        "gains immobiliers",
+        "utili immobiliari",
+        "Vermögenssteuer",
+        "impôt sur la fortune",
+        "imposta sulla sostanza",
+        "wealth tax",
+        "Erbschaftssteuer",
+        "droits de succession",
+        "inheritance tax",
+    ),
+    "customs duties": (
+        "douane",
+        "droits de douane",
+        "Zollgebühr*",
+        "Zollabgabe*",
+        "verzollen",
+        "Einfuhrzoll",
+        "dogana",
+        "dazi*",
+        "customs",
+    ),
+    "share prices": (
+        "cours de l'action",
+        "Aktienkurs",
+        "prezzo dell'azione",
+        "share price",
+        "stock price",
+    ),
+    "weather": ("météo", "Wetter", "che tempo", "weather"),
+    "unemployment benefits": (
+        "indemnités de chômage",
+        "indemnité de chômage",
+        "Arbeitslosengeld",
+        "Arbeitslosenentschädigung",
+        "indennità di disoccupazione",
+        "unemployment benefit*",
+    ),
+    "minimum wages": ("salaire minimum", "Mindestlohn", "salario minimo", "minimum wage"),
+}
+
+
+def out_of_scope(query: str) -> str | None:
+    """The subject of `OUT_OF_SCOPE` the request names, if any."""
+    for subject, terms in OUT_OF_SCOPE.items():
+        if any(has_term(query, term) for term in terms):
+            return subject
+    return None
+
+
+# A word of the skill's name, title or keywords counts this much more than a word that
+# only its description or translations contain.
+CURATED_WEIGHT = 2.0
+# A request word this long may contain a profile word ("Jahresteuerung" holds "teuerung").
+_COMPOUND_MIN = 8
+_PART_MIN = 6
+
+
+def shortlist_scores(query: str, skills: list[Skill]) -> dict[str, float]:
+    """How well each skill's words match the request. A shared word weighs more when few
+    skills have it (inverse document frequency over `skills`), and more again when it is
+    one of the skill's curated words. A request word counts once, by its best match: the
+    same whole word, the same first five letters ("month" meets "monthly"), or, for a long
+    word, a profile word of six letters or more inside it (German compounds:
+    "Jahresteuerung" holds "teuerung")."""
+    query_words = _full_words(query)
+    profiles = {s.name: _full_words(_profile(s)) for s in skills}
+    stems = {name: {w[:5] for w in words} for name, words in profiles.items()}
+    curated_words = {s.name: _full_words(_curated(s)) for s in skills}
+    curated = {name: words | {w[:5] for w in words} for name, words in curated_words.items()}
+    frequency: dict[str, int] = {}
+    for name in profiles:
+        for feature in profiles[name] | stems[name]:
+            frequency[feature] = frequency.get(feature, 0) + 1
+
+    def weight(feature: str, name: str) -> float:
+        idf = math.log((len(skills) + 1) / (frequency.get(feature, 0) + 0.5))
+        return idf * (CURATED_WEIGHT if feature in curated[name] else 1.0)
+
+    scores: dict[str, float] = {}
+    for name, words in profiles.items():
+        parts = [w for w in words if len(w) >= _PART_MIN]
+        total = 0.0
+        for word in query_words:
+            found = [word] if word in words else []
+            if word[:5] in stems[name]:
+                found.append(word[:5])
+            if len(word) >= _COMPOUND_MIN:
+                found += [p for p in parts if p != word and p in word]
+            if found:
+                total += max(weight(f, name) for f in found)
+        scores[name] = total
+    return scores
+
+
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
     if len(skills) <= limit:
         return list(skills)
-    q = _words(query)
-    scored = sorted(skills, key=lambda s: (-len(q & _words(_profile(s))), s.name))
-    return scored[:limit]
+    scores = shortlist_scores(query, skills)
+    return sorted(skills, key=lambda s: (-scores[s.name], s.name))[:limit]
 
 
 # --------------------------------------------------------------------------- grounding
@@ -632,7 +764,7 @@ class Router:
         self,
         model: ModelAdapter,
         *,
-        max_candidates: int = 12,
+        max_candidates: int = 5,
         today: dt.date | None = None,
         max_query_chars: int = MAX_QUERY_CHARS,
         check_unused: bool = True,
@@ -740,6 +872,13 @@ class Router:
     async def select(self, query: str, skills: list[Skill]) -> RouteDecision:
         """Selection only: the skill that fits `query`, or none (status "no_match")."""
         query = self._checked(query)
+        subject = out_of_scope(query)
+        if subject is not None:
+            return RouteDecision(
+                status="no_match",
+                query=query,
+                reason=f"out of scope: no skill covers {subject}",
+            )
         candidates = shortlist(query, [s for s in skills if offered(query, s)], self.max_candidates)
         decision = RouteDecision(
             status="no_match", query=query, candidates=[s.name for s in candidates]

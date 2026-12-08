@@ -36,9 +36,11 @@ withdrawal of stale community skills; see [community-skills.md](community-skills
 skills are written as one data file in `skills/community/` and built into this format.
 
 `metadata.keywords` (optional) lists words people use for the skill in French, German
-and Italian. When there are more than 12 skills, the router keeps those that share the
-most words with the request (name, title, description, keywords, lexicon terms), so a
-skill described in English needs them to be found from a request in another language.
+and Italian. When there are more than 5 skills, the router offers the model the 5 whose
+words (name, title, description, keywords, lexicon terms, translations) match the request
+best: a word few skills share counts more, and a word of the name, title or keywords counts
+double. A skill described in English needs keywords to be found from a request in another
+language, and the words of short requests ("à la fin", "nach Jahren") belong there too.
 
 Other frontmatter keys are rejected. `metadata` values must be strings (no lists or nesting);
 the frontmatter is read with every scalar as a string, so `version: 1.10` stays `"1.10"`.

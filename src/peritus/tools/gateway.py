@@ -4,11 +4,14 @@ Swiss data comes from existing MCP servers (`swiss-statistics-mcp`, `swiss-snb-m
 as local stdio subprocesses at a pinned version. Registered tools call them through
 `DataGateway`; skills never talk to an MCP server directly.
 
-Three modes (`PERITUS_MCP_MODE`):
+Four modes (`PERITUS_MCP_MODE`):
 
 - `live`: call the server.
 - `record`: call the server and save each result under the recordings directory.
 - `replay`: never start a server; answer from the recordings, or fail.
+- `cache`: answer from a recording when there is one, otherwise call the server and save
+  the result (`record` that only calls for what is missing). A benchmark run started again
+  after a timeout then only waits for the calls that failed.
 
 Where the MCP servers cannot deliver a series, `fetch_json` calls an official JSON API
 directly: GET only, allow-listed base URLs, bounded timeout and size, same recordings.
@@ -166,6 +169,7 @@ class McpMode(StrEnum):
     LIVE = "live"
     RECORD = "record"
     REPLAY = "replay"
+    CACHE = "cache"
 
 
 DEFAULT_RECORDINGS = Path("recordings")
@@ -234,7 +238,7 @@ class DataGateway:
             mode = McpMode(mode)
         except ValueError:
             raise ToolError(
-                f"PERITUS_MCP_MODE must be live, record or replay (got '{mode}')"
+                f"PERITUS_MCP_MODE must be live, record, replay or cache (got '{mode}')"
             ) from None
         recordings = os.environ.get("PERITUS_RECORDINGS_DIR")
         path = Path(recordings) if recordings else (base_dir or Path.cwd()) / DEFAULT_RECORDINGS
@@ -295,6 +299,9 @@ class DataGateway:
         return out
 
     def _cached(self, server: str, tool: str, arguments: dict[str, Any]) -> Recording | None:
+        if self.mode is McpMode.CACHE:
+            path = self.recording_path(server, tool, arguments)
+            return Recording.load(path) if path.is_file() else None
         if self.cache is None:
             return None
         return self.cache.get(recording_key(server, tool, arguments))
@@ -345,7 +352,7 @@ class DataGateway:
             recorded_at=self._now(),
             result=payload if isinstance(payload, dict) else {"data": payload},
         )
-        if self.mode is McpMode.RECORD:
+        if self.mode in (McpMode.RECORD, McpMode.CACHE):
             recording.save(self.recording_path(api, "get", arguments))
         if self.cache is not None:
             self.cache.put(recording_key(api, "get", arguments), recording)
@@ -378,7 +385,7 @@ class DataGateway:
             recorded_at=self._now(),
             result=_result_payload(spec.name, tool, reply),
         )
-        if self.mode is McpMode.RECORD:
+        if self.mode in (McpMode.RECORD, McpMode.CACHE):
             recording.save(self.recording_path(spec.name, tool, arguments))
         if self.cache is not None:
             self.cache.put(recording_key(spec.name, tool, arguments), recording)
