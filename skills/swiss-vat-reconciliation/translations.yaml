@@ -1,0 +1,36 @@
+fr:
+  title: Concordance TVA
+  description: Chiffre d'affaires, TVA due et impôt préalable comptabilisés comparés aux décomptes TVA de l'année, avec le délai de correction (LTVA art. 72).
+  fields:
+    year_end: Date de clôture de l'exercice
+    booked_turnover: Chiffre d'affaires comptabilisé
+    declared_turnover: Chiffres d'affaires déclarés (ch. 200)
+    booked_output_tax: TVA due comptabilisée
+    declared_tax: TVA due déclarée (ch. 399)
+    booked_input_tax: Impôt préalable comptabilisé
+    declared_input_tax: Impôt préalable déclaré (ch. 479)
+    tolerance: Écart toléré
+de:
+  title: MWST-Abstimmung
+  description: Verbuchter Umsatz, geschuldete MWST und Vorsteuer im Vergleich mit den Abrechnungen des Jahres, mit der Korrekturfrist (MWSTG Art. 72).
+  fields:
+    year_end: Abschlussdatum des Geschäftsjahres
+    booked_turnover: Verbuchter Umsatz
+    declared_turnover: Deklarierte Umsätze (Ziff. 200)
+    booked_output_tax: Verbuchte geschuldete MWST
+    declared_tax: Deklarierte Steuer (Ziff. 399)
+    booked_input_tax: Verbuchte Vorsteuer
+    declared_input_tax: Deklarierte Vorsteuer (Ziff. 479)
+    tolerance: Tolerierte Differenz
+it:
+  title: Riconciliazione IVA
+  description: Cifra d'affari, IVA dovuta e imposta precedente contabilizzate confrontate con i rendiconti dell'anno, con il termine di correzione (LIVA art. 72).
+  fields:
+    year_end: Data di chiusura dell'esercizio
+    booked_turnover: Cifra d'affari contabilizzata
+    declared_turnover: Cifre d'affari dichiarate (cifra 200)
+    booked_output_tax: IVA dovuta contabilizzata
+    declared_tax: Imposta dichiarata (cifra 399)
+    booked_input_tax: Imposta precedente contabilizzata
+    declared_input_tax: Imposta precedente dichiarata (cifra 479)
+    tolerance: Differenza tollerata

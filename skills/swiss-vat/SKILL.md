@@ -1,6 +1,6 @@
 ---
 name: swiss-vat
-description: Swiss VAT (MWST, TVA, IVA) calculations with the official rates in force on a date - add or extract VAT, VAT due with the effective method or the net tax rate method (Saldosteuersatz, taux de la dette fiscale nette), comparison of both methods, and the registration threshold. Use for questions about Swiss VAT amounts, rates or VAT returns.
+description: Swiss VAT (MWST, TVA, IVA) calculations with the official rates in force on a date - add or extract VAT, VAT due with the effective method or the net tax rate method (Saldosteuersatz, taux de la dette fiscale nette), comparison of both methods, and the registration threshold. Use for questions about Swiss VAT amounts and rates; a full return by the ESTV figures is swiss-vat-return.
 license: Apache-2.0
 metadata:
   title: Swiss VAT

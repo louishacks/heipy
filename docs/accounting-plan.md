@@ -72,6 +72,24 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 - Known limits: provisions other than tax (warranty, litigation) reach the closing entries
   skill, which has no operation for them and asks for the missing fields.
 
+## Lot 3 (done)
+
+- `tools/vatreturn.py`, skill `swiss-vat-return`: the return with the effective method by
+  the ESTV form figures (200, 220 to 280, 289, 299, 303, 313, 343, 383, 399, 400, 405, 410,
+  415, 420, 479, 500, 510), checked on form 0535, edition 2024, on 2026-12-08 (the ESTV
+  forms page now links to estv2.admin.ch). Rates from the pinned table of `tools/vat.py`; a
+  period across a rate change is refused; amounts with or without VAT; a taxable turnover
+  (299) that differs from the split by rate is reported; payment due 60 days after the
+  period (LTVA art. 86).
+- Skill `swiss-vat-reconciliation`: turnover, output tax and input tax in the books against
+  the sum of figures 200, 399 and 479 of the year's returns, with a tolerance; the date that
+  decides which return carries the corrections (180 days after the year end, LTVA art. 72,
+  checked on Fedlex 2026-12-08; form 550).
+- The unused-number check reads a number after "chiffre", "Ziffer", "cifra" or "figure" as
+  a form figure, not a value.
+- Not covered: the net tax rate method return, the old and new rate columns of a period
+  across a rate change, the reconciliation by rate.
+
 ## Corrections to the frozen task set (before any run)
 
 - The `peritus.path` of most review and annual-accounts tasks points at `result`; the

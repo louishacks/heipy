@@ -128,6 +128,8 @@ Display text is translated into French, German and Italian.
 | `swiss-closing-entries` | Closing entries: accruals and deferrals (30/360), delcredere at given rates, tax provision | CO |
 | `swiss-profit-allocation` | Legal reserve (CO 672), distributable profit, 35 % withholding tax on dividends | CO, LIA |
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
+| `swiss-vat-return` | VAT return with the effective method by the ESTV figures, 200 to 510 | ESTV form 0535, LTVA |
+| `swiss-vat-reconciliation` | Turnover, output and input tax in the books against the year's VAT returns | LTVA art. 72 |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |

@@ -98,6 +98,7 @@ _STOP = frozenset(
     de la le du en et au un si se ne je tu il on of to in an at by or is it as be my we us
     im am zu da es er ob di da al lo uno ho ha
     ich mich mir habe hat haben bin kann muss soll wird werden puis dois suis ai ma posso devo mi io do am
+    cosa sulla sullo prevede prevoit dit sagt says provides
     chf fr franc francs franken franchi franco
     """.split()  # noqa: SIM905
 )
@@ -381,8 +382,12 @@ _NUMBER = re.compile(
 
 # A number written right after a letter ("n-1", "Q4", "CO2") is part of a name.
 _ATTACHED = re.compile(r"[^\W\d_]-?$")
-# A number after a standard or law prefix ("ISO 11649", "SR 641.20", "art. 25") is a name.
-_NAMED = re.compile(r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\.)\s*$")
+# A number after a standard or law prefix ("ISO 11649", "SR 641.20", "art. 25") or a form
+# figure ("chiffre 200", "Ziffer 399", "cifra 500", "figure 479") is a name.
+_NAMED = re.compile(
+    r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\.|ch\.|Ziff\.|"
+    r"[Cc]hiffres?|Ziffern?|[Cc]ifr[ae]|[Ff]igures?)\s*$"
+)
 # A number followed by one letter is a name too ("3a", "3e pilier", "2b").
 _LETTERED = re.compile(r"[^\W\d_](?![^\W\d_])")
 # The 100 of a consumption unit ("7 l aux 100 km", "18 kWh/100 km") is not a value.
