@@ -1,0 +1,15 @@
+# TLS certificates from Let's Encrypt, renewed by Caddy. HTTP is redirected to HTTPS.
+# No access log: Caddy writes none unless a `log` directive asks for it.
+{
+	email {$ACME_EMAIL}
+}
+
+{$PERITUS_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy peritus:8000 {
+		health_uri /health
+	}
+}
