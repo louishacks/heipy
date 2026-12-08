@@ -88,10 +88,21 @@ region for status, focus moved to the page title on navigation, visible focus, 4
 reduced-motion support and contrast checked in both themes. An axe-core 4 audit (WCAG 2.1 A/AA
 and best practices) found no violation on the home page, a pre-filled draft, a result with its
 trace, a form with errors and a letter, in light and dark themes (2026-12-08, by hand with
-Playwright; not in CI). The page title follows the page, and values typed in a form are kept when
-the language changes.
+Playwright). The page title follows the page, and values typed in a form are kept when the
+language changes.
+
+The same audit now runs in CI (job `browser`): `tests/browser/a11y.mjs` opens every kind of page
+(home, calculator, file calculator, journey, benchmark, Skill Creator, widget) and the main flows
+(question, draft, result; CSV upload, draft, result) in the four languages, at 1280 px and 390 px,
+and fails on any axe violation or script error. It runs against `scripts/ui_server.py`, the app
+with a scripted model (answers from `tests/data/e2e_cases.yaml`) and recorded Swiss data, so no
+model is called. Locally:
+
+```bash
+uv run python scripts/ui_server.py 8765 &
+cd tests/browser && npm ci && npx playwright install chromium && npm run a11y
+```
 
 ## Not done yet
 
 - Choosing CSV columns by hand when headers do not match field names.
-- Automated browser tests in CI (the UI was checked by hand with Playwright, desktop and mobile).
