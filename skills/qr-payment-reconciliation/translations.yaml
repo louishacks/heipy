@@ -1,0 +1,27 @@
+fr:
+  title: Quelles factures ont été payées ?
+  description: Rapprochement bancaire - lit le relevé camt.053 de l'e-banking et rapproche les paiements reçus des factures QR par leur référence, avec factures payées, partiellement payées, en trop et ouvertes.
+  fields:
+    statement: Relevé bancaire camt.053 (XML)
+    invoices: Factures ouvertes
+    invoices.reference: Référence QR ou RF
+    invoices.amount: Montant facturé
+    invoices.label: Numéro ou client
+de:
+  title: Welche Rechnungen sind bezahlt?
+  description: Zahlungsabgleich - liest den camt.053-Kontoauszug aus dem E-Banking und ordnet die Zahlungseingänge den QR-Rechnungen über die Referenz zu, mit bezahlten, teilweise bezahlten, überzahlten und offenen Rechnungen.
+  fields:
+    statement: Kontoauszug camt.053 (XML)
+    invoices: Offene Rechnungen
+    invoices.reference: QR- oder RF-Referenz
+    invoices.amount: Rechnungsbetrag
+    invoices.label: Nummer oder Kunde
+it:
+  title: Quali fatture sono state pagate?
+  description: Riconciliazione bancaria - legge l'estratto conto camt.053 dell'e-banking e abbina gli incassi alle fatture QR tramite il riferimento, con fatture pagate, pagate in parte, pagate in eccesso e aperte.
+  fields:
+    statement: Estratto conto camt.053 (XML)
+    invoices: Fatture aperte
+    invoices.reference: Riferimento QR o RF
+    invoices.amount: Importo fatturato
+    invoices.label: Numero o cliente

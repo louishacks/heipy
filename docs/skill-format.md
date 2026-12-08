@@ -52,7 +52,7 @@ All keys are optional; unknown keys are rejected.
 | `workflow` | list of steps (below) |
 | `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
 | `lexicon` | terms of a request that fix an input value (below) |
-| `documents` | document kinds passed whole to one input, e.g. `{csv: text}` ([library](library.md)) |
+| `documents` | document kinds passed whole to one input, e.g. `{csv: text}`; kinds `csv`, `pdf`, `text`, `xml` ([library](library.md)) |
 
 ### Lexicon
 

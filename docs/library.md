@@ -62,8 +62,8 @@ is no OCR. `Runtime.prefill_document(doc, instruction=None, skill=None, operatio
 
 1. Without a skill, the model chooses one from the instruction and the first 2,000
    characters of the document.
-2. Python fills the form when it can: a skill that declares `documents: {csv: text}` gets
-   the whole file in that input; CSV headers that name the columns of a `table` field, or
+2. Python fills the form when it can: a skill that declares `documents: {csv: text}` (or
+   `{xml: statement}` for a camt.053 file) gets the whole file in that input; CSV headers that name the columns of a `table` field, or
    the `number_list` fields of exactly one operation, fill them cell by cell. A number
    whose notation does not fit its column (`540,50` in a column of `1'080.00`) is kept as
    typed and flagged `invalid`, never guessed.

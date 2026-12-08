@@ -7,7 +7,7 @@ person confirms.
 
 Deterministic fills, tried first:
 - a skill that declares `documents: {csv: text}` in `skill.yaml` receives the whole file
-  in that input (e.g. `csv-data-analyzer`);
+  in that input (e.g. `csv-data-analyzer`; `{xml: statement}` for camt.053 statements);
 - a CSV whose headers name the columns of a `table` field (VAT sales: amount, category…)
   or the `number_list` fields of exactly one operation fills them cell by cell.
 
@@ -38,7 +38,7 @@ from peritus.prefill import FieldSource
 from peritus.skills import Skill
 from peritus.tools import data as csvdata
 
-Kind = Literal["csv", "pdf", "text"]
+Kind = Literal["csv", "pdf", "text", "xml"]
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 50
 MAX_ROWS = 10_000
@@ -52,6 +52,7 @@ SUFFIXES: dict[str, Kind] = {
     ".pdf": "pdf",
     ".txt": "text",
     ".md": "text",
+    ".xml": "xml",  # e.g. camt.053 bank statements, passed whole to a skill
 }
 _POINT = re.compile(r"^[+-]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?%?$")  # 1,080.50 or 1080.50
 _COMMA = re.compile(r"^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?%?$")  # 1.080,50 or 1080,50
@@ -110,7 +111,9 @@ def _kind(name: str, data: bytes) -> Kind:
         return "pdf"
     suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if suffix not in SUFFIXES:
-        raise InputValidationError(f"Unsupported file type '{suffix or name}' (CSV, PDF or text)")
+        raise InputValidationError(
+            f"Unsupported file type '{suffix or name}' (CSV, PDF, XML or text)"
+        )
     kind = SUFFIXES[suffix]
     if kind == "pdf":
         raise InputValidationError("The file is named .pdf but is not a PDF")

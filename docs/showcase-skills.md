@@ -57,6 +57,11 @@ and bank lookup, Word letters, VAT and AHV deadlines exported to a calendar. Lib
 added as optional extras when a skill needs them (Jinja2 and a PDF writer, `holidays`,
 DuckDB, SymPy, ...). `beancount` is GPL-2.0: not a dependency of this Apache-2.0 project.
 
+Done: `qr-payment-reconciliation` (camt.053 credits matched to invoices by QR or RF
+reference only; partial, overpaid and open invoices; credits without a known reference
+listed for a manual check; balance check; uploads of `.xml` files). Next: PDF reminders,
+pain.001.
+
 ## Wave 2
 
 Benchmark tasks: `benchmarks/tasks-wave2.jsonl` (20 tasks, frozen in commit 23233c2 before the code).

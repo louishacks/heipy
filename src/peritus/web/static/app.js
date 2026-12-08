@@ -256,7 +256,7 @@ function renderHome(main) {
     placeholder: t("home.placeholder"),
     "aria-describedby": "ask-hint",
   });
-  const fileInput = h("input", { id: "home-file", type: "file", accept: ".pdf,.csv,.tsv,.txt", class: "visually-hidden", onchange: onHomeFile });
+  const fileInput = h("input", { id: "home-file", type: "file", accept: ".pdf,.csv,.tsv,.txt,.xml", class: "visually-hidden", onchange: onHomeFile });
 
   const ask = h(
     "form",
@@ -928,7 +928,7 @@ async function withBusy(button, task, onError) {
 
 function renderDocumentFill(card, form) {
   const hasModel = Boolean(state.health && state.health.model);
-  const input = h("input", { type: "file", id: "doc-file", accept: hasModel ? ".pdf,.csv,.tsv,.txt" : ".csv,.tsv,.txt", class: "visually-hidden" });
+  const input = h("input", { type: "file", id: "doc-file", accept: hasModel ? ".pdf,.csv,.tsv,.txt,.xml" : ".csv,.tsv,.txt,.xml", class: "visually-hidden" });
   const out = h("div", { class: "doc-out", "aria-live": "polite" });
   input.addEventListener("change", async () => {
     const file = input.files[0];

@@ -1,0 +1,62 @@
+{
+  "$defs": {
+    "Invoice": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "description": "QR reference (27 digits) or creditor reference (RF...) of the invoice.",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "amount": {
+          "description": "Invoiced amount.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "label": {
+          "default": "",
+          "description": "Invoice number or customer, for the report.",
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "amount"
+      ],
+      "title": "Invoice",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "statement": {
+      "description": "Content of the camt.053 XML file.",
+      "maxLength": 5000000,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "invoices": {
+      "description": "Open invoices: reference and amount.",
+      "items": {
+        "$ref": "#/$defs/Invoice"
+      },
+      "maxItems": 10000,
+      "minItems": 1,
+      "title": "Invoices",
+      "type": "array"
+    }
+  },
+  "required": [
+    "statement",
+    "invoices"
+  ],
+  "title": "ReconcileRequest",
+  "type": "object"
+}
