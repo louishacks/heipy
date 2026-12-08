@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "parent": {
+      "default": "mother",
+      "description": "Mother (maternity) or the father or the mother's wife (other parent).",
+      "enum": [
+        "mother",
+        "other_parent"
+      ],
+      "title": "Parent",
+      "type": "string"
+    },
+    "monthly_salary": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Average gross monthly salary of an employee.",
+      "title": "Monthly Salary"
+    },
+    "yearly_income": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Yearly AHV income of a self-employed person.",
+      "title": "Yearly Income"
+    }
+  },
+  "title": "LeaveRequest",
+  "type": "object"
+}

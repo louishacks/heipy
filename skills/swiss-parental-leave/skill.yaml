@@ -1,0 +1,46 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - family.parental_leave
+  - family.verify_parental_leave
+result: compare
+workflow:
+  - id: compare
+    tool: family.parental_leave
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${compare.output}"
+
+  - id: verify
+    tool: family.verify_parental_leave
+    input:
+      request: "${inputs}"
+      computed: "${compare.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, compare]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
+lexicon:
+  - {field: parent, value: mother, source: "LAPG art. 16b", terms: [maternité, congé maternité, maternity, Mutterschaft, Mutterschaftsurlaub, Mutterschaftsentschädigung, maternità, congedo maternità, mère, Mutter, madre]}
+  - {field: parent, value: other_parent, source: "LAPG art. 16i", terms: [paternité, congé paternité, autre parent, père, paternity, father, Vaterschaft, Vaterschaftsurlaub, Vater, anderer Elternteil, paternità, congedo paternità, padre, altro genitore]}

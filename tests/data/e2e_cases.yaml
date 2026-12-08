@@ -1075,3 +1075,37 @@
   extract: {text: "date,description,debit,credit\n2027-07-01,Invoice 12,,5000\n2027-07-15,Rent,1200,\n2027-08-01,Phone,300,"}
   expect: {net: 3500, total_outflows: 1500}
   answer: "The net is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-parental-leave
+# 80 % of the income / 30 days (employees), at most CHF 220 a day; 98 or 14 days.
+- skill: swiss-parental-leave
+  lang: fr
+  # 5,000 x 0.8 / 30 = 133.33 a day; x 98 = 13,066.67
+  query: "Je gagne 5 000 francs par mois : combien vais-je toucher pendant mon congé maternité ?"
+  extract: {monthly_salary: 5000}
+  expect: {daily_allowance: 133.33, days: 98, total: 13066.67}
+  answer: "Vous toucherez CHF {total} au total."
+
+- skill: swiss-parental-leave
+  lang: de
+  # 9,000 -> 240, capped at 220; x 14 = 3,080
+  query: "Wie viel Vaterschaftsentschädigung bekomme ich bei 9'000 Franken Monatslohn?"
+  extract: {monthly_salary: 9000}
+  expect: {daily_allowance: 220, days: 14, total: 3080}
+  answer: "Sie erhalten insgesamt CHF {total}."
+
+- skill: swiss-parental-leave
+  lang: it
+  # 6,000 x 0.8 / 30 = 160; x 98 = 15,680
+  query: "Quanto ricevo di indennità di maternità con un salario di 6'000 franchi al mese?"
+  extract: {monthly_salary: 6000}
+  expect: {daily_allowance: 160, total: 15680}
+  answer: "Riceverà in totale CHF {total}."
+
+- skill: swiss-parental-leave
+  lang: en
+  # self-employed 90,000 x 0.8 / 360 = 200; paternity 14 days = 2,800
+  query: "I am self-employed with an AHV income of CHF 90,000 a year. What paternity allowance do I get?"
+  extract: {yearly_income: 90000}
+  expect: {daily_allowance: 200, days: 14, total: 2800}
+  answer: "You receive CHF {total} in total."
