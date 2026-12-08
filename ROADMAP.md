@@ -61,7 +61,8 @@
   - Done (wave 3, second part): `leasing-or-loan`, `cash-flow-forecast`, `swiss-legal-forms` (facts, no recommendation); tools in `peritus.tools.sme`. Lexicon values now count as found in the request.
   - Done (wave 3, third part): `swiss-payroll-batch` (payslips of a team from a CSV, `payroll.batch`), `accounting-export-summary` (`peritus.tools.ledger`).
   - Done: `swiss-parental-leave` (maternity and other-parent allowances), `swiss-purchasing-power` (CPI).
-  - Next: wave 2 rest (communes), PDF payslips, then PDF reminders and pain.001.
+  - Next: wave 2 rest (communes), PDF payslips, then IBAN/bank lookup and calendar deadlines.
+  - Done: `swiss-payment-order` (pain.001 credit transfers, domestic).
   - Done: `qr-payment-reconciliation` (camt.053 matched to QR-bill invoices by reference).
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).

@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "Transfer": {
+      "additionalProperties": false,
+      "properties": {
+        "creditor": {
+          "description": "Name of the payee.",
+          "maxLength": 70,
+          "minLength": 1,
+          "title": "Creditor",
+          "type": "string"
+        },
+        "town": {
+          "description": "Payee's town.",
+          "maxLength": 35,
+          "minLength": 1,
+          "title": "Town",
+          "type": "string"
+        },
+        "country": {
+          "default": "CH",
+          "description": "Payee's country, ISO code.",
+          "pattern": "^[A-Z]{2}$",
+          "title": "Country",
+          "type": "string"
+        },
+        "iban": {
+          "description": "IBAN or QR-IBAN of the payee (CH or LI).",
+          "title": "Iban",
+          "type": "string"
+        },
+        "amount": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000.0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "currency": {
+          "default": "CHF",
+          "enum": [
+            "CHF",
+            "EUR"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "reference": {
+          "default": "",
+          "description": "QR reference (27 digits) or Creditor Reference (RF...).",
+          "maxLength": 40,
+          "title": "Reference",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "description": "Free message, when there is no reference.",
+          "maxLength": 140,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "creditor",
+        "town",
+        "iban",
+        "amount"
+      ],
+      "title": "Transfer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "debtor": {
+      "description": "Name of the account holder who pays.",
+      "maxLength": 70,
+      "minLength": 1,
+      "title": "Debtor",
+      "type": "string"
+    },
+    "debtor_iban": {
+      "description": "IBAN of the account to debit (CH or LI).",
+      "title": "Debtor Iban",
+      "type": "string"
+    },
+    "execution_date": {
+      "description": "Requested execution date.",
+      "format": "date",
+      "title": "Execution Date",
+      "type": "string"
+    },
+    "transfers": {
+      "items": {
+        "$ref": "#/$defs/Transfer"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Transfers",
+      "type": "array"
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Creation time written in the file (default: now, UTC).",
+      "title": "Created At"
+    }
+  },
+  "required": [
+    "debtor",
+    "debtor_iban",
+    "execution_date",
+    "transfers"
+  ],
+  "title": "PaymentOrderRequest",
+  "type": "object"
+}

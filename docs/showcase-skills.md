@@ -59,8 +59,10 @@ DuckDB, SymPy, ...). `beancount` is GPL-2.0: not a dependency of this Apache-2.0
 
 Done: `qr-payment-reconciliation` (camt.053 credits matched to invoices by QR or RF
 reference only; partial, overpaid and open invoices; credits without a known reference
-listed for a manual check; balance check; uploads of `.xml` files). Next: PDF reminders,
-pain.001.
+listed for a manual check; balance check; uploads of `.xml` files) and `swiss-payment-order`
+(pain.001.001.09 file for domestic CHF/EUR transfers, validated against the ISO 20022
+schema in the tests; the bank's SPS validation decides). PDF payment reminders exist as
+the `payment-reminder` letter template.
 
 ## Wave 2
 
