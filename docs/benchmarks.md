@@ -4,6 +4,9 @@ The benchmark answers the project's research question with numbers: does Peritus
 model more accurate on specialised tasks, and does it matter more for an open model than
 for a frontier model? Results are published whether they favour Peritus or not.
 
+Benchmark v2 (391 tasks in four languages, a held-out split and the silent error rate)
+has its own protocol: [benchmark-v2.md](benchmark-v2.md).
+
 ## Design
 
 - **Tasks**: [`benchmarks/tasks.jsonl`](../benchmarks/tasks.jsonl), 36 questions in French,

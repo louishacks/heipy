@@ -24,7 +24,8 @@
   - Done: first live run (Apertus 6→30/36 with Peritus, Claude Opus 5.5 32→33/36; CHF 0.78 total), results and failures in docs/benchmarks.md.
   - Done: fixes for what the run found: year ranges ("2020-2024") in the grounding check, longer BFS retry delays (`retry_delay_s`), a check that every number in the request is used (one corrected extraction, then clarification), extraction refusals graded as clarification.
   - Done: second live run after the fixes: Apertus 6→33/36 with Peritus, Claude 32→36/36, no wrong value returned (CHF 0.77).
-  - Next: a fresh, larger task set written before looking at results, to check that the gains generalise.
+  - Done: benchmark v2 written and frozen before any result (2026-12-08): 391 tasks, 28 skills, fr/de/it/en, 59 clarification or refusal tasks, expected values from the legal texts and from BFS/SNB/OFAS data downloaded directly; public dev split (98) and held-out split (293) kept outside Git, hashes in `benchmarks/v2/MANIFEST.json`; grading now separates silent errors, abstentions and failures ([docs/benchmark-v2.md](docs/benchmark-v2.md)).
+  - Next: first live run of benchmark v2 (needs approval of the cost estimate).
 
 - SME accounting pack (from [docs/use-cases.md](docs/use-cases.md))
   - Done: `swiss-vat` (rates by date 2018-2026+, effective and net tax rate methods, the ten net tax rates of SR 641.202.62, registration threshold), `swiss-payroll` (AHV/IV/EO, ALV with its ceiling, BVG legal minimum, family allowance minimums; 2025-2027 parameters), `swiss-qr-bill` (IG 2.3 checks, payload via `qrbill`, QRR/SCOR references). Rules are pinned tables with Fedlex sources, labelled `retrieved`; every result is recomputed independently.

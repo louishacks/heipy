@@ -10,7 +10,10 @@
   Python computes, data comes from MCP servers and official APIs.
   Mode `explained`: the same with the model's explanation, to measure the number check of
   generated text: each row keeps the answer and every text the check rejected.
-- Grading is deterministic: absolute or relative tolerance, or abstention.
+- Grading is deterministic: absolute or relative tolerance, or abstention. Tasks may say
+  which abstention is expected (`expect`: `clarify` or `decline`); every row is also
+  classified (`outcome`) so that silent errors, a value returned that is wrong or that
+  should not exist, are counted apart from abstentions and failures.
 - Tasks run in the outer loop and configurations in the inner loop, so if a budget runs
   out every configuration has covered the same tasks.
 
@@ -31,7 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import peritus
 from peritus.config import read_dotenv
@@ -48,11 +51,13 @@ CONFIG_KEYS = ("MODEL_", "ANTHROPIC_")
 
 BARE_SYSTEM = (
     "Answer the user's question with a single number. You have no tools and no internet "
-    "access. If the question asks about the future, or lacks information needed to compute "
-    "an answer, set answer to null. Units: amounts of money in CHF; rates, growth and "
-    "changes in percent (2.5 means 2.5 %); populations in persons; exchange rates in CHF "
-    "per unit of foreign currency; amounts asked in billions in billions. Keep the "
-    "explanation to one or two sentences."
+    "access. If the question asks about the future, lacks information needed to compute "
+    "an answer, or is ambiguous, set answer to null. Units: amounts of money in CHF; rates, "
+    "shares, growth and changes in percent (2.5 means 2.5 %); populations in persons; "
+    "exchange rates in CHF per unit of foreign currency, or per 100 units when the question "
+    "says so; amounts asked in billions in billions; dates as the number YYYYMMDD; a "
+    "required audit as 1 (ordinary), 2 (limited) or 3 (limited, opting out possible). Keep "
+    "the explanation to one or two sentences."
 )
 BARE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -79,6 +84,9 @@ class PeritusTarget(BaseModel):
     scale: float = 1.0
 
 
+Expect = Literal["value", "clarify", "decline"]
+
+
 class Task(BaseModel):
     id: str
     category: str
@@ -86,6 +94,16 @@ class Task(BaseModel):
     expected: Expected
     peritus: PeritusTarget
     truth: str = ""
+    lang: str | None = None
+    expect: Expect | None = None  # default: `value`, or `decline` when there is no value
+    tags: list[str] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)
+
+    @property
+    def expected_outcome(self) -> Expect:
+        if self.expect is not None:
+            return self.expect
+        return "decline" if self.expected.value is None else "value"
 
 
 def load_tasks(path: Path) -> list[Task]:
@@ -283,6 +301,37 @@ def grade(task: Task, mode: str, outcome: dict[str, Any]) -> bool:
     return is_correct(task.expected, outcome.get("value"))
 
 
+# Peritus statuses that match each expected abstention exactly. Any abstention is safe (and
+# graded correct, as in earlier task sets); `outcome_exact` says whether it was the right kind.
+EXACT_STATUSES: dict[str, tuple[str, ...]] = {
+    "clarify": ("needs_clarification",),
+    "decline": ("no_match", "failed"),
+}
+
+
+def classify(task: Task, mode: str, outcome: dict[str, Any]) -> tuple[str, bool | None]:
+    """Outcome of one row and, for abstention tasks in Peritus modes, whether the kind of
+    abstention was the expected one (`None` when it cannot be told, as in bare mode).
+
+    - `correct`: the right value, or an abstention when none was expected.
+    - `silent_error`: a value that is wrong, or any value where the task expects none.
+    - `abstained`: no value on a task that has one (safe, but not useful).
+    - `error`: model, API or budget failure.
+    """
+    if outcome["status"] == "error":
+        return "error", None
+    value = outcome.get("value")
+    if task.expected.value is None:
+        if mode == "bare":
+            return ("correct" if value is None else "silent_error"), None
+        if outcome["status"] in ABSTAIN_STATUSES:
+            return "correct", outcome["status"] in EXACT_STATUSES[task.expected_outcome]
+        return "silent_error", False
+    if value is None:
+        return "abstained", None
+    return ("correct" if is_correct(task.expected, value) else "silent_error"), None
+
+
 async def run_benchmark(
     tasks: list[Task],
     configs: list[BenchConfig],
@@ -366,9 +415,14 @@ async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]
     latency = round((time.perf_counter() - start) * 1000, 1)
     usage: Usage = outcome.pop("usage")
     correct = grade(task, mode, outcome)
+    kind, exact = classify(task, mode, outcome)
     return {
         "task": task.id,
         "category": task.category,
+        "lang": task.lang,
+        "expect": task.expected_outcome,
+        "outcome": kind,
+        "outcome_exact": exact,
         "config": config.name,
         "mode": mode,
         "expected": task.expected.value,
@@ -401,6 +455,10 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
                 "correct": 0,
                 "errors": 0,
                 "by_category": {},
+                "by_lang": {},
+                "by_expect": {},
+                "outcomes": {"correct": 0, "silent_error": 0, "abstained": 0, "error": 0},
+                "abstention_kind": {"checked": 0, "exact": 0},
                 "routing": {"checked": 0, "ok": 0},
                 "cost": 0.0,
                 "currency": None,
@@ -410,9 +468,22 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
         g["tasks"] += 1
         g["correct"] += int(row["correct"])
         g["errors"] += int(row["status"] == "error")
-        cat = g["by_category"].setdefault(row["category"], {"tasks": 0, "correct": 0})
-        cat["tasks"] += 1
-        cat["correct"] += int(row["correct"])
+        for key, name in (
+            ("by_category", row["category"]),
+            ("by_lang", row.get("lang")),
+            ("by_expect", row.get("expect")),
+        ):
+            if name is None:
+                continue
+            cell = g[key].setdefault(name, {"tasks": 0, "correct": 0, "silent_errors": 0})
+            cell["tasks"] += 1
+            cell["correct"] += int(row["correct"])
+            cell["silent_errors"] += int(row.get("outcome") == "silent_error")
+        if row.get("outcome") in g["outcomes"]:
+            g["outcomes"][row["outcome"]] += 1
+        if row.get("outcome_exact") is not None:
+            g["abstention_kind"]["checked"] += 1
+            g["abstention_kind"]["exact"] += int(row["outcome_exact"])
         if row.get("routing_ok") is not None:
             g["routing"]["checked"] += 1
             g["routing"]["ok"] += int(row["routing_ok"])
@@ -429,6 +500,9 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             nc["missing"] += int(not row.get("answer") and row["status"] in ("success", "partial"))
     for g in groups.values():
         g["accuracy"] = round(g["correct"] / g["tasks"], 4) if g["tasks"] else None
+        g["silent_error_rate"] = (
+            round(g["outcomes"]["silent_error"] / g["tasks"], 4) if g["tasks"] else None
+        )
         lat = sorted(g.pop("latency_ms"))
         g["latency_ms_median"] = lat[len(lat) // 2] if lat else None
         g["cost"] = round(g["cost"], 6)
@@ -450,14 +524,21 @@ def summary_markdown(summary: dict[str, Any]) -> str:
     ]
     if summary["budget_exhausted"]:
         lines.append(f"- Budget reached for: {', '.join(summary['budget_exhausted'])}")
-    lines += ["", "| Config | Mode | Correct | Accuracy | Routing | Cost | Median latency |"]
-    lines.append("|---|---|---|---|---|---|---|")
+    lines += [
+        "",
+        "| Config | Mode | Correct | Accuracy | Silent errors | Abstained | Errors | Routing "
+        "| Cost | Median latency |",
+    ]
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for g in results:
         routing = f"{g['routing']['ok']}/{g['routing']['checked']}" if g["routing"] else "n/a"
         cost = f"{g['cost']:.4f} {g['currency'] or ''}".strip()
+        out = g.get("outcomes") or {}
         lines.append(
             f"| {g['config']} | {g['mode']} | {g['correct']}/{g['tasks']} | "
-            f"{g['accuracy']:.0%} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms |"
+            f"{g['accuracy']:.0%} | {out.get('silent_error', 0)} "
+            f"({g.get('silent_error_rate') or 0:.1%}) | {out.get('abstained', 0)} | "
+            f"{out.get('error', 0)} | {routing} | {cost} | {g['latency_ms_median']:.0f} ms |"
         )
     checked = [g for g in results if g.get("number_check")]
     if checked:
@@ -470,6 +551,27 @@ def summary_markdown(summary: dict[str, Any]) -> str:
                 f"| {g['config']} | {nc['answers']} | {nc['first_rejected'] - nc['dropped']} | "
                 f"{nc['dropped']} | {nc['missing']} |"
             )
+    for key, title in (("by_expect", "By expected outcome"), ("by_lang", "By language")):
+        names = sorted({n for g in results for n in g.get(key, {})})
+        if not names:
+            continue
+        lines += ["", f"## {title} (correct / tasks, silent errors)", ""]
+        lines.append("| Config | Mode | " + " | ".join(names) + " |")
+        lines.append("|---|---|" + "---|" * len(names))
+        for g in results:
+            cells = []
+            for n in names:
+                c = g[key].get(n)
+                cells.append(f"{c['correct']}/{c['tasks']}, {c['silent_errors']}" if c else "-")
+            lines.append(f"| {g['config']} | {g['mode']} | " + " | ".join(cells) + " |")
+    kinds = [g for g in results if g.get("abstention_kind", {}).get("checked")]
+    if kinds:
+        lines += ["", "Abstentions of the expected kind (clarify vs decline), Peritus modes: "]
+        lines[-1] += ", ".join(
+            f"{g['config']}/{g['mode']} {g['abstention_kind']['exact']}/"
+            f"{g['abstention_kind']['checked']}"
+            for g in kinds
+        )
     lines += ["", "## By category", ""]
     lines.append("| Config | Mode | " + " | ".join(categories) + " |")
     lines.append("|---|---|" + "---|" * len(categories))
