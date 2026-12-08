@@ -23,16 +23,11 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
 from peritus.rules import LenientDate
+from peritus.territory import CANTONS
+from peritus.territory import CantonCode as Canton
 from peritus.tools.registry import ToolRegistry
 from peritus.verify import EXACT, Verification, check, verification
 
-CANTONS = (
-    "AG AI AR BE BL BS FR GE GL GR JU LU NE NW OW SG SH SO SZ TG TI UR VD VS ZG ZH".split()  # noqa: SIM905
-)
-Canton = Literal[
-    "AG", "AI", "AR", "BE", "BL", "BS", "FR", "GE", "GL", "GR", "JU", "LU", "NE",
-    "NW", "OW", "SG", "SH", "SO", "SZ", "TG", "TI", "UR", "VD", "VS", "ZG", "ZH",
-]  # fmt: skip
 MAX_SPAN_DAYS = 3660  # ten years
 
 SOURCE = Source(

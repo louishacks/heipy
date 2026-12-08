@@ -1,0 +1,29 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "query": {
+      "description": "A commune, locality or canton name, a postal code ('1003' or '1003 Lausanne'), or a BFS commune number ('BFS 5586'), as written by the user.",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language of the canton names in the result.",
+      "enum": [
+        "en",
+        "fr",
+        "de",
+        "it"
+      ],
+      "title": "Language",
+      "type": "string"
+    }
+  },
+  "required": [
+    "query"
+  ],
+  "title": "LookupInput",
+  "type": "object"
+}

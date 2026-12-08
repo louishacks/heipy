@@ -28,15 +28,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
 from peritus.rules import Period, RuleTable, fedlex
+from peritus.territory import CantonCode as Canton
 from peritus.tools.money import cents, display
 from peritus.tools.registry import ToolRegistry
 from peritus.verify import EXACT, HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
-Canton = Literal[
-    "AG", "AI", "AR", "BE", "BL", "BS", "FR", "GE", "GL", "GR", "JU", "LU", "NE", "NW", "OW",
-    "SG", "SH", "SO", "SZ", "TG", "TI", "UR", "VD", "VS", "ZG", "ZH",
-]  # fmt: skip
 Mode = Literal["flat", "age12", "training18", "rank3"]
 
 

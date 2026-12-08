@@ -1,0 +1,2111 @@
+bfs,name,canton,district_bfs,district,historical_code
+1,Aeugst am Albis,ZH,101,Bezirk Affoltern,13256
+2,Affoltern am Albis,ZH,101,Bezirk Affoltern,11742
+3,Bonstetten,ZH,101,Bezirk Affoltern,11801
+4,Hausen am Albis,ZH,101,Bezirk Affoltern,11992
+5,Hedingen,ZH,101,Bezirk Affoltern,12249
+6,Kappel am Albis,ZH,101,Bezirk Affoltern,12671
+7,Knonau,ZH,101,Bezirk Affoltern,12674
+8,Maschwanden,ZH,101,Bezirk Affoltern,12738
+9,Mettmenstetten,ZH,101,Bezirk Affoltern,12433
+10,Obfelden,ZH,101,Bezirk Affoltern,12497
+11,Ottenbach,ZH,101,Bezirk Affoltern,13124
+12,Rifferswil,ZH,101,Bezirk Affoltern,12891
+13,Stallikon,ZH,101,Bezirk Affoltern,10575
+14,Wettswil am Albis,ZH,101,Bezirk Affoltern,13255
+22,Benken (ZH),ZH,102,Bezirk Andelfingen,11862
+23,Berg am Irchel,ZH,102,Bezirk Andelfingen,11855
+24,Buch am Irchel,ZH,102,Bezirk Andelfingen,15513
+25,Dachsen,ZH,102,Bezirk Andelfingen,11573
+26,Dorf,ZH,102,Bezirk Andelfingen,12182
+27,Feuerthalen,ZH,102,Bezirk Andelfingen,11973
+28,Flaach,ZH,102,Bezirk Andelfingen,11997
+29,Flurlingen,ZH,102,Bezirk Andelfingen,11935
+31,Henggart,ZH,102,Bezirk Andelfingen,12240
+33,Kleinandelfingen,ZH,102,Bezirk Andelfingen,12699
+34,Laufen-Uhwiesen,ZH,102,Bezirk Andelfingen,12635
+35,Marthalen,ZH,102,Bezirk Andelfingen,12742
+37,Ossingen,ZH,102,Bezirk Andelfingen,13128
+38,Rheinau,ZH,102,Bezirk Andelfingen,12912
+39,Thalheim an der Thur,ZH,102,Bezirk Andelfingen,10563
+40,Trüllikon,ZH,102,Bezirk Andelfingen,10898
+41,Truttikon,ZH,102,Bezirk Andelfingen,10899
+43,Volken,ZH,102,Bezirk Andelfingen,10365
+51,Bachenbülach,ZH,103,Bezirk Bülach,11683
+52,Bassersdorf,ZH,103,Bezirk Bülach,11685
+53,Bülach,ZH,103,Bezirk Bülach,11461
+54,Dietlikon,ZH,103,Bezirk Bülach,11563
+55,Eglisau,ZH,103,Bezirk Bülach,12168
+56,Embrach,ZH,103,Bezirk Bülach,12292
+57,Freienstein-Teufen,ZH,103,Bezirk Bülach,11960
+58,Glattfelden,ZH,103,Bezirk Bülach,12056
+59,Hochfelden,ZH,103,Bezirk Bülach,12166
+60,Höri,ZH,103,Bezirk Bülach,12220
+61,Hüntwangen,ZH,103,Bezirk Bülach,12178
+62,Kloten,ZH,103,Bezirk Bülach,16656
+63,Lufingen,ZH,103,Bezirk Bülach,12720
+64,Nürensdorf,ZH,103,Bezirk Bülach,16657
+65,Oberembrach,ZH,103,Bezirk Bülach,12524
+66,Opfikon,ZH,103,Bezirk Bülach,12483
+67,Rafz,ZH,103,Bezirk Bülach,13090
+68,Rorbas,ZH,103,Bezirk Bülach,12919
+69,Wallisellen,ZH,103,Bezirk Bülach,10451
+70,Wasterkingen,ZH,103,Bezirk Bülach,10443
+71,Wil (ZH),ZH,103,Bezirk Bülach,10268
+72,Winkel,ZH,103,Bezirk Bülach,10331
+81,Bachs,ZH,104,Bezirk Dielsdorf,11704
+82,Boppelsen,ZH,104,Bezirk Dielsdorf,11786
+83,Buchs (ZH),ZH,104,Bezirk Dielsdorf,11456
+84,Dällikon,ZH,104,Bezirk Dielsdorf,11578
+85,Dänikon,ZH,104,Bezirk Dielsdorf,11581
+86,Dielsdorf,ZH,104,Bezirk Dielsdorf,11567
+87,Hüttikon,ZH,104,Bezirk Dielsdorf,12181
+88,Neerach,ZH,104,Bezirk Dielsdorf,12537
+89,Niederglatt,ZH,104,Bezirk Dielsdorf,12534
+90,Niederhasli,ZH,104,Bezirk Dielsdorf,12560
+91,Niederweningen,ZH,104,Bezirk Dielsdorf,12568
+92,Oberglatt,ZH,104,Bezirk Dielsdorf,12469
+93,Oberweningen,ZH,104,Bezirk Dielsdorf,12447
+94,Otelfingen,ZH,104,Bezirk Dielsdorf,13126
+95,Regensberg,ZH,104,Bezirk Dielsdorf,13166
+96,Regensdorf,ZH,104,Bezirk Dielsdorf,13168
+97,Rümlang,ZH,104,Bezirk Dielsdorf,12834
+98,Schleinikon,ZH,104,Bezirk Dielsdorf,13046
+99,Schöfflisdorf,ZH,104,Bezirk Dielsdorf,13037
+100,Stadel,ZH,104,Bezirk Dielsdorf,10383
+101,Steinmaur,ZH,104,Bezirk Dielsdorf,10597
+102,Weiach,ZH,104,Bezirk Dielsdorf,10448
+111,Bäretswil,ZH,105,Bezirk Hinwil,11709
+112,Bubikon,ZH,105,Bezirk Hinwil,11478
+113,Dürnten,ZH,105,Bezirk Hinwil,12159
+114,Fischenthal,ZH,105,Bezirk Hinwil,12002
+115,Gossau (ZH),ZH,105,Bezirk Hinwil,12023
+116,Grüningen,ZH,105,Bezirk Hinwil,11970
+117,Hinwil,ZH,105,Bezirk Hinwil,12156
+118,Rüti (ZH),ZH,105,Bezirk Hinwil,12883
+119,Seegräben,ZH,105,Bezirk Hinwil,12951
+120,Wald (ZH),ZH,105,Bezirk Hinwil,10459
+121,Wetzikon (ZH),ZH,105,Bezirk Hinwil,10277
+131,Adliswil,ZH,106,Bezirk Horgen,11745
+135,Kilchberg (ZH),ZH,106,Bezirk Horgen,12701
+136,Langnau am Albis,ZH,106,Bezirk Horgen,12637
+137,Oberrieden,ZH,106,Bezirk Horgen,12461
+138,Richterswil,ZH,106,Bezirk Horgen,12907
+139,Rüschlikon,ZH,106,Bezirk Horgen,12832
+141,Thalwil,ZH,106,Bezirk Horgen,10691
+151,Erlenbach (ZH),ZH,107,Bezirk Meilen,12301
+152,Herrliberg,ZH,107,Bezirk Meilen,12316
+153,Hombrechtikon,ZH,107,Bezirk Meilen,12143
+154,Küsnacht (ZH),ZH,107,Bezirk Meilen,12592
+155,Männedorf,ZH,107,Bezirk Meilen,12754
+156,Meilen,ZH,107,Bezirk Meilen,12408
+157,Oetwil am See,ZH,107,Bezirk Meilen,12501
+158,Stäfa,ZH,107,Bezirk Meilen,10363
+159,Uetikon am See,ZH,107,Bezirk Meilen,13259
+160,Zumikon,ZH,107,Bezirk Meilen,10326
+161,Zollikon,ZH,107,Bezirk Meilen,13683
+172,Fehraltorf,ZH,108,Bezirk Pfäffikon,11989
+173,Hittnau,ZH,108,Bezirk Pfäffikon,12161
+176,Lindau,ZH,108,Bezirk Pfäffikon,12821
+177,Pfäffikon,ZH,108,Bezirk Pfäffikon,13137
+178,Russikon,ZH,108,Bezirk Pfäffikon,12831
+180,Weisslingen,ZH,108,Bezirk Pfäffikon,10389
+181,Wila,ZH,108,Bezirk Pfäffikon,10242
+182,Wildberg,ZH,108,Bezirk Pfäffikon,10334
+191,Dübendorf,ZH,109,Bezirk Uster,12205
+192,Egg,ZH,109,Bezirk Uster,12123
+193,Fällanden,ZH,109,Bezirk Uster,12248
+194,Greifensee,ZH,109,Bezirk Uster,12073
+195,Maur,ZH,109,Bezirk Uster,12620
+196,Mönchaltorf,ZH,109,Bezirk Uster,12427
+197,Schwerzenbach,ZH,109,Bezirk Uster,12956
+198,Uster,ZH,109,Bezirk Uster,10940
+199,Volketswil,ZH,109,Bezirk Uster,10368
+200,Wangen-Brüttisellen,ZH,109,Bezirk Uster,13250
+211,Altikon,ZH,110,Bezirk Winterthur,11777
+213,Brütten,ZH,110,Bezirk Winterthur,11467
+214,Dägerlen,ZH,110,Bezirk Winterthur,11574
+215,Dättlikon,ZH,110,Bezirk Winterthur,11583
+216,Dinhard,ZH,110,Bezirk Winterthur,11565
+218,Ellikon an der Thur,ZH,110,Bezirk Winterthur,12144
+219,Elsau,ZH,110,Bezirk Winterthur,12294
+220,Hagenbuch,ZH,110,Bezirk Winterthur,12001
+221,Hettlingen,ZH,110,Bezirk Winterthur,12283
+223,Neftenbach,ZH,110,Bezirk Winterthur,15514
+224,Pfungen,ZH,110,Bezirk Winterthur,13145
+225,Rickenbach (ZH),ZH,110,Bezirk Winterthur,12889
+226,Schlatt (ZH),ZH,110,Bezirk Winterthur,14120
+227,Seuzach,ZH,110,Bezirk Winterthur,12977
+228,Turbenthal,ZH,110,Bezirk Winterthur,10857
+230,Winterthur,ZH,110,Bezirk Winterthur,10347
+231,Zell (ZH),ZH,110,Bezirk Winterthur,10312
+241,Aesch (ZH),ZH,111,Bezirk Dietikon,14365
+242,Birmensdorf (ZH),ZH,111,Bezirk Dietikon,13690
+243,Dietikon,ZH,111,Bezirk Dietikon,13691
+244,Geroldswil,ZH,111,Bezirk Dietikon,13692
+245,Oberengstringen,ZH,111,Bezirk Dietikon,13693
+246,Oetwil an der Limmat,ZH,111,Bezirk Dietikon,13694
+247,Schlieren,ZH,111,Bezirk Dietikon,13695
+248,Uitikon,ZH,111,Bezirk Dietikon,13696
+249,Unterengstringen,ZH,111,Bezirk Dietikon,13697
+250,Urdorf,ZH,111,Bezirk Dietikon,13698
+251,Weiningen (ZH),ZH,111,Bezirk Dietikon,13699
+261,Zürich,ZH,112,Bezirk Zürich,13688
+291,Andelfingen,ZH,102,Bezirk Andelfingen,16621
+292,Stammheim,ZH,102,Bezirk Andelfingen,16122
+293,Wädenswil,ZH,106,Bezirk Horgen,16123
+294,Elgg,ZH,110,Bezirk Winterthur,16081
+295,Horgen,ZH,106,Bezirk Horgen,16080
+296,Illnau-Effretikon,ZH,108,Bezirk Pfäffikon,15671
+297,Bauma,ZH,108,Bezirk Pfäffikon,15653
+298,Wiesendangen,ZH,110,Bezirk Winterthur,15631
+301,Aarberg,BE,243,Verwaltungskreis Seeland,14995
+302,Bargen (BE),BE,243,Verwaltungskreis Seeland,14996
+303,Grossaffoltern,BE,243,Verwaltungskreis Seeland,14997
+304,Kallnach,BE,243,Verwaltungskreis Seeland,16124
+305,Kappelen,BE,243,Verwaltungskreis Seeland,14999
+306,Lyss,BE,243,Verwaltungskreis Seeland,15474
+307,Meikirch,BE,246,Verwaltungskreis Bern-Mittelland,15001
+309,Radelfingen,BE,243,Verwaltungskreis Seeland,15003
+310,Rapperswil (BE),BE,243,Verwaltungskreis Seeland,15672
+311,Schüpfen,BE,243,Verwaltungskreis Seeland,15005
+312,Seedorf (BE),BE,243,Verwaltungskreis Seeland,15006
+321,Aarwangen,BE,244,Verwaltungskreis Oberaargau,15007
+322,Auswil,BE,244,Verwaltungskreis Oberaargau,15008
+323,Bannwil,BE,244,Verwaltungskreis Oberaargau,15009
+324,Bleienbach,BE,244,Verwaltungskreis Oberaargau,15010
+325,Busswil bei Melchnau,BE,244,Verwaltungskreis Oberaargau,15011
+326,Gondiswil,BE,244,Verwaltungskreis Oberaargau,15012
+329,Langenthal,BE,244,Verwaltungskreis Oberaargau,16606
+331,Lotzwil,BE,244,Verwaltungskreis Oberaargau,15015
+332,Madiswil,BE,244,Verwaltungskreis Oberaargau,15475
+333,Melchnau,BE,244,Verwaltungskreis Oberaargau,15017
+335,Oeschenbach,BE,244,Verwaltungskreis Oberaargau,15019
+336,Reisiswil,BE,244,Verwaltungskreis Oberaargau,15020
+337,Roggwil (BE),BE,244,Verwaltungskreis Oberaargau,15021
+338,Rohrbach,BE,244,Verwaltungskreis Oberaargau,15022
+339,Rohrbachgraben,BE,244,Verwaltungskreis Oberaargau,15023
+340,Rütschelen,BE,244,Verwaltungskreis Oberaargau,15024
+341,Schwarzhäusern,BE,244,Verwaltungskreis Oberaargau,15025
+342,Thunstetten,BE,244,Verwaltungskreis Oberaargau,15026
+344,Ursenbach,BE,244,Verwaltungskreis Oberaargau,15027
+345,Wynau,BE,244,Verwaltungskreis Oberaargau,15028
+351,Bern,BE,246,Verwaltungskreis Bern-Mittelland,15029
+352,Bolligen,BE,246,Verwaltungskreis Bern-Mittelland,15030
+353,Bremgarten bei Bern,BE,246,Verwaltungskreis Bern-Mittelland,15031
+354,Kirchlindach,BE,246,Verwaltungskreis Bern-Mittelland,15032
+355,Köniz,BE,246,Verwaltungskreis Bern-Mittelland,15033
+356,Muri bei Bern,BE,246,Verwaltungskreis Bern-Mittelland,15034
+357,Oberbalm,BE,246,Verwaltungskreis Bern-Mittelland,15035
+358,Stettlen,BE,246,Verwaltungskreis Bern-Mittelland,15036
+359,Vechigen,BE,246,Verwaltungskreis Bern-Mittelland,15037
+360,Wohlen bei Bern,BE,246,Verwaltungskreis Bern-Mittelland,15038
+361,Zollikofen,BE,246,Verwaltungskreis Bern-Mittelland,15039
+362,Ittigen,BE,246,Verwaltungskreis Bern-Mittelland,15040
+363,Ostermundigen,BE,246,Verwaltungskreis Bern-Mittelland,15041
+371,Biel/Bienne,BE,242,Verwaltungskreis Biel/Bienne,15042
+372,Evilard,BE,242,Verwaltungskreis Biel/Bienne,15043
+381,Arch,BE,243,Verwaltungskreis Seeland,15044
+382,Büetigen,BE,243,Verwaltungskreis Seeland,15045
+383,Büren an der Aare,BE,243,Verwaltungskreis Seeland,15046
+385,Diessbach bei Büren,BE,243,Verwaltungskreis Seeland,15048
+386,Dotzigen,BE,243,Verwaltungskreis Seeland,15049
+387,Lengnau (BE),BE,242,Verwaltungskreis Biel/Bienne,15050
+388,Leuzigen,BE,243,Verwaltungskreis Seeland,15051
+389,Meienried,BE,243,Verwaltungskreis Seeland,15052
+390,Meinisberg,BE,242,Verwaltungskreis Biel/Bienne,15053
+391,Oberwil bei Büren,BE,243,Verwaltungskreis Seeland,15054
+392,Pieterlen,BE,242,Verwaltungskreis Biel/Bienne,15055
+393,Rüti bei Büren,BE,243,Verwaltungskreis Seeland,15056
+394,Wengi,BE,243,Verwaltungskreis Seeland,15057
+401,Aefligen,BE,245,Verwaltungskreis Emmental,15058
+402,Alchenstorf,BE,245,Verwaltungskreis Emmental,15059
+403,Bäriswil,BE,246,Verwaltungskreis Bern-Mittelland,15060
+404,Burgdorf,BE,245,Verwaltungskreis Emmental,15061
+405,Ersigen,BE,245,Verwaltungskreis Emmental,15673
+406,Hasle bei Burgdorf,BE,245,Verwaltungskreis Emmental,15063
+407,Heimiswil,BE,245,Verwaltungskreis Emmental,15064
+408,Hellsau,BE,245,Verwaltungskreis Emmental,15065
+409,Hindelbank,BE,245,Verwaltungskreis Emmental,16607
+410,Höchstetten,BE,245,Verwaltungskreis Emmental,15067
+411,Kernenried,BE,245,Verwaltungskreis Emmental,15068
+412,Kirchberg (BE),BE,245,Verwaltungskreis Emmental,15069
+413,Koppigen,BE,245,Verwaltungskreis Emmental,15070
+414,Krauchthal,BE,245,Verwaltungskreis Emmental,15071
+415,Lyssach,BE,245,Verwaltungskreis Emmental,15072
+418,Oberburg,BE,245,Verwaltungskreis Emmental,15075
+420,Rüdtligen-Alchenflüh,BE,245,Verwaltungskreis Emmental,15077
+421,Rumendingen,BE,245,Verwaltungskreis Emmental,15078
+422,Rüti bei Lyssach,BE,245,Verwaltungskreis Emmental,15079
+423,Willadingen,BE,245,Verwaltungskreis Emmental,15080
+424,Wynigen,BE,245,Verwaltungskreis Emmental,15081
+431,Corgémont,BE,241,Arrondissement administratif Jura bernois,15082
+432,Cormoret,BE,241,Arrondissement administratif Jura bernois,15083
+433,Cortébert,BE,241,Arrondissement administratif Jura bernois,15084
+434,Courtelary,BE,241,Arrondissement administratif Jura bernois,15085
+435,La Ferrière,BE,241,Arrondissement administratif Jura bernois,15086
+437,Mont-Tramelan,BE,241,Arrondissement administratif Jura bernois,15088
+438,Orvin,BE,241,Arrondissement administratif Jura bernois,15089
+441,Renan (BE),BE,241,Arrondissement administratif Jura bernois,15092
+442,Romont (BE),BE,241,Arrondissement administratif Jura bernois,15093
+443,Saint-Imier,BE,241,Arrondissement administratif Jura bernois,15094
+444,Sonceboz-Sombeval,BE,241,Arrondissement administratif Jura bernois,15095
+445,Sonvilier,BE,241,Arrondissement administratif Jura bernois,15096
+446,Tramelan,BE,241,Arrondissement administratif Jura bernois,15097
+448,Villeret,BE,241,Arrondissement administratif Jura bernois,15099
+449,Sauge,BE,241,Arrondissement administratif Jura bernois,15632
+450,Péry-La Heutte,BE,241,Arrondissement administratif Jura bernois,15658
+491,Brüttelen,BE,243,Verwaltungskreis Seeland,15100
+492,Erlach,BE,243,Verwaltungskreis Seeland,15101
+493,Finsterhennen,BE,243,Verwaltungskreis Seeland,15102
+494,Gals,BE,243,Verwaltungskreis Seeland,15103
+495,Gampelen,BE,243,Verwaltungskreis Seeland,15104
+496,Ins,BE,243,Verwaltungskreis Seeland,15105
+497,Lüscherz,BE,243,Verwaltungskreis Seeland,15106
+498,Müntschemier,BE,243,Verwaltungskreis Seeland,15107
+499,Siselen,BE,243,Verwaltungskreis Seeland,15108
+500,Treiten,BE,243,Verwaltungskreis Seeland,15109
+501,Tschugg,BE,243,Verwaltungskreis Seeland,15110
+502,Vinelz,BE,243,Verwaltungskreis Seeland,15111
+533,Bätterkinden,BE,245,Verwaltungskreis Emmental,15113
+535,Deisswil bei Münchenbuchsee,BE,246,Verwaltungskreis Bern-Mittelland,15115
+538,Fraubrunnen,BE,246,Verwaltungskreis Bern-Mittelland,15633
+540,Jegenstorf,BE,246,Verwaltungskreis Bern-Mittelland,15634
+541,Iffwil,BE,246,Verwaltungskreis Bern-Mittelland,15120
+543,Mattstetten,BE,246,Verwaltungskreis Bern-Mittelland,15122
+544,Moosseedorf,BE,246,Verwaltungskreis Bern-Mittelland,15123
+546,Münchenbuchsee,BE,246,Verwaltungskreis Bern-Mittelland,16622
+551,Urtenen-Schönbühl,BE,246,Verwaltungskreis Bern-Mittelland,15130
+552,Utzenstorf,BE,245,Verwaltungskreis Emmental,15131
+553,Wiggiswil,BE,246,Verwaltungskreis Bern-Mittelland,15132
+554,Wiler bei Utzenstorf,BE,245,Verwaltungskreis Emmental,15133
+556,Zielebach,BE,245,Verwaltungskreis Emmental,15135
+557,Zuzwil (BE),BE,246,Verwaltungskreis Bern-Mittelland,15136
+561,Adelboden,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15137
+562,Aeschi bei Spiez,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15138
+563,Frutigen,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15139
+564,Kandergrund,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15140
+565,Kandersteg,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15141
+566,Krattigen,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15142
+567,Reichenbach im Kandertal,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15143
+571,Beatenberg,BE,250,Verwaltungskreis Interlaken-Oberhasli,15144
+572,Bönigen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15145
+573,Brienz (BE),BE,250,Verwaltungskreis Interlaken-Oberhasli,15146
+574,Brienzwiler,BE,250,Verwaltungskreis Interlaken-Oberhasli,15147
+575,Därligen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15148
+576,Grindelwald,BE,250,Verwaltungskreis Interlaken-Oberhasli,15149
+577,Gsteigwiler,BE,250,Verwaltungskreis Interlaken-Oberhasli,15150
+578,Gündlischwand,BE,250,Verwaltungskreis Interlaken-Oberhasli,15151
+579,Habkern,BE,250,Verwaltungskreis Interlaken-Oberhasli,15152
+580,Hofstetten bei Brienz,BE,250,Verwaltungskreis Interlaken-Oberhasli,15153
+581,Interlaken,BE,250,Verwaltungskreis Interlaken-Oberhasli,15154
+582,Iseltwald,BE,250,Verwaltungskreis Interlaken-Oberhasli,15155
+584,Lauterbrunnen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15156
+585,Leissigen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15157
+586,Lütschental,BE,250,Verwaltungskreis Interlaken-Oberhasli,15158
+587,Matten bei Interlaken,BE,250,Verwaltungskreis Interlaken-Oberhasli,15159
+588,Niederried bei Interlaken,BE,250,Verwaltungskreis Interlaken-Oberhasli,15160
+589,Oberried am Brienzersee,BE,250,Verwaltungskreis Interlaken-Oberhasli,15161
+590,Ringgenberg (BE),BE,250,Verwaltungskreis Interlaken-Oberhasli,15162
+591,Saxeten,BE,250,Verwaltungskreis Interlaken-Oberhasli,15163
+592,Schwanden bei Brienz,BE,250,Verwaltungskreis Interlaken-Oberhasli,15164
+593,Unterseen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15165
+594,Wilderswil,BE,250,Verwaltungskreis Interlaken-Oberhasli,15166
+602,Arni (BE),BE,246,Verwaltungskreis Bern-Mittelland,15167
+603,Biglen,BE,246,Verwaltungskreis Bern-Mittelland,15168
+605,Bowil,BE,246,Verwaltungskreis Bern-Mittelland,15170
+606,Brenzikofen,BE,246,Verwaltungskreis Bern-Mittelland,15171
+607,Freimettigen,BE,246,Verwaltungskreis Bern-Mittelland,15172
+608,Grosshöchstetten,BE,246,Verwaltungskreis Bern-Mittelland,16082
+609,Häutligen,BE,246,Verwaltungskreis Bern-Mittelland,15174
+610,Herbligen,BE,246,Verwaltungskreis Bern-Mittelland,15175
+611,Kiesen,BE,246,Verwaltungskreis Bern-Mittelland,15176
+612,Konolfingen,BE,246,Verwaltungskreis Bern-Mittelland,15177
+613,Landiswil,BE,246,Verwaltungskreis Bern-Mittelland,15178
+614,Linden,BE,246,Verwaltungskreis Bern-Mittelland,15179
+615,Mirchel,BE,246,Verwaltungskreis Bern-Mittelland,15180
+616,Münsingen,BE,246,Verwaltungskreis Bern-Mittelland,15688
+617,Niederhünigen,BE,246,Verwaltungskreis Bern-Mittelland,15182
+619,Oberdiessbach,BE,246,Verwaltungskreis Bern-Mittelland,15635
+620,Oberthal,BE,246,Verwaltungskreis Bern-Mittelland,15183
+622,Oppligen,BE,246,Verwaltungskreis Bern-Mittelland,15184
+623,Rubigen,BE,246,Verwaltungskreis Bern-Mittelland,15185
+626,Walkringen,BE,246,Verwaltungskreis Bern-Mittelland,15188
+627,Worb,BE,246,Verwaltungskreis Bern-Mittelland,15189
+628,Zäziwil,BE,246,Verwaltungskreis Bern-Mittelland,15190
+629,Oberhünigen,BE,246,Verwaltungskreis Bern-Mittelland,15191
+630,Allmendingen,BE,246,Verwaltungskreis Bern-Mittelland,15192
+632,Wichtrach,BE,246,Verwaltungskreis Bern-Mittelland,15194
+662,Ferenbalm,BE,246,Verwaltungskreis Bern-Mittelland,15196
+663,Frauenkappelen,BE,246,Verwaltungskreis Bern-Mittelland,15197
+665,Gurbrü,BE,246,Verwaltungskreis Bern-Mittelland,15199
+666,Kriechenwil,BE,246,Verwaltungskreis Bern-Mittelland,15200
+667,Laupen,BE,246,Verwaltungskreis Bern-Mittelland,15201
+668,Mühleberg,BE,246,Verwaltungskreis Bern-Mittelland,15202
+669,Münchenwiler,BE,246,Verwaltungskreis Bern-Mittelland,15203
+670,Neuenegg,BE,246,Verwaltungskreis Bern-Mittelland,15204
+671,Wileroltigen,BE,246,Verwaltungskreis Bern-Mittelland,15205
+681,Belprahon,BE,241,Arrondissement administratif Jura bernois,15206
+683,Champoz,BE,241,Arrondissement administratif Jura bernois,15208
+687,Corcelles (BE),BE,241,Arrondissement administratif Jura bernois,15210
+690,Court,BE,241,Arrondissement administratif Jura bernois,15211
+691,Crémines,BE,241,Arrondissement administratif Jura bernois,15212
+692,Eschert,BE,241,Arrondissement administratif Jura bernois,15213
+694,Grandval,BE,241,Arrondissement administratif Jura bernois,15214
+696,Loveresse,BE,241,Arrondissement administratif Jura bernois,15215
+701,Perrefitte,BE,241,Arrondissement administratif Jura bernois,15219
+703,Reconvilier,BE,241,Arrondissement administratif Jura bernois,15221
+704,Roches (BE),BE,241,Arrondissement administratif Jura bernois,15222
+706,Saicourt,BE,241,Arrondissement administratif Jura bernois,15223
+707,Saules (BE),BE,241,Arrondissement administratif Jura bernois,15224
+708,Schelten,BE,241,Arrondissement administratif Jura bernois,15225
+709,Seehof,BE,241,Arrondissement administratif Jura bernois,15226
+711,Sorvilier,BE,241,Arrondissement administratif Jura bernois,15228
+713,Tavannes,BE,241,Arrondissement administratif Jura bernois,15230
+715,Rebévelier,BE,241,Arrondissement administratif Jura bernois,15231
+716,Petit-Val,BE,241,Arrondissement administratif Jura bernois,15662
+717,Valbirse,BE,241,Arrondissement administratif Jura bernois,15661
+723,La Neuveville,BE,241,Arrondissement administratif Jura bernois,15234
+724,Nods,BE,241,Arrondissement administratif Jura bernois,15235
+726,Plateau de Diesse,BE,241,Arrondissement administratif Jura bernois,15636
+731,Aegerten,BE,242,Verwaltungskreis Biel/Bienne,15237
+732,Bellmund,BE,242,Verwaltungskreis Biel/Bienne,15238
+733,Brügg,BE,242,Verwaltungskreis Biel/Bienne,15239
+734,Bühl,BE,243,Verwaltungskreis Seeland,15240
+735,Epsach,BE,243,Verwaltungskreis Seeland,15241
+736,Hagneck,BE,243,Verwaltungskreis Seeland,15242
+737,Hermrigen,BE,243,Verwaltungskreis Seeland,15243
+738,Jens,BE,243,Verwaltungskreis Seeland,15244
+739,Ipsach,BE,242,Verwaltungskreis Biel/Bienne,15245
+740,Ligerz,BE,242,Verwaltungskreis Biel/Bienne,15246
+741,Merzligen,BE,243,Verwaltungskreis Seeland,15247
+742,Mörigen,BE,242,Verwaltungskreis Biel/Bienne,15248
+743,Nidau,BE,242,Verwaltungskreis Biel/Bienne,15249
+744,Orpund,BE,242,Verwaltungskreis Biel/Bienne,15250
+745,Port,BE,242,Verwaltungskreis Biel/Bienne,15251
+746,Safnern,BE,242,Verwaltungskreis Biel/Bienne,15252
+747,Scheuren,BE,242,Verwaltungskreis Biel/Bienne,15253
+748,Schwadernau,BE,242,Verwaltungskreis Biel/Bienne,15254
+749,Studen (BE),BE,243,Verwaltungskreis Seeland,15255
+750,Sutz-Lattrigen,BE,242,Verwaltungskreis Biel/Bienne,15256
+751,Täuffelen,BE,243,Verwaltungskreis Seeland,15257
+754,Walperswil,BE,243,Verwaltungskreis Seeland,15258
+755,Worben,BE,243,Verwaltungskreis Seeland,15259
+756,Twann-Tüscherz,BE,242,Verwaltungskreis Biel/Bienne,14978
+761,Därstetten,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15260
+762,Diemtigen,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15261
+763,Erlenbach im Simmental,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15262
+766,Oberwil im Simmental,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15265
+767,Reutigen,BE,247,Verwaltungskreis Thun,16651
+768,Spiez,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15267
+769,Wimmis,BE,249,Verwaltungskreis Frutigen-Niedersimmental,15268
+770,Stocken-Höfen,BE,247,Verwaltungskreis Thun,15637
+782,Guttannen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15270
+783,Hasliberg,BE,250,Verwaltungskreis Interlaken-Oberhasli,15271
+784,Innertkirchen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15638
+785,Meiringen,BE,250,Verwaltungskreis Interlaken-Oberhasli,15273
+786,Schattenhalb,BE,250,Verwaltungskreis Interlaken-Oberhasli,15274
+791,Boltigen,BE,248,Verwaltungskreis Obersimmental-Saanen,15275
+792,Lenk,BE,248,Verwaltungskreis Obersimmental-Saanen,15276
+793,St. Stephan,BE,248,Verwaltungskreis Obersimmental-Saanen,15277
+794,Zweisimmen,BE,248,Verwaltungskreis Obersimmental-Saanen,15278
+841,Gsteig,BE,248,Verwaltungskreis Obersimmental-Saanen,15279
+842,Lauenen,BE,248,Verwaltungskreis Obersimmental-Saanen,15280
+843,Saanen,BE,248,Verwaltungskreis Obersimmental-Saanen,15281
+852,Guggisberg,BE,246,Verwaltungskreis Bern-Mittelland,15283
+853,Rüschegg,BE,246,Verwaltungskreis Bern-Mittelland,15284
+855,Schwarzenburg,BE,246,Verwaltungskreis Bern-Mittelland,15476
+861,Belp,BE,246,Verwaltungskreis Bern-Mittelland,15498
+863,Burgistein,BE,247,Verwaltungskreis Thun,15288
+866,Gerzensee,BE,246,Verwaltungskreis Bern-Mittelland,15290
+867,Gurzelen,BE,247,Verwaltungskreis Thun,15291
+868,Jaberg,BE,246,Verwaltungskreis Bern-Mittelland,15292
+869,Kaufdorf,BE,246,Verwaltungskreis Bern-Mittelland,15293
+870,Kehrsatz,BE,246,Verwaltungskreis Bern-Mittelland,15294
+872,Kirchdorf (BE),BE,246,Verwaltungskreis Bern-Mittelland,16083
+877,Niedermuhlern,BE,246,Verwaltungskreis Bern-Mittelland,15301
+879,Riggisberg,BE,246,Verwaltungskreis Bern-Mittelland,16608
+880,Rüeggisberg,BE,246,Verwaltungskreis Bern-Mittelland,15304
+883,Seftigen,BE,247,Verwaltungskreis Thun,15306
+884,Toffen,BE,246,Verwaltungskreis Bern-Mittelland,15307
+885,Uttigen,BE,247,Verwaltungskreis Thun,15639
+886,Wattenwil,BE,247,Verwaltungskreis Thun,15309
+888,Wald (BE),BE,246,Verwaltungskreis Bern-Mittelland,15310
+889,Thurnen,BE,246,Verwaltungskreis Bern-Mittelland,16128
+901,Eggiwil,BE,245,Verwaltungskreis Emmental,15311
+902,Langnau im Emmental,BE,245,Verwaltungskreis Emmental,15312
+903,Lauperswil,BE,245,Verwaltungskreis Emmental,15313
+904,Röthenbach im Emmental,BE,245,Verwaltungskreis Emmental,15314
+905,Rüderswil,BE,245,Verwaltungskreis Emmental,15315
+906,Schangnau,BE,245,Verwaltungskreis Emmental,15316
+907,Signau,BE,245,Verwaltungskreis Emmental,15317
+908,Trub,BE,245,Verwaltungskreis Emmental,15318
+909,Trubschachen,BE,245,Verwaltungskreis Emmental,15319
+921,Amsoldingen,BE,247,Verwaltungskreis Thun,15320
+922,Blumenstein,BE,247,Verwaltungskreis Thun,15321
+923,Buchholterberg,BE,247,Verwaltungskreis Thun,15322
+924,Eriz,BE,247,Verwaltungskreis Thun,15323
+925,Fahrni,BE,247,Verwaltungskreis Thun,15324
+927,Heiligenschwendi,BE,247,Verwaltungskreis Thun,15325
+928,Heimberg,BE,247,Verwaltungskreis Thun,15326
+929,Hilterfingen,BE,247,Verwaltungskreis Thun,15327
+931,Homberg,BE,247,Verwaltungskreis Thun,15329
+932,Horrenbach-Buchen,BE,247,Verwaltungskreis Thun,15330
+934,Oberhofen am Thunersee,BE,247,Verwaltungskreis Thun,15331
+935,Oberlangenegg,BE,247,Verwaltungskreis Thun,15332
+936,Pohlern,BE,247,Verwaltungskreis Thun,15333
+938,Sigriswil,BE,247,Verwaltungskreis Thun,15335
+939,Steffisburg,BE,247,Verwaltungskreis Thun,16129
+940,Teuffenthal (BE),BE,247,Verwaltungskreis Thun,15337
+941,Thierachern,BE,247,Verwaltungskreis Thun,15338
+942,Thun,BE,247,Verwaltungskreis Thun,15339
+943,Uebeschi,BE,247,Verwaltungskreis Thun,15340
+944,Uetendorf,BE,247,Verwaltungskreis Thun,15341
+945,Unterlangenegg,BE,247,Verwaltungskreis Thun,15342
+946,Wachseldorn,BE,247,Verwaltungskreis Thun,15343
+948,Forst-Längenbühl,BE,247,Verwaltungskreis Thun,15345
+951,Affoltern im Emmental,BE,245,Verwaltungskreis Emmental,15346
+952,Dürrenroth,BE,245,Verwaltungskreis Emmental,15347
+953,Eriswil,BE,244,Verwaltungskreis Oberaargau,15348
+954,Huttwil,BE,244,Verwaltungskreis Oberaargau,15349
+955,Lützelflüh,BE,245,Verwaltungskreis Emmental,15350
+956,Rüegsau,BE,245,Verwaltungskreis Emmental,15351
+957,Sumiswald,BE,245,Verwaltungskreis Emmental,15352
+958,Trachselwald,BE,245,Verwaltungskreis Emmental,15353
+959,Walterswil (BE),BE,244,Verwaltungskreis Oberaargau,15354
+960,Wyssachen,BE,244,Verwaltungskreis Oberaargau,15355
+971,Attiswil,BE,244,Verwaltungskreis Oberaargau,15356
+972,Berken,BE,244,Verwaltungskreis Oberaargau,15357
+973,Bettenhausen,BE,244,Verwaltungskreis Oberaargau,15477
+975,Farnern,BE,244,Verwaltungskreis Oberaargau,15360
+976,Graben,BE,244,Verwaltungskreis Oberaargau,15361
+977,Heimenhausen,BE,244,Verwaltungskreis Oberaargau,15362
+979,Herzogenbuchsee,BE,244,Verwaltungskreis Oberaargau,15364
+980,Inkwil,BE,244,Verwaltungskreis Oberaargau,15365
+981,Niederbipp,BE,244,Verwaltungskreis Oberaargau,16130
+982,Niederönz,BE,244,Verwaltungskreis Oberaargau,15367
+983,Oberbipp,BE,244,Verwaltungskreis Oberaargau,15368
+985,Ochlenberg,BE,244,Verwaltungskreis Oberaargau,15369
+987,Rumisberg,BE,244,Verwaltungskreis Oberaargau,15370
+988,Seeberg,BE,244,Verwaltungskreis Oberaargau,15674
+989,Thörigen,BE,244,Verwaltungskreis Oberaargau,15372
+990,Walliswil bei Niederbipp,BE,244,Verwaltungskreis Oberaargau,15373
+991,Walliswil bei Wangen,BE,244,Verwaltungskreis Oberaargau,15374
+992,Wangen an der Aare,BE,244,Verwaltungskreis Oberaargau,16652
+995,Wiedlisbach,BE,244,Verwaltungskreis Oberaargau,15377
+1001,Doppleschwand,LU,316,Wahlkreis Entlebuch,15557
+1002,Entlebuch,LU,316,Wahlkreis Entlebuch,15561
+1004,Flühli,LU,316,Wahlkreis Entlebuch,15543
+1005,Hasle (LU),LU,316,Wahlkreis Entlebuch,15547
+1007,Romoos,LU,316,Wahlkreis Entlebuch,15582
+1008,Schüpfheim,LU,316,Wahlkreis Entlebuch,15585
+1009,Werthenstein,LU,316,Wahlkreis Entlebuch,15522
+1010,Escholzmatt-Marbach,LU,316,Wahlkreis Entlebuch,15518
+1021,Aesch (LU),LU,313,Wahlkreis Hochdorf,15539
+1023,Ballwil,LU,313,Wahlkreis Hochdorf,15536
+1024,Emmen,LU,313,Wahlkreis Hochdorf,15563
+1025,Ermensee,LU,313,Wahlkreis Hochdorf,15564
+1026,Eschenbach (LU),LU,313,Wahlkreis Hochdorf,15560
+1030,Hitzkirch,LU,313,Wahlkreis Hochdorf,16590
+1031,Hochdorf,LU,313,Wahlkreis Hochdorf,15556
+1032,Hohenrain,LU,313,Wahlkreis Hochdorf,15597
+1033,Inwil,LU,313,Wahlkreis Hochdorf,15574
+1037,Rain,LU,313,Wahlkreis Hochdorf,15590
+1039,Römerswil,LU,313,Wahlkreis Hochdorf,15592
+1040,Rothenburg,LU,313,Wahlkreis Hochdorf,15579
+1041,Schongau,LU,313,Wahlkreis Hochdorf,15586
+1051,Adligenswil,LU,312,Wahlkreis Luzern-Land,15538
+1052,Buchrain,LU,312,Wahlkreis Luzern-Land,15532
+1053,Dierikon,LU,312,Wahlkreis Luzern-Land,15535
+1054,Ebikon,LU,312,Wahlkreis Luzern-Land,15552
+1055,Gisikon,LU,312,Wahlkreis Luzern-Land,15550
+1056,Greppen,LU,312,Wahlkreis Luzern-Land,15551
+1058,Horw,LU,312,Wahlkreis Luzern-Land,15559
+1059,Kriens,LU,312,Wahlkreis Luzern-Land,15576
+1061,Luzern,LU,311,Wahlkreis Luzern-Stadt,15600
+1062,Malters,LU,312,Wahlkreis Luzern-Land,15578
+1063,Meggen,LU,312,Wahlkreis Luzern-Land,15568
+1064,Meierskappel,LU,312,Wahlkreis Luzern-Land,15567
+1065,Root,LU,312,Wahlkreis Luzern-Land,16659
+1066,Schwarzenberg,LU,312,Wahlkreis Luzern-Land,15584
+1067,Udligenswil,LU,312,Wahlkreis Luzern-Land,15530
+1068,Vitznau,LU,312,Wahlkreis Luzern-Land,15526
+1069,Weggis,LU,312,Wahlkreis Luzern-Land,15528
+1081,Beromünster,LU,314,Wahlkreis Sursee,15663
+1082,Büron,LU,314,Wahlkreis Sursee,15534
+1083,Buttisholz,LU,314,Wahlkreis Sursee,15533
+1084,Eich,LU,314,Wahlkreis Sursee,15554
+1085,Geuensee,LU,314,Wahlkreis Sursee,15548
+1086,Grosswangen,LU,314,Wahlkreis Sursee,15545
+1088,Hildisrieden,LU,314,Wahlkreis Sursee,15562
+1089,Knutwil,LU,314,Wahlkreis Sursee,15575
+1091,Mauensee,LU,314,Wahlkreis Sursee,15573
+1093,Neuenkirch,LU,314,Wahlkreis Sursee,15570
+1094,Nottwil,LU,314,Wahlkreis Sursee,15572
+1095,Oberkirch,LU,314,Wahlkreis Sursee,15569
+1097,Rickenbach (LU),LU,314,Wahlkreis Sursee,15520
+1098,Ruswil,LU,314,Wahlkreis Sursee,15580
+1099,Schenkon,LU,314,Wahlkreis Sursee,15664
+1100,Schlierbach,LU,314,Wahlkreis Sursee,15588
+1102,Sempach,LU,314,Wahlkreis Sursee,15587
+1103,Sursee,LU,314,Wahlkreis Sursee,15529
+1104,Triengen,LU,314,Wahlkreis Sursee,15599
+1107,Wolhusen,LU,316,Wahlkreis Entlebuch,15525
+1121,Alberswil,LU,315,Wahlkreis Willisau,15537
+1122,Altbüron,LU,315,Wahlkreis Willisau,15540
+1123,Altishofen,LU,315,Wahlkreis Willisau,16131
+1125,Dagmersellen,LU,315,Wahlkreis Willisau,15593
+1127,Egolzwil,LU,315,Wahlkreis Willisau,15555
+1128,Ettiswil,LU,315,Wahlkreis Willisau,15594
+1129,Fischbach,LU,315,Wahlkreis Willisau,15546
+1131,Grossdietwil,LU,315,Wahlkreis Willisau,15544
+1132,Hergiswil bei Willisau,LU,315,Wahlkreis Willisau,15565
+1135,Luthern,LU,315,Wahlkreis Willisau,15577
+1136,Menznau,LU,315,Wahlkreis Willisau,15566
+1137,Nebikon,LU,315,Wahlkreis Willisau,15571
+1139,Pfaffnau,LU,315,Wahlkreis Willisau,15591
+1140,Reiden,LU,315,Wahlkreis Willisau,15596
+1142,Roggliswil,LU,315,Wahlkreis Willisau,15583
+1143,Schötz,LU,315,Wahlkreis Willisau,15521
+1145,Ufhusen,LU,315,Wahlkreis Willisau,15531
+1146,Wauwil,LU,315,Wahlkreis Willisau,15527
+1147,Wikon,LU,315,Wahlkreis Willisau,15523
+1150,Zell (LU),LU,315,Wahlkreis Willisau,15524
+1151,Willisau,LU,315,Wahlkreis Willisau,16591
+1201,Altdorf (UR),UR,400,Kanton Uri,11773
+1202,Andermatt,UR,400,Kanton Uri,11784
+1203,Attinghausen,UR,400,Kanton Uri,11678
+1205,Bürglen (UR),UR,400,Kanton Uri,11506
+1206,Erstfeld,UR,400,Kanton Uri,12238
+1207,Flüelen,UR,400,Kanton Uri,11940
+1208,Göschenen,UR,400,Kanton Uri,12032
+1209,Gurtnellen,UR,400,Kanton Uri,11941
+1210,Hospental,UR,400,Kanton Uri,12213
+1211,Isenthal,UR,400,Kanton Uri,12661
+1212,Realp,UR,400,Kanton Uri,13165
+1213,Schattdorf,UR,400,Kanton Uri,13055
+1214,Seedorf (UR),UR,400,Kanton Uri,16592
+1215,Seelisberg,UR,400,Kanton Uri,12950
+1216,Silenen,UR,400,Kanton Uri,12985
+1217,Sisikon,UR,400,Kanton Uri,12981
+1218,Spiringen,UR,400,Kanton Uri,10364
+1219,Unterschächen,UR,400,Kanton Uri,10869
+1220,Wassen,UR,400,Kanton Uri,10442
+1301,Einsiedeln,SZ,501,Bezirk Einsiedeln,12152
+1311,Gersau,SZ,502,Bezirk Gersau,12033
+1321,Feusisberg,SZ,503,Bezirk Höfe,12007
+1322,Freienbach,SZ,503,Bezirk Höfe,11961
+1323,Wollerau,SZ,503,Bezirk Höfe,10314
+1331,Küssnacht (SZ),SZ,504,Bezirk Küssnacht (SZ),14470
+1341,Altendorf,SZ,505,Bezirk March,11774
+1342,Galgenen,SZ,505,Bezirk March,12075
+1343,Innerthal,SZ,505,Bezirk March,12658
+1344,Lachen,SZ,505,Bezirk March,12607
+1345,Reichenburg,SZ,505,Bezirk March,13181
+1346,Schübelbach,SZ,505,Bezirk March,12968
+1347,Tuggen,SZ,505,Bezirk March,10859
+1348,Vorderthal,SZ,505,Bezirk March,10371
+1349,Wangen (SZ),SZ,505,Bezirk March,10471
+1361,Alpthal,SZ,506,Bezirk Schwyz,11778
+1362,Arth,SZ,506,Bezirk Schwyz,11670
+1363,Illgau,SZ,506,Bezirk Schwyz,12192
+1364,Ingenbohl,SZ,506,Bezirk Schwyz,12657
+1365,Lauerz,SZ,506,Bezirk Schwyz,12634
+1366,Morschach,SZ,506,Bezirk Schwyz,12371
+1367,Muotathal,SZ,506,Bezirk Schwyz,12362
+1368,Oberiberg,SZ,506,Bezirk Schwyz,12475
+1369,Riemenstalden,SZ,506,Bezirk Schwyz,12894
+1370,Rothenthurm,SZ,506,Bezirk Schwyz,12853
+1371,Sattel,SZ,506,Bezirk Schwyz,13022
+1372,Schwyz,SZ,506,Bezirk Schwyz,12955
+1373,Steinen,SZ,506,Bezirk Schwyz,10594
+1374,Steinerberg,SZ,506,Bezirk Schwyz,10571
+1375,Unteriberg,SZ,506,Bezirk Schwyz,10865
+1401,Alpnach,OW,600,Kanton Obwalden,11753
+1402,Engelberg,OW,600,Kanton Obwalden,12287
+1403,Giswil,OW,600,Kanton Obwalden,12063
+1404,Kerns,OW,600,Kanton Obwalden,12688
+1405,Lungern,OW,600,Kanton Obwalden,12718
+1406,Sachseln,OW,600,Kanton Obwalden,12859
+1407,Sarnen,OW,600,Kanton Obwalden,13009
+1501,Beckenried,NW,700,Kanton Nidwalden,11792
+1502,Buochs,NW,700,Kanton Nidwalden,11465
+1503,Dallenwil,NW,700,Kanton Nidwalden,11568
+1504,Emmetten,NW,700,Kanton Nidwalden,12290
+1505,Ennetbürgen,NW,700,Kanton Nidwalden,12276
+1506,Ennetmoos,NW,700,Kanton Nidwalden,12275
+1507,Hergiswil (NW),NW,700,Kanton Nidwalden,12300
+1508,Oberdorf (NW),NW,700,Kanton Nidwalden,12556
+1509,Stans,NW,700,Kanton Nidwalden,10576
+1510,Stansstad,NW,700,Kanton Nidwalden,10577
+1511,Wolfenschiessen,NW,700,Kanton Nidwalden,10357
+1630,Glarus Nord,GL,800,Kanton Glarus,15479
+1631,Glarus Süd,GL,800,Kanton Glarus,15478
+1632,Glarus,GL,800,Kanton Glarus,15480
+1701,Baar,ZG,900,Kanton Zug,11711
+1702,Cham,ZG,900,Kanton Zug,11397
+1703,Hünenberg,ZG,900,Kanton Zug,12176
+1704,Menzingen,ZG,900,Kanton Zug,12389
+1705,Neuheim,ZG,900,Kanton Zug,12517
+1706,Oberägeri,ZG,900,Kanton Zug,12551
+1707,Risch,ZG,900,Kanton Zug,12931
+1708,Steinhausen,ZG,900,Kanton Zug,10598
+1709,Unterägeri,ZG,900,Kanton Zug,10844
+1710,Walchwil,ZG,900,Kanton Zug,10457
+1711,Zug,ZG,900,Kanton Zug,10323
+2008,Châtillon (FR),FR,1001,District de la Broye,11419
+2011,Cugy (FR),FR,1001,District de la Broye,14510
+2022,Gletterens,FR,1001,District de la Broye,12055
+2025,Lully (FR),FR,1001,District de la Broye,14526
+2029,Montagny (FR),FR,1001,District de la Broye,14475
+2035,Nuvilly,FR,1001,District de la Broye,12549
+2038,Prévondavaux,FR,1001,District de la Broye,13105
+2041,Saint-Aubin (FR),FR,1001,District de la Broye,13702
+2043,Sévaz,FR,1001,District de la Broye,12991
+2044,Surpierre,FR,1001,District de la Broye,16593
+2045,Vallon,FR,1001,District de la Broye,10944
+2050,Les Montets,FR,1001,District de la Broye,14474
+2051,Delley-Portalban,FR,1001,District de la Broye,14511
+2053,Belmont-Broye,FR,1001,District de la Broye,15675
+2054,Estavayer,FR,1001,District de la Broye,15689
+2055,Cheyres-Châbles,FR,1001,District de la Broye,15690
+2056,Fétigny-Ménières,FR,1001,District de la Broye,16670
+2063,Billens-Hennens,FR,1002,District de la Glâne,14103
+2067,Le Châtelard,FR,1002,District de la Glâne,12611
+2068,Châtonnaye,FR,1002,District de la Glâne,11420
+2079,Grangettes,FR,1002,District de la Glâne,12113
+2086,Massonnens,FR,1002,District de la Glâne,12734
+2087,Mézières (FR),FR,1002,District de la Glâne,14476
+2096,Romont (FR),FR,1002,District de la Glâne,13663
+2097,Rue,FR,1002,District de la Glâne,16660
+2099,Siviriez,FR,1002,District de la Glâne,14477
+2102,Ursy,FR,1002,District de la Glâne,16661
+2113,Vuisternens-devant-Romont,FR,1002,District de la Glâne,14480
+2114,Villorsonnens,FR,1002,District de la Glâne,14137
+2115,Torny,FR,1002,District de la Glâne,14478
+2117,Villaz,FR,1002,District de la Glâne,16132
+2121,Haut-Intyamon,FR,1003,District de la Gruyère,14362
+2122,Pont-en-Ogoz,FR,1003,District de la Gruyère,14368
+2123,Botterens,FR,1003,District de la Gruyère,14530
+2124,Broc,FR,1003,District de la Gruyère,11871
+2125,Bulle,FR,1003,District de la Gruyère,14528
+2128,Châtel-sur-Montsalvens,FR,1003,District de la Gruyère,11424
+2129,Corbières,FR,1003,District de la Gruyère,15481
+2130,Crésuz,FR,1003,District de la Gruyère,11533
+2131,Echarlens,FR,1003,District de la Gruyère,12135
+2134,Grandvillard,FR,1003,District de la Gruyère,12106
+2135,Gruyères,FR,1003,District de la Gruyère,11958
+2137,Hauteville,FR,1003,District de la Gruyère,12247
+2138,Jaun,FR,1003,District de la Gruyère,12668
+2140,Marsens,FR,1003,District de la Gruyère,14135
+2143,Morlon,FR,1003,District de la Gruyère,12369
+2145,Le Pâquier (FR),FR,1003,District de la Gruyère,12618
+2147,Pont-la-Ville,FR,1003,District de la Gruyère,13080
+2148,Riaz,FR,1003,District de la Gruyère,12909
+2149,La Roche,FR,1003,District de la Gruyère,12574
+2152,Sâles,FR,1003,District de la Gruyère,14138
+2153,Sorens,FR,1003,District de la Gruyère,10416
+2155,Vaulruz,FR,1003,District de la Gruyère,10906
+2160,Vuadens,FR,1003,District de la Gruyère,10373
+2162,Bas-Intyamon,FR,1003,District de la Gruyère,14479
+2163,Val-de-Charmey,FR,1003,District de la Gruyère,15640
+2173,Autigny,FR,1004,District de la Sarine,11657
+2174,Avry,FR,1004,District de la Sarine,14143
+2175,Belfaux,FR,1004,District de la Sarine,15676
+2177,Chénens,FR,1004,District de la Sarine,11502
+2183,Corminboeuf,FR,1004,District de la Sarine,15692
+2186,Cottens (FR),FR,1004,District de la Sarine,11540
+2194,Ferpicloz,FR,1004,District de la Sarine,11978
+2196,Fribourg,FR,1004,District de la Sarine,11954
+2197,Givisiez,FR,1004,District de la Sarine,12060
+2198,Granges-Paccot,FR,1004,District de la Sarine,12111
+2206,Marly,FR,1004,District de la Sarine,13249
+2208,Matran,FR,1004,District de la Sarine,12744
+2211,Neyruz (FR),FR,1004,District de la Sarine,12521
+2216,Pierrafortscha,FR,1004,District de la Sarine,13141
+2220,Le Mouret,FR,1004,District de la Sarine,14369
+2226,Treyvaux,FR,1004,District de la Sarine,10889
+2228,Villars-sur-Glâne,FR,1004,District de la Sarine,10162
+2230,Villarsel-sur-Marly,FR,1004,District de la Sarine,10165
+2233,Hauterive (FR),FR,1004,District de la Sarine,14141
+2234,La Brillaz,FR,1004,District de la Sarine,14136
+2235,La Sonnaz,FR,1004,District de la Sarine,14481
+2236,Gibloux,FR,1004,District de la Sarine,15677
+2237,Prez,FR,1004,District de la Sarine,16133
+2238,Bois-d'Amont,FR,1004,District de la Sarine,16594
+2239,Grolley-Ponthaux,FR,1004,District de la Sarine,16662
+2250,Courgevaux,FR,1005,Bezirk See / District du Lac,11534
+2254,Courtepin,FR,1005,Bezirk See / District du Lac,15693
+2257,Cressier (FR),FR,1005,Bezirk See / District du Lac,11522
+2258,Fräschels,FR,1005,Bezirk See / District du Lac,11969
+2261,Greng,FR,1005,Bezirk See / District du Lac,12078
+2262,Gurmels,FR,1005,Bezirk See / District du Lac,16671
+2265,Kerzers,FR,1005,Bezirk See / District du Lac,12689
+2266,Kleinbösingen,FR,1005,Bezirk See / District du Lac,12700
+2271,Meyriez,FR,1005,Bezirk See / District du Lac,12437
+2272,Misery-Courtion,FR,1005,Bezirk See / District du Lac,14096
+2274,Muntelier,FR,1005,Bezirk See / District du Lac,12361
+2275,Murten,FR,1005,Bezirk See / District du Lac,16614
+2276,Ried bei Kerzers,FR,1005,Bezirk See / District du Lac,14529
+2284,Mont-Vully,FR,1005,Bezirk See / District du Lac,15679
+2292,Brünisried,FR,1006,Bezirk Sense,11473
+2293,Düdingen,FR,1006,Bezirk Sense,12204
+2294,Giffers,FR,1006,Bezirk Sense,12024
+2295,Bösingen,FR,1006,Bezirk Sense,13193
+2296,Heitenried,FR,1006,Bezirk Sense,12260
+2299,Plaffeien,FR,1006,Bezirk Sense,15694
+2300,Plasselb,FR,1006,Bezirk Sense,13218
+2301,Rechthalten,FR,1006,Bezirk Sense,13175
+2303,St. Silvester,FR,1006,Bezirk Sense,10378
+2304,St. Ursen,FR,1006,Bezirk Sense,10380
+2305,Schmitten (FR),FR,1006,Bezirk Sense,13041
+2306,Tafers,FR,1006,Bezirk Sense,16595
+2307,Tentlingen,FR,1006,Bezirk Sense,10559
+2308,Ueberstorf,FR,1006,Bezirk Sense,10848
+2309,Wünnewil-Flamatt,FR,1006,Bezirk Sense,13232
+2321,Attalens,FR,1007,District de la Veveyse,11676
+2323,Bossonnens,FR,1007,District de la Veveyse,11799
+2325,Châtel-Saint-Denis,FR,1007,District de la Veveyse,11426
+2328,Granges (Veveyse),FR,1007,District de la Veveyse,12120
+2333,Remaufens,FR,1007,District de la Veveyse,13172
+2335,Saint-Martin (FR),FR,1007,District de la Veveyse,14484
+2336,Semsales,FR,1007,District de la Veveyse,13207
+2337,Le Flon,FR,1007,District de la Veveyse,14482
+2338,La Verrerie,FR,1007,District de la Veveyse,14483
+2401,Egerkingen,SO,1101,Bezirk Gäu,13703
+2402,Härkingen,SO,1101,Bezirk Gäu,13704
+2403,Kestenholz,SO,1101,Bezirk Gäu,13705
+2404,Neuendorf,SO,1101,Bezirk Gäu,16668
+2405,Niederbuchsiten,SO,1101,Bezirk Gäu,13707
+2406,Oberbuchsiten,SO,1101,Bezirk Gäu,16667
+2407,Oensingen,SO,1101,Bezirk Gäu,13709
+2408,Wolfwil,SO,1101,Bezirk Gäu,13710
+2421,Aedermannsdorf,SO,1102,Bezirk Thal,13711
+2422,Balsthal,SO,1102,Bezirk Thal,13712
+2424,Herbetswil,SO,1102,Bezirk Thal,13714
+2425,Holderbank (SO),SO,1102,Bezirk Thal,13715
+2426,Laupersdorf,SO,1102,Bezirk Thal,13716
+2427,Matzendorf,SO,1102,Bezirk Thal,13717
+2428,Mümliswil-Ramiswil,SO,1102,Bezirk Thal,13718
+2430,Welschenrohr-Gänsbrunnen,SO,1102,Bezirk Thal,16596
+2445,Biezwil,SO,1103,Bezirk Bucheggberg,11911
+2455,Lüterkofen-Ichertswil,SO,1103,Bezirk Bucheggberg,13187
+2457,Messen,SO,1103,Bezirk Bucheggberg,15380
+2461,Schnottwil,SO,1103,Bezirk Bucheggberg,13039
+2463,Unterramsern,SO,1103,Bezirk Bucheggberg,10868
+2464,Lüsslingen-Nennigkofen,SO,1103,Bezirk Bucheggberg,15602
+2465,Buchegg,SO,1103,Bezirk Bucheggberg,16653
+2471,Bättwil,SO,1104,Bezirk Dorneck,11696
+2472,Büren (SO),SO,1104,Bezirk Dorneck,11510
+2473,Dornach,SO,1104,Bezirk Dorneck,12219
+2474,Gempen,SO,1104,Bezirk Dorneck,12103
+2475,Hochwald,SO,1104,Bezirk Dorneck,12134
+2476,Hofstetten-Flüh,SO,1104,Bezirk Dorneck,13684
+2477,Metzerlen-Mariastein,SO,1104,Bezirk Dorneck,14469
+2478,Nuglar-St. Pantaleon,SO,1104,Bezirk Dorneck,12545
+2479,Rodersdorf,SO,1104,Bezirk Dorneck,12940
+2480,Seewen,SO,1104,Bezirk Dorneck,12990
+2481,Witterswil,SO,1104,Bezirk Dorneck,10352
+2491,Hauenstein-Ifenthal,SO,1105,Bezirk Gösgen,11985
+2492,Kienberg,SO,1105,Bezirk Gösgen,12691
+2493,Lostorf,SO,1105,Bezirk Gösgen,12808
+2495,Niedergösgen,SO,1105,Bezirk Gösgen,12559
+2497,Obergösgen,SO,1105,Bezirk Gösgen,12462
+2499,Stüsslingen,SO,1105,Bezirk Gösgen,16597
+2500,Trimbach,SO,1105,Bezirk Gösgen,10894
+2501,Winznau,SO,1105,Bezirk Gösgen,10348
+2502,Wisen (SO),SO,1105,Bezirk Gösgen,10349
+2503,Erlinsbach (SO),SO,1105,Bezirk Gösgen,14531
+2511,Aeschi (SO),SO,1106,Bezirk Wasseramt,15508
+2513,Biberist,SO,1106,Bezirk Wasseramt,13722
+2514,Bolken,SO,1106,Bezirk Wasseramt,13723
+2516,Deitingen,SO,1106,Bezirk Wasseramt,13725
+2517,Derendingen,SO,1106,Bezirk Wasseramt,13726
+2518,Etziken,SO,1106,Bezirk Wasseramt,13727
+2519,Gerlafingen,SO,1106,Bezirk Wasseramt,13728
+2523,Horriwil,SO,1106,Bezirk Wasseramt,13732
+2524,Hüniken,SO,1106,Bezirk Wasseramt,13733
+2525,Kriegstetten,SO,1106,Bezirk Wasseramt,16672
+2526,Lohn-Ammannsegg,SO,1106,Bezirk Wasseramt,13752
+2527,Luterbach,SO,1106,Bezirk Wasseramt,13736
+2528,Obergerlafingen,SO,1106,Bezirk Wasseramt,13737
+2530,Recherswil,SO,1106,Bezirk Wasseramt,13739
+2532,Subingen,SO,1106,Bezirk Wasseramt,13741
+2534,Zuchwil,SO,1106,Bezirk Wasseramt,13743
+2535,Drei Höfe,SO,1106,Bezirk Wasseramt,15603
+2541,Balm bei Günsberg,SO,1107,Bezirk Lebern,11702
+2542,Bellach,SO,1107,Bezirk Lebern,11878
+2543,Bettlach,SO,1107,Bezirk Lebern,11908
+2544,Feldbrunnen-St. Niklaus,SO,1107,Bezirk Lebern,11986
+2545,Flumenthal,SO,1107,Bezirk Lebern,11937
+2546,Grenchen,SO,1107,Bezirk Lebern,12076
+2547,Günsberg,SO,1107,Bezirk Lebern,11923
+2548,Hubersdorf,SO,1107,Bezirk Lebern,12215
+2549,Kammersrohr,SO,1107,Bezirk Lebern,12650
+2550,Langendorf,SO,1107,Bezirk Lebern,12626
+2551,Lommiswil,SO,1107,Bezirk Lebern,12803
+2553,Oberdorf (SO),SO,1107,Bezirk Lebern,12502
+2554,Riedholz,SO,1107,Bezirk Lebern,15482
+2555,Rüttenen,SO,1107,Bezirk Lebern,12879
+2556,Selzach,SO,1107,Bezirk Lebern,13003
+2571,Boningen,SO,1108,Bezirk Olten,11789
+2572,Däniken,SO,1108,Bezirk Olten,11580
+2573,Dulliken,SO,1108,Bezirk Olten,12199
+2574,Eppenberg-Wöschnau,SO,1108,Bezirk Olten,12309
+2575,Fulenbach,SO,1108,Bezirk Olten,12092
+2576,Gretzenbach,SO,1108,Bezirk Olten,13230
+2578,Gunzgen,SO,1108,Bezirk Olten,11936
+2579,Hägendorf,SO,1108,Bezirk Olten,12003
+2580,Kappel (SO),SO,1108,Bezirk Olten,12651
+2581,Olten,SO,1108,Bezirk Olten,12486
+2582,Rickenbach (SO),SO,1108,Bezirk Olten,12905
+2583,Schönenwerd,SO,1108,Bezirk Olten,12971
+2584,Starrkirch-Wil,SO,1108,Bezirk Olten,10578
+2585,Walterswil (SO),SO,1108,Bezirk Olten,10469
+2586,Wangen bei Olten,SO,1108,Bezirk Olten,10472
+2601,Solothurn,SO,1109,Bezirk Solothurn,10384
+2611,Bärschwil,SO,1110,Bezirk Thierstein,11690
+2612,Beinwil (SO),SO,1110,Bezirk Thierstein,11876
+2613,Breitenbach,SO,1110,Bezirk Thierstein,11822
+2614,Büsserach,SO,1110,Bezirk Thierstein,11511
+2615,Erschwil,SO,1110,Bezirk Thierstein,12274
+2616,Fehren,SO,1110,Bezirk Thierstein,11988
+2617,Grindel,SO,1110,Bezirk Thierstein,12009
+2618,Himmelried,SO,1110,Bezirk Thierstein,12154
+2619,Kleinlützel,SO,1110,Bezirk Thierstein,12692
+2620,Meltingen,SO,1110,Bezirk Thierstein,12385
+2621,Nunningen,SO,1110,Bezirk Thierstein,12546
+2622,Zullwil,SO,1110,Bezirk Thierstein,10324
+2701,Basel,BS,1200,Kanton Basel-Stadt,11693
+2702,Bettingen,BS,1200,Kanton Basel-Stadt,11907
+2703,Riehen,BS,1200,Kanton Basel-Stadt,12895
+2761,Aesch (BL),BL,1301,Bezirk Arlesheim,13824
+2762,Allschwil,BL,1301,Bezirk Arlesheim,13825
+2763,Arlesheim,BL,1301,Bezirk Arlesheim,13826
+2764,Biel-Benken,BL,1301,Bezirk Arlesheim,13827
+2765,Binningen,BL,1301,Bezirk Arlesheim,13828
+2766,Birsfelden,BL,1301,Bezirk Arlesheim,13829
+2767,Bottmingen,BL,1301,Bezirk Arlesheim,13830
+2768,Ettingen,BL,1301,Bezirk Arlesheim,13831
+2769,Münchenstein,BL,1301,Bezirk Arlesheim,13832
+2770,Muttenz,BL,1301,Bezirk Arlesheim,13833
+2771,Oberwil (BL),BL,1301,Bezirk Arlesheim,13834
+2772,Pfeffingen,BL,1301,Bezirk Arlesheim,13835
+2773,Reinach (BL),BL,1301,Bezirk Arlesheim,13836
+2774,Schönenbuch,BL,1301,Bezirk Arlesheim,13837
+2775,Therwil,BL,1301,Bezirk Arlesheim,13838
+2781,Blauen,BL,1302,Bezirk Laufen,13839
+2782,Brislach,BL,1302,Bezirk Laufen,13840
+2783,Burg im Leimental,BL,1302,Bezirk Laufen,13841
+2784,Dittingen,BL,1302,Bezirk Laufen,13842
+2785,Duggingen,BL,1302,Bezirk Laufen,13843
+2786,Grellingen,BL,1302,Bezirk Laufen,13844
+2787,Laufen,BL,1302,Bezirk Laufen,13845
+2788,Liesberg,BL,1302,Bezirk Laufen,13846
+2789,Nenzlingen,BL,1302,Bezirk Laufen,13847
+2790,Roggenburg,BL,1302,Bezirk Laufen,13848
+2791,Röschenz,BL,1302,Bezirk Laufen,13849
+2792,Wahlen,BL,1302,Bezirk Laufen,13850
+2793,Zwingen,BL,1302,Bezirk Laufen,13851
+2821,Arisdorf,BL,1303,Bezirk Liestal,13766
+2822,Augst,BL,1303,Bezirk Liestal,13767
+2823,Bubendorf,BL,1303,Bezirk Liestal,13768
+2824,Frenkendorf,BL,1303,Bezirk Liestal,13769
+2825,Füllinsdorf,BL,1303,Bezirk Liestal,13770
+2826,Giebenach,BL,1303,Bezirk Liestal,13771
+2827,Hersberg,BL,1303,Bezirk Liestal,13772
+2828,Lausen,BL,1303,Bezirk Liestal,13773
+2829,Liestal,BL,1303,Bezirk Liestal,13774
+2830,Lupsingen,BL,1303,Bezirk Liestal,13775
+2831,Pratteln,BL,1303,Bezirk Liestal,13776
+2832,Ramlinsburg,BL,1303,Bezirk Liestal,13777
+2833,Seltisberg,BL,1303,Bezirk Liestal,13778
+2834,Ziefen,BL,1303,Bezirk Liestal,13779
+2841,Anwil,BL,1304,Bezirk Sissach,13780
+2842,Böckten,BL,1304,Bezirk Sissach,13781
+2843,Buckten,BL,1304,Bezirk Sissach,13782
+2844,Buus,BL,1304,Bezirk Sissach,13783
+2845,Diepflingen,BL,1304,Bezirk Sissach,13784
+2846,Gelterkinden,BL,1304,Bezirk Sissach,13785
+2847,Häfelfingen,BL,1304,Bezirk Sissach,13786
+2848,Hemmiken,BL,1304,Bezirk Sissach,13787
+2849,Itingen,BL,1304,Bezirk Sissach,13788
+2850,Känerkinden,BL,1304,Bezirk Sissach,13789
+2851,Kilchberg (BL),BL,1304,Bezirk Sissach,13790
+2852,Läufelfingen,BL,1304,Bezirk Sissach,13791
+2853,Maisprach,BL,1304,Bezirk Sissach,13792
+2854,Nusshof,BL,1304,Bezirk Sissach,13793
+2855,Oltingen,BL,1304,Bezirk Sissach,13794
+2856,Ormalingen,BL,1304,Bezirk Sissach,13795
+2857,Rickenbach (BL),BL,1304,Bezirk Sissach,13796
+2858,Rothenfluh,BL,1304,Bezirk Sissach,13797
+2859,Rümlingen,BL,1304,Bezirk Sissach,13798
+2860,Rünenberg,BL,1304,Bezirk Sissach,13799
+2861,Sissach,BL,1304,Bezirk Sissach,13800
+2862,Tecknau,BL,1304,Bezirk Sissach,13801
+2863,Tenniken,BL,1304,Bezirk Sissach,13802
+2864,Thürnen,BL,1304,Bezirk Sissach,13803
+2865,Wenslingen,BL,1304,Bezirk Sissach,13804
+2866,Wintersingen,BL,1304,Bezirk Sissach,13805
+2867,Wittinsburg,BL,1304,Bezirk Sissach,13806
+2868,Zeglingen,BL,1304,Bezirk Sissach,13807
+2869,Zunzgen,BL,1304,Bezirk Sissach,13808
+2881,Arboldswil,BL,1305,Bezirk Waldenburg,13809
+2882,Bennwil,BL,1305,Bezirk Waldenburg,13810
+2883,Bretzwil,BL,1305,Bezirk Waldenburg,13811
+2884,Diegten,BL,1305,Bezirk Waldenburg,13812
+2885,Eptingen,BL,1305,Bezirk Waldenburg,13813
+2886,Hölstein,BL,1305,Bezirk Waldenburg,13814
+2887,Lampenberg,BL,1305,Bezirk Waldenburg,13815
+2888,Langenbruck,BL,1305,Bezirk Waldenburg,13816
+2889,Lauwil,BL,1305,Bezirk Waldenburg,13817
+2890,Liedertswil,BL,1305,Bezirk Waldenburg,13818
+2891,Niederdorf,BL,1305,Bezirk Waldenburg,13819
+2892,Oberdorf (BL),BL,1305,Bezirk Waldenburg,13820
+2893,Reigoldswil,BL,1305,Bezirk Waldenburg,13821
+2894,Titterten,BL,1305,Bezirk Waldenburg,13822
+2895,Waldenburg,BL,1305,Bezirk Waldenburg,13823
+2901,Gächlingen,SH,1401,Bezirk Oberklettgau,12071
+2903,Löhningen,SH,1401,Bezirk Oberklettgau,12801
+2904,Neunkirch,SH,1401,Bezirk Oberklettgau,12519
+2914,Büttenhardt,SH,1402,Bezirk Reiat,11486
+2915,Dörflingen,SH,1402,Bezirk Reiat,12184
+2917,Lohn (SH),SH,1402,Bezirk Reiat,12800
+2919,Stetten (SH),SH,1402,Bezirk Reiat,10586
+2920,Thayngen,SH,1402,Bezirk Reiat,14948
+2931,Bargen (SH),SH,1403,Bezirk Schaffhausen,11688
+2932,Beringen,SH,1403,Bezirk Schaffhausen,15604
+2933,Buchberg,SH,1403,Bezirk Schaffhausen,11474
+2936,Merishausen,SH,1403,Bezirk Schaffhausen,12395
+2937,Neuhausen am Rheinfall,SH,1403,Bezirk Schaffhausen,12525
+2938,Rüdlingen,SH,1403,Bezirk Schaffhausen,12846
+2939,Schaffhausen,SH,1403,Bezirk Schaffhausen,14949
+2951,Beggingen,SH,1404,Bezirk Schleitheim,11873
+2952,Schleitheim,SH,1404,Bezirk Schleitheim,13045
+2953,Siblingen,SH,1404,Bezirk Schleitheim,12989
+2961,Buch (SH),SH,1405,Bezirk Stein,11479
+2962,Hemishofen,SH,1405,Bezirk Stein,12233
+2963,Ramsen,SH,1405,Bezirk Stein,13170
+2964,Stein am Rhein,SH,1405,Bezirk Stein,10592
+2971,Hallau,SH,1406,Bezirk Unterklettgau,12020
+2972,Oberhallau,SH,1406,Bezirk Unterklettgau,12471
+2973,Trasadingen,SH,1406,Bezirk Unterklettgau,10882
+2974,Wilchingen,SH,1406,Bezirk Unterklettgau,14515
+3001,Herisau,AR,1501,Bezirk Hinterland,12304
+3002,Hundwil,AR,1501,Bezirk Hinterland,12175
+3003,Schönengrund,AR,1501,Bezirk Hinterland,12972
+3004,Schwellbrunn,AR,1501,Bezirk Hinterland,12957
+3005,Stein (AR),AR,1501,Bezirk Hinterland,10583
+3006,Urnäsch,AR,1501,Bezirk Hinterland,10946
+3007,Waldstatt,AR,1501,Bezirk Hinterland,10461
+3021,Bühler,AR,1502,Bezirk Mittelland,11451
+3022,Gais,AR,1502,Bezirk Mittelland,12077
+3023,Speicher,AR,1502,Bezirk Mittelland,10157
+3024,Teufen (AR),AR,1502,Bezirk Mittelland,10561
+3025,Trogen,AR,1502,Bezirk Mittelland,10895
+3031,Grub (AR),AR,1503,Bezirk Vorderland,11956
+3032,Heiden,AR,1503,Bezirk Vorderland,12253
+3033,Lutzenberg,AR,1503,Bezirk Vorderland,12705
+3034,Rehetobel,AR,1503,Bezirk Vorderland,13169
+3035,Reute (AR),AR,1503,Bezirk Vorderland,12915
+3036,Wald (AR),AR,1503,Bezirk Vorderland,10458
+3037,Walzenhausen,AR,1503,Bezirk Vorderland,10470
+3038,Wolfhalden,AR,1503,Bezirk Vorderland,10358
+3101,Appenzell,AI,1600,Kanton Appenzell Innerrhoden,14097
+3102,Gonten,AI,1600,Kanton Appenzell Innerrhoden,14098
+3104,Schlatt-Haslen,AI,1600,Kanton Appenzell Innerrhoden,14100
+3111,Oberegg,AI,1600,Kanton Appenzell Innerrhoden,14102
+3112,Schwende-Rüte,AI,1600,Kanton Appenzell Innerrhoden,16620
+3201,Häggenschwil,SG,1721,Wahlkreis St. Gallen,14378
+3202,Muolen,SG,1721,Wahlkreis St. Gallen,14379
+3203,St. Gallen,SG,1721,Wahlkreis St. Gallen,14380
+3204,Wittenbach,SG,1721,Wahlkreis St. Gallen,14381
+3211,Berg (SG),SG,1722,Wahlkreis Rorschach,14382
+3212,Eggersriet,SG,1721,Wahlkreis St. Gallen,14383
+3213,Goldach,SG,1722,Wahlkreis Rorschach,14384
+3214,Mörschwil,SG,1722,Wahlkreis Rorschach,14385
+3215,Rorschach,SG,1722,Wahlkreis Rorschach,14386
+3216,Rorschacherberg,SG,1722,Wahlkreis Rorschach,14387
+3217,Steinach,SG,1722,Wahlkreis Rorschach,14388
+3218,Tübach,SG,1722,Wahlkreis Rorschach,14389
+3219,Untereggen,SG,1722,Wahlkreis Rorschach,14390
+3231,Au (SG),SG,1723,Wahlkreis Rheintal,14391
+3232,Balgach,SG,1723,Wahlkreis Rheintal,14392
+3233,Berneck,SG,1723,Wahlkreis Rheintal,14393
+3234,Diepoldsau,SG,1723,Wahlkreis Rheintal,14394
+3235,Rheineck,SG,1723,Wahlkreis Rheintal,14395
+3236,St. Margrethen,SG,1723,Wahlkreis Rheintal,14396
+3237,Thal,SG,1722,Wahlkreis Rorschach,14397
+3238,Widnau,SG,1723,Wahlkreis Rheintal,14398
+3251,Altstätten,SG,1723,Wahlkreis Rheintal,14399
+3252,Eichberg,SG,1723,Wahlkreis Rheintal,14400
+3253,Marbach (SG),SG,1723,Wahlkreis Rheintal,14401
+3254,Oberriet (SG),SG,1723,Wahlkreis Rheintal,14402
+3255,Rebstein,SG,1723,Wahlkreis Rheintal,14403
+3256,Rüthi (SG),SG,1723,Wahlkreis Rheintal,14404
+3271,Buchs (SG),SG,1724,Wahlkreis Werdenberg,14405
+3272,Gams,SG,1724,Wahlkreis Werdenberg,14406
+3273,Grabs,SG,1724,Wahlkreis Werdenberg,14407
+3274,Sennwald,SG,1724,Wahlkreis Werdenberg,14408
+3275,Sevelen,SG,1724,Wahlkreis Werdenberg,14409
+3276,Wartau,SG,1724,Wahlkreis Werdenberg,14410
+3291,Bad Ragaz,SG,1725,Wahlkreis Sarganserland,14411
+3292,Flums,SG,1725,Wahlkreis Sarganserland,14412
+3293,Mels,SG,1725,Wahlkreis Sarganserland,14413
+3294,Pfäfers,SG,1725,Wahlkreis Sarganserland,14414
+3295,Quarten,SG,1725,Wahlkreis Sarganserland,14415
+3296,Sargans,SG,1725,Wahlkreis Sarganserland,14416
+3297,Vilters-Wangs,SG,1725,Wahlkreis Sarganserland,14417
+3298,Walenstadt,SG,1725,Wahlkreis Sarganserland,14418
+3311,Amden,SG,1726,Wahlkreis See-Gaster,14419
+3312,Benken (SG),SG,1726,Wahlkreis See-Gaster,14420
+3313,Kaltbrunn,SG,1726,Wahlkreis See-Gaster,14421
+3315,Schänis,SG,1726,Wahlkreis See-Gaster,14423
+3316,Weesen,SG,1726,Wahlkreis See-Gaster,14424
+3338,Schmerikon,SG,1726,Wahlkreis See-Gaster,14432
+3339,Uznach,SG,1726,Wahlkreis See-Gaster,14433
+3340,Rapperswil-Jona,SG,1726,Wahlkreis See-Gaster,14925
+3341,Gommiswald,SG,1726,Wahlkreis See-Gaster,15605
+3342,Eschenbach (SG),SG,1726,Wahlkreis See-Gaster,15606
+3352,Ebnat-Kappel,SG,1727,Wahlkreis Toggenburg,14435
+3359,Wildhaus-Alt St. Johann,SG,1727,Wahlkreis Toggenburg,15381
+3360,Nesslau,SG,1727,Wahlkreis Toggenburg,15607
+3374,Lichtensteig,SG,1727,Wahlkreis Toggenburg,14443
+3379,Wattwil,SG,1727,Wahlkreis Toggenburg,15608
+3392,Kirchberg (SG),SG,1727,Wahlkreis Toggenburg,14448
+3393,Lütisburg,SG,1727,Wahlkreis Toggenburg,14449
+3394,Mosnang,SG,1727,Wahlkreis Toggenburg,14450
+3395,Bütschwil-Ganterschwil,SG,1727,Wahlkreis Toggenburg,15609
+3396,Neckertal,SG,1727,Wahlkreis Toggenburg,16623
+3401,Degersheim,SG,1728,Wahlkreis Wil,14451
+3402,Flawil,SG,1728,Wahlkreis Wil,14452
+3405,Jonschwil,SG,1728,Wahlkreis Wil,14454
+3407,Oberuzwil,SG,1728,Wahlkreis Wil,14456
+3408,Uzwil,SG,1728,Wahlkreis Wil,14457
+3422,Niederbüren,SG,1728,Wahlkreis Wil,14459
+3423,Niederhelfenschwil,SG,1728,Wahlkreis Wil,14460
+3424,Oberbüren,SG,1728,Wahlkreis Wil,14461
+3426,Zuzwil (SG),SG,1728,Wahlkreis Wil,14463
+3427,Wil (SG),SG,1728,Wahlkreis Wil,15610
+3441,Andwil (SG),SG,1721,Wahlkreis St. Gallen,14464
+3442,Gaiserwald,SG,1721,Wahlkreis St. Gallen,14465
+3443,Gossau (SG),SG,1721,Wahlkreis St. Gallen,14466
+3444,Waldkirch,SG,1721,Wahlkreis St. Gallen,14467
+3506,Vaz/Obervaz,GR,1841,Region Albula,15962
+3513,Lantsch/Lenz,GR,1841,Region Albula,15963
+3514,Schmitten (GR),GR,1841,Region Albula,15964
+3542,Albula/Alvra,GR,1841,Region Albula,16062
+3543,Surses,GR,1841,Region Albula,16068
+3544,Bergün Filisur,GR,1841,Region Albula,16085
+3551,Brusio,GR,1842,Region Bernina,15967
+3561,Poschiavo,GR,1842,Region Bernina,15968
+3572,Falera,GR,1850,Region Surselva,15969
+3575,Laax,GR,1850,Region Surselva,15970
+3581,Sagogn,GR,1850,Region Surselva,15971
+3582,Schluein,GR,1850,Region Surselva,15972
+3603,Vals,GR,1850,Region Surselva,16063
+3618,Lumnezia,GR,1850,Region Surselva,16058
+3619,Ilanz/Glion,GR,1850,Region Surselva,16061
+3633,Fürstenau,GR,1851,Region Viamala,15975
+3637,Rothenbrunnen,GR,1851,Region Viamala,15976
+3638,Scharans,GR,1851,Region Viamala,15977
+3640,Sils im Domleschg,GR,1851,Region Viamala,15978
+3661,Cazis,GR,1851,Region Viamala,16051
+3662,Flerden,GR,1851,Region Viamala,15979
+3663,Masein,GR,1851,Region Viamala,15980
+3668,Thusis,GR,1851,Region Viamala,16084
+3669,Tschappina,GR,1851,Region Viamala,15982
+3670,Urmein,GR,1851,Region Viamala,15983
+3672,Safiental,GR,1850,Region Surselva,16057
+3673,Domleschg,GR,1851,Region Viamala,16064
+3681,Avers,GR,1851,Region Viamala,15984
+3695,Sufers,GR,1851,Region Viamala,15987
+3701,Andeer,GR,1851,Region Viamala,16048
+3711,Rongellen,GR,1851,Region Viamala,15991
+3712,Zillis-Reischen,GR,1851,Region Viamala,15992
+3713,Ferrera,GR,1851,Region Viamala,16045
+3714,Rheinwald,GR,1851,Region Viamala,16125
+3715,Muntogna da Schons,GR,1851,Region Viamala,16598
+3721,Bonaduz,GR,1844,Region Imboden,15993
+3722,Domat/Ems,GR,1844,Region Imboden,15994
+3723,Rhäzüns,GR,1844,Region Imboden,15995
+3731,Felsberg,GR,1844,Region Imboden,15996
+3732,Flims,GR,1844,Region Imboden,15997
+3733,Tamins,GR,1844,Region Imboden,15998
+3734,Trin,GR,1844,Region Imboden,15999
+3746,Zernez,GR,1843,Region Engiadina Bassa / Val Müstair,16066
+3752,Samnaun,GR,1843,Region Engiadina Bassa / Val Müstair,16000
+3762,Scuol,GR,1843,Region Engiadina Bassa / Val Müstair,16065
+3764,Valsot,GR,1843,Region Engiadina Bassa / Val Müstair,16059
+3781,Bever,GR,1846,Region Maloja,16001
+3782,Celerina/Schlarigna,GR,1846,Region Maloja,16002
+3783,Madulain,GR,1846,Region Maloja,16003
+3784,Pontresina,GR,1846,Region Maloja,16004
+3785,La Punt Chamues-ch,GR,1846,Region Maloja,16586
+3786,Samedan,GR,1846,Region Maloja,16006
+3787,St. Moritz,GR,1846,Region Maloja,16007
+3788,S-chanf,GR,1846,Region Maloja,16008
+3789,Sils im Engadin/Segl,GR,1846,Region Maloja,16009
+3790,Silvaplana,GR,1846,Region Maloja,16010
+3791,Zuoz,GR,1846,Region Maloja,16011
+3792,Bregaglia,GR,1846,Region Maloja,16052
+3804,Buseno,GR,1847,Region Moesa,16012
+3805,Castaneda,GR,1847,Region Moesa,16013
+3808,Rossa,GR,1847,Region Moesa,16014
+3810,Santa Maria in Calanca,GR,1847,Region Moesa,16015
+3821,Lostallo,GR,1847,Region Moesa,16016
+3822,Mesocco,GR,1847,Region Moesa,16017
+3823,Soazza,GR,1847,Region Moesa,16018
+3831,Cama,GR,1847,Region Moesa,16019
+3832,Grono,GR,1847,Region Moesa,15695
+3834,Roveredo (GR),GR,1847,Region Moesa,16020
+3835,San Vittore,GR,1847,Region Moesa,16021
+3837,Calanca,GR,1847,Region Moesa,16067
+3847,Val Müstair,GR,1843,Region Engiadina Bassa / Val Müstair,16049
+3851,Davos,GR,1849,Region Prättigau / Davos,16047
+3861,Fideris,GR,1849,Region Prättigau / Davos,16022
+3862,Furna,GR,1849,Region Prättigau / Davos,16023
+3863,Jenaz,GR,1849,Region Prättigau / Davos,16024
+3871,Klosters,GR,1849,Region Prättigau / Davos,16610
+3881,Conters im Prättigau,GR,1849,Region Prättigau / Davos,16025
+3882,Küblis,GR,1849,Region Prättigau / Davos,16026
+3891,Luzein,GR,1849,Region Prättigau / Davos,16071
+3901,Chur,GR,1848,Region Plessur,16658
+3911,Churwalden,GR,1848,Region Plessur,16053
+3921,Arosa,GR,1848,Region Plessur,16060
+3945,Trimmis,GR,1845,Region Landquart,16046
+3946,Untervaz,GR,1845,Region Landquart,16030
+3947,Zizers,GR,1845,Region Landquart,16031
+3951,Fläsch,GR,1845,Region Landquart,16032
+3952,Jenins,GR,1845,Region Landquart,16033
+3953,Maienfeld,GR,1845,Region Landquart,16034
+3954,Malans,GR,1845,Region Landquart,16035
+3955,Landquart,GR,1845,Region Landquart,16055
+3961,Grüsch,GR,1849,Region Prättigau / Davos,16054
+3962,Schiers,GR,1849,Region Prättigau / Davos,16036
+3972,Seewis im Prättigau,GR,1849,Region Prättigau / Davos,16037
+3981,Breil/Brigels,GR,1850,Region Surselva,16086
+3982,Disentis/Mustér,GR,1850,Region Surselva,16039
+3983,Medel (Lucmagn),GR,1850,Region Surselva,16040
+3985,Sumvitg,GR,1850,Region Surselva,16041
+3986,Tujetsch,GR,1850,Region Surselva,16042
+3987,Trun,GR,1850,Region Surselva,16056
+3988,Obersaxen Mundaun,GR,1850,Region Surselva,16069
+4001,Aarau,AG,1901,Bezirk Aarau,15385
+4002,Biberstein,AG,1901,Bezirk Aarau,11916
+4003,Buchs (AG),AG,1901,Bezirk Aarau,11454
+4004,Densbüren,AG,1901,Bezirk Aarau,11556
+4005,Erlinsbach (AG),AG,1901,Bezirk Aarau,14533
+4006,Gränichen,AG,1901,Bezirk Aarau,12115
+4007,Hirschthal,AG,1901,Bezirk Aarau,12158
+4008,Küttigen,AG,1901,Bezirk Aarau,12594
+4009,Muhen,AG,1901,Bezirk Aarau,12380
+4010,Oberentfelden,AG,1901,Bezirk Aarau,12465
+4012,Suhr,AG,1901,Bezirk Aarau,10585
+4013,Unterentfelden,AG,1901,Bezirk Aarau,10888
+4021,Baden,AG,1902,Bezirk Baden,16655
+4022,Bellikon,AG,1902,Bezirk Baden,11881
+4023,Bergdietikon,AG,1902,Bezirk Baden,11856
+4024,Birmenstorf (AG),AG,1902,Bezirk Baden,11899
+4026,Ennetbaden,AG,1902,Bezirk Baden,12277
+4027,Fislisbach,AG,1902,Bezirk Baden,11998
+4028,Freienwil,AG,1902,Bezirk Baden,11946
+4029,Gebenstorf,AG,1902,Bezirk Baden,12110
+4030,Killwangen,AG,1902,Bezirk Baden,12693
+4031,Künten,AG,1902,Bezirk Baden,12652
+4032,Mägenwil,AG,1902,Bezirk Baden,12712
+4033,Mellingen,AG,1902,Bezirk Baden,12384
+4034,Neuenhof,AG,1902,Bezirk Baden,12514
+4035,Niederrohrdorf,AG,1902,Bezirk Baden,12565
+4037,Oberrohrdorf,AG,1902,Bezirk Baden,12453
+4038,Obersiggenthal,AG,1902,Bezirk Baden,12456
+4039,Remetschwil,AG,1902,Bezirk Baden,13164
+4040,Spreitenbach,AG,1902,Bezirk Baden,10366
+4041,Stetten (AG),AG,1902,Bezirk Baden,10595
+4044,Untersiggenthal,AG,1902,Bezirk Baden,10871
+4045,Wettingen,AG,1902,Bezirk Baden,10275
+4046,Wohlenschwil,AG,1902,Bezirk Baden,10356
+4047,Würenlingen,AG,1902,Bezirk Baden,10344
+4048,Würenlos,AG,1902,Bezirk Baden,10303
+4049,Ehrendingen,AG,1902,Bezirk Baden,14534
+4061,Arni (AG),AG,1903,Bezirk Bremgarten,13668
+4062,Berikon,AG,1903,Bezirk Bremgarten,11857
+4063,Bremgarten (AG),AG,1903,Bezirk Bremgarten,15644
+4064,Büttikon,AG,1903,Bezirk Bremgarten,11488
+4065,Dottikon,AG,1903,Bezirk Bremgarten,12217
+4066,Eggenwil,AG,1903,Bezirk Bremgarten,12157
+4067,Fischbach-Göslikon,AG,1903,Bezirk Bremgarten,12006
+4068,Hägglingen,AG,1903,Bezirk Bremgarten,12004
+4071,Jonen,AG,1903,Bezirk Bremgarten,12644
+4072,Niederwil (AG),AG,1903,Bezirk Bremgarten,12569
+4073,Oberlunkhofen,AG,1903,Bezirk Bremgarten,12452
+4074,Oberwil-Lieli,AG,1903,Bezirk Bremgarten,13681
+4075,Rudolfstetten-Friedlisberg,AG,1903,Bezirk Bremgarten,12830
+4076,Sarmenstorf,AG,1903,Bezirk Bremgarten,13010
+4077,Tägerig,AG,1903,Bezirk Bremgarten,10550
+4078,Uezwil,AG,1903,Bezirk Bremgarten,10853
+4079,Unterlunkhofen,AG,1903,Bezirk Bremgarten,10867
+4080,Villmergen,AG,1903,Bezirk Bremgarten,15386
+4081,Widen,AG,1903,Bezirk Bremgarten,10278
+4082,Wohlen (AG),AG,1903,Bezirk Bremgarten,10354
+4083,Zufikon,AG,1903,Bezirk Bremgarten,10322
+4084,Islisberg,AG,1903,Bezirk Bremgarten,13669
+4091,Auenstein,AG,1904,Bezirk Brugg,11681
+4092,Birr,AG,1904,Bezirk Brugg,11901
+4093,Birrhard,AG,1904,Bezirk Brugg,11837
+4095,Brugg,AG,1904,Bezirk Brugg,16673
+4099,Habsburg,AG,1904,Bezirk Brugg,12000
+4100,Hausen (AG),AG,1904,Bezirk Brugg,14375
+4104,Lupfig,AG,1904,Bezirk Brugg,16087
+4105,Mandach,AG,1904,Bezirk Brugg,12753
+4106,Mönthal,AG,1904,Bezirk Brugg,12321
+4107,Mülligen,AG,1904,Bezirk Brugg,12354
+4110,Remigen,AG,1904,Bezirk Brugg,13161
+4111,Riniken,AG,1904,Bezirk Brugg,12890
+4112,Rüfenach,AG,1904,Bezirk Brugg,12838
+4117,Thalheim (AG),AG,1904,Bezirk Brugg,10760
+4120,Veltheim (AG),AG,1904,Bezirk Brugg,10911
+4121,Villigen,AG,1904,Bezirk Brugg,14535
+4123,Windisch,AG,1904,Bezirk Brugg,10360
+4124,Bözberg,AG,1904,Bezirk Brugg,15615
+4125,Schinznach,AG,1904,Bezirk Brugg,15645
+4131,Beinwil am See,AG,1905,Bezirk Kulm,11886
+4132,Birrwil,AG,1905,Bezirk Kulm,11913
+4134,Dürrenäsch,AG,1905,Bezirk Kulm,12122
+4135,Gontenschwil,AG,1905,Bezirk Kulm,12047
+4136,Holziken,AG,1905,Bezirk Kulm,12140
+4137,Leimbach (AG),AG,1905,Bezirk Kulm,12783
+4138,Leutwil,AG,1905,Bezirk Kulm,12778
+4139,Menziken,AG,1905,Bezirk Kulm,16625
+4140,Oberkulm,AG,1905,Bezirk Kulm,12454
+4141,Reinach (AG),AG,1905,Bezirk Kulm,13174
+4142,Schlossrued,AG,1905,Bezirk Kulm,13043
+4143,Schmiedrued,AG,1905,Bezirk Kulm,13042
+4144,Schöftland,AG,1905,Bezirk Kulm,13005
+4145,Teufenthal (AG),AG,1905,Bezirk Kulm,10562
+4146,Unterkulm,AG,1905,Bezirk Kulm,10866
+4147,Zetzwil,AG,1905,Bezirk Kulm,10301
+4161,Eiken,AG,1906,Bezirk Laufenburg,12170
+4163,Frick,AG,1906,Bezirk Laufenburg,11953
+4164,Gansingen,AG,1906,Bezirk Laufenburg,12114
+4165,Gipf-Oberfrick,AG,1906,Bezirk Laufenburg,12065
+4169,Kaisten,AG,1906,Bezirk Laufenburg,15389
+4170,Laufenburg,AG,1906,Bezirk Laufenburg,15390
+4172,Münchwilen (AG),AG,1906,Bezirk Laufenburg,12357
+4173,Oberhof,AG,1906,Bezirk Laufenburg,12472
+4175,Oeschgen,AG,1906,Bezirk Laufenburg,12509
+4176,Schwaderloch,AG,1906,Bezirk Laufenburg,12964
+4177,Sisseln,AG,1906,Bezirk Laufenburg,12980
+4181,Wittnau,AG,1906,Bezirk Laufenburg,10353
+4182,Wölflinswil,AG,1906,Bezirk Laufenburg,10359
+4183,Zeihen,AG,1906,Bezirk Laufenburg,10309
+4184,Mettauertal,AG,1906,Bezirk Laufenburg,15388
+4185,Böztal,AG,1906,Bezirk Laufenburg,16615
+4186,Herznach-Ueken,AG,1906,Bezirk Laufenburg,16626
+4191,Ammerswil,AG,1907,Bezirk Lenzburg,11783
+4192,Boniswil,AG,1907,Bezirk Lenzburg,11790
+4193,Brunegg,AG,1907,Bezirk Lenzburg,11472
+4194,Dintikon,AG,1907,Bezirk Lenzburg,11566
+4195,Egliswil,AG,1907,Bezirk Lenzburg,12167
+4196,Fahrwangen,AG,1907,Bezirk Lenzburg,12252
+4197,Hallwil,AG,1907,Bezirk Lenzburg,11996
+4198,Hendschiken,AG,1907,Bezirk Lenzburg,12235
+4199,Holderbank (AG),AG,1907,Bezirk Lenzburg,12139
+4200,Hunzenschwil,AG,1907,Bezirk Lenzburg,12179
+4201,Lenzburg,AG,1907,Bezirk Lenzburg,12782
+4202,Meisterschwanden,AG,1907,Bezirk Lenzburg,12411
+4203,Möriken-Wildegg,AG,1907,Bezirk Lenzburg,12367
+4204,Niederlenz,AG,1907,Bezirk Lenzburg,12561
+4205,Othmarsingen,AG,1907,Bezirk Lenzburg,13113
+4206,Rupperswil,AG,1907,Bezirk Lenzburg,12833
+4207,Schafisheim,AG,1907,Bezirk Lenzburg,13056
+4208,Seengen,AG,1907,Bezirk Lenzburg,12949
+4209,Seon,AG,1907,Bezirk Lenzburg,12996
+4210,Staufen,AG,1907,Bezirk Lenzburg,10579
+4221,Abtwil,AG,1908,Bezirk Muri,11741
+4222,Aristau,AG,1908,Bezirk Muri,11764
+4223,Auw,AG,1908,Bezirk Muri,11659
+4224,Beinwil (Freiamt),AG,1908,Bezirk Muri,11875
+4226,Besenbüren,AG,1908,Bezirk Muri,11888
+4227,Bettwil,AG,1908,Bezirk Muri,11910
+4228,Boswil,AG,1908,Bezirk Muri,11800
+4229,Bünzen,AG,1908,Bezirk Muri,11464
+4230,Buttwil,AG,1908,Bezirk Muri,11490
+4231,Dietwil,AG,1908,Bezirk Muri,11564
+4232,Geltwil,AG,1908,Bezirk Muri,12104
+4233,Kallern,AG,1908,Bezirk Muri,12638
+4234,Merenschwand,AG,1908,Bezirk Muri,15503
+4235,Mühlau,AG,1908,Bezirk Muri,12358
+4236,Muri (AG),AG,1908,Bezirk Muri,12438
+4237,Oberrüti,AG,1908,Bezirk Muri,12446
+4238,Rottenschwil,AG,1908,Bezirk Muri,12851
+4239,Sins,AG,1908,Bezirk Muri,12983
+4240,Waltenschwil,AG,1908,Bezirk Muri,10468
+4251,Hellikon,AG,1909,Bezirk Rheinfelden,12228
+4252,Kaiseraugst,AG,1909,Bezirk Rheinfelden,12643
+4253,Magden,AG,1909,Bezirk Rheinfelden,12711
+4254,Möhlin,AG,1909,Bezirk Rheinfelden,12429
+4255,Mumpf,AG,1909,Bezirk Rheinfelden,12355
+4256,Obermumpf,AG,1909,Bezirk Rheinfelden,12468
+4257,Olsberg,AG,1909,Bezirk Rheinfelden,12508
+4258,Rheinfelden,AG,1909,Bezirk Rheinfelden,12911
+4259,Schupfart,AG,1909,Bezirk Rheinfelden,12967
+4260,Stein (AG),AG,1909,Bezirk Rheinfelden,10582
+4261,Wallbach,AG,1909,Bezirk Rheinfelden,10462
+4262,Wegenstetten,AG,1909,Bezirk Rheinfelden,10446
+4263,Zeiningen,AG,1909,Bezirk Rheinfelden,10310
+4264,Zuzgen,AG,1909,Bezirk Rheinfelden,10329
+4271,Aarburg,AG,1910,Bezirk Zofingen,11738
+4273,Bottenwil,AG,1910,Bezirk Zofingen,11845
+4274,Brittnau,AG,1910,Bezirk Zofingen,11636
+4275,Kirchleerau,AG,1910,Bezirk Zofingen,12696
+4276,Kölliken,AG,1910,Bezirk Zofingen,12677
+4277,Moosleerau,AG,1910,Bezirk Zofingen,12328
+4279,Murgenthal,AG,1910,Bezirk Zofingen,12335
+4280,Oftringen,AG,1910,Bezirk Zofingen,12494
+4281,Reitnau,AG,1910,Bezirk Zofingen,16126
+4282,Rothrist,AG,1910,Bezirk Zofingen,12852
+4283,Safenwil,AG,1910,Bezirk Zofingen,12873
+4284,Staffelbach,AG,1910,Bezirk Zofingen,10707
+4285,Strengelbach,AG,1910,Bezirk Zofingen,10590
+4286,Uerkheim,AG,1910,Bezirk Zofingen,10850
+4287,Vordemwald,AG,1910,Bezirk Zofingen,10370
+4288,Wiliberg,AG,1910,Bezirk Zofingen,10338
+4289,Zofingen,AG,1910,Bezirk Zofingen,14361
+4303,Böttstein,AG,1911,Bezirk Zurzach,11840
+4304,Döttingen,AG,1911,Bezirk Zurzach,12210
+4305,Endingen,AG,1911,Bezirk Zurzach,15646
+4306,Fisibach,AG,1911,Bezirk Zurzach,11999
+4307,Full-Reuenthal,AG,1911,Bezirk Zurzach,12091
+4309,Klingnau,AG,1911,Bezirk Zurzach,12672
+4310,Koblenz,AG,1911,Bezirk Zurzach,12685
+4311,Leibstadt,AG,1911,Bezirk Zurzach,12694
+4312,Lengnau (AG),AG,1911,Bezirk Zurzach,12786
+4313,Leuggern,AG,1911,Bezirk Zurzach,12775
+4314,Mellikon,AG,1911,Bezirk Zurzach,12404
+4318,Schneisingen,AG,1911,Bezirk Zurzach,13040
+4319,Siglistorf,AG,1911,Bezirk Zurzach,12987
+4320,Tegerfelden,AG,1911,Bezirk Zurzach,10541
+4324,Zurzach,AG,1911,Bezirk Zurzach,16616
+4401,Arbon,TG,2011,Bezirk Arbon,15456
+4406,Dozwil,TG,2011,Bezirk Arbon,15403
+4411,Egnach,TG,2011,Bezirk Arbon,15402
+4416,Hefenhofen,TG,2011,Bezirk Arbon,15406
+4421,Horn,TG,2011,Bezirk Arbon,15404
+4426,Kesswil,TG,2011,Bezirk Arbon,15409
+4431,Roggwil (TG),TG,2011,Bezirk Arbon,15412
+4436,Romanshorn,TG,2011,Bezirk Arbon,15411
+4441,Salmsach,TG,2011,Bezirk Arbon,15413
+4446,Sommeri,TG,2011,Bezirk Arbon,15417
+4451,Uttwil,TG,2011,Bezirk Arbon,15397
+4461,Amriswil,TG,2011,Bezirk Arbon,15451
+4471,Bischofszell,TG,2015,Bezirk Weinfelden,15449
+4476,Erlen,TG,2015,Bezirk Weinfelden,15427
+4486,Hauptwil-Gottshaus,TG,2015,Bezirk Weinfelden,15446
+4495,Hohentannen,TG,2015,Bezirk Weinfelden,15466
+4501,Kradolf-Schönenberg,TG,2015,Bezirk Weinfelden,15448
+4506,Sulgen,TG,2015,Bezirk Weinfelden,15450
+4511,Zihlschlacht-Sitterdorf,TG,2015,Bezirk Weinfelden,15452
+4536,Basadingen-Schlattingen,TG,2012,Bezirk Frauenfeld,15468
+4545,Diessenhofen,TG,2012,Bezirk Frauenfeld,15473
+4546,Schlatt (TG),TG,2012,Bezirk Frauenfeld,15467
+4551,Aadorf,TG,2014,Bezirk Münchwilen,15442
+4561,Felben-Wellhausen,TG,2012,Bezirk Frauenfeld,15423
+4566,Frauenfeld,TG,2012,Bezirk Frauenfeld,15458
+4571,Gachnang,TG,2012,Bezirk Frauenfeld,15457
+4590,Hüttlingen,TG,2012,Bezirk Frauenfeld,15469
+4591,Matzingen,TG,2012,Bezirk Frauenfeld,15410
+4601,Neunforn,TG,2012,Bezirk Frauenfeld,15447
+4606,Stettfurt,TG,2012,Bezirk Frauenfeld,15396
+4611,Thundorf,TG,2012,Bezirk Frauenfeld,15429
+4616,Uesslingen-Buch,TG,2012,Bezirk Frauenfeld,15431
+4621,Warth-Weiningen,TG,2012,Bezirk Frauenfeld,15430
+4641,Altnau,TG,2013,Bezirk Kreuzlingen,15398
+4643,Bottighofen,TG,2013,Bezirk Kreuzlingen,15425
+4646,Ermatingen,TG,2013,Bezirk Kreuzlingen,15421
+4651,Gottlieben,TG,2013,Bezirk Kreuzlingen,15401
+4656,Güttingen,TG,2013,Bezirk Kreuzlingen,15400
+4666,Kemmental,TG,2013,Bezirk Kreuzlingen,15445
+4671,Kreuzlingen,TG,2013,Bezirk Kreuzlingen,15408
+4681,Langrickenbach,TG,2013,Bezirk Kreuzlingen,15459
+4683,Lengwil,TG,2013,Bezirk Kreuzlingen,15460
+4691,Münsterlingen,TG,2013,Bezirk Kreuzlingen,15426
+4696,Tägerwilen,TG,2013,Bezirk Kreuzlingen,15394
+4701,Wäldi,TG,2013,Bezirk Kreuzlingen,15432
+4711,Affeltrangen,TG,2015,Bezirk Weinfelden,15433
+4716,Bettwiesen,TG,2014,Bezirk Münchwilen,15434
+4721,Bichelsee-Balterswil,TG,2014,Bezirk Münchwilen,15443
+4723,Braunau,TG,2014,Bezirk Münchwilen,15470
+4724,Eschlikon,TG,2014,Bezirk Münchwilen,15454
+4726,Fischingen,TG,2014,Bezirk Münchwilen,15419
+4741,Lommis,TG,2014,Bezirk Münchwilen,15435
+4746,Münchwilen (TG),TG,2014,Bezirk Münchwilen,15407
+4751,Rickenbach (TG),TG,2014,Bezirk Münchwilen,15463
+4756,Schönholzerswilen,TG,2015,Bezirk Weinfelden,15415
+4761,Sirnach,TG,2014,Bezirk Münchwilen,15453
+4776,Tobel-Tägerschen,TG,2014,Bezirk Münchwilen,15471
+4781,Wängi,TG,2014,Bezirk Münchwilen,15441
+4786,Wilen (TG),TG,2014,Bezirk Münchwilen,15462
+4791,Wuppenau,TG,2015,Bezirk Weinfelden,15418
+4801,Berlingen,TG,2012,Bezirk Frauenfeld,15399
+4806,Eschenz,TG,2012,Bezirk Frauenfeld,15405
+4811,Herdern,TG,2012,Bezirk Frauenfeld,15464
+4816,Homburg,TG,2012,Bezirk Frauenfeld,15472
+4821,Hüttwilen,TG,2012,Bezirk Frauenfeld,15455
+4826,Mammern,TG,2012,Bezirk Frauenfeld,15424
+4831,Müllheim,TG,2012,Bezirk Frauenfeld,15416
+4841,Pfyn,TG,2012,Bezirk Frauenfeld,15465
+4846,Raperswilen,TG,2013,Bezirk Kreuzlingen,15414
+4851,Salenstein,TG,2013,Bezirk Kreuzlingen,15422
+4864,Steckborn,TG,2012,Bezirk Frauenfeld,15395
+4871,Wagenhausen,TG,2012,Bezirk Frauenfeld,15440
+4881,Amlikon-Bissegg,TG,2015,Bezirk Weinfelden,15436
+4891,Berg (TG),TG,2015,Bezirk Weinfelden,15461
+4901,Birwinken,TG,2015,Bezirk Weinfelden,15438
+4911,Bürglen (TG),TG,2015,Bezirk Weinfelden,15428
+4921,Bussnang,TG,2015,Bezirk Weinfelden,15444
+4941,Märstetten,TG,2015,Bezirk Weinfelden,15420
+4946,Weinfelden,TG,2015,Bezirk Weinfelden,15437
+4951,Wigoltingen,TG,2015,Bezirk Weinfelden,15439
+5001,Arbedo-Castione,TI,2101,Distretto di Bellinzona,11768
+5002,Bellinzona,TI,2101,Distretto di Bellinzona,16078
+5003,Cadenazzo,TI,2101,Distretto di Bellinzona,14518
+5009,Isone,TI,2101,Distretto di Bellinzona,12665
+5010,Lumino,TI,2101,Distretto di Bellinzona,12725
+5017,Sant'Antonino,TI,2101,Distretto di Bellinzona,13012
+5048,Acquarossa,TI,2102,Distretto di Blenio,14492
+5049,Blenio,TI,2102,Distretto di Blenio,14918
+5050,Serravalle,TI,2102,Distretto di Blenio,15509
+5061,Airolo,TI,2103,Distretto di Leventina,11719
+5063,Bedretto,TI,2103,Distretto di Leventina,11872
+5071,Dalpe,TI,2103,Distretto di Leventina,11579
+5072,Faido,TI,2103,Distretto di Leventina,15685
+5073,Giornico,TI,2103,Distretto di Leventina,16664
+5076,Personico,TI,2103,Distretto di Leventina,13153
+5077,Pollegio,TI,2103,Distretto di Leventina,13084
+5079,Quinto,TI,2103,Distretto di Leventina,16665
+5091,Ascona,TI,2104,Distretto di Locarno,11673
+5096,Brione sopra Minusio,TI,2104,Distretto di Locarno,11832
+5097,Brissago,TI,2104,Distretto di Locarno,11833
+5108,Gordola,TI,2104,Distretto di Locarno,12051
+5112,Lavertezzo,TI,2104,Distretto di Locarno,16588
+5113,Locarno,TI,2104,Distretto di Locarno,12828
+5115,Losone,TI,2104,Distretto di Locarno,12807
+5117,Mergoscia,TI,2104,Distretto di Locarno,12393
+5118,Minusio,TI,2104,Distretto di Locarno,12436
+5120,Muralto,TI,2104,Distretto di Locarno,12463
+5121,Orselina,TI,2104,Distretto di Locarno,13135
+5125,Ronco sopra Ascona,TI,2104,Distretto di Locarno,12922
+5131,Tenero-Contra,TI,2104,Distretto di Locarno,10558
+5136,Onsernone,TI,2104,Distretto di Locarno,15686
+5138,Cugnasco-Gerra,TI,2104,Distretto di Locarno,16587
+5141,Agno,TI,2105,Distretto di Lugano,11722
+5143,Aranno,TI,2105,Distretto di Lugano,11757
+5144,Arogno,TI,2105,Distretto di Lugano,11703
+5148,Bedano,TI,2105,Distretto di Lugano,11902
+5151,Bioggio,TI,2105,Distretto di Lugano,14939
+5154,Bissone,TI,2105,Distretto di Lugano,11806
+5160,Brusino Arsizio,TI,2105,Distretto di Lugano,11475
+5161,Cademario,TI,2105,Distretto di Lugano,11492
+5162,Cadempino,TI,2105,Distretto di Lugano,11484
+5167,Canobbio,TI,2105,Distretto di Lugano,11404
+5171,Caslano,TI,2105,Distretto di Lugano,11413
+5176,Comano,TI,2105,Distretto di Lugano,11616
+5180,Cureglia,TI,2105,Distretto di Lugano,11570
+5186,Grancia,TI,2105,Distretto di Lugano,12042
+5187,Gravesano,TI,2105,Distretto di Lugano,12118
+5189,Lamone,TI,2105,Distretto di Lugano,12623
+5192,Lugano,TI,2105,Distretto di Lugano,15628
+5193,Magliaso,TI,2105,Distretto di Lugano,12714
+5194,Manno,TI,2105,Distretto di Lugano,12765
+5196,Massagno,TI,2105,Distretto di Lugano,12749
+5198,Melide,TI,2105,Distretto di Lugano,12388
+5199,Mezzovico-Vira,TI,2105,Distretto di Lugano,12442
+5203,Morcote,TI,2105,Distretto di Lugano,12331
+5205,Muzzano,TI,2105,Distretto di Lugano,12531
+5206,Neggio,TI,2105,Distretto di Lugano,12539
+5208,Origlio,TI,2105,Distretto di Lugano,12488
+5210,Paradiso,TI,2105,Distretto di Lugano,13116
+5212,Ponte Capriasca,TI,2105,Distretto di Lugano,13138
+5214,Porza,TI,2105,Distretto di Lugano,13073
+5216,Pura,TI,2105,Distretto di Lugano,13093
+5221,Savosa,TI,2105,Distretto di Lugano,13059
+5225,Sorengo,TI,2105,Distretto di Lugano,10415
+5226,Capriasca,TI,2105,Distretto di Lugano,14938
+5227,Torricella-Taverne,TI,2105,Distretto di Lugano,10880
+5230,Vernate,TI,2105,Distretto di Lugano,10916
+5231,Vezia,TI,2105,Distretto di Lugano,10943
+5233,Vico Morcote,TI,2105,Distretto di Lugano,10755
+5236,Collina d'Oro,TI,2105,Distretto di Lugano,15512
+5237,Alto Malcantone,TI,2105,Distretto di Lugano,14519
+5238,Monteceneri,TI,2105,Distretto di Lugano,15392
+5239,Tresa,TI,2105,Distretto di Lugano,16611
+5240,Val Mara,TI,2105,Distretto di Lugano,16619
+5242,Balerna,TI,2106,Distretto di Mendrisio,11707
+5249,Castel San Pietro,TI,2106,Distretto di Mendrisio,14499
+5250,Chiasso,TI,2106,Distretto di Mendrisio,13251
+5251,Coldrerio,TI,2106,Distretto di Mendrisio,11594
+5254,Mendrisio,TI,2106,Distretto di Mendrisio,15630
+5257,Morbio Inferiore,TI,2106,Distretto di Mendrisio,12329
+5260,Novazzano,TI,2106,Distretto di Mendrisio,12544
+5263,Riva San Vitale,TI,2106,Distretto di Mendrisio,12904
+5266,Stabio,TI,2106,Distretto di Mendrisio,10381
+5268,Vacallo,TI,2106,Distretto di Mendrisio,10930
+5269,Breggia,TI,2106,Distretto di Mendrisio,14974
+5281,Biasca,TI,2107,Distretto di Riviera,11904
+5287,Riviera,TI,2107,Distretto di Riviera,16079
+5304,Bosco/Gurin,TI,2108,Distretto di Vallemaggia,11798
+5307,Campo (Vallemaggia),TI,2108,Distretto di Vallemaggia,11402
+5309,Cerentino,TI,2108,Distretto di Vallemaggia,11388
+5310,Cevio,TI,2108,Distretto di Vallemaggia,14919
+5315,Linescio,TI,2108,Distretto di Vallemaggia,12814
+5317,Maggia,TI,2108,Distretto di Vallemaggia,14495
+5323,Lavizzara,TI,2108,Distretto di Vallemaggia,14497
+5324,Avegno Gordevio,TI,2108,Distretto di Vallemaggia,14940
+5395,Lema,TI,2105,Distretto di Lugano,16666
+5396,Terre di Pedemonte,TI,2104,Distretto di Locarno,15627
+5397,Centovalli,TI,2104,Distretto di Locarno,14973
+5398,Gambarogno,TI,2104,Distretto di Locarno,15391
+5399,Verzasca,TI,2104,Distretto di Locarno,16589
+5401,Aigle,VD,2221,District d'Aigle,14540
+5402,Bex,VD,2221,District d'Aigle,14541
+5403,Chessel,VD,2221,District d'Aigle,14808
+5404,Corbeyrier,VD,2221,District d'Aigle,14793
+5405,Gryon,VD,2221,District d'Aigle,14747
+5406,Lavey-Morcles,VD,2221,District d'Aigle,14645
+5407,Leysin,VD,2221,District d'Aigle,14625
+5408,Noville,VD,2221,District d'Aigle,14620
+5409,Ollon,VD,2221,District d'Aigle,14663
+5410,Ormont-Dessous,VD,2221,District d'Aigle,14670
+5411,Ormont-Dessus,VD,2221,District d'Aigle,14669
+5412,Rennaz,VD,2221,District d'Aigle,14616
+5413,Roche (VD),VD,2221,District d'Aigle,14603
+5414,Villeneuve (VD),VD,2221,District d'Aigle,14914
+5415,Yvorne,VD,2221,District d'Aigle,14911
+5422,Aubonne,VD,2227,District de Morges,16600
+5423,Ballens,VD,2227,District de Morges,14784
+5424,Berolle,VD,2227,District de Morges,14763
+5425,Bière,VD,2227,District de Morges,14757
+5426,Bougy-Villars,VD,2227,District de Morges,14764
+5427,Féchy,VD,2227,District de Morges,14743
+5428,Gimel,VD,2227,District de Morges,14730
+5429,Longirod,VD,2228,District de Nyon,14624
+5430,Marchissy,VD,2228,District de Nyon,14631
+5431,Mollens (VD),VD,2227,District de Morges,14679
+5434,Saint-George,VD,2228,District de Nyon,14615
+5435,Saint-Livres,VD,2227,District de Morges,14601
+5436,Saint-Oyens,VD,2227,District de Morges,14586
+5437,Saubraz,VD,2227,District de Morges,14583
+5451,Avenches,VD,2222,District de la Broye-Vully,15487
+5456,Cudrefin,VD,2222,District de la Broye-Vully,14546
+5458,Faoug,VD,2222,District de la Broye-Vully,14749
+5464,Vully-les-Lacs,VD,2222,District de la Broye-Vully,15488
+5471,Bettens,VD,2223,District du Gros-de-Vaud,14755
+5472,Bournens,VD,2223,District du Gros-de-Vaud,14766
+5473,Boussens,VD,2223,District du Gros-de-Vaud,14765
+5474,La Chaux (Cossonay),VD,2227,District de Morges,14651
+5475,Chavannes-le-Veyron,VD,2227,District de Morges,14853
+5476,Chevilly,VD,2227,District de Morges,14814
+5477,Cossonay,VD,2227,District de Morges,14828
+5479,Cuarnens,VD,2227,District de Morges,14830
+5480,Daillens,VD,2223,District du Gros-de-Vaud,14819
+5481,Dizy,VD,2227,District de Morges,14854
+5482,Eclépens,VD,2227,District de Morges,14716
+5483,Ferreyres,VD,2227,District de Morges,14746
+5484,Gollion,VD,2227,District de Morges,14734
+5485,Grancy,VD,2227,District de Morges,14736
+5486,L'Isle,VD,2227,District de Morges,14652
+5487,Lussery-Villars,VD,2223,District du Gros-de-Vaud,14547
+5488,Mauraz,VD,2227,District de Morges,14683
+5489,Mex (VD),VD,2223,District du Gros-de-Vaud,14676
+5490,Moiry,VD,2227,District de Morges,14681
+5491,Mont-la-Ville,VD,2227,District de Morges,14686
+5492,Montricher,VD,2227,District de Morges,14695
+5493,Orny,VD,2227,District de Morges,14668
+5495,Penthalaz,VD,2223,District du Gros-de-Vaud,14555
+5496,Penthaz,VD,2223,District du Gros-de-Vaud,14556
+5497,Pompaples,VD,2227,District de Morges,14578
+5498,La Sarraz,VD,2227,District de Morges,14657
+5499,Senarclens,VD,2227,District de Morges,14594
+5501,Sullens,VD,2223,District du Gros-de-Vaud,14900
+5503,Vufflens-la-Ville,VD,2223,District du Gros-de-Vaud,14908
+5511,Assens,VD,2223,District du Gros-de-Vaud,16613
+5512,Bercher,VD,2223,District du Gros-de-Vaud,14552
+5514,Bottens,VD,2223,District du Gros-de-Vaud,14771
+5515,Bretigny-sur-Morrens,VD,2223,District du Gros-de-Vaud,14772
+5516,Cugy (VD),VD,2223,District du Gros-de-Vaud,14825
+5518,Echallens,VD,2223,District du Gros-de-Vaud,14717
+5520,Essertines-sur-Yverdon,VD,2223,District du Gros-de-Vaud,14708
+5521,Etagnières,VD,2223,District du Gros-de-Vaud,14702
+5522,Fey,VD,2223,District du Gros-de-Vaud,14744
+5523,Froideville,VD,2223,District du Gros-de-Vaud,14748
+5527,Morrens (VD),VD,2223,District du Gros-de-Vaud,14687
+5529,Oulens-sous-Echallens,VD,2223,District du Gros-de-Vaud,14562
+5530,Pailly,VD,2223,District du Gros-de-Vaud,14565
+5531,Penthéréaz,VD,2223,District du Gros-de-Vaud,14557
+5533,Poliez-Pittet,VD,2223,District du Gros-de-Vaud,14577
+5534,Rueyres,VD,2223,District du Gros-de-Vaud,14619
+5535,Saint-Barthélemy (VD),VD,2223,District du Gros-de-Vaud,14612
+5537,Villars-le-Terroir,VD,2223,District du Gros-de-Vaud,14887
+5539,Vuarrens,VD,2223,District du Gros-de-Vaud,14910
+5540,Montilliez,VD,2223,District du Gros-de-Vaud,15489
+5541,Goumoëns,VD,2223,District du Gros-de-Vaud,15490
+5551,Bonvillars,VD,2224,District du Jura-Nord vaudois,14777
+5552,Bullet,VD,2224,District du Jura-Nord vaudois,14843
+5553,Champagne,VD,2224,District du Jura-Nord vaudois,14848
+5554,Concise,VD,2224,District du Jura-Nord vaudois,14798
+5555,Corcelles-près-Concise,VD,2224,District du Jura-Nord vaudois,14804
+5556,Fiez,VD,2224,District du Jura-Nord vaudois,14742
+5557,Fontaines-sur-Grandson,VD,2224,District du Jura-Nord vaudois,14751
+5559,Giez,VD,2224,District du Jura-Nord vaudois,14741
+5560,Grandevent,VD,2224,District du Jura-Nord vaudois,14732
+5561,Grandson,VD,2224,District du Jura-Nord vaudois,14725
+5562,Mauborget,VD,2224,District du Jura-Nord vaudois,14633
+5563,Mutrux,VD,2224,District du Jura-Nord vaudois,14661
+5564,Novalles,VD,2224,District du Jura-Nord vaudois,14617
+5565,Onnens (VD),VD,2224,District du Jura-Nord vaudois,14672
+5566,Provence,VD,2224,District du Jura-Nord vaudois,14572
+5568,Sainte-Croix,VD,2224,District du Jura-Nord vaudois,14591
+5571,Tévenon,VD,2224,District du Jura-Nord vaudois,15492
+5581,Belmont-sur-Lausanne,VD,2226,District de Lavaux-Oron,14760
+5582,Cheseaux-sur-Lausanne,VD,2225,District de Lausanne,14810
+5583,Crissier,VD,2229,District de l'Ouest lausannois,14832
+5584,Epalinges,VD,2225,District de Lausanne,14701
+5585,Jouxtens-Mézery,VD,2225,District de Lausanne,14644
+5586,Lausanne,VD,2225,District de Lausanne,14649
+5587,Le Mont-sur-Lausanne,VD,2225,District de Lausanne,14647
+5588,Paudex,VD,2226,District de Lavaux-Oron,14568
+5589,Prilly,VD,2229,District de l'Ouest lausannois,14575
+5590,Pully,VD,2226,District de Lavaux-Oron,14574
+5591,Renens (VD),VD,2229,District de l'Ouest lausannois,14580
+5592,Romanel-sur-Lausanne,VD,2225,District de Lausanne,14605
+5601,Chexbres,VD,2226,District de Lavaux-Oron,14806
+5604,Forel (Lavaux),VD,2226,District de Lavaux-Oron,14753
+5606,Lutry,VD,2226,District de Lavaux-Oron,14640
+5607,Puidoux,VD,2226,District de Lavaux-Oron,14573
+5609,Rivaz,VD,2226,District de Lavaux-Oron,14602
+5610,Saint-Saphorin (Lavaux),VD,2226,District de Lavaux-Oron,14588
+5611,Savigny,VD,2226,District de Lavaux-Oron,14584
+5613,Bourg-en-Lavaux,VD,2226,District de Lavaux-Oron,15493
+5621,Aclens,VD,2227,District de Morges,14781
+5622,Bremblens,VD,2227,District de Morges,14770
+5623,Buchillon,VD,2227,District de Morges,14844
+5624,Bussigny,VD,2229,District de l'Ouest lausannois,15651
+5627,Chavannes-près-Renens,VD,2229,District de l'Ouest lausannois,14860
+5628,Chigny,VD,2227,District de Morges,14815
+5629,Clarmont,VD,2227,District de Morges,14816
+5631,Denens,VD,2227,District de Morges,14824
+5632,Denges,VD,2227,District de Morges,14822
+5633,Echandens,VD,2227,District de Morges,14718
+5634,Echichens,VD,2227,District de Morges,15494
+5635,Ecublens (VD),VD,2229,District de l'Ouest lausannois,14721
+5636,Etoy,VD,2227,District de Morges,14703
+5637,Lavigny,VD,2227,District de Morges,14650
+5638,Lonay,VD,2227,District de Morges,14622
+5639,Lully (VD),VD,2227,District de Morges,14636
+5640,Lussy-sur-Morges,VD,2227,District de Morges,14637
+5642,Morges,VD,2227,District de Morges,14690
+5643,Préverenges,VD,2227,District de Morges,14570
+5645,Romanel-sur-Morges,VD,2227,District de Morges,14606
+5646,Saint-Prex,VD,2227,District de Morges,14587
+5648,Saint-Sulpice (VD),VD,2229,District de l'Ouest lausannois,14590
+5649,Tolochenaz,VD,2227,District de Morges,14880
+5650,Vaux-sur-Morges,VD,2227,District de Morges,14874
+5651,Villars-Sainte-Croix,VD,2229,District de l'Ouest lausannois,14885
+5652,Villars-sous-Yens,VD,2227,District de Morges,14882
+5653,Vufflens-le-Château,VD,2227,District de Morges,14907
+5654,Vullierens,VD,2227,District de Morges,14901
+5655,Yens,VD,2227,District de Morges,14913
+5656,Hautemorges,VD,2227,District de Morges,16612
+5661,Boulens,VD,2223,District du Gros-de-Vaud,14767
+5663,Bussy-sur-Moudon,VD,2222,District de la Broye-Vully,14841
+5665,Chavannes-sur-Moudon,VD,2222,District de la Broye-Vully,14856
+5669,Curtilles,VD,2222,District de la Broye-Vully,14821
+5671,Dompierre (VD),VD,2222,District de la Broye-Vully,14715
+5673,Hermenches,VD,2222,District de la Broye-Vully,14698
+5674,Lovatens,VD,2222,District de la Broye-Vully,14623
+5675,Lucens,VD,2222,District de la Broye-Vully,16073
+5678,Moudon,VD,2222,District de la Broye-Vully,14685
+5680,Ogens,VD,2223,District du Gros-de-Vaud,14665
+5683,Prévonloup,VD,2222,District de la Broye-Vully,14571
+5684,Rossenges,VD,2222,District de la Broye-Vully,14611
+5688,Syens,VD,2222,District de la Broye-Vully,14898
+5690,Villars-le-Comte,VD,2222,District de la Broye-Vully,14888
+5692,Vucherens,VD,2222,District de la Broye-Vully,14909
+5693,Montanaire,VD,2223,District du Gros-de-Vaud,15616
+5701,Arnex-sur-Nyon,VD,2228,District de Nyon,14779
+5702,Arzier-Le Muids,VD,2228,District de Nyon,15652
+5703,Bassins,VD,2228,District de Nyon,14788
+5704,Begnins,VD,2228,District de Nyon,14761
+5705,Bogis-Bossey,VD,2228,District de Nyon,14776
+5706,Borex,VD,2228,District de Nyon,14775
+5707,Chavannes-de-Bogis,VD,2228,District de Nyon,14859
+5708,Chavannes-des-Bois,VD,2228,District de Nyon,14858
+5709,Chéserex,VD,2228,District de Nyon,14809
+5710,Coinsins,VD,2228,District de Nyon,14817
+5711,Commugny,VD,2228,District de Nyon,14799
+5712,Coppet,VD,2228,District de Nyon,14794
+5713,Crans (VD),VD,2228,District de Nyon,16609
+5714,Crassier,VD,2228,District de Nyon,14835
+5715,Duillier,VD,2228,District de Nyon,14711
+5716,Eysins,VD,2228,District de Nyon,14706
+5717,Founex,VD,2228,District de Nyon,14750
+5718,Genolier,VD,2228,District de Nyon,14726
+5719,Gingins,VD,2228,District de Nyon,14731
+5720,Givrins,VD,2228,District de Nyon,14735
+5721,Gland,VD,2228,District de Nyon,14733
+5722,Grens,VD,2228,District de Nyon,14728
+5723,Mies,VD,2228,District de Nyon,14680
+5724,Nyon,VD,2228,District de Nyon,14659
+5725,Prangins,VD,2228,District de Nyon,14582
+5726,La Rippe,VD,2228,District de Nyon,14658
+5727,Saint-Cergue,VD,2228,District de Nyon,14613
+5728,Signy-Avenex,VD,2228,District de Nyon,14598
+5729,Tannay,VD,2228,District de Nyon,14897
+5730,Trélex,VD,2228,District de Nyon,14879
+5731,Le Vaud,VD,2228,District de Nyon,14639
+5732,Vich,VD,2228,District de Nyon,14892
+5741,L'Abergement,VD,2224,District du Jura-Nord vaudois,14653
+5742,Agiez,VD,2224,District du Jura-Nord vaudois,14783
+5743,Arnex-sur-Orbe,VD,2224,District du Jura-Nord vaudois,14778
+5744,Ballaigues,VD,2224,District du Jura-Nord vaudois,14785
+5745,Baulmes,VD,2224,District du Jura-Nord vaudois,14787
+5746,Bavois,VD,2224,District du Jura-Nord vaudois,14786
+5747,Bofflens,VD,2224,District du Jura-Nord vaudois,14773
+5748,Bretonnières,VD,2224,District du Jura-Nord vaudois,14769
+5749,Chavornay,VD,2224,District du Jura-Nord vaudois,16074
+5750,Les Clées,VD,2224,District du Jura-Nord vaudois,14627
+5752,Croy,VD,2224,District du Jura-Nord vaudois,14831
+5754,Juriens,VD,2224,District du Jura-Nord vaudois,14643
+5755,Lignerolle,VD,2224,District du Jura-Nord vaudois,14621
+5756,Montcherand,VD,2224,District du Jura-Nord vaudois,14689
+5757,Orbe,VD,2224,District du Jura-Nord vaudois,14673
+5758,La Praz,VD,2224,District du Jura-Nord vaudois,14655
+5759,Premier,VD,2224,District du Jura-Nord vaudois,14569
+5760,Rances,VD,2224,District du Jura-Nord vaudois,14553
+5761,Romainmôtier-Envy,VD,2224,District du Jura-Nord vaudois,14549
+5762,Sergey,VD,2224,District du Jura-Nord vaudois,14595
+5763,Valeyres-sous-Rances,VD,2224,District du Jura-Nord vaudois,14868
+5764,Vallorbe,VD,2224,District du Jura-Nord vaudois,14866
+5765,Vaulion,VD,2224,District du Jura-Nord vaudois,14873
+5766,Vuiteboeuf,VD,2224,District du Jura-Nord vaudois,14903
+5785,Corcelles-le-Jorat,VD,2222,District de la Broye-Vully,14792
+5790,Maracon,VD,2226,District de Lavaux-Oron,14545
+5792,Montpreveyres,VD,2226,District de Lavaux-Oron,14697
+5798,Ropraz,VD,2222,District de la Broye-Vully,14607
+5799,Servion,VD,2226,District de Lavaux-Oron,15505
+5803,Vulliens,VD,2222,District de la Broye-Vully,14902
+5804,Jorat-Menthue,VD,2223,District du Gros-de-Vaud,15491
+5805,Oron,VD,2226,District de Lavaux-Oron,16617
+5806,Jorat-Mézières,VD,2226,District de Lavaux-Oron,15687
+5812,Champtauroz,VD,2222,District de la Broye-Vully,14852
+5813,Chevroux,VD,2222,District de la Broye-Vully,14807
+5816,Corcelles-près-Payerne,VD,2222,District de la Broye-Vully,14805
+5817,Grandcour,VD,2222,District de la Broye-Vully,14729
+5819,Henniez,VD,2222,District de la Broye-Vully,14707
+5821,Missy,VD,2222,District de la Broye-Vully,14682
+5822,Payerne,VD,2222,District de la Broye-Vully,14560
+5827,Trey,VD,2222,District de la Broye-Vully,14877
+5828,Treytorrens (Payerne),VD,2222,District de la Broye-Vully,14881
+5830,Villarzel,VD,2222,District de la Broye-Vully,14542
+5831,Valbroye,VD,2222,District de la Broye-Vully,15496
+5841,Château-d'Oex,VD,2230,District de la Riviera-Pays-d'Enhaut,14845
+5842,Rossinière,VD,2230,District de la Riviera-Pays-d'Enhaut,14609
+5843,Rougemont,VD,2230,District de la Riviera-Pays-d'Enhaut,14618
+5851,Allaman,VD,2227,District de Morges,14782
+5852,Bursinel,VD,2228,District de Nyon,14837
+5853,Bursins,VD,2228,District de Nyon,14840
+5854,Burtigny,VD,2228,District de Nyon,14842
+5855,Dully,VD,2228,District de Nyon,14712
+5856,Essertines-sur-Rolle,VD,2228,District de Nyon,14704
+5857,Gilly,VD,2228,District de Nyon,14739
+5858,Luins,VD,2228,District de Nyon,14638
+5859,Mont-sur-Rolle,VD,2228,District de Nyon,14694
+5860,Perroy,VD,2228,District de Nyon,14558
+5861,Rolle,VD,2228,District de Nyon,14604
+5862,Tartegnin,VD,2228,District de Nyon,14894
+5863,Vinzel,VD,2228,District de Nyon,14916
+5871,L'Abbaye,VD,2224,District du Jura-Nord vaudois,14654
+5872,Le Chenit,VD,2224,District du Jura-Nord vaudois,14646
+5873,Le Lieu,VD,2224,District du Jura-Nord vaudois,14648
+5882,Chardonne,VD,2230,District de la Riviera-Pays-d'Enhaut,14846
+5883,Corseaux,VD,2230,District de la Riviera-Pays-d'Enhaut,14802
+5884,Corsier-sur-Vevey,VD,2230,District de la Riviera-Pays-d'Enhaut,14833
+5885,Jongny,VD,2230,District de la Riviera-Pays-d'Enhaut,14642
+5886,Montreux,VD,2230,District de la Riviera-Pays-d'Enhaut,14550
+5889,La Tour-de-Peilz,VD,2230,District de la Riviera-Pays-d'Enhaut,14656
+5890,Vevey,VD,2230,District de la Riviera-Pays-d'Enhaut,14872
+5891,Veytaux,VD,2230,District de la Riviera-Pays-d'Enhaut,14876
+5892,Blonay - Saint-Légier,VD,2230,District de la Riviera-Pays-d'Enhaut,16618
+5902,Belmont-sur-Yverdon,VD,2224,District du Jura-Nord vaudois,14759
+5903,Bioley-Magnoux,VD,2224,District du Jura-Nord vaudois,14756
+5904,Chamblon,VD,2224,District du Jura-Nord vaudois,14864
+5905,Champvent,VD,2224,District du Jura-Nord vaudois,15506
+5907,Chavannes-le-Chêne,VD,2224,District du Jura-Nord vaudois,14857
+5908,Chêne-Pâquier,VD,2224,District du Jura-Nord vaudois,14862
+5909,Cheseaux-Noréaz,VD,2224,District du Jura-Nord vaudois,14811
+5910,Cronay,VD,2224,District du Jura-Nord vaudois,14836
+5911,Cuarny,VD,2224,District du Jura-Nord vaudois,14829
+5912,Démoret,VD,2224,District du Jura-Nord vaudois,14820
+5913,Donneloye,VD,2224,District du Jura-Nord vaudois,15507
+5914,Ependes (VD),VD,2224,District du Jura-Nord vaudois,14699
+5919,Mathod,VD,2224,District du Jura-Nord vaudois,14634
+5921,Molondin,VD,2224,District du Jura-Nord vaudois,14678
+5922,Montagny-près-Yverdon,VD,2224,District du Jura-Nord vaudois,14691
+5923,Oppens,VD,2223,District du Gros-de-Vaud,14666
+5924,Orges,VD,2224,District du Jura-Nord vaudois,14671
+5925,Orzens,VD,2224,District du Jura-Nord vaudois,14563
+5926,Pomy,VD,2224,District du Jura-Nord vaudois,14579
+5928,Rovray,VD,2224,District du Jura-Nord vaudois,14544
+5929,Suchy,VD,2224,District du Jura-Nord vaudois,14896
+5930,Suscévaz,VD,2224,District du Jura-Nord vaudois,14899
+5931,Treycovagnes,VD,2224,District du Jura-Nord vaudois,14878
+5932,Ursins,VD,2224,District du Jura-Nord vaudois,14870
+5933,Valeyres-sous-Montagny,VD,2224,District du Jura-Nord vaudois,14869
+5934,Valeyres-sous-Ursins,VD,2224,District du Jura-Nord vaudois,14871
+5935,Villars-Epeney,VD,2224,District du Jura-Nord vaudois,14883
+5937,Vugelles-La Mothe,VD,2224,District du Jura-Nord vaudois,14906
+5938,Yverdon-les-Bains,VD,2224,District du Jura-Nord vaudois,15497
+5939,Yvonand,VD,2224,District du Jura-Nord vaudois,14912
+6002,Brig-Glis,VS,2301,Bezirk Brig,13228
+6004,Eggerberg,VS,2301,Bezirk Brig,12132
+6007,Naters,VS,2301,Bezirk Brig,15617
+6008,Ried-Brig,VS,2301,Bezirk Brig,13759
+6009,Simplon,VS,2301,Bezirk Brig,12984
+6010,Termen,VS,2301,Bezirk Brig,10560
+6011,Zwischbergen,VS,2301,Bezirk Brig,10159
+6021,Ardon,VS,2302,District de Conthey,11763
+6022,Chamoson,VS,2302,District de Conthey,11418
+6023,Conthey,VS,2302,District de Conthey,11635
+6024,Nendaz,VS,2302,District de Conthey,12518
+6025,Vétroz,VS,2302,District de Conthey,10923
+6032,Bourg-Saint-Pierre,VS,2303,District d'Entremont,11846
+6033,Liddes,VS,2303,District d'Entremont,12790
+6034,Orsières,VS,2303,District d'Entremont,13134
+6035,Sembrancher,VS,2303,District d'Entremont,13002
+6037,Val de Bagnes,VS,2303,District d'Entremont,16601
+6052,Bellwald,VS,2304,Bezirk Goms,11883
+6054,Binn,VS,2304,Bezirk Goms,11892
+6056,Ernen,VS,2304,Bezirk Goms,14504
+6057,Fiesch,VS,2304,Bezirk Goms,12018
+6058,Fieschertal,VS,2304,Bezirk Goms,12017
+6061,Lax,VS,2304,Bezirk Goms,12609
+6076,Obergoms,VS,2304,Bezirk Goms,14958
+6077,Goms,VS,2304,Bezirk Goms,16075
+6082,Ayent,VS,2305,District d'Hérens,11666
+6083,Evolène,VS,2305,District d'Hérens,12255
+6084,Hérémence,VS,2305,District d'Hérens,12298
+6087,Saint-Martin (VS),VS,2305,District d'Hérens,13032
+6089,Vex,VS,2305,District d'Hérens,10925
+6090,Mont-Noble,VS,2305,District d'Hérens,15485
+6101,Agarn,VS,2306,Bezirk Leuk,11720
+6102,Albinen,VS,2306,Bezirk Leuk,11730
+6104,Ergisch,VS,2306,Bezirk Leuk,12307
+6109,Inden,VS,2306,Bezirk Leuk,12656
+6110,Leuk,VS,2306,Bezirk Leuk,15618
+6111,Leukerbad,VS,2306,Bezirk Leuk,12777
+6112,Oberems,VS,2306,Bezirk Leuk,12464
+6113,Salgesch,VS,2306,Bezirk Leuk,13035
+6116,Varen,VS,2306,Bezirk Leuk,10938
+6117,Guttet-Feschel,VS,2306,Bezirk Leuk,14133
+6118,Gampel-Bratsch,VS,2306,Bezirk Leuk,14959
+6119,Turtmann-Unterems,VS,2306,Bezirk Leuk,15619
+6131,Bovernier,VS,2307,District de Martigny,11850
+6133,Fully,VS,2307,District de Martigny,12089
+6134,Isérables,VS,2307,District de Martigny,12663
+6135,Leytron,VS,2307,District de Martigny,12767
+6136,Martigny,VS,2307,District de Martigny,16602
+6137,Martigny-Combe,VS,2307,District de Martigny,12756
+6139,Riddes,VS,2307,District de Martigny,12917
+6140,Saillon,VS,2307,District de Martigny,12871
+6141,Saxon,VS,2307,District de Martigny,13058
+6142,Trient,VS,2307,District de Martigny,10891
+6151,Champéry,VS,2308,District de Monthey,11415
+6152,Collombey-Muraz,VS,2308,District de Monthey,11596
+6153,Monthey,VS,2308,District de Monthey,12323
+6154,Port-Valais,VS,2308,District de Monthey,13075
+6155,Saint-Gingolph,VS,2308,District de Monthey,12863
+6156,Troistorrents,VS,2308,District de Monthey,10897
+6157,Val-d'Illiez,VS,2308,District de Monthey,10933
+6158,Vionnaz,VS,2308,District de Monthey,10078
+6159,Vouvry,VS,2308,District de Monthey,10372
+6172,Bister,VS,2309,Bezirk Raron,11807
+6173,Bitsch,VS,2309,Bezirk Raron,11808
+6177,Grengiols,VS,2309,Bezirk Raron,12079
+6181,Riederalp,VS,2309,Bezirk Raron,14468
+6191,Ausserberg,VS,2309,Bezirk Raron,11675
+6192,Blatten,VS,2309,Bezirk Raron,11818
+6193,Bürchen,VS,2309,Bezirk Raron,11485
+6194,Eischoll,VS,2309,Bezirk Raron,12151
+6195,Ferden,VS,2309,Bezirk Raron,11995
+6197,Kippel,VS,2309,Bezirk Raron,12686
+6198,Niedergesteln,VS,2309,Bezirk Raron,12511
+6199,Raron,VS,2309,Bezirk Raron,13162
+6201,Unterbäch,VS,2309,Bezirk Raron,10860
+6202,Wiler (Lötschen),VS,2309,Bezirk Raron,10337
+6203,Mörel-Filet,VS,2309,Bezirk Raron,14960
+6204,Steg-Hohtenn,VS,2309,Bezirk Raron,14961
+6205,Bettmeralp,VS,2309,Bezirk Raron,15649
+6211,Collonges,VS,2310,District de Saint-Maurice,11598
+6212,Dorénaz,VS,2310,District de Saint-Maurice,12207
+6213,Evionnaz,VS,2310,District de Saint-Maurice,12256
+6214,Finhaut,VS,2310,District de Saint-Maurice,12010
+6215,Massongex,VS,2310,District de Saint-Maurice,12741
+6217,Saint-Maurice,VS,2310,District de Saint-Maurice,15620
+6218,Salvan,VS,2310,District de Saint-Maurice,13016
+6219,Vernayaz,VS,2310,District de Saint-Maurice,10917
+6220,Vérossaz,VS,2310,District de Saint-Maurice,10919
+6232,Chalais,VS,2311,District de Sierre,11396
+6235,Chippis,VS,2311,District de Sierre,11610
+6238,Grône,VS,2311,District de Sierre,12044
+6239,Icogne,VS,2311,District de Sierre,12187
+6240,Lens,VS,2311,District de Sierre,12797
+6246,Saint-Léonard,VS,2311,District de Sierre,12857
+6248,Sierre,VS,2311,District de Sierre,13227
+6252,Anniviers,VS,2311,District de Sierre,14962
+6253,Crans-Montana,VS,2311,District de Sierre,16077
+6254,Noble-Contrée,VS,2311,District de Sierre,16603
+6261,Arbaz,VS,2312,District de Sion,11758
+6263,Grimisuat,VS,2312,District de Sion,12094
+6265,Savièse,VS,2312,District de Sion,13061
+6266,Sion,VS,2312,District de Sion,16076
+6267,Veysonnaz,VS,2312,District de Sion,10907
+6281,Baltschieder,VS,2313,Bezirk Visp,11714
+6282,Eisten,VS,2313,Bezirk Visp,12150
+6283,Embd,VS,2313,Bezirk Visp,12293
+6285,Grächen,VS,2313,Bezirk Visp,12040
+6286,Lalden,VS,2313,Bezirk Visp,12598
+6287,Randa,VS,2313,Bezirk Visp,13180
+6288,Saas-Almagell,VS,2313,Bezirk Visp,14927
+6289,Saas-Balen,VS,2313,Bezirk Visp,14928
+6290,Saas-Fee,VS,2313,Bezirk Visp,14929
+6291,Saas-Grund,VS,2313,Bezirk Visp,14930
+6292,St. Niklaus,VS,2313,Bezirk Visp,10375
+6293,Stalden (VS),VS,2313,Bezirk Visp,10573
+6294,Staldenried,VS,2313,Bezirk Visp,10574
+6295,Täsch,VS,2313,Bezirk Visp,10555
+6296,Törbel,VS,2313,Bezirk Visp,10877
+6297,Visp,VS,2313,Bezirk Visp,13226
+6298,Visperterminen,VS,2313,Bezirk Visp,10419
+6299,Zeneggen,VS,2313,Bezirk Visp,10330
+6300,Zermatt,VS,2313,Bezirk Visp,10315
+6404,Boudry,NE,2400,Canton de Neuchâtel,16089
+6408,Cortaillod,NE,2400,Canton de Neuchâtel,16091
+6413,Rochefort,NE,2400,Canton de Neuchâtel,16093
+6416,Milvignes,NE,2400,Canton de Neuchâtel,16094
+6417,La Grande Béroche,NE,2400,Canton de Neuchâtel,16121
+6421,La Chaux-de-Fonds,NE,2400,Canton de Neuchâtel,16095
+6422,Les Planchettes,NE,2400,Canton de Neuchâtel,16096
+6423,La Sagne,NE,2400,Canton de Neuchâtel,16097
+6432,La Brévine,NE,2400,Canton de Neuchâtel,16099
+6433,Brot-Plamboz,NE,2400,Canton de Neuchâtel,16100
+6434,Le Cerneux-Péquignot,NE,2400,Canton de Neuchâtel,16101
+6435,La Chaux-du-Milieu,NE,2400,Canton de Neuchâtel,16102
+6436,Le Locle,NE,2400,Canton de Neuchâtel,16605
+6437,Les Ponts-de-Martel,NE,2400,Canton de Neuchâtel,16104
+6451,Cornaux,NE,2400,Canton de Neuchâtel,16105
+6452,Cressier (NE),NE,2400,Canton de Neuchâtel,16106
+6455,Le Landeron,NE,2400,Canton de Neuchâtel,16109
+6456,Lignières,NE,2400,Canton de Neuchâtel,16110
+6458,Neuchâtel,NE,2400,Canton de Neuchâtel,16604
+6487,Val-de-Ruz,NE,2400,Canton de Neuchâtel,16115
+6504,La Côte-aux-Fées,NE,2400,Canton de Neuchâtel,16116
+6511,Les Verrières,NE,2400,Canton de Neuchâtel,16117
+6512,Val-de-Travers,NE,2400,Canton de Neuchâtel,16118
+6513,Laténa,NE,2400,Canton de Neuchâtel,16663
+6601,Aire-la-Ville,GE,2500,Canton de Genève,11726
+6602,Anières,GE,2500,Canton de Genève,11776
+6603,Avully,GE,2500,Canton de Genève,11664
+6604,Avusy,GE,2500,Canton de Genève,11665
+6605,Bardonnex,GE,2500,Canton de Genève,11692
+6606,Bellevue,GE,2500,Canton de Genève,11880
+6607,Bernex,GE,2500,Canton de Genève,11853
+6608,Carouge (GE),GE,2500,Canton de Genève,11400
+6609,Cartigny,GE,2500,Canton de Genève,11411
+6610,Céligny,GE,2500,Canton de Genève,11387
+6611,Chancy,GE,2500,Canton de Genève,11439
+6612,Chêne-Bougeries,GE,2500,Canton de Genève,11431
+6613,Chêne-Bourg,GE,2500,Canton de Genève,11535
+6614,Choulex,GE,2500,Canton de Genève,11586
+6615,Collex-Bossy,GE,2500,Canton de Genève,11595
+6616,Collonge-Bellerive,GE,2500,Canton de Genève,11597
+6617,Cologny,GE,2500,Canton de Genève,11599
+6618,Confignon,GE,2500,Canton de Genève,11651
+6619,Corsier (GE),GE,2500,Canton de Genève,11569
+6620,Dardagny,GE,2500,Canton de Genève,11582
+6621,Genève,GE,2500,Canton de Genève,12099
+6622,Genthod,GE,2500,Canton de Genève,12097
+6623,Le Grand-Saconnex,GE,2500,Canton de Genève,12606
+6624,Gy,GE,2500,Canton de Genève,11959
+6625,Hermance,GE,2500,Canton de Genève,12296
+6626,Jussy,GE,2500,Canton de Genève,12642
+6627,Laconnex,GE,2500,Canton de Genève,12575
+6628,Lancy,GE,2500,Canton de Genève,12624
+6629,Meinier,GE,2500,Canton de Genève,12409
+6630,Meyrin,GE,2500,Canton de Genève,12430
+6631,Onex,GE,2500,Canton de Genève,12484
+6632,Perly-Certoux,GE,2500,Canton de Genève,13155
+6633,Plan-les-Ouates,GE,2500,Canton de Genève,13114
+6634,Pregny-Chambésy,GE,2500,Canton de Genève,13110
+6635,Presinge,GE,2500,Canton de Genève,13107
+6636,Puplinge,GE,2500,Canton de Genève,13094
+6637,Russin,GE,2500,Canton de Genève,12872
+6638,Satigny,GE,2500,Canton de Genève,13051
+6639,Soral,GE,2500,Canton de Genève,10414
+6640,Thônex,GE,2500,Canton de Genève,10569
+6641,Troinex,GE,2500,Canton de Genève,10896
+6642,Vandoeuvres,GE,2500,Canton de Genève,10942
+6643,Vernier,GE,2500,Canton de Genève,10918
+6644,Versoix,GE,2500,Canton de Genève,10921
+6645,Veyrier,GE,2500,Canton de Genève,10902
+6702,Boécourt,JU,2601,District de Delémont,13273
+6703,Bourrignon,JU,2601,District de Delémont,13274
+6704,Châtillon (JU),JU,2601,District de Delémont,13275
+6706,Courchapoix,JU,2601,District de Delémont,13277
+6708,Courrendlin,JU,2601,District de Delémont,16127
+6709,Courroux,JU,2601,District de Delémont,13280
+6710,Courtételle,JU,2601,District de Delémont,13281
+6711,Delémont,JU,2601,District de Delémont,13282
+6712,Develier,JU,2601,District de Delémont,13283
+6713,Ederswiler,JU,2601,District de Delémont,13284
+6715,Mervelier,JU,2601,District de Delémont,13286
+6716,Mettembert,JU,2601,District de Delémont,13680
+6718,Movelier,JU,2601,District de Delémont,13289
+6719,Pleigne,JU,2601,District de Delémont,13290
+6721,Rossemaison,JU,2601,District de Delémont,13292
+6722,Saulcy,JU,2601,District de Delémont,13293
+6724,Soyhières,JU,2601,District de Delémont,13295
+6729,Haute-Sorne,JU,2601,District de Delémont,15624
+6730,Val Terbi,JU,2601,District de Delémont,16119
+6741,Le Bémont (JU),JU,2602,District des Franches-Montagnes,13299
+6742,Les Bois,JU,2602,District des Franches-Montagnes,13300
+6743,Les Breuleux,JU,2602,District des Franches-Montagnes,16624
+6745,Les Enfers,JU,2602,District des Franches-Montagnes,13303
+6748,Les Genevez (JU),JU,2602,District des Franches-Montagnes,13306
+6750,Lajoux (JU),JU,2602,District des Franches-Montagnes,13308
+6751,Montfaucon,JU,2602,District des Franches-Montagnes,14967
+6753,Muriaux,JU,2602,District des Franches-Montagnes,14968
+6754,Le Noirmont,JU,2602,District des Franches-Montagnes,13312
+6757,Saignelégier,JU,2602,District des Franches-Montagnes,14966
+6758,Saint-Brais,JU,2602,District des Franches-Montagnes,13316
+6759,Soubey,JU,2602,District des Franches-Montagnes,13317
+6771,Alle,JU,2603,District de Porrentruy,13318
+6774,Boncourt,JU,2603,District de Porrentruy,13321
+6778,Bure,JU,2603,District de Porrentruy,13325
+6781,Coeuve,JU,2603,District de Porrentruy,13328
+6782,Cornol,JU,2603,District de Porrentruy,13329
+6783,Courchavon,JU,2603,District de Porrentruy,13330
+6784,Courgenay,JU,2603,District de Porrentruy,13331
+6785,Courtedoux,JU,2603,District de Porrentruy,13332
+6789,Fahy,JU,2603,District de Porrentruy,13336
+6790,Fontenais,JU,2603,District de Porrentruy,15626
+6792,Grandfontaine,JU,2603,District de Porrentruy,13339
+6800,Porrentruy,JU,2603,District de Porrentruy,13347
+6806,Vendlincourt,JU,2603,District de Porrentruy,13353
+6807,Basse-Allaine,JU,2603,District de Porrentruy,14970
+6808,Clos du Doubs,JU,2603,District de Porrentruy,14965
+6809,Haute-Ajoie,JU,2603,District de Porrentruy,16120
+6810,La Baroche,JU,2603,District de Porrentruy,14969
+6811,Damphreux-Lugnez,JU,2603,District de Porrentruy,16627
+6812,Basse-Vendline,JU,2603,District de Porrentruy,16654
+6831,Moutier,JU,2604,District de Moutier,16669

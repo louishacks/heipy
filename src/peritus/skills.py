@@ -24,8 +24,10 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from peritus import territory
 from peritus.errors import SkillError, SkillNotFoundError
 from peritus.repair import LexiconEntry
+from peritus.territory import FieldKind
 from peritus.workflow import Step
 
 SKILL_FILE = "SKILL.md"
@@ -73,8 +75,20 @@ class SkillSpec(BaseModel):
     result: str | None = None  # id of the step whose output becomes RunResult.data
     # Terms of a request that fix an input value (`peritus.repair`), e.g. books -> reduced.
     lexicon: list[LexiconEntry] = Field(default_factory=list)
+    # Inputs that name a canton (`peritus.territory`): field -> canton_code | canton_bfs_name.
+    # Canton names (and, for codes, main towns and "postal code + locality") in a request
+    # set the field; forms show canton names in the reader's language.
+    territory: dict[str, FieldKind] = Field(default_factory=dict)
     # Document kinds passed whole to one text input, e.g. {csv: text} (`peritus.documents`).
     documents: dict[Literal["csv", "pdf", "text", "xml"], str] = Field(default_factory=dict)
+
+    def lexicon_for(self, query: str | None = None) -> list[LexiconEntry]:
+        """The skill's lexicon plus the canton terms of its `territory` fields (with the
+        "postal code + locality" places written in `query`)."""
+        out = list(self.lexicon)
+        for name, kind in self.territory.items():
+            out += territory.lexicon(name, kind, query)
+        return out
 
 
 class FieldText(BaseModel):
@@ -329,6 +343,9 @@ def load_skill(skill_dir: Path) -> Skill:
         for entry in spec.lexicon:
             if entry.field not in fields:
                 errors.append(f"lexicon: field '{entry.field}' is not an input")
+    for field in spec.territory:
+        if field not in _property_names(input_schema):
+            errors.append(f"territory: field '{field}' is not an input")
     for kind, field in spec.documents.items():
         if field not in _property_names(input_schema):
             errors.append(f"documents: {kind} -> field '{field}' is not an input")
