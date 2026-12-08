@@ -89,7 +89,7 @@ function outLabel(key) {
 }
 
 // Rates are ratios in results (0.053): shown as percentages (5.3 %).
-const RATE_KEY = /(^|_)rate$|^cagr$/;
+const RATE_KEY = /(^|_)rate(_per_period)?$|^cagr$|(^|_)inflation$|^loss_of_purchasing_power$/;
 
 function isRate(key, v) {
   return typeof v === "number" && RATE_KEY.test(String(key)) && Math.abs(v) <= 1;
@@ -108,11 +108,15 @@ function categoryLabel(cat) {
 const LOCALES = { fr: "fr-CH", de: "de-CH", it: "it-CH", en: "en-CH" };
 const NUMBER_LOCALE = "de-CH"; // 1'234.50 in every language, as on Swiss invoices and in results
 
-function fmtNumber(n) {
+function fmtNumber(n, decimals) {
   if (typeof n !== "number" || !Number.isFinite(n)) return String(n);
   const abs = Math.abs(n);
-  const opts = Number.isInteger(n) ? { maximumFractionDigits: 0 } : { maximumFractionDigits: abs < 1 ? 6 : 4 };
+  const opts = decimals !== undefined ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals } : Number.isInteger(n) ? { maximumFractionDigits: 0 } : { maximumFractionDigits: abs < 1 ? 6 : 4 };
   return new Intl.NumberFormat(NUMBER_LOCALE, opts).format(n);
+}
+
+function fmtSize(bytes) {
+  return bytes < 1024 ? t("doc.bytes", { n: fmtNumber(bytes) }) : t("doc.kb", { n: fmtNumber(Math.round(bytes / 102.4) / 10) });
 }
 
 function fmtDate(iso) {
@@ -534,7 +538,7 @@ async function renderSkill(main, route) {
       opPicker,
       form.description && forms.length === 1 ? h("p", { class: "hint" }, form.description) : null,
       formEl,
-      renderDocumentFill(card, form),
+      attachDropZone(card, form, formEl) ? null : renderDocumentFill(card, form),
     ),
     h("section", { id: "result", "aria-live": "polite" }, state.result ? renderResult(state.result) : ""),
   );
@@ -644,7 +648,7 @@ const TODO_KINDS = ["missing", "invalid", "unsupported", "low_confidence", "unus
 
 function todoText(d, form) {
   const fields = labelsOf(form.fields, d.fields || []);
-  if (d.kind === "unused") return t("draft.todo.unused", { numbers: (d.numbers || []).map(fmtNumber).join(", ") || "?" });
+  if (d.kind === "unused") return t("draft.todo.unused", { numbers: (d.numbers || []).map((n) => fmtNumber(n)).join(", ") || "?" });
   if (d.kind === "low_confidence") return t("draft.todo.low_confidence");
   return fields ? t(`draft.todo.${d.kind}`, { fields }) : t(`doubt.${d.kind}`);
 }
@@ -658,9 +662,9 @@ function renderDraftCard(draft, form, advanced) {
   return h(
     "section",
     { class: `draft ${ready ? "ready" : "review"}`, "aria-labelledby": "draft-title" },
-    h("h2", { id: "draft-title" }, ready ? t("draft.ready_title") : t("draft.review_title")),
+    h("h2", { id: "draft-title" }, ready ? t(draft.document ? "draft.doc_ready_title" : "draft.ready_title") : t("draft.review_title")),
     source ? h("p", { class: "draft-source" }, source) : null,
-    h("p", {}, ready ? t("draft.ready_text") : t("draft.review_text")),
+    h("p", {}, ready ? t(draft.document ? "draft.doc_ready_text" : "draft.ready_text") : t(draft.document ? "draft.doc_review_text" : "draft.review_text")),
     todo.length ? h("ul", { class: "doubts" }, todo.map((d) => h("li", {}, todoText(d, form)))) : null,
     repaired.length ? h("p", { class: "hint" }, t("draft.understood", { fields: labelsOf(form.fields, repaired) })) : null,
     advanced ? h("p", { class: "hint" }, t("draft.defaults")) : null,
@@ -682,7 +686,9 @@ function doubted(draft, path) {
 function provenanceBadge(src) {
   if (!src || src.origin === "default") return null; // defaults are the usual case: no badge
   let text = t(`origin.${src.origin}`);
-  if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
+  const whole = src.evidence && /^(the whole file|sheet '(.*)'|the tables of the PDF) \((\d+) bytes\)$/.exec(src.evidence);
+  if (whole) text += `${t("punct.colon")}${t(whole[2] !== undefined ? "doc.whole_sheet" : whole[1] === "the whole file" ? "doc.whole_file" : "doc.whole_pdf", { sheet: whole[2], size: fmtSize(Number(whole[3])) })}`;
+  else if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
   if (src.location) text += ` (${src.location})`;
   return h("span", { class: `prov ${ORIGIN_CLASS[src.origin] || ""}` }, text);
 }
@@ -1075,6 +1081,46 @@ async function withBusy(button, task, onError) {
 
 // ------------------------------------------------------------------ documents
 
+// Python reads the file (`/prefill/document`) and the form comes back pre-filled.
+async function uploadDocument(card, form, file, busy, out) {
+  const data = new FormData();
+  data.append("file", file);
+  data.append("skill", card.name);
+  if (form.operation) data.append("operation", form.operation);
+  await withBusy(busy, async () => {
+    const draft = await api("/prefill/document", { method: "POST", body: data });
+    state.draft = draft;
+    state.result = null;
+    const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
+    go(`#/skill/${encodeURIComponent(card.name)}${op}`);
+    announce(t("draft.filled"));
+  }, (err) => out.replaceChildren(h("p", { class: "notice error" }, err.message)));
+}
+
+const DOC_SUFFIXES = { csv: [".csv", ".tsv", ".txt"], xlsx: [".xlsx", ".xlsm"], pdf: [".pdf"], xml: [".xml"], text: [".txt", ".md"] };
+
+// A field that takes a whole file (`documents` in skill.yaml) gets its own drop zone, under
+// the box where the content can also be pasted. Returns false when no field takes files.
+function attachDropZone(card, form, formEl) {
+  const field = form.fields.find((f) => f.documents && f.documents.length);
+  const wrap = field && formEl.querySelector(`#${fieldId(field.name)}`)?.closest(".field");
+  if (!wrap) return false;
+  const accept = [...new Set(field.documents.flatMap((k) => DOC_SUFFIXES[k] || []))];
+  const input = h("input", { type: "file", id: "doc-file", accept: accept.join(","), class: "visually-hidden" });
+  const label = h("label", { for: "doc-file", class: "button ghost" }, t("doc.button"));
+  const out = h("div", { class: "doc-out", "aria-live": "polite" });
+  const send = (file) => file && uploadDocument(card, form, file, label, out);
+  input.addEventListener("change", () => { send(input.files[0]); input.value = ""; });
+  const zone = h("div", { class: "drop" }, label, input, h("span", { class: "hint" }, t("doc.drop", { types: accept.map((x) => x.slice(1).toUpperCase()).join(", ") })));
+  for (const el of [wrap, zone]) {
+    el.addEventListener("dragover", (e) => { e.preventDefault(); wrap.classList.add("dragging"); });
+    el.addEventListener("dragleave", (e) => { if (!wrap.contains(e.relatedTarget)) wrap.classList.remove("dragging"); });
+    el.addEventListener("drop", (e) => { e.preventDefault(); wrap.classList.remove("dragging"); send(e.dataTransfer.files[0]); });
+  }
+  wrap.querySelector(".control, .with-suffix").after(zone, out);
+  return true;
+}
+
 function renderDocumentFill(card, form) {
   const hasModel = Boolean(state.health && state.health.model);
   const input = h("input", { type: "file", id: "doc-file", accept: hasModel ? ".pdf,.csv,.tsv,.xlsx,.xlsm,.txt,.xml" : ".csv,.tsv,.xlsx,.xlsm,.txt,.xml", class: "visually-hidden" });
@@ -1082,18 +1128,7 @@ function renderDocumentFill(card, form) {
   input.addEventListener("change", async () => {
     const file = input.files[0];
     if (!file) return;
-    const data = new FormData();
-    data.append("file", file);
-    data.append("skill", card.name);
-    if (form.operation) data.append("operation", form.operation);
-    await withBusy(label, async () => {
-      const draft = await api("/prefill/document", { method: "POST", body: data });
-      state.draft = draft;
-      state.result = null;
-      const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
-      go(`#/skill/${encodeURIComponent(card.name)}${op}`);
-      announce(t("draft.filled"));
-    }, (err) => out.replaceChildren(h("p", { class: "notice error" }, err.message)));
+    await uploadDocument(card, form, file, label, out);
     input.value = "";
   });
   const label = h("label", { for: "doc-file", class: "button ghost" }, t("doc.button"));
@@ -1129,17 +1164,36 @@ function renderValue(v, depth = 0, key = "") {
     }
     if (v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
       const cols = [...new Set(v.flatMap((x) => Object.keys(x)))].slice(0, 10);
+      const rows = v.slice(0, 500);
+      const kinds = Object.fromEntries(cols.map((c) => [c, columnKind(rows, c)]));
+      const cell = (row, c) => {
+        const x = row[c];
+        if (depth > 3) return JSON.stringify(x);
+        if (kinds[c] === "cents" && typeof x === "number") return h("span", { class: "num" }, fmtNumber(x, 2));
+        return renderValue(x, depth + 1, c);
+      };
+      // A wide table scrolls: keyboard users reach it with Tab (WCAG 2.1.1).
       return h(
         "div",
-        { class: "table-scroll" },
-        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, outLabel(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
+        { class: "table-scroll", tabindex: "0", role: "region", "aria-label": key ? outLabel(key) : t("result.details") },
+        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col", class: kinds[c] ? "n" : null }, outLabel(c))))), h("tbody", {}, rows.map((row) => h("tr", {}, cols.map((c) => h("td", { class: kinds[c] ? "n" : null }, cell(row, c))))))),
       );
     }
     return h("pre", {}, JSON.stringify(v, null, 2));
   }
   if (depth > 4) return h("pre", {}, JSON.stringify(v, null, 2));
-  // Machine copies of a value (end_yyyymmdd) are for programs, not for the reader.
-  return h("dl", { class: "kv" }, Object.entries(v).filter(([k]) => !/_yyyymmdd$/.test(k)).map(([k, x]) => [h("dt", {}, outLabel(k)), h("dd", {}, renderValue(x, depth + 1, /(^|_)rates(_|$)/.test(key) ? `${k}_rate` : k))]));
+  // Machine copies of a value (end_yyyymmdd) are for programs, not for the reader; empty
+  // entries (a schedule that was not asked for) say nothing.
+  return h("dl", { class: "kv" }, Object.entries(v).filter(([k, x]) => !/_yyyymmdd$/.test(k) && x !== null && !(Array.isArray(x) && !x.length)).map(([k, x]) => [h("dt", {}, outLabel(k)), h("dd", {}, renderValue(x, depth + 1, /(^|_)rates(_|$)/.test(key) ? `${k}_rate` : k))]));
+}
+
+// A column of numbers is right-aligned; amounts in cents (25'375, 25'755.62) all get two decimals.
+function columnKind(rows, col) {
+  const xs = rows.map((r) => r[col]).filter((x) => x !== null && x !== undefined);
+  if (!xs.length || !xs.every((x) => typeof x === "number")) return null;
+  if (isRate(col, xs[0])) return "number";
+  const cents = xs.some((x) => !Number.isInteger(x)) && xs.every((x) => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6);
+  return cents ? "cents" : "number";
 }
 
 // The key that holds the same value as `result` names the headline ("net_per_salary").
@@ -1188,7 +1242,12 @@ function renderResult(res) {
   const data = r.data;
   const headline = headlineOf(data);
   const verify = r.outputs && r.outputs.verify ? r.outputs.verify.value : null;
-  const rest = data && typeof data === "object" && !Array.isArray(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => !HEADLINE_KEYS.has(k))) : data;
+  let rest = data && typeof data === "object" && !Array.isArray(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => !HEADLINE_KEYS.has(k))) : data;
+  // "details" under the "Details" heading would be said twice: its entries come up one level.
+  if (rest && rest.details && typeof rest.details === "object" && !Array.isArray(rest.details)) {
+    const { details, ...others } = rest;
+    rest = { ...details, ...others };
+  }
   const ok = r.status === "success";
 
   const section = h(
