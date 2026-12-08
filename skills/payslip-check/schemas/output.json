@@ -1,0 +1,257 @@
+{
+  "$defs": {
+    "Check": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "mismatch",
+            "invalid",
+            "missing",
+            "info"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "found": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Found"
+        },
+        "difference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difference"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "message"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "all_ok": {
+      "description": "True when no check is a mismatch, invalid or missing.",
+      "title": "All Ok",
+      "type": "boolean"
+    },
+    "issues": {
+      "description": "Checks that are a mismatch, invalid or missing.",
+      "title": "Issues",
+      "type": "integer"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "year": {
+      "title": "Year",
+      "type": "integer"
+    },
+    "ahv_iv_eo_rate": {
+      "title": "Ahv Iv Eo Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "alv_rate": {
+      "title": "Alv Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "alv_monthly_ceiling": {
+      "title": "Alv Monthly Ceiling",
+      "type": "number"
+    },
+    "expected_ahv_iv_eo": {
+      "title": "Expected Ahv Iv Eo",
+      "type": "number"
+    },
+    "expected_alv": {
+      "title": "Expected Alv",
+      "type": "number"
+    },
+    "expected_net": {
+      "title": "Expected Net",
+      "type": "number"
+    },
+    "deductions_total": {
+      "title": "Deductions Total",
+      "type": "number"
+    }
+  },
+  "required": [
+    "checks",
+    "all_ok",
+    "issues",
+    "sources",
+    "year",
+    "ahv_iv_eo_rate",
+    "alv_rate",
+    "alv_monthly_ceiling",
+    "expected_ahv_iv_eo",
+    "expected_alv",
+    "expected_net",
+    "deductions_total"
+  ],
+  "title": "PayslipResult",
+  "type": "object"
+}

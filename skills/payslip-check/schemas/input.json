@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "Deduction": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "amount": {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "amount"
+      ],
+      "title": "Deduction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "year": {
+      "description": "Year of the payslip.",
+      "maximum": 2100,
+      "minimum": 2000,
+      "title": "Year",
+      "type": "integer"
+    },
+    "gross": {
+      "description": "Gross salary of the month subject to AHV.",
+      "maximum": 1000000000.0,
+      "minimum": -1000000000.0,
+      "title": "Gross",
+      "type": "number"
+    },
+    "ahv_iv_eo": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employee AHV/IV/EO (AVS/AI/APG) deduction.",
+      "title": "Ahv Iv Eo"
+    },
+    "alv": {
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Employee ALV (AC) deduction.",
+      "title": "Alv"
+    },
+    "other_deductions": {
+      "description": "Other deductions: BVG/LPP, NBU/AANP, KTG, withholding tax...",
+      "items": {
+        "$ref": "#/$defs/Deduction"
+      },
+      "maxItems": 20,
+      "title": "Other Deductions",
+      "type": "array"
+    },
+    "allowances": {
+      "default": 0,
+      "description": "Family allowances and other amounts added, not subject to AHV.",
+      "maximum": 1000000000.0,
+      "minimum": -1000000000.0,
+      "title": "Allowances",
+      "type": "number"
+    },
+    "expenses": {
+      "default": 0,
+      "description": "Expense reimbursements added.",
+      "maximum": 1000000000.0,
+      "minimum": -1000000000.0,
+      "title": "Expenses",
+      "type": "number"
+    },
+    "net": {
+      "description": "Net salary paid.",
+      "maximum": 1000000000.0,
+      "minimum": -1000000000.0,
+      "title": "Net",
+      "type": "number"
+    }
+  },
+  "required": [
+    "year",
+    "gross",
+    "net"
+  ],
+  "title": "PayslipInput",
+  "type": "object"
+}

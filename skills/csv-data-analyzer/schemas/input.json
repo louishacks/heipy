@@ -1,59 +1,539 @@
 {
-  "additionalProperties": false,
-  "properties": {
-    "path": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "CSV file, relative to the data directory.",
-      "title": "Path"
-    },
-    "text": {
-      "anyOf": [
-        {
-          "maxLength": 5242880,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "CSV content, when no file is given.",
-      "title": "Text"
-    },
-    "delimiter": {
-      "anyOf": [
-        {
-          "enum": [
-            ",",
-            ";",
-            "\t",
-            "|"
+  "$defs": {
+    "CompareRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ],
+          "default": null,
+          "description": "CSV or Excel file, relative to the data directory.",
+          "title": "Path"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 5242880,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV content, when no file is given.",
+          "title": "Text"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Excel sheet (default: the first with data).",
+          "title": "Sheet"
+        },
+        "delimiter": {
+          "anyOf": [
+            {
+              "enum": [
+                ",",
+                ";",
+                "\t",
+                "|"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delimiter"
+        },
+        "operation": {
+          "const": "compare",
+          "title": "Operation",
           "type": "string"
         },
-        {
-          "type": "null"
+        "other_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Second CSV or Excel file, relative to the data directory.",
+          "title": "Other Path"
+        },
+        "other_text": {
+          "anyOf": [
+            {
+              "maxLength": 5242880,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Second CSV content.",
+          "title": "Other Text"
+        },
+        "other_sheet": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Other Sheet"
+        },
+        "key_columns": {
+          "description": "Columns that identify a row in both files.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Key Columns",
+          "type": "array"
+        },
+        "columns": {
+          "description": "Columns to compare; none compares every column of both files.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Columns",
+          "type": "array"
         }
+      },
+      "required": [
+        "operation",
+        "key_columns"
       ],
-      "default": null,
-      "title": "Delimiter"
+      "title": "CompareRequest",
+      "type": "object"
     },
-    "max_rows": {
-      "default": 200000,
-      "maximum": 1000000,
-      "minimum": 1,
-      "title": "Max Rows",
-      "type": "integer"
+    "DuplicatesRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV or Excel file, relative to the data directory.",
+          "title": "Path"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 5242880,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV content, when no file is given.",
+          "title": "Text"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Excel sheet (default: the first with data).",
+          "title": "Sheet"
+        },
+        "delimiter": {
+          "anyOf": [
+            {
+              "enum": [
+                ",",
+                ";",
+                "\t",
+                "|"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delimiter"
+        },
+        "operation": {
+          "const": "duplicates",
+          "title": "Operation",
+          "type": "string"
+        },
+        "columns": {
+          "description": "Columns that must be equal; none compares whole rows.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Columns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "DuplicatesRequest",
+      "type": "object"
+    },
+    "Filter": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "op": {
+          "description": "equals/not_equals/contains compare text (case ignored); greater/less compare numbers; from/until compare dates or numbers, bounds included.",
+          "enum": [
+            "equals",
+            "not_equals",
+            "contains",
+            "greater",
+            "less",
+            "from",
+            "until"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column",
+        "op",
+        "value"
+      ],
+      "title": "Filter",
+      "type": "object"
+    },
+    "ProfileRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV or Excel file, relative to the data directory.",
+          "title": "Path"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 5242880,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV content, when no file is given.",
+          "title": "Text"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Excel sheet (default: the first with data).",
+          "title": "Sheet"
+        },
+        "delimiter": {
+          "anyOf": [
+            {
+              "enum": [
+                ",",
+                ";",
+                "\t",
+                "|"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delimiter"
+        },
+        "operation": {
+          "const": "profile",
+          "title": "Operation",
+          "type": "string"
+        },
+        "max_rows": {
+          "default": 200000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Rows",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "ProfileRequest",
+      "type": "object"
+    },
+    "TotalsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV or Excel file, relative to the data directory.",
+          "title": "Path"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 5242880,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV content, when no file is given.",
+          "title": "Text"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Excel sheet (default: the first with data).",
+          "title": "Sheet"
+        },
+        "delimiter": {
+          "anyOf": [
+            {
+              "enum": [
+                ",",
+                ";",
+                "\t",
+                "|"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delimiter"
+        },
+        "operation": {
+          "const": "totals",
+          "title": "Operation",
+          "type": "string"
+        },
+        "value_column": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Column to add up; none counts the rows.",
+          "title": "Value Column"
+        },
+        "aggregate": {
+          "default": "sum",
+          "enum": [
+            "sum",
+            "count",
+            "mean",
+            "min",
+            "max"
+          ],
+          "title": "Aggregate",
+          "type": "string"
+        },
+        "group_by": {
+          "description": "Columns that form the groups.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Group By",
+          "type": "array"
+        },
+        "date_column": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Date column for `period` (found by name when omitted).",
+          "title": "Date Column"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "enum": [
+                "month",
+                "quarter",
+                "year"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Also group by month, quarter or year of the date column.",
+          "title": "Period"
+        },
+        "filters": {
+          "items": {
+            "$ref": "#/$defs/Filter"
+          },
+          "maxItems": 5,
+          "title": "Filters",
+          "type": "array"
+        },
+        "top": {
+          "anyOf": [
+            {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep only the largest groups.",
+          "title": "Top"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "TotalsRequest",
+      "type": "object"
     }
   },
-  "title": "ProfileInput",
-  "type": "object"
+  "description": "One question about a table, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "compare": "#/$defs/CompareRequest",
+      "duplicates": "#/$defs/DuplicatesRequest",
+      "profile": "#/$defs/ProfileRequest",
+      "totals": "#/$defs/TotalsRequest"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProfileRequest"
+    },
+    {
+      "$ref": "#/$defs/TotalsRequest"
+    },
+    {
+      "$ref": "#/$defs/DuplicatesRequest"
+    },
+    {
+      "$ref": "#/$defs/CompareRequest"
+    }
+  ],
+  "title": "AnalyzeInput"
 }

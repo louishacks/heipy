@@ -1,0 +1,42 @@
+fr:
+  title: Cette fiche de salaire est-elle juste ?
+  description: Vérifie une fiche de salaire mensuelle lue dans un PDF - cotisations AVS/AI/APG et AC de l'employé aux taux de l'année, et brut moins déductions plus allocations = net.
+  fields:
+    year: Année
+    gross: {label: Salaire brut, description: "Salaire brut du mois soumis à l'AVS."}
+    ahv_iv_eo: {label: Déduction AVS/AI/APG, description: "Part de l'employé."}
+    alv: {label: Déduction AC, description: "Assurance chômage, part de l'employé."}
+    other_deductions: {label: Autres déductions, description: "LPP, AANP, IJM, impôt à la source..."}
+    other_deductions.label: Libellé
+    other_deductions.amount: Montant
+    allowances: {label: Allocations, description: "Allocations familiales et autres montants ajoutés, non soumis à l'AVS."}
+    expenses: Remboursement de frais
+    net: {label: Salaire net, description: "Montant versé."}
+de:
+  title: Stimmt diese Lohnabrechnung?
+  description: Prüft eine aus einem PDF gelesene monatliche Lohnabrechnung - AHV/IV/EO- und ALV-Beiträge des Arbeitnehmers zu den Sätzen des Jahres, und Brutto minus Abzüge plus Zulagen = Netto.
+  fields:
+    year: Jahr
+    gross: {label: Bruttolohn, description: "AHV-pflichtiger Bruttolohn des Monats."}
+    ahv_iv_eo: {label: AHV/IV/EO-Abzug, description: "Anteil des Arbeitnehmers."}
+    alv: {label: ALV-Abzug, description: "Arbeitslosenversicherung, Anteil des Arbeitnehmers."}
+    other_deductions: {label: Weitere Abzüge, description: "BVG, NBU, KTG, Quellensteuer..."}
+    other_deductions.label: Bezeichnung
+    other_deductions.amount: Betrag
+    allowances: {label: Zulagen, description: "Familienzulagen und weitere hinzugefügte Beträge, nicht AHV-pflichtig."}
+    expenses: Spesenvergütung
+    net: {label: Nettolohn, description: "Ausbezahlter Betrag."}
+it:
+  title: Questa busta paga è corretta?
+  description: Verifica una busta paga mensile letta da un PDF - contributi AVS/AI/IPG e AD del dipendente alle aliquote dell'anno, e lordo meno deduzioni più assegni = netto.
+  fields:
+    year: Anno
+    gross: {label: Salario lordo, description: "Salario lordo del mese soggetto all'AVS."}
+    ahv_iv_eo: {label: Deduzione AVS/AI/IPG, description: "Quota del dipendente."}
+    alv: {label: Deduzione AD, description: "Assicurazione contro la disoccupazione, quota del dipendente."}
+    other_deductions: {label: Altre deduzioni, description: "LPP, AINP, IGM, imposta alla fonte..."}
+    other_deductions.label: Descrizione
+    other_deductions.amount: Importo
+    allowances: {label: Assegni, description: "Assegni familiari e altri importi aggiunti, non soggetti all'AVS."}
+    expenses: Rimborso spese
+    net: {label: Salario netto, description: "Importo versato."}

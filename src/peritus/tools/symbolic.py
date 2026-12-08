@@ -14,19 +14,15 @@ differentiation and quadrature (mpmath), limits with numerical extrapolation.
 
 from __future__ import annotations
 
-import contextlib
-import multiprocessing
 import re
-import sys
-import threading
 from dataclasses import dataclass
 from fractions import Fraction
-from multiprocessing.connection import Connection
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from peritus.errors import ToolError
+from peritus.sandbox import Worker
 from peritus.tools.registry import ToolRegistry
 from peritus.verify import Tolerance, Verification, check, verification
 
@@ -828,93 +824,19 @@ def _verify_solve(req: dict[str, Any]) -> dict[str, Any]:
     return {"checks": checks, "conditions": conditions}
 
 
-_OPERATIONS = {
+OPERATIONS = {
     "solve": _solve,
     "calculus": _calculus,
     "verify_solve": _verify_solve,
     "verify_calculus": _verify_calculus,
 }
 
-
-def _serve(conn: Connection) -> None:
-    """Worker loop: one request at a time, errors returned as text."""
-    if sys.platform != "win32":
-        import resource
-
-        with contextlib.suppress(ValueError, OSError):  # depends on the host
-            resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
-    import sympy  # noqa: F401  (imported once, before the first request)
-
-    while True:
-        try:
-            op, payload = conn.recv()
-        except EOFError:
-            return
-        try:
-            conn.send(("ok", _OPERATIONS[op](payload)))
-        except ToolError as exc:
-            conn.send(("error", str(exc)))
-        except (MemoryError, RecursionError):
-            conn.send(("error", "The computation needs too much memory"))
-        except Exception as exc:  # SymPy raises many types (NotImplementedError, ...)
-            conn.send(("error", f"SymPy could not do this: {type(exc).__name__}"))
-
-
-# --------------------------------------------------------------------------- worker client
-
-
-class _Worker:
-    """One long-lived worker process; killed and restarted when a request is too slow."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._process: Any = None
-        self._conn: Connection | None = None
-
-    def _start(self) -> Connection:
-        if self._process is not None and self._process.is_alive() and self._conn is not None:
-            return self._conn
-        ctx = multiprocessing.get_context("spawn")
-        parent, child = ctx.Pipe()
-        self._process = ctx.Process(target=_serve, args=(child,), daemon=True)
-        self._process.start()
-        child.close()
-        self._conn = parent
-        return parent
-
-    def _kill(self) -> None:
-        if self._process is not None:
-            self._process.kill()
-            self._process.join(5)
-        self._process, self._conn = None, None
-
-    def run(self, op: str, payload: dict[str, Any], time_limit: float = TIME_LIMIT_S) -> Any:
-        with self._lock:
-            conn = self._start()
-            started = False
-            try:
-                conn.send((op, payload))
-                started = True
-                # the first request also waits for the worker to import SymPy
-                if not conn.poll(
-                    time_limit + 20 if not getattr(self, "_warm", False) else time_limit
-                ):
-                    self._kill()
-                    raise ToolError(f"Computation stopped after {time_limit:g} s")
-                status, value = conn.recv()
-                self._warm = True
-            except (EOFError, BrokenPipeError, OSError) as exc:
-                self._kill()
-                raise ToolError("The computation was stopped (memory or time limit)") from exc
-            finally:
-                if not started:
-                    self._kill()
-        if status == "error":
-            raise ToolError(value)
-        return value
-
-
-WORKER = _Worker()
+WORKER = Worker(
+    "peritus.tools.symbolic",
+    time_limit=TIME_LIMIT_S,
+    memory_limit=MEMORY_LIMIT,
+    warm=("sympy",),
+)
 
 
 # --------------------------------------------------------------------------- tools

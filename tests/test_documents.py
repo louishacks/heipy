@@ -127,7 +127,8 @@ def test_whole_document_skill() -> None:
     rt, _ = runtime()
     doc = read_document("data.csv", b"a,b\n1,2\n3,4\n")
     fill = deterministic_fill(rt.get_skill("csv-data-analyzer"), doc)
-    assert fill is not None and fill.values == {"text": "a,b\n1,2\n3,4\n"}
+    assert fill is not None
+    assert fill.values == {"operation": "profile", "text": "a,b\n1,2\n3,4\n"}
     assert fill.method == "whole document"
 
 
