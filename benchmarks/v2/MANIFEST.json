@@ -53,8 +53,8 @@
       }
     },
     "heldout": {
-      "file": "heldout.jsonl (kept outside Git until its first run is reported)",
-      "public": false,
+      "file": "benchmarks/v2/heldout.jsonl",
+      "public": true,
       "sha256": "dfc8c77843409ad8edb70c56985550e0f5f4ae9bd1fffccccaa46895e5ff72e9",
       "tasks": 293,
       "by_expect": {
@@ -97,7 +97,8 @@
         "swiss-vacation-days": 10,
         "swiss-vat": 24,
         "swiss-working-days": 11
-      }
+      },
+      "published": "2026-12-08, after its first run (20261208T111455Z-65dac4), as the protocol requires; no longer blind"
     }
   },
   "all_sha256": "4d1fd908724744b7fd851a8b136a7d776c584e7d1f1211beed78e36aea68de24",
@@ -118,5 +119,6 @@
     "not_checked_reason": "59 abstention tasks have no value; 41 official-data tasks need live data (their values come straight from the BFS and SNB APIs)",
     "disagreements": "3 held-out rent tasks ask about a hypothetical reference rate; the skill always uses the published rate of the day. Kept unchanged: a real limit of Peritus, counted as found before the run. Not fixed before the held-out run.",
     "tasks_fixed_after_check": "net tax rate method: an outdated rate (4.3 %, valid until 2023) replaced by the 2024 list before freezing; no value was taken from Peritus"
-  }
+  },
+  "generator": "benchmarks/v2/make_v2.py (regenerates both splits byte for byte); pre-freeze check: benchmarks/v2/check_truth.py; data: benchmarks/v2/data/"
 }

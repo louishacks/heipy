@@ -1,7 +1,7 @@
 """Benchmark v2: the public dev split is frozen, well formed, and agrees with the skills.
 
-The held-out split is kept outside Git until its first run is reported (docs/benchmark-v2.md);
-only its hash and counts are in benchmarks/v2/MANIFEST.json.
+The held-out split was kept outside Git until its first run (2026-12-08) and published after it,
+as docs/benchmark-v2.md requires; its hash had been committed before the run.
 """
 
 from __future__ import annotations
@@ -34,7 +34,14 @@ def test_dev_split_is_the_frozen_one() -> None:
     digest = hashlib.sha256(DEV.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     assert digest == MANIFEST["splits"]["dev"]["sha256"]
     assert len(ROWS) == MANIFEST["splits"]["dev"]["tasks"]
-    assert not (V2 / "heldout.jsonl").exists()
+
+
+def test_heldout_split_is_the_frozen_one() -> None:
+    """Published after its first run; its hash was committed before the run."""
+    path = V2 / "heldout.jsonl"
+    digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    assert digest == MANIFEST["splits"]["heldout"]["sha256"]
+    assert len(load_tasks(path)) == MANIFEST["splits"]["heldout"]["tasks"]
 
 
 def test_tasks_are_well_formed() -> None:
