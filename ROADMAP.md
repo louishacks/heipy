@@ -60,8 +60,8 @@
   - Done (wave 3, first part): `swiss-late-interest` (CO 104), `swiss-audit-requirement` (CO 727, 727a), `swiss-depreciation` (ESTV A 1995 rates), `break-even`; tools in `peritus.tools.business`.
   - Done (wave 3, second part): `leasing-or-loan`, `cash-flow-forecast`, `swiss-legal-forms` (facts, no recommendation); tools in `peritus.tools.sme`. Lexicon values now count as found in the request.
   - Done (wave 3, third part): `swiss-payroll-batch` (payslips of a team from a CSV, `payroll.batch`), `accounting-export-summary` (`peritus.tools.ledger`).
-  - Done: `swiss-parental-leave` (maternity and other-parent allowances).
-  - Next: wave 2 rest (purchasing power, communes), PDF payslips, then camt.053 and QR-bill reconciliation.
+  - Done: `swiss-parental-leave` (maternity and other-parent allowances), `swiss-purchasing-power` (CPI).
+  - Next: wave 2 rest (communes), PDF payslips, then camt.053 and QR-bill reconciliation.
 - Skill categories for citizens and companies: feasibility and first wave in [docs/skill-categories.md](docs/skill-categories.md) (housing, work, family, pensions, deadlines first; payroll tables need 2027 values before January).
 - Phase 6 — Web Playground as a skill library ([docs/library.md](docs/library.md)).
   - Done (infrastructure, no UI): `peritus.catalog` (cards, one form per operation generated from the input schema, percentages converted exactly, per-field errors, `peritus form`), `peritus.prefill` (drafts: skill chosen and form filled without running, provenance of every value checked by Python, doubts), `peritus.documents` (CSV filled by Python, PDF text layer read by the model, row/page of each value, `documents` key in `skill.yaml`), `peritus.api` (FastAPI: catalog, forms, pre-fill from a sentence or a file, run on confirmed values with edits recorded).

@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: business
   level: workflow
+  keywords: "amortir amortissement ordinateurs véhicule machine, abschreiben Abschreibung Computer Fahrzeug Maschine, ammortizzare ammortamento computer veicolo macchina, depreciate depreciation computers vehicle machine write off"
 ---
 
 # How much can I depreciate?

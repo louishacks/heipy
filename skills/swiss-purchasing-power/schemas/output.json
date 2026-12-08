@@ -1,0 +1,188 @@
+{
+  "$defs": {
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "amount": {
+      "title": "Amount",
+      "type": "number"
+    },
+    "from_year": {
+      "title": "From Year",
+      "type": "integer"
+    },
+    "to_year": {
+      "title": "To Year",
+      "type": "integer"
+    },
+    "cpi_from": {
+      "description": "Annual mean CPI of from_year (index points).",
+      "title": "Cpi From",
+      "type": "number"
+    },
+    "cpi_to": {
+      "description": "Annual mean CPI of to_year (index points).",
+      "title": "Cpi To",
+      "type": "number"
+    },
+    "equivalent_amount": {
+      "description": "Amount needed in to_year to buy what `amount` bought in from_year.",
+      "title": "Equivalent Amount",
+      "type": "number"
+    },
+    "real_value": {
+      "description": "What `amount` held unchanged is worth in from_year prices.",
+      "title": "Real Value",
+      "type": "number"
+    },
+    "cumulative_inflation": {
+      "description": "cpi_to / cpi_from - 1, decimal: 0.05 = 5 %.",
+      "title": "Cumulative Inflation",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "loss_of_purchasing_power": {
+      "description": "1 - cpi_from / cpi_to, decimal.",
+      "title": "Loss Of Purchasing Power",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "amount",
+    "from_year",
+    "to_year",
+    "cpi_from",
+    "cpi_to",
+    "equivalent_amount",
+    "real_value",
+    "cumulative_inflation",
+    "loss_of_purchasing_power",
+    "method",
+    "caveats",
+    "sources"
+  ],
+  "title": "PurchasingPowerResult",
+  "type": "object"
+}

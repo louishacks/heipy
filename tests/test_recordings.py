@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from peritus import Runtime, SkillRegistry
-from peritus.tools import ToolRegistry, data, finance, stats, swiss
+from peritus.tools import ToolRegistry, data, finance, prices, stats, swiss
 from peritus.tools.gateway import DataGateway
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def replay_runtime() -> Runtime:
     tools = ToolRegistry()
-    for module in (finance, stats, data):
+    for module in (finance, stats, data, prices):
         module.register(tools)
     swiss.register(tools, DataGateway(mode="replay", recordings_dir=ROOT / "recordings"))
     return Runtime(SkillRegistry.discover(ROOT / "skills"), tools, None)
@@ -119,3 +119,15 @@ async def test_gdp_replay(indicator: str, expected: dict) -> None:
     )
     assert result.status == "success", result.error
     assert {y["year"]: y["change"] for y in result.data["years"]} == pytest.approx(expected)
+
+
+async def test_purchasing_power_replay() -> None:
+    result = await replay_runtime().run_skill(
+        "swiss-purchasing-power", {"amount": 1000, "from_year": 2020, "to_year": 2025}
+    )
+    """Chained BFS annual rates 2021-2025 (0.6, 2.8, 2.1, 1.1, 0.2 %) give about 6.9 %."""
+    assert result.status == "success", result.error
+    assert result.data["equivalent_amount"] == 1069.29
+    assert result.data["real_value"] == 935.2
+    assert result.data["cumulative_inflation"] == pytest.approx(0.069291)
+    assert {s.dataset_id for s in result.sources} == {"plkopr"}

@@ -1109,3 +1109,33 @@
   extract: {yearly_income: 90000}
   expect: {daily_allowance: 200, days: 14, total: 2800}
   answer: "You receive CHF {total} in total."
+
+# ----------------------------------------------------------------- swiss-purchasing-power
+# Expected: CPI replies of swiss-snb-mcp recorded on 2026-12-07 (2019-2025).
+- skill: swiss-purchasing-power
+  lang: fr
+  query: "Combien valent aujourd'hui 1000 francs de 2020, selon le pouvoir d'achat en 2025 ?"
+  extract: {amount: 1000, from_year: 2020, to_year: 2025}
+  expect: {equivalent_amount: 1069.29, real_value: 935.2}
+  answer: "Il faut CHF {equivalent_amount} en 2025 pour acheter ce que CHF 1000 achetaient en 2020."
+
+- skill: swiss-purchasing-power
+  lang: de
+  query: "Wie viel Kaufkraft haben 5000 Franken aus dem Jahr 2020 im Jahr 2025 noch?"
+  extract: {amount: 5000, from_year: 2020, to_year: 2025}
+  expect: {equivalent_amount: 5346.46, real_value: 4675.99}
+  answer: "Die 5000 Franken von 2020 sind 2025 noch CHF {real_value} wert."
+
+- skill: swiss-purchasing-power
+  lang: it
+  query: "Quanto vale nel 2025 il potere d'acquisto di 2500 franchi del 2020?"
+  extract: {amount: 2500, from_year: 2020, to_year: 2025}
+  expect: {equivalent_amount: 2673.23, real_value: 2338.0}
+  answer: "Nel 2025 servono CHF {equivalent_amount} per comprare quanto CHF 2500 nel 2020."
+
+- skill: swiss-purchasing-power
+  lang: en
+  query: "What is a salary of 80000 francs from 2020 worth in 2025 in purchasing power?"
+  extract: {amount: 80000, from_year: 2020, to_year: 2025}
+  expect: {equivalent_amount: 85543.32, real_value: 74815.89}
+  answer: "You would need CHF {equivalent_amount} in 2025 to match CHF 80000 of 2020."

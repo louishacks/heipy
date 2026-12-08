@@ -18,6 +18,7 @@ def default_registry() -> ToolRegistry:
         payments,
         payroll,
         pension,
+        prices,
         rent,
         sme,
         stats,
@@ -45,6 +46,7 @@ def default_registry() -> ToolRegistry:
     business.register(registry)
     sme.register(registry)
     ledger.register(registry)
+    prices.register(registry)
     return registry
 
 

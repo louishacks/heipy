@@ -1,0 +1,21 @@
+fr:
+  title: Combien vaut mon argent aujourd'hui ?
+  description: Pouvoir d'achat - ce que vaut aujourd'hui un montant d'une année passée, et combien il faut maintenant pour acheter la même chose, selon l'indice des prix à la consommation (IPC) de l'OFS.
+  fields:
+    amount: Montant (CHF)
+    from_year: Année du montant
+    to_year: Année de comparaison
+de:
+  title: Wie viel ist mein Geld heute wert?
+  description: Kaufkraft - was ein Betrag aus einem früheren Jahr heute wert ist und wie viel man heute für dasselbe braucht, nach dem Landesindex der Konsumentenpreise (LIK) des BFS.
+  fields:
+    amount: Betrag (CHF)
+    from_year: Jahr des Betrags
+    to_year: Vergleichsjahr
+it:
+  title: Quanto vale oggi il mio denaro?
+  description: Potere d'acquisto - quanto vale oggi un importo di un anno passato e quanto serve ora per comprare la stessa cosa, secondo l'indice nazionale dei prezzi al consumo (IPC) dell'UST.
+  fields:
+    amount: Importo (CHF)
+    from_year: Anno dell'importo
+    to_year: Anno di confronto
