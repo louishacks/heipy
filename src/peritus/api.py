@@ -43,6 +43,7 @@ Run with: `uv run --extra api uvicorn peritus.api:app --no-access-log` (configur
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -134,6 +135,22 @@ def _public_form(skill: Skill, form: catalog.Form) -> catalog.Form:
         k: v for k, v in (schema.get("properties") or {}).items() if k not in FILE_FIELDS
     }
     return form.model_copy(update={"fields": fields, "json_schema": schema})
+
+
+def _columns(text: str | None) -> dict[str, str] | None:
+    """The columns chosen by the person, sent as JSON: {"employees/name": "Nom", ...}."""
+    if text is None:
+        return None
+    try:
+        value = json.loads(text)
+    except ValueError as exc:
+        raise HTTPException(422, "columns: not JSON") from exc
+    if not isinstance(value, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) and len(k) <= 200 and len(v) <= 500
+        for k, v in value.items()
+    ):
+        raise HTTPException(422, "columns: an object of strings is expected")
+    return value
 
 
 def _dump(model: BaseModel) -> dict[str, Any]:
@@ -269,15 +286,17 @@ def create_app(
         instruction: Annotated[str | None, Form(max_length=4000)] = None,
         skill: Annotated[str | None, Form()] = None,
         operation: Annotated[str | None, Form()] = None,
+        columns: Annotated[str | None, Form(max_length=20_000)] = None,
     ) -> dict[str, Any]:
         if skill is not None:
             skill_or_404(skill)
+        chosen = _columns(columns)
         data = await file.read(MAX_UPLOAD + 1)
         try:
             # Parsing is CPU-bound (PDF): keep it off the event loop.
             doc = await run_in_threadpool(documents.read_document, file.filename or "upload", data)
             draft = await runtime.prefill_document(
-                doc, instruction=instruction, skill=skill, operation=operation
+                doc, instruction=instruction, skill=skill, operation=operation, columns=chosen
             )
         except (ValueError, InputValidationError) as exc:
             raise HTTPException(422, str(exc)) from exc

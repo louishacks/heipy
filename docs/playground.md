@@ -102,7 +102,3 @@ model is called. Locally:
 uv run python scripts/ui_server.py 8765 &
 cd tests/browser && npm ci && npx playwright install chromium && npm run a11y
 ```
-
-## Not done yet
-
-- Choosing CSV columns by hand when headers do not match field names.
