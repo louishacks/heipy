@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import io
+import re
 import zlib
 from decimal import Decimal
 from pathlib import Path
@@ -41,6 +42,26 @@ TERMINATION = {
     "date": "2027-03-01",
     "property": "Via Nassa 5, 6900 Lugano",
     "end_date": "2027-06-30",
+}
+CONFIRMATION = {
+    "company": CREDITOR,
+    "counterparty": DEBTOR,
+    "auditor": {"name": "Révision Exemple SA", "address": ["Case postale 7", "1002 Lausanne"]},
+    "place": "Lausanne",
+    "date": "2027-01-20",
+    "balance_date": "2026-12-31",
+    "balance": "18400.00",
+    "account": "D-1042",
+    "reply_by": "2027-02-05",
+}
+LIMITED = {
+    "auditor": {"name": "Révision Exemple SA", "address": ["Case postale 7", "1002 Lausanne"]},
+    "company": "Atelier Dupont SA",
+    "company_address": ["Rue du Lac 12", "1003 Lausanne"],
+    "place": "Lausanne",
+    "date": "2027-03-20",
+    "year_end": "2026-12-31",
+    "lead_auditor": "Claire Martin",
 }
 
 
@@ -115,6 +136,92 @@ def test_termination_plural_and_checks() -> None:
         letter_templates.build("lease-termination", {**TERMINATION, "family_home": True})
     with pytest.raises(ValueError, match="end_date"):
         letter_templates.build("lease-termination", {**TERMINATION, "end_date": "2027-01-01"})
+
+
+@pytest.mark.parametrize("lang", ["fr", "de", "it", "en"])
+def test_balance_confirmation(lang: str) -> None:
+    out = letter_templates.build("balance-confirmation", {**CONFIRMATION, "language": lang})
+    text = out.letter.text()
+    assert "18’400.00" in text and "Case postale 7, 1002 Lausanne" in text
+    assert out.letter.sender.name == "Atelier Dupont Sàrl"
+    assert out.letter.signatories == ["Atelier Dupont Sàrl"]
+    assert len(re.findall("_{4,}", out.letter.reply_form[-1])) == 2  # place/date, signature
+    assert out.letter.text().index(out.letter.closing) < out.letter.text().index("[  ]")
+    assert letters.check(out.letter).unsupported_characters == []
+    assert letters.render_pdf(out.letter).startswith(b"%PDF-")
+
+
+def test_balance_confirmation_kinds_and_blank() -> None:
+    receivable = letter_templates.build("balance-confirmation", CONFIRMATION).letter.text()
+    assert "en notre faveur" in receivable and "pas une demande de paiement" in receivable
+    payable = letter_templates.build(
+        "balance-confirmation", {**CONFIRMATION, "kind": "payable"}
+    ).letter.text()
+    assert "en votre faveur" in payable and "demande de paiement" not in payable
+    blank = letter_templates.build(
+        "balance-confirmation", {**CONFIRMATION, "balance": None, "statement_enclosed": True}
+    )
+    assert "18’400" not in blank.letter.text() and "Nous confirmons" not in blank.letter.text()
+    assert blank.letter.enclosures == ["Relevé des postes ouverts"]
+    assert any("blank confirmation" in n for n in blank.notes)
+    with pytest.raises(ValueError, match="reply_by"):
+        letter_templates.build("balance-confirmation", {**CONFIRMATION, "reply_by": "2027-01-20"})
+    with pytest.raises(ValueError, match="balance_date"):
+        letter_templates.build(
+            "balance-confirmation", {**CONFIRMATION, "balance_date": "2027-02-01"}
+        )
+    with pytest.raises(ValueError, match="auditor"):
+        letter_templates.build(
+            "balance-confirmation", {**CONFIRMATION, "auditor": {"name": "Révision SA"}}
+        )
+
+
+@pytest.mark.parametrize("lang", ["fr", "de", "it", "en"])
+def test_limited_audit_report(lang: str) -> None:
+    out = letter_templates.build("limited-audit-report", {**LIMITED, "language": lang})
+    letter = out.letter
+    assert {c.article for c in letters.check(letter).citations} == {"729", "729a"}
+    assert (
+        letter.sender.name == "Révision Exemple SA" and "Atelier Dupont SA" in letter.recipient.name
+    )
+    assert letter.signatories[0].startswith("Claire Martin, ")
+    assert len(letter.enclosures) == 2  # annual accounts and the profit proposal
+    assert letters.render_pdf(letter).startswith(b"%PDF-")
+
+
+def test_limited_audit_report_opinions() -> None:
+    plain = letter_templates.build("limited-audit-report", LIMITED).letter
+    assert "nous n’avons pas rencontré d’élément" in plain.text()
+    assert "réviseur agréé, réviseur responsable" in plain.signatories[0]
+    finding = "Le stock n’a pas été inventorié au 31 décembre 2026."
+    qualified = letter_templates.build(
+        "limited-audit-report",
+        {**LIMITED, "opinion": "qualified", "findings": [finding], "bookkeeping": True},
+    ).letter
+    assert f"– {finding}" in qualified.paragraphs and "À l’exception" in qualified.text()
+    assert "collaboré à la tenue de la comptabilité" in qualified.text()
+    # German and Italian agree the verb with the subject (accounts alone are singular).
+    de = letter_templates.build(
+        "limited-audit-report", {**LIMITED, "language": "de", "profit_proposal": False}
+    ).letter.text()
+    assert "dass die Jahresrechnung nicht Gesetz und Statuten entspricht." in de
+    it = letter_templates.build(
+        "limited-audit-report",
+        {**LIMITED, "language": "it", "opinion": "adverse", "findings": [finding]},
+    ).letter.text()
+    assert "la proposta d’impiego dell’utile di bilancio non sono conformi" in it
+    gmbh = letter_templates.build(
+        "limited-audit-report", {**LIMITED, "legal_form": "gmbh", "over_indebted": True}
+    )
+    assert gmbh.letter.recipient.name.startswith("À l’assemblée des associés de la société")
+    assert {c.article for c in letters.check(gmbh.letter).citations} >= {"725b"}
+    assert any("729c" in n for n in gmbh.notes)
+    with pytest.raises(ValueError, match="findings"):
+        letter_templates.build("limited-audit-report", {**LIMITED, "opinion": "adverse"})
+    with pytest.raises(ValueError, match="qualified or adverse"):
+        letter_templates.build("limited-audit-report", {**LIMITED, "findings": [finding]})
+    with pytest.raises(ValueError, match="year end"):
+        letter_templates.build("limited-audit-report", {**LIMITED, "date": "2026-12-31"})
 
 
 def _letter(**changes: object) -> letters.Letter:
@@ -236,7 +343,12 @@ def client(model: MockAdapter | None = None) -> TestClient:
 def test_api_letters() -> None:
     c = client()
     names = [t["name"] for t in c.get("/letters").json()]
-    assert names == ["payment-reminder", "lease-termination"]
+    assert names == [
+        "payment-reminder",
+        "lease-termination",
+        "balance-confirmation",
+        "limited-audit-report",
+    ]
     r = c.post("/letters/payment-reminder", json={**REMINDER, "level": 2})
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF-")
