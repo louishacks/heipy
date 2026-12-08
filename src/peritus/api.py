@@ -525,6 +525,11 @@ def _app_from_env() -> FastAPI:
     runtime = Runtime.from_env(env)
     if not security.keep_traces:
         runtime.traces_dir = None  # traces hold the person's values: not kept by the API
+    elif runtime.traces_dir and not runtime.traces_key:
+        raise ValueError(
+            "PERITUS_API_KEEP_TRACES needs PERITUS_TRACES_KEY: the API keeps traces only "
+            "encrypted (generate a key with `peritus keygen`)"
+        )
     return create_app(
         runtime,
         cors_origins=origins,

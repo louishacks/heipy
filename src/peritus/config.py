@@ -38,3 +38,22 @@ def load_env(
         for key, value in read_dotenv(dotenv).items():
             env.setdefault(key, value)
     return env
+
+
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def require_tls(url: str, what: str, secure: str = "https", plain: str = "http") -> str:
+    """Return `url` if it is encrypted in transit (`secure` scheme), else raise ValueError.
+
+    The plain scheme is accepted only for this machine (localhost, 127.0.0.1, ::1), where
+    nothing crosses a network.
+    """
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    if parts.scheme == secure and parts.hostname:
+        return url
+    if parts.scheme == plain and parts.hostname in LOCAL_HOSTS:
+        return url
+    raise ValueError(f"{what} must use {secure}:// (or {plain}://localhost on this machine)")

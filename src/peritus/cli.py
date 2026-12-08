@@ -9,7 +9,7 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from peritus import catalog, log
+from peritus import catalog, encryption, log
 from peritus.config import load_env
 from peritus.errors import PeritusError, SkillError
 from peritus.models import adapter_from_env
@@ -44,6 +44,12 @@ def _runtime(skills_dir: Path | None) -> Runtime:
 def _fail(message: str, code: int = 1) -> NoReturn:
     typer.echo(f"error: {message}", err=True)
     raise typer.Exit(code)
+
+
+def _write_trace(path: Path, text: str, key: str | None) -> None:
+    """Write a trace, encrypted when PERITUS_TRACES_KEY is set (it holds the inputs)."""
+    data = text.encode("utf-8")
+    path.write_bytes(encryption.encrypt(data, key) if key else data)
 
 
 def _echo_json(value: Any) -> None:
@@ -148,6 +154,24 @@ def validate(
 
 
 @app.command()
+def keygen() -> None:
+    """Print a new key for PERITUS_TRACES_KEY (encryption of traces at rest)."""
+    typer.echo(encryption.new_key())
+
+
+@app.command()
+def decrypt(path: Path) -> None:
+    """Print an encrypted trace (`*.json.enc`) with the key in PERITUS_TRACES_KEY."""
+    key = (load_env().get(encryption.KEY_ENV) or "").strip()
+    if not key:
+        _fail(f"{encryption.KEY_ENV} is not set")
+    try:
+        typer.echo(encryption.decrypt(path.read_bytes(), key).decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        _fail(str(exc))
+
+
+@app.command()
 def run(
     name: str,
     input: Annotated[
@@ -183,7 +207,7 @@ def run(
     except PeritusError as exc:
         _fail(str(exc))
     if trace:
-        trace.write_text(result.trace.model_dump_json(indent=2), encoding="utf-8")
+        _write_trace(trace, result.trace.model_dump_json(indent=2), rt.traces_key)
     _echo_json(result.model_dump(mode="json", exclude={"trace"}))
     if result.status == "failed":
         raise typer.Exit(2)
@@ -231,7 +255,7 @@ def ask(
     except (PeritusError, ValueError) as exc:
         _fail(str(exc))
     if trace:
-        trace.write_text(result.trace.model_dump_json(indent=2), encoding="utf-8")
+        _write_trace(trace, result.trace.model_dump_json(indent=2), rt.traces_key)
     _echo_json(result.model_dump(mode="json", exclude={"trace"}))
     if result.status == "failed":
         raise typer.Exit(2)

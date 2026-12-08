@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry
+from peritus import Runtime, SkillRegistry, encryption
 from peritus.api import create_app
 from peritus.documents import MAX_COLUMNS, read_document, safe_name
 from peritus.errors import InputValidationError
@@ -182,6 +182,7 @@ def test_security_headers() -> None:
     h = c.get("/skills").headers
     assert h["cache-control"] == "no-store" and h["x-content-type-options"] == "nosniff"
     assert h["referrer-policy"] == "no-referrer"
+    assert h["strict-transport-security"] == "max-age=31536000"
     assert "frame-ancestors 'none'" in h["content-security-policy"]
     assert "content-security-policy" not in c.get("/docs").headers  # Swagger uses a CDN
 
@@ -228,9 +229,14 @@ def test_api_from_env_keeps_no_traces(tmp_path: Path, monkeypatch: pytest.Monkey
     r = TestClient(api._app_from_env()).post("/skills/swiss-vat/run", json=body)
     assert r.status_code == 200, r.text
     assert not traces.exists()
-    monkeypatch.setenv("PERITUS_API_KEEP_TRACES", "1")  # the operator opts in
+    monkeypatch.setenv("PERITUS_API_KEEP_TRACES", "1")  # the operator opts in...
+    with pytest.raises(ValueError, match="PERITUS_TRACES_KEY"):
+        api._app_from_env()  # ...but traces are only kept encrypted
+    monkeypatch.setenv("PERITUS_TRACES_KEY", encryption.new_key())
     TestClient(api._app_from_env()).post("/skills/swiss-vat/run", json=body)
-    assert list(traces.iterdir())
+    saved = list(traces.iterdir())
+    assert saved and all(p.name.endswith(".json.enc") for p in saved)
+    assert b"2026-06-30" not in saved[0].read_bytes()
 
 
 # ------------------------------------------------------------------ uploads
@@ -359,8 +365,8 @@ def test_shared_limiter_in_the_app() -> None:
 
 
 def test_redis_url_is_read_but_never_shown() -> None:
-    s = SecuritySettings.from_env({"PERITUS_API_RATE_LIMIT_REDIS_URL": "redis://:pw@host:6379/0"})
-    assert s.redis_url == "redis://:pw@host:6379/0" and "pw" not in repr(s)
+    s = SecuritySettings.from_env({"PERITUS_API_RATE_LIMIT_REDIS_URL": "rediss://:pw@host:6379/0"})
+    assert s.redis_url == "rediss://:pw@host:6379/0" and "pw" not in repr(s)
     assert "pw" not in str(privacy_info({}, s))
 
 

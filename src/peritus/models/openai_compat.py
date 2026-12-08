@@ -20,6 +20,7 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from peritus.config import require_tls
 from peritus.errors import ModelError, StructuredOutputError
 from peritus.models.base import (
     ModelAdapter,
@@ -63,8 +64,10 @@ class OpenAICompatAdapter(ModelAdapter):
         provider: str = "openai-compatible",
         rate_limit_retries: int = 3,
     ) -> None:
-        if not base_url.startswith("https://") and not base_url.startswith("http://localhost"):
-            raise ModelError("MODEL_BASE_URL must use https:// (or http://localhost for local)")
+        try:
+            require_tls(base_url, "MODEL_BASE_URL")
+        except ValueError as exc:
+            raise ModelError(str(exc)) from None
         self.base_url = base_url.rstrip("/")
         self.model_id = model_id
         self.pricing = pricing

@@ -45,6 +45,8 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from peritus.config import require_tls
+
 Scope = dict[str, Any]
 Message = dict[str, Any]
 Receive = Callable[[], Awaitable[Message]]
@@ -76,6 +78,8 @@ HEADERS = [
     (b"referrer-policy", b"no-referrer"),
     (b"x-frame-options", b"DENY"),
     (b"cross-origin-resource-policy", b"same-origin"),
+    # Browsers apply it only on HTTPS responses: harmless on http://localhost.
+    (b"strict-transport-security", b"max-age=31536000"),
 ]
 
 
@@ -90,6 +94,14 @@ def _int(env: Mapping[str, str], key: str, default: int) -> int:
     if value < 0:
         raise ValueError(f"{key} must be >= 0")
     return value
+
+
+def _redis_url(raw: str) -> str | None:
+    """Redis over TLS (`rediss://`), or plain only on this machine (localhost, unix socket)."""
+    url = raw.strip()
+    if not url or url.startswith("unix://"):
+        return url or None
+    return require_tls(url, "PERITUS_API_RATE_LIMIT_REDIS_URL", "rediss", "redis")
 
 
 def _flag(env: Mapping[str, str], key: str) -> bool:
@@ -133,7 +145,7 @@ class SecuritySettings:
             keep_traces=_flag(env, "PERITUS_API_KEEP_TRACES"),
             embed_origins=_origins(env.get("PERITUS_EMBED_ORIGINS") or ""),
             public_runs=_flag(env, "PERITUS_API_PUBLIC_RUNS"),
-            redis_url=(env.get("PERITUS_API_RATE_LIMIT_REDIS_URL") or "").strip() or None,
+            redis_url=_redis_url(env.get("PERITUS_API_RATE_LIMIT_REDIS_URL") or ""),
         )
 
     @property

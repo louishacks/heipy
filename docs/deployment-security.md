@@ -15,7 +15,7 @@ All optional, read from the environment or `.env` (see `.env.example`).
 | `PERITUS_API_RUN_RATE_LIMIT` | 30 | When a model is configured: requests per minute per client on `/skills/{name}/run` and `/share/open`, which call it for explanations. |
 | `PERITUS_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
 | `PERITUS_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
-| `PERITUS_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL may hold a password: it is never shown. |
+| `PERITUS_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL must be `rediss://` (TLS) unless Redis is on this machine; it may hold a password and is never shown. |
 | `PERITUS_API_KEEP_TRACES` | off | When on, run traces (with the person's values) are written to `PERITUS_TRACES_DIR`. Leave off in production. |
 | `PERITUS_API_CORS_ORIGINS` | empty | Browser origins allowed to call the API from another origin. Not needed when the Playground is served by the API itself. |
 | `PERITUS_EMBED_ORIGINS` | empty | Sites allowed to frame `/embed/*` (the widget). See [web-pages.md](web-pages.md). |
@@ -31,8 +31,9 @@ A client is identified by its API key when keys are configured, otherwise by its
 1. Host in Switzerland if you promise it in the privacy notice, including backups and
    the temporary directory. Mount the temporary directory as tmpfs so spooled uploads
    never reach a persistent disk.
-2. Terminate TLS at a reverse proxy and redirect HTTP to HTTPS. Add
-   `Strict-Transport-Security` there.
+2. Terminate TLS at a reverse proxy and redirect HTTP to HTTPS. The API already sends
+   `Strict-Transport-Security`. Turn on disk or volume encryption on the host (see
+   [encryption.md](encryption.md)).
 3. Run uvicorn without access logs, and pass the proxy's address so rate limits see real
    clients:
 
@@ -55,6 +56,7 @@ A client is identified by its API key when keys are configured, otherwise by its
 6. Set `PERITUS_API_KEYS` for a private deployment. For an open, free service without
    accounts, leave it empty and rely on the rate limits and the budget cap.
 7. Never set `PERITUS_API_KEEP_TRACES` in production; leave `PERITUS_TRACES_DIR` empty.
+   If you must keep traces, the API requires `PERITUS_TRACES_KEY` and writes them encrypted.
 8. Keep secrets in the host's secret store or a `.env` readable only by the service user,
    never in Git or in the frontend.
 9. Publish the privacy notice ([privacy-notice.md](privacy-notice.md)) with the operator's
@@ -66,7 +68,8 @@ A client is identified by its API key when keys are configured, otherwise by its
   package writes them to disk.
 - The package logs no request content. Model keys are redacted from traces.
 - Responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and a Content-Security-Policy
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`,
+  `Strict-Transport-Security: max-age=31536000` and a Content-Security-Policy
   limited to the server's own origin (not on `/docs` and `/redoc`, which load Swagger and
   ReDoc from a CDN).
 - `GET /privacy` reports what the server keeps and where content goes, from the settings
