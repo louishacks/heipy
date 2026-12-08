@@ -2108,6 +2108,7 @@
   extract: {year: 2026, booked_wages: 250000, ahv_wages: 250000, alv_wages: 250000, booked_contributions: 33000}
   expect: {result: 0, expected_contributions: 32000, contribution_difference: 1000}
   answer: "The contributions difference is CHF {contribution_difference}."
+
 # ----------------------------------------------------------------- probability
 - skill: probability
   lang: fr
