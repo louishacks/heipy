@@ -40,6 +40,11 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Routing after benchmark v2, round 2** ([docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md#round-2-routing-scope-and-data-cache)):
+  the model picks among 5 skills chosen by a weighted word shortlist (reference skill
+  shortlisted for all 653 benchmark requests, 7 missed before with 12 candidates); subjects
+  no skill covers are declined before any model call; `PERITUS_MCP_MODE=cache` for data.
+
 - **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
   ([docs/benchmarks.md](docs/benchmarks.md#the-benchmark-page)).

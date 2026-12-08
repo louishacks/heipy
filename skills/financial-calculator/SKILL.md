@@ -7,7 +7,7 @@ metadata:
   version: "0.3.0"
   category: finance
   level: workflow
-  keywords: "intérêts composés capital épargne placement valeur future inflation rendement taux croissance, Zinseszins Kapital sparen Anlage Endwert Teuerung Rendite Zins Wachstum, interesse composto capitale risparmio investimento valore futuro inflazione rendimento crescita, crédit prêt mensualité trimestriel, Kredit Darlehen Monatsrate vierteljährlich verzinst, prestito credito rata trimestrale, loan credit instalment quarterly savings investment interest"
+  keywords: "intérêts composés capital épargne placement valeur future inflation rendement taux croissance, Zinseszins Kapital sparen Anlage Endwert Teuerung Rendite Zins Wachstum, interesse composto capitale risparmio investimento valore futuro inflazione rendimento crescita, crédit prêt mensualité trimestriel, Kredit Darlehen Monatsrate vierteljährlich verzinst, prestito credito rata trimestrale, loan credit instalment quarterly savings investment interest, valeur actuelle actualiser taux d'actualisation pouvoir d'achat futur versement, Barwert abzinsen Diskontsatz Kaufkraft künftig einzahlen Einzahlung, valore attuale attualizzare tasso di sconto potere d'acquisto futuro versamento, present value discount rate future purchasing power deposit, combien à la fin au bout de ans devient pour cent, am Ende nach Jahren wird Prozent, alla fine dopo anni diventa per cento, at the end after years become percent"
 ---
 
 # Financial Calculator

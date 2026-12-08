@@ -7,7 +7,7 @@ metadata:
   version: "0.1.0"
   category: statistics
   level: workflow
-  keywords: "statistique moyenne médiane écart-type corrélation régression comparer groupes, Statistik Mittelwert Median Standardabweichung Korrelation Regression Gruppen vergleichen, statistica media mediana deviazione correlazione regressione confrontare gruppi, pente droite moindres carrés, Steigung Regressionsgerade kleinste Quadrate, pendenza retta minimi quadrati, slope least squares mean median average"
+  keywords: "statistique moyenne médiane écart-type corrélation régression comparer groupes, Statistik Mittelwert Median Standardabweichung Korrelation Regression Gruppen vergleichen, statistica media mediana deviazione correlazione regressione confrontare gruppi, pente droite moindres carrés, Steigung Regressionsgerade kleinste Quadrate, pendenza retta minimi quadrati, slope least squares mean median average, Durchschnitt durchschnittlich, valeur moyenne, valore medio, arithmetic mean"
 ---
 
 # Statistical Analysis

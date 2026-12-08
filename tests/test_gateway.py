@@ -66,6 +66,19 @@ async def test_record_then_replay_without_the_server(tmp_path):
     assert replayed == recorded
 
 
+async def test_cache_mode_calls_only_for_what_is_not_recorded(tmp_path):
+    calls: list[str] = []
+    first = await gateway(tmp_path, McpMode.CACHE, calls).call("fake", "population", ARGS)
+    assert calls == ["fake"]  # nothing recorded yet: the server is called, the answer saved
+    again = await gateway(tmp_path, McpMode.CACHE, calls).call("fake", "population", ARGS)
+    assert calls == ["fake"] and again == first  # the second run reads the recording
+    other = {"params": {"region": "Genève"}}
+    recs = await gateway(tmp_path, McpMode.CACHE, calls).call_many(
+        "fake", "population", [ARGS, other]
+    )
+    assert calls == ["fake", "fake"] and recs[0] == first and recs[1].result["region"] == "Genève"
+
+
 async def test_replay_fails_clearly_when_nothing_was_recorded(tmp_path):
     with pytest.raises(ToolError, match="No recording"):
         await gateway(tmp_path, McpMode.REPLAY).call("fake", "population", ARGS)
@@ -93,7 +106,7 @@ def test_from_env(monkeypatch, tmp_path):
     gw = DataGateway.from_env()
     assert gw.mode is McpMode.REPLAY and gw.recordings_dir == tmp_path
     monkeypatch.setenv("PERITUS_MCP_MODE", "sometimes")
-    with pytest.raises(ToolError, match="live, record or replay"):
+    with pytest.raises(ToolError, match="live, record, replay or cache"):
         DataGateway.from_env()
 
 

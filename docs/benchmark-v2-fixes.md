@@ -65,3 +65,49 @@ Notes:
 These counts say the checks are less strict where they should be and not looser where
 they must not be. They do not say how often a model now asks instead of guessing: that
 needs a live run on a new held-out set.
+
+## Round 2: routing, scope and data cache
+
+Still offline, still on tasks that are no longer blind. Measured on every committed request
+that names a reference skill: the 332 v2 value tasks, plus 321 requests of the older task
+sets and of the end-to-end cases (`tests/test_shortlist.py`).
+
+1. **The model picks among 5 skills, not 12.** The shortlist used to count shared words, so
+   skills with long descriptions and many translations came first ("CHF" alone pulled up the
+   exchange-rate skill). It now weighs each word by how few skills have it, counts the words
+   of a skill's name, title and keywords double, reads German compounds ("Jahresteuerung"
+   holds "Teuerung") and ignores currency words. Keywords were added to five skills
+   (sums and shares, "Durchschnitt", "tredicesima", "LIK", present value and short
+   compound-interest requests).
+2. **Subjects no skill covers are declined by Python**, before any model call: income,
+   wealth and property taxes (withholding tax included), customs, share prices, weather,
+   unemployment benefits, minimum wages (`routing.OUT_OF_SCOPE`). A model offered the
+   closest skill tends to answer with it (v2-abs-11, a silent error).
+3. **`PERITUS_MCP_MODE=cache`** answers from a recording when there is one and records
+   what is missing, so a rerun no longer waits on BFS STAT-TAB for data it already has
+   (v2-data-19 failed on a 25 s timeout).
+
+| Check | Before | After |
+|---|---|---|
+| Reference skill not shortlisted, v2 (332), 12 candidates | 5 | 0 |
+| Reference skill not shortlisted, v2 (332), 5 candidates | 18 | 0 |
+| Reference skill not shortlisted, v2 (332), 3 candidates | 30 | 0 |
+| Reference skill not shortlisted, other requests (321), 12 candidates | 2 | 0 |
+| Reference skill not shortlisted, other requests (321), 5 candidates | 12 | 0 |
+| Decline tasks declined by Python, all sets | 0 / 50 | 9 / 50 |
+| Requests with an answer declined by Python, all sets | 0 | 0 |
+
+Notes:
+
+- The keywords were chosen after looking at the misses, on the v2 set and on the older
+  sets, so these counts are not independent. What they show is that the shortlist is no
+  longer the bottleneck: a skill the model never sees cannot be chosen, and before, 7 of
+  653 requests (12 candidates) were lost that way whatever the model did.
+- Fewer candidates should make Apertus's choice easier and its prompt shorter; whether it
+  does is a live question for the next held-out run.
+- The other 41 decline tasks are mostly forecasts, missing data and advice (cheapest health
+  insurer, unfair dismissal). They are left to the model and
+  to the existing checks (a year the request names and the data lacks makes the tool fail,
+  a year left out leaves a number unused).
+- The cross-check of units and periods (monthly or yearly LAMal premium and salary) was
+  already done by the lexicons and the guided re-extraction of round 1; nothing was added.

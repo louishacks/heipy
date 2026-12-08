@@ -109,7 +109,9 @@ uv run peritus bench run --tasks <path>/heldout.jsonl --config apertus=.env --co
 ```
 
 Data tasks need live data (`PERITUS_MCP_MODE=record` or `live`); BFS STAT-TAB can take
-about two minutes to answer.
+about two minutes to answer. With `PERITUS_MCP_MODE=cache`, answers already recorded are read from
+`recordings/` and only the missing ones are fetched (and saved), so a run started again after
+a timeout does not wait for the same server twice.
 
 ## Cost estimate (to be approved before any paid run)
 

@@ -7,7 +7,7 @@ metadata:
   version: "0.2.0"
   category: swiss-data
   level: workflow
-  keywords: "inflation renchérissement chômage PIB croissance économie, Teuerung Inflation Arbeitslosenquote Arbeitslosigkeit BIP Bruttoinlandprodukt Wirtschaftswachstum, inflazione disoccupazione PIL prodotto interno lordo crescita economia, unemployment GDP economy"
+  keywords: "inflation renchérissement chômage PIB croissance économie, Teuerung Inflation Arbeitslosenquote Arbeitslosigkeit BIP Bruttoinlandprodukt Wirtschaftswachstum, inflazione disoccupazione PIL prodotto interno lordo crescita economia, unemployment GDP economy, Jahresteuerung Landesindex der Konsumentenpreise LIK, indice des prix à la consommation IPC renchérissement annuel, indice dei prezzi al consumo IPC rincaro annuo, consumer price index CPI annual inflation"
 ---
 
 # Swiss Economic Indicators
