@@ -151,6 +151,9 @@ of each phase is in the git log and in the linked docs.
 - **CSV columns chosen by the person** (2026-12-08): when the headers of a CSV or Excel file do
   not name the fields, the person picks the column of each value from a preview, then Python
   reads the cells (`status: "columns"` drafts, `columns` on `/prefill/document`); no model.
+- **Small UX fixes** (2026-12-08): large amounts grouped in form inputs (25'000), operations in
+  two even columns on phones, full-width title and description in the Skill Creator, and the
+  categories physics, chemistry and biology for community skills.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
