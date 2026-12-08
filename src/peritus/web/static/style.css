@@ -192,6 +192,13 @@ input[type=checkbox], input[type=radio] { width: 1.15rem; height: 1.15rem; accen
 .ops legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
 .op { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .8rem; cursor: pointer; min-height: 44px; }
 .op:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+/* On a phone the operations sit in two even columns instead of a ragged pile. */
+@media (max-width: 640px) {
+  fieldset.ops { display: grid; grid-template-columns: 1fr 1fr; }
+  fieldset.ops > legend { grid-column: 1 / -1; }
+  .op { line-height: 1.25; }
+  .op input { flex: none; }
+}
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem 1.25rem; }
 .advanced { grid-column: 1 / -1; border-top: 1px solid var(--line, #ddd); padding-top: .75rem; }
 .advanced > summary { cursor: pointer; font-weight: 600; padding: .35rem 0; }
@@ -352,6 +359,9 @@ body.embed .panel { border: 0; padding: 0; box-shadow: none; background: none; }
 fieldset.panel.item { border: 1px solid var(--line); margin: 0 0 1rem; }
 fieldset.panel.item > legend { font-weight: 700; padding: 0 .35rem; }
 .langs4 { margin-top: .75rem; }
+/* The page's language takes the whole width: titles and descriptions are sentences. */
+fieldset.langs4 > .field { grid-column: 1 / -1; }
+.langs4 .other-langs[open] > .field { grid-column: auto; }
 .fields.one { grid-template-columns: 1fr; margin-top: .75rem; }
 .item-row { border-top: 1px dashed var(--line); padding-top: .75rem; margin-top: .75rem; }
 ul.problems { margin: .25rem 0 0; padding-left: 1.2rem; }

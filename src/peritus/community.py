@@ -70,7 +70,9 @@ MAX_TESTS = 30
 MAX_REVIEW_MONTHS = 18  # review_by at most this far after checked_on
 Category = Literal[
     "accounting",
+    "biology",
     "business",
+    "chemistry",
     "dates",
     "family",
     "finance",
@@ -80,6 +82,7 @@ Category = Literal[
     "law",
     "math",
     "pensions",
+    "physics",
     "statistics",
     "work",
 ]

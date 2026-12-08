@@ -819,7 +819,7 @@ function renderField(field, value, path, draft) {
     control = h("select", { ...common, "data-type": "choice" }, options);
     control._choices = field.choices || [];
   } else if (field.type === "number" || field.type === "integer") {
-    control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtInput(initial), "data-type": field.type });
+    control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtAmountInput(initial), "data-type": field.type });
   } else if (field.type === "date") {
     control = h("input", { ...common, type: "date", value: initial ?? "", "data-type": "date" });
   } else if (field.type === "text_list") {
@@ -842,6 +842,12 @@ function renderField(field, value, path, draft) {
     desc,
     err,
   );
+}
+
+// A large amount reads better grouped (25'000); parseNumber reads it back as typed.
+function fmtAmountInput(v) {
+  if (typeof v !== "number" || Math.abs(v) < 10000) return fmtInput(v);
+  return new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 10, useGrouping: true }).format(v);
 }
 
 function fmtInput(v) {
