@@ -45,7 +45,8 @@ def test_translations_cover_every_field_and_operation(skill: Skill) -> None:
                 missing.extend(
                     f"{lang}: choice {c!r} of {path}"
                     for c in f.choices or []
-                    if str(c) not in tr.choices
+                    # numbers (1, 3, 12 months) read the same in every language
+                    if str(c) not in tr.choices and not isinstance(c, int | float)
                 )
                 if f.fields:
                     walk(f.fields, f"{path}.")

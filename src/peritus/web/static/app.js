@@ -47,6 +47,11 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
+// Only http(s) links are made clickable: never javascript:, data: or other schemes.
+function isWebUrl(v) {
+  return typeof v === "string" && /^https?:\/\/[^\s]+$/i.test(v);
+}
+
 function t(key, vars) {
   let s = state.dict[key] ?? state.fallback[key] ?? key;
   for (const [k, v] of Object.entries(vars || {})) s = s.replaceAll(`{${k}}`, String(v));
@@ -962,7 +967,7 @@ function renderValue(v, depth = 0, key = "") {
   if (typeof v === "number") return h("span", { class: "num" }, fmtNumber(v));
   if (typeof v === "boolean") return t(v ? "common.yes" : "common.no");
   if (typeof v === "string") {
-    if (/^https?:\/\//.test(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
+    if (isWebUrl(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
     return v;
   }
   if (Array.isArray(v)) {
@@ -1228,7 +1233,7 @@ function renderLetterPreview(out) {
       l.enclosures && l.enclosures.length ? h("p", {}, `${l.enclosures_label}: ${l.enclosures.join(", ")}`) : null,
     ),
     check.citations && check.citations.length
-      ? h("div", { class: "sources" }, h("h3", {}, t("letters.citations")), h("ul", {}, check.citations.map((c) => h("li", {}, h("a", { href: c.url, rel: "noopener noreferrer", target: "_blank" }, `art. ${c.article} ${c.code}`), c.title ? ` — ${c.title}` : ""))))
+      ? h("div", { class: "sources" }, h("h3", {}, t("letters.citations")), h("ul", {}, check.citations.map((c) => h("li", {}, isWebUrl(c.url) ? h("a", { href: c.url, rel: "noopener noreferrer", target: "_blank" }, `art. ${c.article} ${c.code}`) : `art. ${c.article} ${c.code}`, c.title ? ` — ${c.title}` : ""))))
       : null,
     out.notes && out.notes.length ? h("div", {}, h("h3", {}, t("letters.notes")), h("ul", {}, out.notes.map((n) => h("li", {}, n)))) : null,
   );
@@ -1275,7 +1280,8 @@ async function renderShare(main, token) {
   main.replaceChildren(h("p", { class: "notice" }, t("common.loading")));
   let opened;
   try {
-    opened = await api("/share/open", { json: { token, explain: Boolean(state.health && state.health.model) } });
+    // No explanation by default: the values come from the link, unchecked. "Explain simply" stays available.
+    opened = await api("/share/open", { json: { token, explain: false } });
   } catch (err) {
     main.replaceChildren(h("h1", {}, t("share.invalid")), h("p", { class: "notice error" }, err.message), h("p", {}, h("a", { href: "#/" }, t("common.back"))));
     focusHeading(main);
@@ -1348,7 +1354,7 @@ function renderSources(sources) {
               .filter(Boolean)
               .join(" · "),
           ),
-          s.url ? h("a", { href: s.url, rel: "noopener noreferrer", target: "_blank", class: "source-url" }, s.url) : null,
+          s.url ? (isWebUrl(s.url) ? h("a", { href: s.url, rel: "noopener noreferrer", target: "_blank", class: "source-url" }, s.url) : h("span", { class: "source-url" }, s.url)) : null,
         ),
       ),
     ),

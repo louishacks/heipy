@@ -29,7 +29,7 @@ Last reviewed: 2026-12-07.
 
 | # | Threat | Control | Where |
 |---|---|---|---|
-| T1 | Anonymous abuse of model-backed routes to spend the budget | Lower per-client limit on `/prefill*` (default 10/min), budget cap that refuses calls once reached, optional API keys | `peritus.security`, `models/budget.py` |
+| T1 | Anonymous abuse of model-backed routes to spend the budget | Lower per-client limit on `/prefill*` (default 10/min) and on runs and opened share links when a model is configured (30/min), budget cap that refuses calls once reached, optional API keys | `peritus.security`, `models/budget.py` |
 | T2 | Flooding any route | Per-client sliding-window limit (default 120/min, public files 600/min), 429 + `Retry-After` | `peritus.security` |
 | T3 | Huge bodies or uploads exhausting memory or disk | 413 above 11 MB, counted while receiving (not trusting Content-Length); file read capped at 10 MB | `peritus.security`, `api.py` |
 | T4 | Malicious PDF (decompression bomb, deep nesting, parser crash) | Text layer only via pypdf (with its stream-size limits), 50 pages, 2 M characters, any parser error becomes a 422, parsing off the event loop | `documents.py` |
@@ -42,13 +42,17 @@ Last reviewed: 2026-12-07.
 | T11 | Cross-site attacks on the Playground | CSP limited to the server's own origin, `frame-ancestors 'none'`, `nosniff`, `no-referrer`; CORS only for configured origins; API key kept in `sessionStorage` by the UI | `security.py` |
 | T12 | Brute force of API keys | Keys of at least 24 characters, constant-time comparison, rate limit applies before routes | `security.py` |
 | T13 | Vulnerable or compromised dependency | Lock file with hashes, pip-audit weekly and on lock changes, Dependabot, pinned and checksummed gitleaks in CI | `.github/` |
+| T15 | Injection into exported files (`.ics` properties, PDF actions) | `.ics` values escaped with every line break and control character handled, `source_url` plain https; letters through fpdf2 (escaped strings), bounded text | `ics.py`, `letters.py`, [security-review-2026-12.md](security-review-2026-12.md) |
+| T16 | Edited share links (values, skill, date) shown as a result on the operator's site | Values validated and recomputed, no explanation by default, the page says the values come from the link | `share.py`, `api.py`, Playground |
 | T14 | Wrong result presented as verified | Independent recomputation (`verify.py`), dated and sourced rule tables, `retrieved`/`computed`/`generated` separation | `verify.py`, `rules.py`, `result.py` |
 
 ## Known limits (accepted for now)
 
-- Rate limits live in one process's memory. Several workers or replicas each count on
-  their own, and a restart resets them. A shared store (Redis) or a limit at the reverse
-  proxy is needed for a multi-instance deployment.
+- By default rate limits live in one process's memory: several workers or replicas each
+  count on their own, and a restart resets them. Set `PERITUS_API_RATE_LIMIT_REDIS_URL`
+  to share them; the Redis limiter fails open when Redis is down (the budget cap still
+  bounds model spending) and its fixed window can let up to twice the limit through
+  around a minute boundary.
 - Behind a reverse proxy, the client address is the proxy's unless uvicorn runs with
   `--proxy-headers --forwarded-allow-ips=<proxy address>`. Without it, all visitors share
   one rate-limit bucket.
