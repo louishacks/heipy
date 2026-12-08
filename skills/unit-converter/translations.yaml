@@ -1,0 +1,63 @@
+fr:
+  title: Convertisseur d'unités
+  description: Conversion d'unités avec des facteurs exacts (longueurs, volumes, masses, vitesses, températures, énergie, puissance, pression, consommation de carburant et d'électricité, mesures de cuisine), consommation d'un appareil et recettes adaptées au nombre de portions.
+  operations:
+    convert: Convertir une valeur
+    energy_use: Consommation d'un appareil
+    recipe: Adapter une recette
+  fields:
+    value: Valeur
+    unit: Unité
+    from_unit: {label: Unité de départ, description: "Telle qu'écrite, par ex. km/h, pouces, L/100 km."}
+    to_unit: {label: Unité voulue}
+    power: {label: Puissance, description: "Par ex. 2 kW ou 60 W."}
+    hours_per_day: Heures par jour
+    days: Jours
+    price_per_kwh: {label: Prix par kWh (CHF)}
+    ingredients: Ingrédients
+    name: Nom
+    servings: Portions de la recette
+    target_servings: Portions voulues
+    metric: {label: Ajouter mL et g, description: "Convertit tasses, cuillères US, onces et livres."}
+de:
+  title: Einheitenumrechner
+  description: Umrechnung von Einheiten mit exakten Faktoren (Länge, Volumen, Masse, Geschwindigkeit, Temperatur, Energie, Leistung, Druck, Treibstoff- und Stromverbrauch, Küchenmasse), Verbrauch eines Geräts und Rezepte für eine andere Anzahl Portionen.
+  operations:
+    convert: Wert umrechnen
+    energy_use: Verbrauch eines Geräts
+    recipe: Rezept anpassen
+  fields:
+    value: Wert
+    unit: Einheit
+    from_unit: {label: Ausgangseinheit, description: "Wie geschrieben, z. B. km/h, Zoll, L/100 km."}
+    to_unit: {label: Gewünschte Einheit}
+    power: {label: Leistung, description: "Z. B. 2 kW oder 60 W."}
+    hours_per_day: Stunden pro Tag
+    days: Tage
+    price_per_kwh: {label: Preis pro kWh (CHF)}
+    ingredients: Zutaten
+    name: Name
+    servings: Portionen im Rezept
+    target_servings: Gewünschte Portionen
+    metric: {label: mL und g ergänzen, description: "Rechnet Tassen, US-Löffel, Unzen und Pfund um."}
+it:
+  title: Convertitore di unità
+  description: Conversione di unità con fattori esatti (lunghezze, volumi, masse, velocità, temperature, energia, potenza, pressione, consumo di carburante e di elettricità, misure di cucina), consumo di un apparecchio e ricette adattate al numero di porzioni.
+  operations:
+    convert: Convertire un valore
+    energy_use: Consumo di un apparecchio
+    recipe: Adattare una ricetta
+  fields:
+    value: Valore
+    unit: Unità
+    from_unit: {label: Unità di partenza, description: "Come scritta, ad es. km/h, pollici, L/100 km."}
+    to_unit: {label: Unità voluta}
+    power: {label: Potenza, description: "Ad es. 2 kW o 60 W."}
+    hours_per_day: Ore al giorno
+    days: Giorni
+    price_per_kwh: {label: Prezzo per kWh (CHF)}
+    ingredients: Ingredienti
+    name: Nome
+    servings: Porzioni della ricetta
+    target_servings: Porzioni volute
+    metric: {label: Aggiungere mL e g, description: "Converte tazze, cucchiai US, once e libbre."}

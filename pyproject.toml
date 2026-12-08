@@ -21,6 +21,8 @@ dependencies = [
     "fpdf2>=2.8",
     "cryptography>=44",  # encryption at rest of run traces (peritus.encryption)
     "sympy>=1.14,<2",  # symbolic maths (peritus.tools.symbolic); never given raw text
+    "pint>=0.24,<1",
+    "schwifty>=2025.1",
 ]
 
 [project.scripts]

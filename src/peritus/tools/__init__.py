@@ -16,12 +16,14 @@ def default_registry() -> ToolRegistry:
         chem,
         closing,
         company,
+        conversion,
         data,
         employment,
         family,
         finance,
         formula,
         household,
+        iban,
         kinetics,
         lab,
         law,
@@ -51,6 +53,8 @@ def default_registry() -> ToolRegistry:
     calc.register(registry)
     symbolic.register(registry)
     physics.register(registry)
+    conversion.register(registry)
+    iban.register(registry)
     chem.register(registry)
     lab.register(registry)
     bio.register(registry)

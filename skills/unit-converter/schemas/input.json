@@ -1,0 +1,223 @@
+{
+  "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The number as written.",
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "description": "The unit as written.",
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
+    "ConvertOp": {
+      "additionalProperties": false,
+      "description": "A value from one unit to another.",
+      "properties": {
+        "operation": {
+          "const": "convert",
+          "title": "Operation",
+          "type": "string"
+        },
+        "value": {
+          "description": "The number to convert.",
+          "title": "Value",
+          "type": "number"
+        },
+        "from_unit": {
+          "description": "Its unit, as written.",
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "From Unit",
+          "type": "string"
+        },
+        "to_unit": {
+          "description": "The unit asked for.",
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "To Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "value",
+        "from_unit",
+        "to_unit"
+      ],
+      "title": "ConvertOp",
+      "type": "object"
+    },
+    "EnergyOp": {
+      "additionalProperties": false,
+      "description": "Energy (kWh) and cost of a device from its power and running time.",
+      "properties": {
+        "operation": {
+          "const": "energy_use",
+          "title": "Operation",
+          "type": "string"
+        },
+        "power": {
+          "$ref": "#/$defs/Amount",
+          "description": "Power of the device, e.g. 2 kW or 60 W."
+        },
+        "hours_per_day": {
+          "description": "Hours of use per day.",
+          "exclusiveMinimum": 0,
+          "maximum": 24,
+          "title": "Hours Per Day",
+          "type": "number"
+        },
+        "days": {
+          "default": 1,
+          "description": "Number of days.",
+          "exclusiveMinimum": 0,
+          "maximum": 3660,
+          "title": "Days",
+          "type": "number"
+        },
+        "price_per_kwh": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Electricity price in CHF per kWh.",
+          "title": "Price Per Kwh"
+        }
+      },
+      "required": [
+        "operation",
+        "power",
+        "hours_per_day"
+      ],
+      "title": "EnergyOp",
+      "type": "object"
+    },
+    "Ingredient": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "description": "Quantity in the original recipe.",
+          "minimum": 0,
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 30,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit as written; None for pieces (3 eggs).",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "Ingredient",
+      "type": "object"
+    },
+    "RecipeOp": {
+      "additionalProperties": false,
+      "description": "A recipe scaled to another number of servings.",
+      "properties": {
+        "operation": {
+          "const": "recipe",
+          "title": "Operation",
+          "type": "string"
+        },
+        "ingredients": {
+          "items": {
+            "$ref": "#/$defs/Ingredient"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Ingredients",
+          "type": "array"
+        },
+        "servings": {
+          "description": "Servings of the original recipe.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Servings",
+          "type": "number"
+        },
+        "target_servings": {
+          "description": "Servings wanted.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Target Servings",
+          "type": "number"
+        },
+        "metric": {
+          "default": false,
+          "description": "Also give cups, US spoons, ounces and pounds in mL and g.",
+          "title": "Metric",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation",
+        "ingredients",
+        "servings",
+        "target_servings"
+      ],
+      "title": "RecipeOp",
+      "type": "object"
+    }
+  },
+  "description": "One conversion, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "convert": "#/$defs/ConvertOp",
+      "energy_use": "#/$defs/EnergyOp",
+      "recipe": "#/$defs/RecipeOp"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ConvertOp"
+    },
+    {
+      "$ref": "#/$defs/EnergyOp"
+    },
+    {
+      "$ref": "#/$defs/RecipeOp"
+    }
+  ],
+  "title": "ConvertInput"
+}
