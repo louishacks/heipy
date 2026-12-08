@@ -67,3 +67,10 @@ lexicon:
     terms: [salaire mensuel, brut mensuel, mensuel brut, par mois,
             Monatslohn, Monatsgehalt, Bruttomonatslohn, Monatsbruttolohn, pro Monat, monatlich,
             monthly, per month, a month, salario mensile, stipendio mensile, al mese]
+
+# Routing (peritus.routing): withholding and income tax are not payroll deductions this
+# skill computes.
+routing:
+  exclude: [impôt à la source, impôts à la source, Quellensteuer*, imposta alla fonte,
+            imposte alla fonte, withholding tax, source tax, impôt sur le revenu,
+            Einkommenssteuer*, imposta sul reddito, income tax]

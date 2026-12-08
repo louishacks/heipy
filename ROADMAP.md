@@ -8,10 +8,10 @@ of each phase is in the git log and in the linked docs.
 
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
-  [docs/benchmark-v2.md](docs/benchmark-v2.md). Next: ask instead of answering when a needed
-  fact is missing (about half of the clarification traps still get an answer), fix false
-  rejections of the number check (Italian thousands, implied values), then measure on a new
-  held-out set.
+  [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
+  for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
+  were measured offline only. Next: a new held-out set written before any result; the goal is a
+  silent error rate under 3 %.
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).

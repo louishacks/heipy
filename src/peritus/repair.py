@@ -35,7 +35,7 @@ _DIGIT_RUN = re.compile(
 )
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[  ]?[A-Z0-9]){11,30}\b")
 _RF = re.compile(r"\bRF\d{2}(?:[  ]?[A-Z0-9]){1,21}\b", re.I)
-_PLURAL = r"(?:s|es|n|en|e|er|i)?"
+PLURAL = r"(?:s|es|n|en|e|er|i)?"
 
 
 class LexiconEntry(BaseModel):
@@ -106,7 +106,7 @@ def _term_pattern(term: str) -> re.Pattern[str]:
     `Buch` does not match `Buchhaltung`."""
     if term[:1].isupper() and len(term) >= 5 and term.isalpha():
         return re.compile(r"(?<!\w)" + re.escape(term), re.I)
-    return re.compile(r"(?<!\w)" + re.escape(term) + _PLURAL + r"(?!\w)", re.I)
+    return re.compile(r"(?<!\w)" + re.escape(term) + PLURAL + r"(?!\w)", re.I)
 
 
 def lexicon_matches(entries: list[LexiconEntry], query: str) -> dict[str, tuple[Any, str]]:
@@ -230,6 +230,15 @@ def date_fields(schema: dict[str, Any] | None, inputs: dict[str, Any]) -> list[s
     else:
         props = (schema or {}).get("properties") or {}
     return [name for name, prop in props.items() if _is_date(prop)]
+
+
+def required_fields(schema: dict[str, Any] | None, inputs: dict[str, Any]) -> list[str]:
+    """Required inputs of the operation chosen in `inputs` (or of a plain schema)."""
+    ops = operations_of(schema)
+    if ops:
+        op = ops.get(str(inputs.get("operation")))
+        return list(op["required"]) if op else []
+    return list((schema or {}).get("required") or [])
 
 
 def fill_date(

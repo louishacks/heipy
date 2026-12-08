@@ -25,6 +25,7 @@ The model only selects and extracts. Validation and grounding are deterministic.
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import re
@@ -127,6 +128,26 @@ def _profile(skill: Skill) -> str:
     return f"{skill.name.replace('-', ' ')} {title} {skill.description} {keywords} {terms} {translated}"
 
 
+def has_term(query: str, term: str) -> bool:
+    """Whether `term` is written in `query` as whole words (case and accents ignored,
+    plural endings allowed). A term ending in `*` matches words that start with it."""
+    folded = _fold(term.strip())
+    if folded.endswith("*"):
+        pattern = r"(?<!\w)" + re.escape(folded[:-1])
+    else:
+        pattern = r"(?<!\w)" + re.escape(folded) + repair.PLURAL + r"(?!\w)"
+    return re.search(pattern, _fold(query)) is not None
+
+
+def offered(query: str, skill: Skill) -> bool:
+    """The skill's `routing` rules: a required term is in the request (when the skill has
+    some) and no excluded term is ("impôt à la source" is not a payroll question)."""
+    rules = skill.spec.routing
+    if rules.require and not any(has_term(query, t) for t in rules.require):
+        return False
+    return not any(has_term(query, t) for t in rules.exclude)
+
+
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
     if len(skills) <= limit:
         return list(skills)
@@ -151,8 +172,16 @@ _NAMED = re.compile(r"\b(?:ISO|IEC|EN|SN|DIN|SR|RS|art\.?|Art\.?|al\.|Abs\.|let\
 # A number followed by one letter is a name too ("3a", "3e pilier", "2b").
 _LETTERED = re.compile(r"[^\W\d_](?![^\W\d_])")
 # The 100 of a consumption unit ("7 l aux 100 km", "18 kWh/100 km") is not a value.
-_PER_100 = re.compile(r"(?:\bper|\bpro|\bpar|\baux|\bau|\bogni|\bevery|\bje|\bsu|/)\s*$", re.I)
-_KM = re.compile(r"\s*km\b", re.I)
+_PER_100 = re.compile(
+    r"(?:\bper|\bpro|\bpar|\bpour|\bfür|\bfur|\bfor|\baux|\bau|\bogni|\bevery|\bje|\bsu|/)\s*$",
+    re.I,
+)
+_UNIT = re.compile(r"\s*(?:km\b|[^\W\d_]{3,})", re.I)
+# An ordinal: "13. AHV-Rente", "13th", "13ème", "13ª", "13°", followed by a word.
+_ORDINAL_AFTER = re.compile(
+    r"(?:\.(?=\s+[^\W\d_])|(?:th|st|nd|rd|ème|eme|e|er|ère|ste|te|ten|ter|ª|º|°|a|o)\b)",
+    re.I,
+)
 
 
 def numbers_in(text: str, *, standalone: bool = False) -> list[float]:
@@ -194,20 +223,65 @@ def _defaults(schema: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-# Frequencies stated in words (en, fr, de, it) and the period counts they imply.
-_FREQUENCIES = {
-    12: r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|par mois|pro monat|im monat|al mese|monatlich\w*|mensil\w*",
-    4: r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|par trimestre|pro quartal|al trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
-    2: r"semi-?annual\w*|twice a year|semestriel\w*|halbjährlich\w*|semestral\w*",
-    52: r"weekly|per week|(?:every|each) week|chaque semaine|par semaine|jede woche|pro woche|alla settimana|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
-    365: r"daily|per day|par jour|pro tag|al giorno|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
-    1: r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|pro jahr|im jahr|all'anno|jährlich\w*|annual\w*|annu\w*",
-}
+def _nested_defaults(schema: Any) -> list[float]:
+    """Numeric defaults anywhere in the schema, such as `salaries_per_year: 12` of each
+    employee of a list."""
+    if isinstance(schema, dict):
+        own = schema.get("default")
+        found = [float(own)] if isinstance(own, int | float) and not isinstance(own, bool) else []
+        return found + [n for v in schema.values() for n in _nested_defaults(v)]
+    if isinstance(schema, list):
+        return [n for v in schema for n in _nested_defaults(v)]
+    return []
+
+
+# Frequencies stated in words (en, fr, de, it): the periods per year they imply, and the
+# months between two periods ("quarterly" -> 4 a year, every 3 months).
+_FREQUENCIES: list[tuple[tuple[int, ...], str]] = [
+    (
+        (12, 1),
+        r"monthly|per month|a month|(?:every|each) month|chaque mois|jeden monat|ogni mese|mensuel\w*|mensualit\w*|par mois|pro monat|im monat|al mese|monatlich\w*|monatsrate\w*|mensil\w*",
+    ),
+    (
+        (4, 3),
+        r"quarterly|per quarter|(?:every|each) quarter|chaque trimestre|par trimestre|pro quartal|al trimestre|ogni trimestre|trimestriel\w*|vierteljährlich\w*|quartalsweise|trimestral\w*",
+    ),
+    ((2, 6), r"semi-?annual\w*|twice a year|semestriel\w*|halbjährlich\w*|semestral\w*"),
+    (
+        (52,),
+        r"weekly|per week|(?:every|each) week|chaque semaine|par semaine|jede woche|pro woche|alla settimana|hebdomadaire\w*|wöchentlich\w*|settimanal\w*",
+    ),
+    (
+        (365,),
+        r"daily|per day|par jour|pro tag|al giorno|quotidien\w*|journali\w*|täglich\w*|giornalier\w*",
+    ),
+    (
+        (1, 12),
+        r"annual\w*|yearly|per year|a year|(?:every|each) year|chaque année|jedes jahr|annuel\w*|par an|pro jahr|im jahr|all'anno|jährlich\w*|annu\w*",
+    ),
+]
+
+_MONTH_NAMES = "|".join(
+    sorted((m for m in normalize.MONTHS if m not in ("may", "mai")), key=len, reverse=True)
+)
+# A month named after a preposition ("premier paiement en mars", "ab Mai") or alone, for
+# the month number of a schedule. "may"/"mai" (also a verb, and Italian "never") count only
+# after a preposition.
+_MONTH_WORD = re.compile(
+    rf"\b(?:(?:en|in|im|ab|dès|des|à|a|di|da|from|until|to|bis|de|d'|of|fin|ende|fine|end)\s+"
+    rf"(may|mai)|({_MONTH_NAMES}))\b",
+    re.I,
+)
 
 
 def implied_numbers(text: str) -> list[float]:
+    """Numbers a request states in words: periods per year and months between payments of
+    a frequency ("quarterly" -> 4 and 3), and month numbers ("first payment in March" -> 3)."""
     lower = text.lower()
-    return [float(n) for n, pattern in _FREQUENCIES.items() if re.search(pattern, lower)]
+    out = [float(n) for ns, pattern in _FREQUENCIES if re.search(pattern, lower) for n in ns]
+    for m in _MONTH_WORD.finditer(text):
+        out.append(float(normalize.MONTHS[(m[1] or m[2]).lower()]))
+    return out
 
 
 def ungrounded_values(
@@ -219,7 +293,7 @@ def ungrounded_values(
     present = numbers_in(query)
     candidates = (
         present
-        + [n / 100 for n in present]
+        + [n / 100 for n in present if abs(n) <= 100]  # "5" as 0.05, not 6200 as 62
         + implied_numbers(query)
         + normalize.grounding_values(normalize.find(query, today))
     )
@@ -247,6 +321,131 @@ def ungrounded_values(
 
     walk(inputs, "", None)
     return missing
+
+
+_DAY_MONTH = re.compile(
+    rf"\b(\d{{1,2}})(?:er|\.|°|º)?\s+(?:de\s+|di\s+)?({'|'.join(sorted(normalize.MONTHS, key=len, reverse=True))})\b",
+    re.I,
+)
+
+
+# The first day of a range within one month: "du 1er au 31 mai", "vom 1. bis 15. Mai",
+# "dal 1° al 31 maggio", "from 1 to 31 May".
+_DAY_RANGE = re.compile(
+    r"\b(\d{1,2})(?:er|\.|°|º|st|nd|rd|th)?\s*(?:au|bis|al|to|-|–)\s*\d{1,2}(?:er|\.|°|º|st|nd|rd|th)?"
+    rf"\s+(?:de\s+|di\s+)?({'|'.join(sorted(normalize.MONTHS, key=len, reverse=True))})\b",
+    re.I,
+)
+
+
+def _year(m: normalize.Mention) -> int | None:
+    """The year a number alone names ("2026"), if it is one."""
+    v = m.value
+    if (
+        m.kind == "number"
+        and v is not None
+        and v == int(v)
+        and repair.YEARS[0] <= v <= repair.YEARS[1]
+    ):
+        return int(v)
+    return None
+
+
+def request_day_set(query: str, today: dt.date) -> set[dt.date]:
+    """Dates a request names or implies: its dates and the day before or after each ("the
+    day after the due date"), the first and last days of its periods, months and years
+    ("ab Januar 2027", "fin mars", "2026"), a day and month without a year (in this year,
+    the one before or after), and today. A day the calendar does not have ("30 février")
+    grounds nothing, not even its month."""
+    exact: set[dt.date] = {today}
+    bounds: set[dt.date] = set()
+    years = (today.year - 1, today.year, today.year + 1)
+    invalid: list[tuple[int, int]] = []
+    for dm in _DAY_MONTH.finditer(query):
+        month = normalize.MONTHS[dm[2].lower()]
+        try:
+            exact.update(dt.date(y, month, int(dm[1])) for y in years)
+        except ValueError:
+            invalid.append(dm.span())
+
+    for dr in _DAY_RANGE.finditer(query):
+        month = normalize.MONTHS[dr[2].lower()]
+        for y in years + (*(int(v) for v in re.findall(r"(?:19|20)\d{2}", query)),):
+            try:
+                exact.add(dt.date(y, month, int(dr[1])))
+            except ValueError:
+                continue
+
+    def in_invalid(start: int) -> bool:
+        return any(a <= start < b for a, b in invalid)
+
+    for m in normalize.find(query, today):
+        if in_invalid(m.start):
+            continue
+        if m.date is not None:
+            exact.add(m.date)
+        bounds.update(d for d in (m.period_start, m.period_end) if d is not None)
+        if (year := _year(m)) is not None:
+            bounds.update({dt.date(year, 1, 1), dt.date(year, 12, 31)})
+    for w in _MONTH_WORD.finditer(query):
+        if in_invalid(w.start()):
+            continue
+        month = normalize.MONTHS[(w[1] or w[2]).lower()]
+        for y in years:
+            last = calendar.monthrange(y, month)[1]
+            bounds.update({dt.date(y, month, 1), dt.date(y, month, last)})
+    near = {d + dt.timedelta(days=k) for d in exact | bounds for k in (-1, 1)}
+    return exact | bounds | near
+
+
+def ungrounded_choices(
+    skill: Skill, inputs: Any, query: str, today: dt.date, named: set[str]
+) -> list[str]:
+    """Dates and cantons the model filled without the request naming them.
+
+    A date input must be a day the request names or implies (`request_day_set`); a canton
+    input must be named in the request (a canton name, a main town, "postal code + place"
+    or its code written as a word), so "Bâle" alone, which is two cantons, is asked about.
+    Missing dates and cantons have no legitimate default: Python asks for them instead of
+    letting the model guess."""
+    if not isinstance(inputs, dict):
+        return []
+    out: list[str] = []
+    days: set[dt.date] | None = None
+    required = repair.required_fields(skill.input_schema, inputs)
+    periods: list[tuple[dt.date, dt.date]] = []  # periods and years the request names
+    for m in normalize.find(query, today):
+        if m.period_start is not None and m.period_end is not None:
+            periods.append((m.period_start, m.period_end))
+        elif (year := _year(m)) is not None:
+            periods.append((dt.date(year, 1, 1), dt.date(year, 12, 31)))
+    # A request that names a day ("le 01.03.2027") must have its days used exactly.
+    lenient = not _DAY_MONTH.search(query) and not any(
+        m.kind == "date" and not m.relative for m in normalize.find(query, today)
+    )
+    for name in repair.date_fields(skill.input_schema, inputs):
+        value = inputs.get(name)
+        if not isinstance(value, str) or not value:
+            continue
+        try:
+            day = dt.date.fromisoformat(value[:10])
+        except ValueError:
+            continue  # schema validation reports it
+        days = days if days is not None else request_day_set(query, today)
+        if day in days or (
+            lenient and name not in required and any(a <= day <= b for a, b in periods)
+        ):
+            continue  # an optional date anywhere in a period ("2026") when no day is named
+        out.append(f"{name} (date {value} not in the request)")
+    for name in skill.spec.territory:
+        value = inputs.get(name)
+        if not isinstance(value, str) or not value or name in named:
+            continue
+        if value.lower() in ("schweiz", "suisse", "svizzera", "switzerland", "ch"):
+            continue  # the whole country, a legitimate default
+        if not re.search(rf"(?<!\w){re.escape(value)}(?!\w)", query, re.I):
+            out.append(f"{name} ({value} not named in the request)")
+    return out
 
 
 # An input named "expression" holds arithmetic (calc.evaluate): its numbers are grounded
@@ -368,8 +567,10 @@ def unused_numbers(
             continue  # "today", "Q2" without a year: implied, not stated
         if m.kind == "number" and _LETTERED.match(query, m.end):
             continue  # "pilier 3a", "3e pilier": a name
-        if m.value == 100 and _PER_100.search(query, 0, m.start) and _KM.match(query, m.end):
-            continue  # "per 100 km": part of a unit
+        if m.kind == "number" and (m.value or 0) < 100 and _ORDINAL_AFTER.match(query, m.end):
+            continue  # "13. AHV-Rente", "13th pension", "13ème rente": an ordinal
+        if m.value in (1, 100) and _PER_100.search(query, 0, m.start) and _UNIT.match(query, m.end):
+            continue  # "per 100 km", "pour 100 yuans": the size of a unit
         if m.kind == "date" and m.date is not None:
             if not (any(m.date.isoformat() in s for s in strings) or year_used(m.date)):
                 unused.append(float(m.date.year))
@@ -378,6 +579,8 @@ def unused_numbers(
         elif m.value is not None:
             if m.kind == "percent" and number_used(m.value * 100):
                 continue
+            if m.alt is not None and number_used(m.alt):
+                continue  # "8.000 km" read as 8000
             if m.kind == "number" and (m.value in lengths or m.value in (0, 1)):
                 continue  # a length ("the first 26 digits"), or 0/1
             if not number_used(m.value) and not in_text(m):
@@ -537,7 +740,7 @@ class Router:
     async def select(self, query: str, skills: list[Skill]) -> RouteDecision:
         """Selection only: the skill that fits `query`, or none (status "no_match")."""
         query = self._checked(query)
-        candidates = shortlist(query, skills, self.max_candidates)
+        candidates = shortlist(query, [s for s in skills if offered(query, s)], self.max_candidates)
         decision = RouteDecision(
             status="no_match", query=query, candidates=[s.name for s in candidates]
         )
@@ -595,7 +798,13 @@ class Router:
         missing = [
             p for p in ungrounded_values(inputs, query, defaults, self.today) if p not in named
         ] + [f"{p} (identifier not in the request)" for p in unknown_ids]
-        unused = unused_numbers(inputs, query, self.today, defaults) if self.check_unused else []
+        missing += ungrounded_choices(skill, inputs, query, self.today, named)
+        assumed = {
+            **{f"{n}": v for n, v in enumerate(_nested_defaults(skill.input_schema or {}))},
+            **{f"fixed{n}": v for n, v in enumerate(skill.spec.routing.fixed)},
+            **defaults,
+        }
+        unused = unused_numbers(inputs, query, self.today, assumed) if self.check_unused else []
         problems = []
         if missing:
             problems.append(f"values not found in the request: {', '.join(missing)}")

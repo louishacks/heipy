@@ -31,3 +31,10 @@ workflow:
 
 documents:
   csv: text
+
+# Routing (peritus.routing): only for a file or a table, not for numbers listed in a
+# question (statistical-analysis).
+routing:
+  require: [csv, tsv, fichier*, file*, datei*, tableau*, table*, tabelle*, tabella*,
+            spreadsheet*, colonne*, column*, spalte*, colonna*, Excel, data, dati, données,
+            Daten]

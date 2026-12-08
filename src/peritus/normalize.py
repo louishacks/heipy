@@ -39,6 +39,11 @@ class Mention(BaseModel):
     relative: bool = Field(
         default=False, description="Resolved against the reference date ('today', 'Q2')."
     )
+    alt: float | None = Field(
+        default=None,
+        description="The other reading of a number with one dot and three decimals "
+        "('8.000': 8 or 8000, as Italian and German write thousands).",
+    )
 
     def describe(self) -> str:
         if self.kind == "percent":
@@ -46,6 +51,8 @@ class Mention(BaseModel):
         if self.kind == "amount":
             return f"{_fmt(self.value)} {self.currency}"
         if self.kind == "number":
+            if self.alt is not None:
+                return f"{_fmt(self.value)} (or {_fmt(self.alt)} if the dot separates thousands)"
             return _fmt(self.value)
         if self.kind == "date":
             return str(self.date)
@@ -61,7 +68,7 @@ def _fmt(x: float | None) -> str:
 
 # --------------------------------------------------------------------------- vocabulary
 
-_MONTHS = {
+MONTHS = {
     # fr
     "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
     "juillet": 7, "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11,
@@ -74,9 +81,9 @@ _MONTHS = {
     "luglio": 7, "agosto": 8, "settembre": 9, "ottobre": 10, "dicembre": 12,
     # en
     "january": 1, "february": 2, "march": 3, "may": 5, "june": 6, "july": 7,
-    "october": 10, "december": 12,
+    "september": 9, "october": 10, "november": 11, "december": 12,
 }  # fmt: skip
-_MONTH = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_MONTH = "|".join(sorted(MONTHS, key=len, reverse=True))
 _ORDINALS = {
     "premier": 1, "1er": 1, "deuxième": 2, "deuxieme": 2, "second": 2, "troisième": 3,
     "troisieme": 3, "quatrième": 4, "quatrieme": 4, "erstes": 1, "ersten": 1, "zweites": 2,
@@ -102,7 +109,8 @@ _CUR = "|".join(re.escape(c) for c in sorted(_CURRENCIES, key=len, reverse=True)
 # point or comma. No sign after a digit or letter ("2020-2024" is a range).
 _NUM = (
     r"(?:(?<![\w.,'])[-+])?(?<![\w.,'])"
-    r"(?:\d{1,3}(?:[' ’ ]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?:\d{1,3}(?:[' ’ ]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|"
+    r"[1-9]\d{0,2}(?:(?:\.\d{3})+,\d+|(?:\.\d{3}){2,})|\d+(?:[.,]\d+)?)"
     r"(?![\d])"
 )
 _DASH = r"\s*[-–—]\s*"
@@ -125,13 +133,26 @@ _RELATIVE: list[tuple[str, str]] = [
 
 
 def parse_number(raw: str) -> float:
-    """'10'000.50' -> 10000.5, '2,5' -> 2.5, '10,000' -> 10000."""
+    """'10'000.50' -> 10000.5, '2,5' -> 2.5, '10,000' -> 10000, '1.414,89' -> 1414.89,
+    '1.250.000' -> 1250000. A single dot is a decimal point ('8.000' -> 8): see
+    `dot_thousands` for the other reading."""
     token = re.sub(r"[' ’ ]", "", raw)
     if re.fullmatch(r"[-+]?\d{1,3}(,\d{3})+(\.\d+)?", token):
         token = token.replace(",", "")
+    elif re.fullmatch(r"[-+]?[1-9]\d{0,2}((\.\d{3})+,\d+|(\.\d{3}){2,})", token):
+        token = token.replace(".", "").replace(",", ".")
     else:
         token = token.replace(",", ".")
     return float(token)
+
+
+def dot_thousands(raw: str) -> float | None:
+    """'410.000' -> 410000: one dot followed by exactly three digits is how Italian and
+    German write thousands, and a decimal point in English. None for other numbers."""
+    token = raw.strip()
+    if re.fullmatch(r"[-+]?[1-9]\d{0,2}\.\d{3}", token):
+        return float(token.replace(".", ""))
+    return None
 
 
 def _quarter(year: int, q: int) -> tuple[dt.date, dt.date]:
@@ -179,13 +200,13 @@ def _dotted(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
 
 @_rule(rf"\b(\d{{1,2}})(?:er|\.)?\s+({_MONTH})\s+({_YEAR})\b")
 def _day_month_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
-    d = _safe_date(int(m[3]), _MONTHS[m[2].lower()], int(m[1]))
+    d = _safe_date(int(m[3]), MONTHS[m[2].lower()], int(m[1]))
     return {"kind": "date", "date": d} if d else None
 
 
 @_rule(rf"\b({_MONTH})\s+(\d{{1,2}}),?\s+({_YEAR})\b")
 def _month_day_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
-    d = _safe_date(int(m[3]), _MONTHS[m[1].lower()], int(m[2]))
+    d = _safe_date(int(m[3]), MONTHS[m[1].lower()], int(m[2]))
     return {"kind": "date", "date": d} if d else None
 
 
@@ -222,7 +243,7 @@ def _year_range(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
 
 @_rule(rf"\b({_MONTH})\s+({_YEAR})\b")
 def _month_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
-    start, end = _month(int(m[2]), _MONTHS[m[1].lower()])
+    start, end = _month(int(m[2]), MONTHS[m[1].lower()])
     return {"kind": "period", "period_start": start, "period_end": end}
 
 
@@ -257,12 +278,17 @@ def _relative_rule(pattern: str, what: str) -> Rule:
 def _amount(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     cur, num, scale = (m[1], m[2], m[3]) if m[1] else (m[6], m[4], m[5])
     written = parse_number(num)
+    alt = None
+    thousands = None if scale else dot_thousands(num)
+    if thousands is not None:  # "CHF 410.000": an amount with three decimals is thousands
+        written, alt = thousands, written
     value = written * (_SCALES[scale.lower()] if scale else 1)
     return {
         "kind": "amount",
         "value": value,
         "written": written,
         "currency": _CURRENCIES[cur.lower()],
+        "alt": alt,
     }
 
 
@@ -279,7 +305,7 @@ def _scaled(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
 
 @_rule(_NUM)
 def _number(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
-    return {"kind": "number", "value": parse_number(m[0])}
+    return {"kind": "number", "value": parse_number(m[0]), "alt": dot_thousands(m[0])}
 
 
 # Earlier rules win where matches overlap.
@@ -330,6 +356,8 @@ def grounding_values(mentions: list[Mention]) -> list[float]:
     and the years, months and days of dates and periods."""
     out: list[float] = []
     for m in mentions:
+        if m.alt is not None:
+            out.append(m.alt)
         if m.value is not None:
             out.append(m.value)
             if m.kind == "percent":

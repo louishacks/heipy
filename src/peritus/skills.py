@@ -61,6 +61,22 @@ class Permissions(BaseModel):
     filesystem: bool = False
 
 
+class RoutingRules(BaseModel):
+    """Deterministic limits on automatic routing (`peritus.routing`). Terms are matched as
+    whole words, case and accents ignored, with plural endings; a term ending in `*`
+    matches any word that starts with it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The skill is offered only when the request contains one of these terms.
+    require: list[str] = Field(default_factory=list)
+    # The skill is never offered when the request contains one of these terms.
+    exclude: list[str] = Field(default_factory=list)
+    # Numbers the skill always uses without an input ("12" of a 12-month plan): a request
+    # stating them is not asking for something the skill ignores.
+    fixed: list[float] = Field(default_factory=list)
+
+
 class SkillSpec(BaseModel):
     """Contents of the optional `skill.yaml` extension."""
 
@@ -81,6 +97,7 @@ class SkillSpec(BaseModel):
     territory: dict[str, FieldKind] = Field(default_factory=dict)
     # Document kinds passed whole to one text input, e.g. {csv: text} (`peritus.documents`).
     documents: dict[Literal["csv", "pdf", "text", "xml"], str] = Field(default_factory=dict)
+    routing: RoutingRules = Field(default_factory=RoutingRules)
 
     def lexicon_for(self, query: str | None = None) -> list[LexiconEntry]:
         """The skill's lexicon plus the canton terms of its `territory` fields (with the

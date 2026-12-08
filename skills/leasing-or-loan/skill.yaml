@@ -41,3 +41,8 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# Routing (peritus.routing): only questions about a leasing offer; a plain loan instalment
+# is a financial-calculator question.
+routing:
+  require: [leasing*, lease*]
