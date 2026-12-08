@@ -69,7 +69,8 @@ Terms match whole words, case-insensitive, with common plural endings (`livre` m
 compound (`Zeitung` matches `Zeitungsabo`; `Buch` does not match `Buchhaltung`). Only
 top-level fields are set, never fields inside lists. When a request has terms for exactly one value of a field, the
 router shows that to the extraction model and then sets the field itself, at the top level
-of the inputs, if the chosen operation has it.
+of the inputs, if the chosen operation has it. A value set this way counts as found in the request, so a number
+fixed by a word (`alone` -> `founders: 1`) does not trigger a clarification.
 
 The router also fills a date input the model left out: when the chosen operation has
 exactly one date field and the request names exactly one date, month, quarter or year,

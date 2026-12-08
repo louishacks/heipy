@@ -46,10 +46,10 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 24 | Late interest on an unpaid invoice and a reminder | `swiss-late-interest` | done (wave 3) | CO art. 104 (5 % or a higher agreed rate), actual/365 or 30/360; the amount goes into the payment reminder letter template |
 | 25 | Tax depreciation of my equipment | `swiss-depreciation` | done (wave 3) | ESTV notice A 1995 normal rates (26 categories), declining or straight-line at half the rate |
 | 26 | Break-even and selling price | `break-even` | done (wave 3) | units and revenue, target profit, safety margin |
-| 27 | Loan or leasing: the real cost? | new | wave 3 | effective rate (IRR) of both offers |
+| 27 | Loan or leasing: the real cost? | `leasing-or-loan` | done (wave 3) | effective leasing rate from price, down payment, instalments and residual value; cost against a loan; checked by discounting |
 | 28 | Analyse my accounting CSV export | `csv-data-analyzer` | wave 3 extension | DuckDB for larger files, monthly trends |
-| 29 | Sole proprietorship, GmbH or AG? | new | wave 3, reduced | a comparison of legal facts (capital, liability, formation, CO art. 773 and 621) without a recommendation |
-| 30 | 12-month cash-flow forecast | new | wave 3 | projection of the inflows and outflows given; no statistical forecast in the first version |
+| 29 | Sole proprietorship, GmbH or AG? | `swiss-legal-forms` | done (wave 3), reduced | facts of four forms (capital, liability, register, public deed, taxation; CO articles checked against the snapshot), which forms the figures allow, no recommendation |
+| 30 | 12-month cash-flow forecast | `cash-flow-forecast` | done (wave 3) | monthly, quarterly or yearly items, lowest balance, months in the red; no statistical forecast |
 
 Also approved (Louis, 2026-12-07), after the showcase waves: bank statements (camt.053)
 reconciled with QR-bills, PDF reminders for unpaid invoices, pain.001 payment orders, IBAN

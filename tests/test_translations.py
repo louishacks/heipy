@@ -42,6 +42,11 @@ def test_translations_cover_every_field_and_operation(skill: Skill) -> None:
                 path = f"{prefix}{f.name}"
                 if f.name != FILE_FIELD and path not in tr.fields and f.name not in tr.fields:
                     missing.append(f"{lang}: field {path}")
+                missing.extend(
+                    f"{lang}: choice {c!r} of {path}"
+                    for c in f.choices or []
+                    if str(c) not in tr.choices
+                )
                 if f.fields:
                     walk(f.fields, f"{path}.")
 

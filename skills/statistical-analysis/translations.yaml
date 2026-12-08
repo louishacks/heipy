@@ -18,6 +18,9 @@ fr:
     b: Série B
     a_label: Nom de A
     b_label: Nom de B
+  choices:
+    "pearson": "Pearson (linéaire)"
+    "spearman": "Spearman (rangs)"
 de:
   title: Statistische Analyse
   description: Deskriptive Statistik, Korrelation, lineare Regression und Vergleich zweier Mittelwerte (Welch-t-Test) für Zahlenreihen.
@@ -38,6 +41,9 @@ de:
     b: Reihe B
     a_label: Name von A
     b_label: Name von B
+  choices:
+    "pearson": "Pearson (linear)"
+    "spearman": "Spearman (Ränge)"
 it:
   title: Analisi statistica
   description: Statistica descrittiva, correlazione, regressione lineare e confronto di due medie (test t di Welch) su serie di numeri.
@@ -58,3 +64,6 @@ it:
     b: Serie B
     a_label: Nome di A
     b_label: Nome di B
+  choices:
+    "pearson": "Pearson (lineare)"
+    "spearman": "Spearman (ranghi)"

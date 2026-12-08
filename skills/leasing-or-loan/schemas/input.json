@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "description": "A leasing offer, and the loan that would pay for the same asset.",
+  "properties": {
+    "price": {
+      "description": "Cash price of the asset.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000.0,
+      "title": "Price",
+      "type": "number"
+    },
+    "down_payment": {
+      "default": 0,
+      "description": "First, larger instalment.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Down Payment",
+      "type": "number"
+    },
+    "monthly_lease": {
+      "description": "Leasing instalment.",
+      "exclusiveMinimum": 0,
+      "maximum": 100000000.0,
+      "title": "Monthly Lease",
+      "type": "number"
+    },
+    "months": {
+      "description": "Leasing term.",
+      "maximum": 120,
+      "minimum": 1,
+      "title": "Months",
+      "type": "integer"
+    },
+    "residual_value": {
+      "default": 0,
+      "description": "Residual value in the contract (price to buy it at the end).",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Residual Value",
+      "type": "number"
+    },
+    "loan_rate": {
+      "description": "Yearly rate of a loan over the same term.",
+      "maximum": 0.5,
+      "minimum": 0,
+      "title": "Loan Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "value_at_end": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Market value at the end; default: the residual value.",
+      "title": "Value At End"
+    }
+  },
+  "required": [
+    "price",
+    "monthly_lease",
+    "months",
+    "loan_rate"
+  ],
+  "title": "LeasingRequest",
+  "type": "object"
+}

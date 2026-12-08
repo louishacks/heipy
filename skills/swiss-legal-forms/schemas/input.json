@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "founders": {
+      "description": "Number of founders.",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Founders",
+      "type": "integer"
+    },
+    "revenue": {
+      "default": 0,
+      "description": "Expected yearly revenue.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Revenue",
+      "type": "number"
+    },
+    "capital": {
+      "default": 0,
+      "description": "Money the founders can put in.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Capital",
+      "type": "number"
+    }
+  },
+  "required": [
+    "founders"
+  ],
+  "title": "LegalFormRequest",
+  "type": "object"
+}

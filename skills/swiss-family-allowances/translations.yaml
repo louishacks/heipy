@@ -8,6 +8,33 @@ fr:
     children.age: Âge
     children.in_training: En formation postobligatoire
     births: {label: Naissances cette année, description: "Les derniers enfants de la liste."}
+  choices:
+    "AG": "Argovie"
+    "AI": "Appenzell Rhodes-Intérieures"
+    "AR": "Appenzell Rhodes-Extérieures"
+    "BE": "Berne"
+    "BL": "Bâle-Campagne"
+    "BS": "Bâle-Ville"
+    "FR": "Fribourg"
+    "GE": "Genève"
+    "GL": "Glaris"
+    "GR": "Grisons"
+    "JU": "Jura"
+    "LU": "Lucerne"
+    "NE": "Neuchâtel"
+    "NW": "Nidwald"
+    "OW": "Obwald"
+    "SG": "Saint-Gall"
+    "SH": "Schaffhouse"
+    "SO": "Soleure"
+    "SZ": "Schwytz"
+    "TG": "Thurgovie"
+    "TI": "Tessin"
+    "UR": "Uri"
+    "VD": "Vaud"
+    "VS": "Valais"
+    "ZG": "Zoug"
+    "ZH": "Zurich"
 de:
   title: Wie viel Familienzulagen erhalte ich?
   description: Kinder- und Ausbildungszulage pro Kind und Monat nach Kanton, höhere Ansätze nach Alter oder ab dem dritten Kind, und Geburtszulage (Tabelle BSV).
@@ -18,6 +45,33 @@ de:
     children.age: Alter
     children.in_training: In nachobligatorischer Ausbildung
     births: {label: Geburten dieses Jahr, description: "Die letzten Kinder der Liste."}
+  choices:
+    "AG": "Aargau"
+    "AI": "Appenzell Innerrhoden"
+    "AR": "Appenzell Ausserrhoden"
+    "BE": "Bern"
+    "BL": "Basel-Landschaft"
+    "BS": "Basel-Stadt"
+    "FR": "Freiburg"
+    "GE": "Genf"
+    "GL": "Glarus"
+    "GR": "Graubünden"
+    "JU": "Jura"
+    "LU": "Luzern"
+    "NE": "Neuenburg"
+    "NW": "Nidwalden"
+    "OW": "Obwalden"
+    "SG": "St. Gallen"
+    "SH": "Schaffhausen"
+    "SO": "Solothurn"
+    "SZ": "Schwyz"
+    "TG": "Thurgau"
+    "TI": "Tessin"
+    "UR": "Uri"
+    "VD": "Waadt"
+    "VS": "Wallis"
+    "ZG": "Zug"
+    "ZH": "Zürich"
 it:
   title: Quanti assegni familiari ricevo?
   description: Assegno per i figli e assegno di formazione per figlio e mese secondo il cantone, importi maggiorati secondo l'età o dal terzo figlio, e assegno di nascita (tabella UFAS).
@@ -28,3 +82,30 @@ it:
     children.age: Età
     children.in_training: In formazione postobbligatoria
     births: {label: Nascite quest'anno, description: "Gli ultimi figli della lista."}
+  choices:
+    "AG": "Argovia"
+    "AI": "Appenzello Interno"
+    "AR": "Appenzello Esterno"
+    "BE": "Berna"
+    "BL": "Basilea Campagna"
+    "BS": "Basilea Città"
+    "FR": "Friburgo"
+    "GE": "Ginevra"
+    "GL": "Glarona"
+    "GR": "Grigioni"
+    "JU": "Giura"
+    "LU": "Lucerna"
+    "NE": "Neuchâtel"
+    "NW": "Nidvaldo"
+    "OW": "Obvaldo"
+    "SG": "San Gallo"
+    "SH": "Sciaffusa"
+    "SO": "Soletta"
+    "SZ": "Svitto"
+    "TG": "Turgovia"
+    "TI": "Ticino"
+    "UR": "Uri"
+    "VD": "Vaud"
+    "VS": "Vallese"
+    "ZG": "Zugo"
+    "ZH": "Zurigo"
