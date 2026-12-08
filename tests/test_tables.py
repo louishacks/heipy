@@ -272,3 +272,16 @@ async def test_question_about_an_uploaded_file_sends_only_the_header() -> None:
     # Without a question, Python alone profiles the file.
     plain = await rt.prefill_document(doc, skill="csv-data-analyzer")
     assert plain.operation == "profile" and len(model.requests) == 1
+
+
+async def test_explanation_does_not_send_the_uploaded_file() -> None:
+    rt, model = runtime(["Le total est de 20 100."])
+    rows = "".join(f"Client{i};05.01.2026;{i}.50\n" for i in range(200))
+    doc = read_document("ventes.csv", ("Client;Date;Montant\n" + rows).encode())
+    draft = await rt.prefill_document(doc, skill="csv-data-analyzer")
+    result = await rt.run_skill("csv-data-analyzer", draft.values, explain=True)
+    assert result.status == "success", result.error
+    assert model is not None and len(model.requests) == 1
+    sent = "\n".join(m.content for m in model.requests[0].messages)
+    assert "Client199;05.01.2026" not in sent and "Client0;05.01.2026" not in sent
+    assert "file content, 201 lines, not sent to the model" in sent
