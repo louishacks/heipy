@@ -48,7 +48,7 @@
 
 ## Quality
 - Done: end-to-end tests of every skill in French, German, Italian and English (44 cases, offline, Swiss data replayed), required for each declared language. They found and fixed: frequencies "pro Monat", "al mese", "par semaine" not read as 12/52 payments; numbers of CSV data pasted in a request reported as unused; German compounds ("Hotelübernachtung", "Bruttojahreslohn") and Italian wordings ("stipendio annuo") missed by the lexicons. Extended to the 20 skills of 2026-12-07 (80 cases), it also found: with more than 12 skills the word shortlist dropped the right skill for Italian and German requests (fixed with `keywords` in SKILL.md metadata, and a test that keeps each case's skill in a shortlist of 8); "7 l aux 100 km" and "pilier 3a" stopped routing as unused numbers.
-- Benchmark tasks in German and Italian (`benchmarks/tasks-languages.jsonl`, 24 tasks, not run).
+- Benchmark tasks in German and Italian (`benchmarks/tasks-languages.jsonl`, 24 tasks). Run L (2026-12-08, CHF 0.82): Apertus 7/24 alone, 23/24 with Peritus; Claude 19/24 alone, 24/24 with Peritus. See [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Later
 - Next skills: candidates and ranking in [docs/use-cases.md](docs/use-cases.md) (accounting first).
