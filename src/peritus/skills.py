@@ -74,7 +74,7 @@ class SkillSpec(BaseModel):
     # Terms of a request that fix an input value (`peritus.repair`), e.g. books -> reduced.
     lexicon: list[LexiconEntry] = Field(default_factory=list)
     # Document kinds passed whole to one text input, e.g. {csv: text} (`peritus.documents`).
-    documents: dict[Literal["csv", "pdf", "text"], str] = Field(default_factory=dict)
+    documents: dict[Literal["csv", "pdf", "text", "xml"], str] = Field(default_factory=dict)
 
 
 class FieldText(BaseModel):

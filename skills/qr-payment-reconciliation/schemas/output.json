@@ -1,0 +1,392 @@
+{
+  "$defs": {
+    "InvoiceStatus": {
+      "properties": {
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "paid": {
+          "title": "Paid",
+          "type": "number"
+        },
+        "difference": {
+          "description": "paid - amount: negative = still owed.",
+          "title": "Difference",
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "paid",
+            "partial",
+            "overpaid",
+            "open"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "payments": {
+          "items": {
+            "$ref": "#/$defs/Payment"
+          },
+          "title": "Payments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reference",
+        "label",
+        "amount",
+        "paid",
+        "difference",
+        "status",
+        "payments"
+      ],
+      "title": "InvoiceStatus",
+      "type": "object"
+    },
+    "Payment": {
+      "properties": {
+        "date": {
+          "description": "Booking date (YYYY-MM-DD).",
+          "title": "Date",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference"
+        },
+        "debtor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Debtor"
+        },
+        "info": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Unstructured remittance text, if any.",
+          "title": "Info"
+        },
+        "entry_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bank reference of the entry.",
+          "title": "Entry Ref"
+        }
+      },
+      "required": [
+        "date",
+        "amount",
+        "currency",
+        "reference",
+        "debtor",
+        "info",
+        "entry_ref"
+      ],
+      "title": "Payment",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "account": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "IBAN of the statement.",
+      "title": "Account"
+    },
+    "period_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Period From"
+    },
+    "period_to": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Period To"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "entries": {
+      "description": "Booked entries read.",
+      "title": "Entries",
+      "type": "integer"
+    },
+    "credits_total": {
+      "description": "Sum of credit transactions.",
+      "title": "Credits Total",
+      "type": "number"
+    },
+    "debits_total": {
+      "description": "Sum of debit transactions (not matched).",
+      "title": "Debits Total",
+      "type": "number"
+    },
+    "matched_total": {
+      "title": "Matched Total",
+      "type": "number"
+    },
+    "unmatched_total": {
+      "description": "Credits with no matching invoice reference.",
+      "title": "Unmatched Total",
+      "type": "number"
+    },
+    "open_total": {
+      "description": "Still owed on the invoices (partial and open).",
+      "title": "Open Total",
+      "type": "number"
+    },
+    "opening_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Opening Balance"
+    },
+    "closing_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Closing Balance"
+    },
+    "balances_consistent": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "opening + credits - debits = closing, when both balances are given.",
+      "title": "Balances Consistent"
+    },
+    "invoices": {
+      "items": {
+        "$ref": "#/$defs/InvoiceStatus"
+      },
+      "title": "Invoices",
+      "type": "array"
+    },
+    "unmatched": {
+      "items": {
+        "$ref": "#/$defs/Payment"
+      },
+      "title": "Unmatched",
+      "type": "array"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "account",
+    "period_from",
+    "period_to",
+    "currency",
+    "entries",
+    "credits_total",
+    "debits_total",
+    "matched_total",
+    "unmatched_total",
+    "open_total",
+    "opening_balance",
+    "closing_balance",
+    "balances_consistent",
+    "invoices",
+    "unmatched",
+    "method",
+    "caveats",
+    "sources"
+  ],
+  "title": "ReconcileResult",
+  "type": "object"
+}

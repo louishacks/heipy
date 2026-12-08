@@ -1139,3 +1139,33 @@
   extract: {amount: 80000, from_year: 2020, to_year: 2025}
   expect: {equivalent_amount: 85543.32, real_value: 74815.89}
   answer: "You would need CHF {equivalent_amount} in 2025 to match CHF 80000 of 2020."
+
+# ----------------------------------------------------------------- qr-payment-reconciliation
+# Synthetic one-entry camt.053 statements; credits matched by the RF reference.
+- skill: qr-payment-reconciliation
+  lang: fr
+  query: "Quelles factures sont payées ? Facture RF18539007547034 de CHF 400. Relevé :\n<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>"
+  extract: {statement: "<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>", invoices: [{reference: RF18539007547034, amount: 400}]}
+  expect: {matched_total: 250, open_total: 150}
+  answer: "Il reste CHF {open_total} à encaisser."
+
+- skill: qr-payment-reconciliation
+  lang: de
+  query: "Welche Rechnungen sind bezahlt? Rechnung RF18539007547034 über CHF 600. Kontoauszug:\n<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">600.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>"
+  extract: {statement: "<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">600.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>", invoices: [{reference: RF18539007547034, amount: 600}]}
+  expect: {matched_total: 600, open_total: 0}
+  answer: "Offen bleiben CHF {open_total}."
+
+- skill: qr-payment-reconciliation
+  lang: it
+  query: "Quali fatture sono pagate? Fattura RF18539007547034 di CHF 1000. Estratto conto:\n<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">700.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>"
+  extract: {statement: "<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">700.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>", invoices: [{reference: RF18539007547034, amount: 1000}]}
+  expect: {matched_total: 700, open_total: 300}
+  answer: "Restano da incassare CHF {open_total}."
+
+- skill: qr-payment-reconciliation
+  lang: en
+  query: "Which invoices are paid? Invoice RF18539007547034 for CHF 150. Statement:\n<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">150.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>"
+  extract: {statement: "<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">150.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>", invoices: [{reference: RF18539007547034, amount: 150}]}
+  expect: {matched_total: 150, open_total: 0}
+  answer: "Still open: CHF {open_total}."

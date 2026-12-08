@@ -1,0 +1,20 @@
+{
+  "statement": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Synthetic statement written for the tests (not a real account). -->\n<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\">\n  <BkToCstmrStmt>\n    <GrpHdr><MsgId>TEST-1</MsgId><CreDtTm>2026-12-01T06:00:00</CreDtTm></GrpHdr>\n    <Stmt>\n      <Id>TEST-STMT-1</Id>\n      <FrToDt><FrDtTm>2026-11-01T00:00:00</FrDtTm><ToDtTm>2026-11-30T23:59:59</ToDtTm></FrToDt>\n      <Acct><Id><IBAN>CH5604835012345678009</IBAN></Id><Ccy>CHF</Ccy></Acct>\n      <Bal>\n        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>\n        <Amt Ccy=\"CHF\">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-10-31</Dt></Dt>\n      </Bal>\n      <Bal>\n        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>\n        <Amt Ccy=\"CHF\">2645.30</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-11-30</Dt></Dt>\n      </Bal>\n      <Ntry>\n        <Amt Ccy=\"CHF\">540.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>\n        <BookgDt><Dt>2026-11-05</Dt></BookgDt><ValDt><Dt>2026-11-05</Dt></ValDt>\n        <AcctSvcrRef>E1</AcctSvcrRef>\n        <NtryDtls><TxDtls>\n          <Amt Ccy=\"CHF\">540.00</Amt>\n          <RltdPties><Dbtr><Pty><Nm>Muster AG</Nm></Pty></Dbtr></RltdPties>\n          <RmtInf><Strd><CdtrRefInf><Tp><CdOrPrtry><Prtry>QRR</Prtry></CdOrPrtry></Tp>\n            <Ref>210000000003139471430009017</Ref></CdtrRefInf></Strd></RmtInf>\n        </TxDtls></NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"CHF\">1300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>\n        <BookgDt><Dt>2026-11-12</Dt></BookgDt>\n        <AcctSvcrRef>E2</AcctSvcrRef>\n        <NtryDtls>\n          <TxDtls>\n            <Amt Ccy=\"CHF\">1000.00</Amt>\n            <RltdPties><Dbtr><Pty><Nm>Beispiel GmbH</Nm></Pty></Dbtr></RltdPties>\n            <RmtInf><Strd><CdtrRefInf><Ref>RF18 5390 0754 7034</Ref></CdtrRefInf></Strd></RmtInf>\n          </TxDtls>\n          <TxDtls>\n            <Amt Ccy=\"CHF\">300.00</Amt>\n            <RltdPties><Dbtr><Pty><Nm>Client Sàrl</Nm></Pty></Dbtr></RltdPties>\n            <RmtInf><Ustrd>Facture 2026-031</Ustrd></RmtInf>\n          </TxDtls>\n        </NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"CHF\">194.70</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>\n        <BookgDt><Dt>2026-11-20</Dt></BookgDt>\n        <AcctSvcrRef>E3</AcctSvcrRef>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"CHF\">999.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>PDNG</Cd></Sts>\n        <BookgDt><Dt>2026-11-30</Dt></BookgDt>\n      </Ntry>\n    </Stmt>\n  </BkToCstmrStmt>\n</Document>\n",
+  "invoices": [
+    {
+      "reference": "210000000003139471430009017",
+      "amount": 540,
+      "label": "F-2026-028"
+    },
+    {
+      "reference": "RF18539007547034",
+      "amount": 1200,
+      "label": "F-2026-029"
+    },
+    {
+      "reference": "RF712348231",
+      "amount": 80,
+      "label": "F-2026-030"
+    }
+  ]
+}
