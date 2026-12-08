@@ -19,6 +19,7 @@ dependencies = [
     "iso3166>=2.1",
     "holidays>=0.110",
     "fpdf2>=2.8",
+    "sympy>=1.14,<2",  # symbolic maths (peritus.tools.symbolic); never given raw text
 ]
 
 [project.scripts]
@@ -80,7 +81,7 @@ strict = true
 files = ["src/peritus"]
 
 [[tool.mypy.overrides]]
-module = ["qrbill", "qrbill.*", "numpy_financial", "pypdf"]
+module = ["qrbill", "qrbill.*", "numpy_financial", "pypdf", "sympy", "sympy.*", "mpmath", "mpmath.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

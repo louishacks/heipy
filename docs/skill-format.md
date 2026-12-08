@@ -273,6 +273,11 @@ computing):
   50-digit decimals. It reads Swiss and typographic notation (1'250.40, ×, ÷, −), comma
   thousands (2,875.40), decimal commas outside function calls (17,5) and "x % of/de/von y". An input named `expression` is grounded like numeric inputs: its
   numbers must appear in the request (whole numbers 0-12 and 100 are allowed as structure).
+- `symbolic.solve`, `symbolic.calculus` and their `verify` tools (skills `equation-solver`,
+  `calculus`), `physics.formula` / `physics.verify` (skill `physics-formulas`): expressions
+  read by the same kind of parser and turned into SymPy objects (SymPy never reads text),
+  computed in a worker process with a time limit, and checked numerically with mpmath
+  ([symbolic-maths.md](symbolic-maths.md)).
 - `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision
   written and percent/decimal forms. `llm` steps use it by default (`check_numbers`).

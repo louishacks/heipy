@@ -69,10 +69,97 @@
 
 - skill: exact-calculator
   lang: en
-  query: "What is 2^10 - 24?"
+  query: "Calculate 2^10 - 24."  # "What is 2^10 - 24?" has no content word: every skill tied
   extract: {expression: "2^10 - 24"}
   expect: {result: 1000}
   answer: "2^10 - 24 = {result}."
+
+# ----------------------------------------------------------------- equation-solver
+- skill: equation-solver
+  lang: fr
+  query: "Résous l'équation 2x² - 3x - 5 = 0."
+  extract: {equations: ["2x^2 - 3x - 5 = 0"]}
+  expect: {solutions.0.decimal: -1, solutions.1.decimal: 2.5, solution_sets: 2, discriminant: 49}
+  answer: "Le discriminant vaut {discriminant} : les solutions sont x = {solutions.0.decimal} et x = {solutions.1.decimal}."
+
+- skill: equation-solver
+  lang: de
+  query: "Löse das Gleichungssystem x + y = 10 und x - y = 2."
+  extract: {equations: ["x + y = 10", "x - y = 2"]}
+  expect: {solutions.0.variable: x, solutions.0.decimal: 6, solutions.1.variable: y, solutions.1.decimal: 4}
+  answer: "Die Lösung ist x = {solutions.0.decimal} und y = {solutions.1.decimal}."
+
+- skill: equation-solver
+  lang: it
+  query: "Risolvi l'equazione 3(x - 2) = 2x + 4."
+  extract: {equations: ["3(x - 2) = 2x + 4"]}
+  expect: {solutions.0.decimal: 10, solution_sets: 1, kind: polynomial, degree: 1}
+  answer: "La soluzione è x = {solutions.0.decimal}."
+
+- skill: equation-solver
+  lang: en
+  query: "Solve 1/(x - 1) = 2 for x."
+  extract: {equations: ["1/(x - 1) = 2"]}
+  expect: {solutions.0.exact: "3/2", solutions.0.decimal: 1.5, excluded.0: "1", kind: rational}
+  answer: "x = {solutions.0.decimal}; the value that makes the denominator zero is excluded."
+
+# ----------------------------------------------------------------- calculus
+- skill: calculus
+  lang: fr
+  query: "Quelle est la dérivée de la fonction x³ - 2x + 5 ?"
+  extract: {operation: derivative, expression: "x^3 - 2x + 5"}
+  expect: {result: "3*x^2 - 2"}
+  answer: "La dérivée s'obtient terme par terme ; la constante disparaît."
+
+- skill: calculus
+  lang: de
+  query: "Berechne das Integral von x² zwischen 0 und 3."
+  extract: {operation: integral, expression: "x^2", lower: "0", upper: "3"}
+  expect: {result: "9", decimal: 9}
+  answer: "Das bestimmte Integral beträgt {decimal}."
+
+- skill: calculus
+  lang: it
+  query: "Calcola il limite di sin(x)/x per x che tende a 0."
+  extract: {operation: limit, expression: "sin(x)/x", point: "0"}
+  expect: {result: "1", decimal: 1}
+  answer: "Il limite vale {decimal}."
+
+- skill: calculus
+  lang: en
+  query: "Find the antiderivative of 3x^2 + 1."
+  extract: {operation: integral, expression: "3x^2 + 1"}
+  expect: {result: "x^3 + x"}
+  answer: "Integrating term by term gives the antiderivative, plus a constant C."
+
+# ----------------------------------------------------------------- physics-formulas
+- skill: physics-formulas
+  lang: fr
+  query: "Un objet tombe en chute libre pendant 3 s. Quelle distance parcourt-il ?"
+  extract: {formula: free_fall_distance, known: {t: {value: 3, unit: s}}}
+  expect: {magnitude: 44.145, unit: m}
+  answer: "En chute libre, il parcourt {magnitude} m (avec g = 9.81 m/s²)."
+
+- skill: physics-formulas
+  lang: de
+  query: "Ein Auto von 1200 kg hat eine kinetische Energie von 240 kJ. Wie schnell fährt es in km/h?"
+  extract: {formula: kinetic_energy, known: {m: {value: 1200, unit: kg}, E: {value: 240, unit: kJ}}, unit: km/h}
+  expect: {magnitude: 72, magnitude_si: 20, unit: km/h}
+  answer: "Das Auto fährt {magnitude} km/h, also {magnitude_si} m/s."
+
+- skill: physics-formulas
+  lang: it
+  query: "Una resistenza di 46 Ω è collegata a 230 V. Quale corrente scorre?"
+  extract: {formula: ohm, known: {R: {value: 46, unit: Ω}, U: {value: 230, unit: V}}}
+  expect: {magnitude: 5, unit: A}
+  answer: "Scorre una corrente di {magnitude} A."
+
+- skill: physics-formulas
+  lang: en
+  query: "How much heat is needed to warm 2 kg of water by 80 °C if c = 4180 J/(kg K)?"
+  extract: {formula: heat, known: {m: {value: 2, unit: kg}, T: {value: 80, unit: °C}, c: {value: 4180, unit: J/(kg K)}}}
+  expect: {magnitude: 668800, unit: J}
+  answer: "It takes {magnitude} J."
 
 # ----------------------------------------------------------------- statistical-analysis
 - skill: statistical-analysis

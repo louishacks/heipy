@@ -1,0 +1,18 @@
+fr:
+  title: Résolution d'équations
+  description: Résout exactement des équations et des systèmes (1er et 2e degré, polynômes, fractions, exponentielles, logarithmes, trigonométrie), avec les étapes.
+  fields:
+    equations: {label: Équations, description: "Une équation par ligne, par ex. 2x^2 - 3x - 5 = 0. Opérateurs + - * / ^, sqrt, sin, cos, ln, log(x, 10)."}
+    unknowns: {label: Inconnues, description: "Lettres à trouver ; les autres sont des paramètres. Par défaut : toutes."}
+de:
+  title: Gleichungslöser
+  description: Löst Gleichungen und Gleichungssysteme exakt (linear, quadratisch, Polynome, Brüche, Exponential-, Logarithmus- und trigonometrische Gleichungen), mit Rechenschritten.
+  fields:
+    equations: {label: Gleichungen, description: "Eine Gleichung pro Zeile, z. B. 2x^2 - 3x - 5 = 0. Operatoren + - * / ^, sqrt, sin, cos, ln, log(x, 10)."}
+    unknowns: {label: Unbekannte, description: "Gesuchte Buchstaben; die übrigen sind Parameter. Standard: alle."}
+it:
+  title: Risolutore di equazioni
+  description: Risolve esattamente equazioni e sistemi (primo e secondo grado, polinomi, frazioni, esponenziali, logaritmi, trigonometria), con i passaggi.
+  fields:
+    equations: {label: Equazioni, description: "Un'equazione per riga, ad es. 2x^2 - 3x - 5 = 0. Operatori + - * / ^, sqrt, sin, cos, ln, log(x, 10)."}
+    unknowns: {label: Incognite, description: "Lettere da trovare; le altre sono parametri. Predefinito: tutte."}

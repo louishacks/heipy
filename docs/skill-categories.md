@@ -232,6 +232,9 @@ catalogue category: percentages and rule of three, unit conversion, linear equat
 with exact fractions. Bare Apertus got 0/2 calculator tasks in run G, so the value is
 real for an open model. Note: symbolic libraries that parse strings (for example sympy's
 `parse_expr`) use `eval`, which the project forbids; keep the own parser.
+Update 2026-12-08: `equation-solver` and `calculus` now use SymPy behind the own parser
+(SymPy builds objects from the parse tree, never from text), and `physics-formulas`
+covers 15 school formulas with units; see [symbolic-maths.md](symbolic-maths.md).
 
 ### Physics
 

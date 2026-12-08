@@ -1,0 +1,50 @@
+{
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "expression": {
+      "title": "Expression",
+      "type": "string"
+    },
+    "variable": {
+      "title": "Variable",
+      "type": "string"
+    },
+    "result": {
+      "description": "Exact result, e.g. 3*x^2 - 2 or 1/3.",
+      "title": "Result",
+      "type": "string"
+    },
+    "decimal": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Decimal value when the result is a number.",
+      "title": "Decimal"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "expression",
+    "variable",
+    "result",
+    "decimal",
+    "steps"
+  ],
+  "title": "CalculusResult",
+  "type": "object"
+}

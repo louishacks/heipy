@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "Quantity": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The number as stated.",
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit as stated, e.g. km/h.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "formula": {
+      "enum": [
+        "free_fall_distance",
+        "free_fall_speed",
+        "speed",
+        "acceleration",
+        "newton",
+        "weight",
+        "ohm",
+        "electric_power",
+        "kinetic_energy",
+        "potential_energy",
+        "work",
+        "power",
+        "pressure",
+        "density",
+        "heat"
+      ],
+      "title": "Formula",
+      "type": "string"
+    },
+    "known": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Quantity"
+      },
+      "description": "Known values by the formula's letter, e.g. {'t': {'value': 3, 'unit': 's'}}. g defaults to 9.81 m/s².",
+      "maxProperties": 6,
+      "title": "Known",
+      "type": "object"
+    },
+    "unknown": {
+      "anyOf": [
+        {
+          "maxLength": 5,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Letter to compute; default: the missing one.",
+      "title": "Unknown"
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "maxLength": 20,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Unit of the answer.",
+      "title": "Unit"
+    }
+  },
+  "required": [
+    "formula",
+    "known"
+  ],
+  "title": "PhysicsInput",
+  "type": "object"
+}

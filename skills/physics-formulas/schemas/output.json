@@ -1,0 +1,82 @@
+{
+  "properties": {
+    "formula": {
+      "title": "Formula",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "equation": {
+      "description": "The formula, e.g. h = g*t^2/2.",
+      "title": "Equation",
+      "type": "string"
+    },
+    "solved": {
+      "description": "The formula solved for the unknown, by SymPy.",
+      "title": "Solved",
+      "type": "string"
+    },
+    "unknown": {
+      "title": "Unknown",
+      "type": "string"
+    },
+    "magnitude": {
+      "description": "Result in `unit`.",
+      "title": "Magnitude",
+      "type": "number"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "magnitude_si": {
+      "title": "Magnitude Si",
+      "type": "number"
+    },
+    "unit_si": {
+      "title": "Unit Si",
+      "type": "string"
+    },
+    "inputs_si": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "Every known value in SI units.",
+      "title": "Inputs Si",
+      "type": "object"
+    },
+    "assumed": {
+      "description": "Constants not given in the request.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumed",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "formula",
+    "title",
+    "equation",
+    "solved",
+    "unknown",
+    "magnitude",
+    "unit",
+    "magnitude_si",
+    "unit_si",
+    "inputs_si",
+    "assumed",
+    "steps"
+  ],
+  "title": "PhysicsResult",
+  "type": "object"
+}

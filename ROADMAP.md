@@ -44,6 +44,11 @@ of each phase is in the git log and in the linked docs.
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
   ([docs/benchmarks.md](docs/benchmarks.md#the-benchmark-page)).
 
+- **Symbolic maths** ([docs/symbolic-maths.md](docs/symbolic-maths.md)): skills
+  `equation-solver`, `calculus` and `physics-formulas` on SymPy, with an own parser (SymPy
+  never reads text), a time- and memory-limited worker process and numerical checks with
+  mpmath. Next candidates: geometry, percentages and rule of three, inequalities.
+
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
@@ -66,7 +71,7 @@ of each phase is in the git log and in the linked docs.
 - **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
-- **Skills**: 36 skills for work and payroll, family and pensions, housing, small companies and
+- **Skills**: 39 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
 - **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
   numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS

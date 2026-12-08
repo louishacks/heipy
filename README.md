@@ -80,7 +80,7 @@ CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 
 ## Skill catalogue
 
-36 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+39 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -150,6 +150,9 @@ Display text is translated into French, German and Italian.
 | Skill | What it does | Source |
 |---|---|---|
 | `exact-calculator` | Arithmetic with exact fractions, so the model never computes in its head | Computed |
+| `equation-solver` | Equations and systems solved exactly (SymPy), with steps and every solution substituted back | Computed |
+| `calculus` | Derivatives, integrals and limits (SymPy), checked numerically | Computed |
+| `physics-formulas` | 15 school physics formulas solved for any unknown, with unit conversion | Computed |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |
 | `csv-data-analyzer` | Profile a CSV file: types, statistics, missing values, correlations | Local file |
