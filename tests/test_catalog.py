@@ -117,6 +117,7 @@ def test_search_is_deterministic(registry):
         "swiss-vat",
         "swiss-payroll",
         "swiss-qr-bill",
+        "iban-check",
         "payslip-check",
     }
 
