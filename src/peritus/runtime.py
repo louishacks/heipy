@@ -302,6 +302,19 @@ class Runtime:
 
         clock = Stopwatch()
         fill = documents.deterministic_fill(chosen, doc, operation)
+        if (
+            fill is not None
+            and fill.method == "whole document"
+            and router is not None
+            and operation is None
+            and instruction
+            and instruction.strip()
+            and len(catalog.forms(chosen)) > 1
+        ):
+            # A question about a whole file ("totals per client"): Python passes the file,
+            # the model only reads the header and a few rows to name the operation and the
+            # columns. The file itself never goes to the model.
+            return await self._prefill_with_file(chosen, doc, fill, instruction, router, info)
         if fill is not None:
             steps.append(
                 StepTrace(
@@ -344,6 +357,29 @@ class Runtime:
                 f.location = documents.locate(doc, f.evidence)
                 if f.location is None and f.evidence.lower() in own:
                     f.origin = "request"
+        return draft
+
+    async def _prefill_with_file(
+        self,
+        chosen: Skill,
+        doc: documents.Document,
+        fill: documents.DocumentFill,
+        instruction: str,
+        router: Router,
+        info: dict[str, Any],
+    ) -> Draft:
+        source = fill.fields[0]
+        target = source.path
+        content = fill.values[target]
+        text = documents.preview_text(doc, content, target, instruction)
+        decision = await router.route(text, [], chosen=chosen)
+        if decision.inputs is not None:
+            decision.inputs = {**decision.inputs, target: content}
+        draft = prefill.draft_from_decision(decision, chosen, today=router.today, origin="document")
+        draft.query, draft.document = instruction, info
+        if draft.form is not None and draft.values:
+            draft.fields = [f for f in draft.fields if f.path != target] + [source]
+            draft.display = catalog.to_display(draft.form, draft.values)
         return draft
 
     # ----------------------------------------------------------------- helpers

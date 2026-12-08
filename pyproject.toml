@@ -36,6 +36,7 @@ anthropic = [
     "anthropic>=2.17,<3",
 ]
 documents = [
+    "pdfplumber>=0.11,<0.12",
     "pypdf>=7.3,<8",
 ]
 redis = [
@@ -45,6 +46,10 @@ api = [
     "fastapi>=0.165,<1",
     "python-multipart>=0.0.20",
     "uvicorn>=0.30",
+]
+tables = [
+    "duckdb>=2.0,<3",
+    "openpyxl>=3.1,<4",
 ]
 
 [dependency-groups]
@@ -82,7 +87,7 @@ strict = true
 files = ["src/peritus"]
 
 [[tool.mypy.overrides]]
-module = ["qrbill", "qrbill.*", "numpy_financial", "pypdf", "sympy", "sympy.*", "mpmath", "mpmath.*"]
+module = ["qrbill", "qrbill.*", "numpy_financial", "pypdf", "sympy", "sympy.*", "mpmath", "mpmath.*", "openpyxl", "openpyxl.*", "pdfplumber", "pdfplumber.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

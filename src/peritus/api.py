@@ -71,7 +71,8 @@ from peritus.security import Limiter, SecurityMiddleware, SecuritySettings, priv
 from peritus.skills import Skill
 from peritus.workflow import ExplainStyle
 
-FILE_FIELD = "path"  # input of file-reading skills that names a file on the server
+# Inputs of file-reading skills that name a file on the server: never set through the API.
+FILE_FIELDS = frozenset({"path", "other_path"})
 MAX_UPLOAD = documents.MAX_BYTES
 WEB_DIR = Path(__file__).parent / "web"  # the Playground: static files, no build step
 # Committed run summaries for the Benchmark page (`PERITUS_BENCHMARKS_DIR`).
@@ -124,10 +125,10 @@ def _reads_files(skill: Skill) -> bool:
 def _public_form(skill: Skill, form: catalog.Form) -> catalog.Form:
     if not _reads_files(skill):
         return form
-    fields = [f for f in form.fields if f.name != FILE_FIELD]
+    fields = [f for f in form.fields if f.name not in FILE_FIELDS]
     schema = dict(form.json_schema)
     schema["properties"] = {
-        k: v for k, v in (schema.get("properties") or {}).items() if k != FILE_FIELD
+        k: v for k, v in (schema.get("properties") or {}).items() if k not in FILE_FIELDS
     }
     return form.model_copy(update={"fields": fields, "json_schema": schema})
 
@@ -286,7 +287,7 @@ def create_app(
         skill: Skill, values: dict[str, Any], operation: str | None, as_typed: bool
     ) -> dict[str, Any]:
         values = dict(values)
-        if _reads_files(skill) and values.get(FILE_FIELD) is not None:
+        if _reads_files(skill) and any(values.get(f) is not None for f in FILE_FIELDS):
             raise HTTPException(403, "Files on the server cannot be read: upload the document")
         if as_typed:
             try:

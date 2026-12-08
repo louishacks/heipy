@@ -1,4 +1,4 @@
-"""Documents that fill a form: CSV read by Python, PDF reduced to its text layer.
+"""Documents that fill a form: CSV and Excel read by Python, PDF reduced to its text layer.
 
 A document never runs anything by itself. It becomes a `Document` (text, plus the cells
 of a CSV or the pages of a PDF), then either fills a form deterministically or is given
@@ -7,7 +7,9 @@ person confirms.
 
 Deterministic fills, tried first:
 - a skill that declares `documents: {csv: text}` in `skill.yaml` receives the whole file
-  in that input (e.g. `csv-data-analyzer`; `{xml: statement}` for camt.053 statements);
+  in that input (e.g. `csv-data-analyzer`; `{xml: statement}` for camt.053 statements).
+  An Excel sheet, or the tables of a PDF (a bank statement), reach the same input as CSV
+  text when the skill declares no target of their own;
 - a CSV whose headers name the columns of a `table` field (VAT sales: amount, category…)
   or the `number_list` fields of exactly one operation fills them cell by cell.
 
@@ -15,9 +17,12 @@ Otherwise the text goes to the model, bounded by `MAX_MODEL_CHARS`; a longer doc
 refused rather than cut. Scanned PDFs (no text layer) are refused too: there is no OCR.
 
 Uploads are untrusted. The bytes are only parsed in memory, never written, rendered or
-executed: a PDF is reduced to its text layer (scripts, forms, attachments and links are
-ignored), any parser failure becomes an `InputValidationError`, and sizes are bounded
-(bytes, pages, extracted text, rows, columns). The file name is reduced to a short base
+executed. Excel and PDF files are parsed in a worker process with a time limit and a memory
+cap (`peritus.readers`): a PDF is reduced to its text layer and ruled tables (scripts,
+forms, attachments and links are ignored), an Excel sheet to the cached values of its
+cells (formulas are not computed, macros not read). Any parser failure becomes an
+`InputValidationError`, and sizes are bounded (bytes, pages, extracted text, rows,
+columns). The file name is reduced to a short base
 name, since it is echoed back to the person and given to the model.
 """
 
@@ -31,14 +36,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from peritus import catalog
+from peritus import catalog, readers
 from peritus.catalog import Form, FormField
-from peritus.errors import InputValidationError
+from peritus.errors import InputValidationError, ToolError
 from peritus.prefill import FieldSource
 from peritus.skills import Skill
 from peritus.tools import data as csvdata
 
-Kind = Literal["csv", "pdf", "text", "xml"]
+Kind = Literal["csv", "xlsx", "pdf", "text", "xml"]
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 50
 MAX_ROWS = 10_000
@@ -49,6 +54,8 @@ MAX_MODEL_CHARS = 12_000  # text of a document the extraction model may read
 SUFFIXES: dict[str, Kind] = {
     ".csv": "csv",
     ".tsv": "csv",
+    ".xlsx": "xlsx",
+    ".xlsm": "xlsx",  # macros are never read
     ".pdf": "pdf",
     ".txt": "text",
     ".md": "text",
@@ -67,9 +74,26 @@ class Document(BaseModel):
     sha256: str
     text: str
     pages: list[str] = Field(default_factory=list)  # PDF: text of each page
-    header: list[str] = Field(default_factory=list)  # CSV
-    rows: list[list[str]] = Field(default_factory=list)  # CSV cells, without the header
+    header: list[str] = Field(default_factory=list)  # CSV, Excel
+    rows: list[list[str]] = Field(default_factory=list)  # cells, without the header
     delimiter: str | None = None
+    sheet: str | None = None  # Excel: the sheet read
+    tables: list[list[list[str]]] = Field(default_factory=list)  # PDF: ruled tables
+
+    def table_text(self) -> str | None:
+        """The document as CSV text: a CSV as uploaded, an Excel sheet, or the tables of a
+        PDF that share the most common header (a statement continued over pages)."""
+        if self.kind == "csv":
+            return self.text
+        if self.kind == "xlsx":
+            return _to_csv(self.header, self.rows)
+        if self.kind == "pdf" and self.tables:
+            groups: dict[tuple[str, ...], list[list[str]]] = {}
+            for table in self.tables:
+                groups.setdefault(tuple(table[0]), []).extend(table[1:])
+            header, rows = max(groups.items(), key=lambda kv: len(kv[1]))
+            return _to_csv(list(header), [r for r in rows if r != list(header)])
+        return None
 
 
 class DocumentFill(BaseModel):
@@ -112,49 +136,47 @@ def _kind(name: str, data: bytes) -> Kind:
     suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if suffix not in SUFFIXES:
         raise InputValidationError(
-            f"Unsupported file type '{suffix or name}' (CSV, PDF, XML or text)"
+            f"Unsupported file type '{suffix or name}' (CSV, Excel, PDF, XML or text)"
         )
     kind = SUFFIXES[suffix]
     if kind == "pdf":
         raise InputValidationError("The file is named .pdf but is not a PDF")
+    if kind == "xlsx" and not data.startswith(b"PK"):
+        raise InputValidationError("The file is named .xlsx but is not an Excel workbook")
     return kind
 
 
-def _read_pdf(data: bytes) -> list[str]:
+def _to_csv(header: list[str], rows: list[list[str]]) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    return out.getvalue()
+
+
+def _read_pdf(data: bytes) -> tuple[list[str], list[list[list[str]]]]:
     try:
-        from pypdf import PdfReader
-        from pypdf.errors import PdfReadError
-    except ImportError as exc:  # optional dependency
-        raise InputValidationError(
-            "Reading PDF needs the 'documents' extra (uv sync --extra documents)"
-        ) from exc
-    try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted:
-            raise InputValidationError("The PDF is encrypted")
-        if len(reader.pages) > MAX_PAGES:
-            raise InputValidationError(f"The PDF has more than {MAX_PAGES} pages")
-        pages: list[str] = []
-        total = 0
-        for page in reader.pages:
-            text = (page.extract_text() or "").strip()
-            total += len(text)
-            if total > MAX_TEXT_CHARS:
-                raise InputValidationError(
-                    f"The PDF has more than {MAX_TEXT_CHARS:,} characters of text"
-                )
-            pages.append(text)
-    except InputValidationError:
-        raise
-    except PdfReadError as exc:
-        raise InputValidationError(f"Cannot read the PDF: {exc}") from exc
-    except Exception as exc:  # untrusted input: any parser failure is a refused file
-        raise InputValidationError("Cannot read the PDF (damaged or unsupported)") from exc
+        read = readers.read_pdf(data, max_pages=MAX_PAGES, max_chars=MAX_TEXT_CHARS)
+    except ToolError as exc:  # untrusted input: any parser failure is a refused file
+        raise InputValidationError(str(exc)) from exc
+    pages: list[str] = read["pages"]
     if not any(pages):
         raise InputValidationError(
             "The PDF has no text layer (a scan?). Text recognition (OCR) is not supported."
         )
-    return pages
+    return pages, [t["rows"] for t in read["tables"]]
+
+
+def _read_xlsx(data: bytes) -> tuple[str, list[str], list[list[str]]]:
+    try:
+        read = readers.read_xlsx(data, max_rows=MAX_ROWS, max_columns=MAX_COLUMNS)
+    except ToolError as exc:
+        raise InputValidationError(str(exc)) from exc
+    if read["truncated"]:
+        raise InputValidationError(f"The sheet has more than {MAX_ROWS} rows")
+    if not read["rows"]:
+        raise InputValidationError(f"The sheet '{read['sheet']}' has a header but no rows")
+    return read["sheet"], read["header"], read["rows"]
 
 
 def _read_csv(text: str) -> tuple[str, list[str], list[list[str]]]:
@@ -205,9 +227,13 @@ def read_document(name: str, data: bytes) -> Document:
         "sha256": hashlib.sha256(data).hexdigest(),
     }
     if kind == "pdf":
-        pages = _read_pdf(data)
+        pages, tables = _read_pdf(data)
         text = "\n\n".join(f"[page {i}]\n{p}" for i, p in enumerate(pages, 1))
-        return Document(**base, text=text, pages=pages)
+        return Document(**base, text=text, pages=pages, tables=tables)
+    if kind == "xlsx":
+        sheet, header, rows = _read_xlsx(data)
+        text = _to_csv(header, rows)
+        return Document(**base, text=text, header=header, rows=rows, delimiter=",", sheet=sheet)
     text = _decode(data)
     if "\x00" in text:
         raise InputValidationError("The file contains binary data: not a CSV or text file")
@@ -364,25 +390,52 @@ def deterministic_fill(
     if operation is not None:
         available = [f for f in available if f.operation == operation]
     target = skill.spec.documents.get(doc.kind)
-    if target is not None:
+    content: str | None = doc.text
+    if target is None and doc.kind in ("xlsx", "pdf"):
+        target, content = skill.spec.documents.get("csv"), doc.table_text()
+    if target is not None and content is not None:
+        what = (
+            f"sheet '{doc.sheet}'"
+            if doc.kind == "xlsx"
+            else "the tables of the PDF"
+            if doc.kind == "pdf" and content is not doc.text
+            else "the whole file"
+        )
         for form in available:
             if any(f.name == target for f in form.fields):
-                values: dict[str, Any] = {target: doc.text}
+                values: dict[str, Any] = {target: content}
                 if form.operation is not None:
                     values = {"operation": form.operation, **values}
                 source = FieldSource(
                     path=target,
                     value=doc.name,
                     origin="document",
-                    evidence=f"the whole file ({doc.size} bytes)",
+                    evidence=f"{what} ({doc.size} bytes)",
                 )
                 return DocumentFill(
                     form=form, values=values, fields=[source], method="whole document"
                 )
-    if doc.kind != "csv":
+    if doc.kind not in ("csv", "xlsx"):
         return None
     fills = [fill for form in available if (fill := _form_fill(doc, form)) is not None]
     return fills[0] if len(fills) == 1 else None
+
+
+PREVIEW_ROWS = 5
+
+
+def preview_text(doc: Document, content: str, target: str, instruction: str) -> str:
+    """What the model reads to answer a question about a whole file: the request, the
+    header and the first rows. Python puts the whole file into `target` itself."""
+    lines = content.splitlines()
+    shown = "\n".join(line[:500] for line in lines[: PREVIEW_ROWS + 1])
+    where = f", sheet '{doc.sheet}'" if doc.sheet else ""
+    return (
+        f"{instruction.strip()}\n\n"
+        f"Document '{doc.name}'{where}: a table of {max(len(lines) - 1, 0)} rows. Its header "
+        f"and first rows follow; the whole table is passed in '{target}' by the program, so "
+        f"leave '{target}' empty and copy column names exactly as written.\n{shown}"
+    )
 
 
 def model_text(doc: Document, instruction: str | None = None) -> str:
