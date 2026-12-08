@@ -20,7 +20,7 @@ needs a contract or terms that cover it.
 |---|---|---|
 | Form values and requests typed by the person | Every computation and pre-fill | No. Only in memory for the request. Traces only if the operator turns on `PERITUS_API_KEEP_TRACES`. |
 | Uploaded CSV/PDF files | Pre-fill from a document | No. Read in memory (Starlette may spool large uploads to a temporary file deleted at the end of the request). |
-| Text sent to the model | Pre-fill (`/prefill`, `/prefill/document`), and the explanation of a result (`/skills/{name}/run` with `explain`, on by default when a model is configured) | No, but the model provider receives it. With `explain: false` a computation calls no model. |
+| Text sent to the model | Pre-fill (`/prefill`, `/prefill/document`), and the explanation of a result (`/skills/{name}/run` with `explain`, on by default when a model is configured) | No, but the model provider receives it. With `explain: false` a computation calls no model. See "What reaches the model" below. |
 | Client address and API key | Rate limiting | In memory for at most one minute, the key as a hash. Not written to disk. |
 | Share links (`/share`) | When the person creates one | No. The confirmed values are packed into the link itself (not encrypted: whoever has the link can read them); the web app keeps the token in the URL fragment, which browsers do not send to servers. |
 | Usage ledger | Every paid model call | Time, model, token counts and cost only. No content. |
@@ -28,6 +28,24 @@ needs a contract or terms that cover it.
 The content can include data about third parties (employees in a payroll computation,
 tenants in a rent letter) and, in some uploads, sensitive data (health, in a salary
 statement with sick leave). Treat all uploads as potentially sensitive.
+
+## What reaches the model
+
+Python reads and computes; the model only chooses a skill, fills a form Python checks,
+and explains a result. What it receives is kept to that:
+
+- Pre-fill from a request: the request text (at most a few thousand characters).
+- Pre-fill from a file: Python reads CSV, Excel and bank statements itself. When a file is
+  a whole input of a skill (a question about a table, a statement to reconcile), the model
+  sees only the header and a few rows to name the operation and columns. Only a document
+  Python cannot read (a PDF letter, for example) is sent as text, up to 12,000
+  characters; a longer one is refused, not cut.
+- Explanation: the form values and the computed result. A whole file given to a skill is
+  replaced by its line count. Turn explanations off (`explain: false`) to send nothing.
+- Never: API keys, the client address, other people's requests, files on the server.
+
+Community skills have no model step, and runs let through without a key
+(`PERITUS_API_PUBLIC_RUNS`) never call the model.
 
 ## Principles and how the software supports them
 

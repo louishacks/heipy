@@ -399,7 +399,9 @@ class WorkflowExecutor:
 
         assert self.model is not None
         context = {
-            name: (scope[name] if name == "inputs" else scope[name]["output"])
+            name: (
+                _without_files(skill, scope[name]) if name == "inputs" else scope[name]["output"]
+            )
             for name in spec.context
             if name in scope
         }
@@ -501,3 +503,17 @@ class WorkflowExecutor:
             model=response.model,
             rejected=rejected,
         )
+
+
+def _without_files(skill: Skill, inputs: Any) -> Any:
+    """The inputs given to the model, without the whole files a skill reads (`documents`
+    in `skill.yaml`): the explanation needs the result, not every row of a statement."""
+    files = set(skill.spec.documents.values())
+    if not files or not isinstance(inputs, dict):
+        return inputs
+    return {
+        k: f"[file content, {len(v.splitlines())} lines, not sent to the model]"
+        if k in files and isinstance(v, str)
+        else v
+        for k, v in inputs.items()
+    }

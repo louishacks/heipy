@@ -113,7 +113,12 @@ def test_search_is_deterministic(registry):
     assert names[0] == "swiss-vat"
     assert catalog.search("zzzz", registry.list()) == []
     accounting = catalog.catalog(registry.list(), category="accounting")
-    assert {c.name for c in accounting} == {"swiss-vat", "swiss-payroll", "swiss-qr-bill"}
+    assert {c.name for c in accounting} == {
+        "swiss-vat",
+        "swiss-payroll",
+        "swiss-qr-bill",
+        "payslip-check",
+    }
 
 
 def test_knowledge_skill_has_no_form(tmp_path):
@@ -149,3 +154,16 @@ def test_cli_form(registry):
     )
     assert result.exit_code == 0, result.output
     assert '"operation": "add_vat"' in result.output and '"schema"' in result.output
+
+
+def test_a_field_that_takes_a_file_says_which_kinds(registry):
+    text = next(
+        f
+        for f in catalog.form(registry.get("csv-data-analyzer"), "profile").fields
+        if f.name == "text"
+    )
+    assert text.documents == ["csv", "xlsx", "pdf"]  # Excel sheets and PDF tables arrive as CSV
+    statement = catalog.forms(registry.get("qr-payment-reconciliation"))[0].fields
+    assert [f.documents for f in statement if f.name == "statement"] == [["xml"]]
+    vat = catalog.forms(registry.get("swiss-vat"))[0]
+    assert all(f.documents is None for f in vat.fields)

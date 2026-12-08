@@ -93,7 +93,11 @@ class Worker:
 
     def run(self, op: str, payload: Any, time_limit: float | None = None) -> Any:
         limit = self.time_limit if time_limit is None else time_limit
-        with self._lock:
+        # Requests queue for one worker. Wait at most the length of one request, so a
+        # flood of slow requests cannot hold every server thread.
+        if not self._lock.acquire(timeout=self.time_limit):
+            raise ToolError(f"The {self.what} service is busy: try again in a moment")
+        try:
             conn = self._start()
             started = False
             try:
@@ -111,6 +115,8 @@ class Worker:
             finally:
                 if not started:
                     self._kill()
+        finally:
+            self._lock.release()
         if status == "error":
             raise ToolError(value)
         return value

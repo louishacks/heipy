@@ -1,0 +1,156 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "description": "The trial balance export (CSV): one row per account.",
+      "maxLength": 5242880,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "account_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Account Column"
+    },
+    "label_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Label Column"
+    },
+    "balance_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Balance Column"
+    },
+    "prior_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prior Column"
+    },
+    "debit_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Debit Column"
+    },
+    "credit_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Credit Column"
+    },
+    "sign": {
+      "default": "auto",
+      "description": "Signs of a single balance column: debit positive and credit negative, or every balance positive (natural); auto tries both.",
+      "enum": [
+        "auto",
+        "debit_positive",
+        "natural"
+      ],
+      "title": "Sign",
+      "type": "string"
+    },
+    "legal_form": {
+      "anyOf": [
+        {
+          "enum": [
+            "ag",
+            "gmbh",
+            "cooperative",
+            "sole_proprietorship",
+            "partnership"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Read from the capital account's label when not given.",
+      "title": "Legal Form"
+    },
+    "bank_statement": {
+      "anyOf": [
+        {
+          "maxLength": 5000000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "camt.053 bank statement (XML) at the closing date.",
+      "title": "Bank Statement"
+    },
+    "bank_account": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Account number of the bank in the trial balance.",
+      "title": "Bank Account"
+    },
+    "change_threshold": {
+      "default": 0.25,
+      "description": "Changes against the prior year flagged above this share.",
+      "exclusiveMinimum": 0,
+      "maximum": 10,
+      "title": "Change Threshold",
+      "type": "number",
+      "unit": "ratio"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "ReviewRequest",
+  "type": "object"
+}

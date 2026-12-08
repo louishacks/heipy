@@ -21,6 +21,23 @@ Chromium against a running server. Findings are listed with what was changed.
 | R10 | Playground | The access key is kept in `sessionStorage` and sent only to the same origin. | Info | OK. A script injected into the page could read it; the CSP and R8 make that unlikely. |
 | R11 | Downloads | `Content-Disposition` file names come from the template registry or fixed strings, not from the request. | None found | OK. |
 
+## Second pass (2026-12-08): Skill Creator, widget, uploads, accounting, SymPy
+
+Surfaces added since the first pass: community skills and the Skill Creator, the
+embeddable widget, Excel/CSV/PDF uploads with table questions (DuckDB), camt.053 bank
+statements, and the SymPy worker.
+
+| # | Area | Finding | Severity | Outcome |
+|---|---|---|---|---|
+| R12 | Uploads, explanations | The explanation step put every input in the model's prompt, including the whole uploaded file held by a skill's `documents` input (up to 1 MB: every row of a CSV, every entry of a bank statement). Pre-fill already sent only a header and a few rows. | Medium (data minimisation, cost) | Fixed: inputs declared in `documents` reach the model as "[file content, N lines, not sent to the model]". The explanation works from the computed result. Test in `test_tables.py`. |
+| R13 | Worker processes | Requests for one worker (SymPy, DuckDB, Excel/PDF readers) waited for it without limit. A flood of slow requests could hold every thread of the server's pool, stalling all tools for everyone. | Medium (availability) | Fixed: a request waits at most one time limit for a busy worker, then gets "busy, try again". Test in `test_sandbox.py`. |
+| R14 | camt.053 | The DOCTYPE check looked only at the first 4 KB, so a DOCTYPE after a long comment passed it. Python's parser does not fetch external entities and entity declarations were already refused anywhere, so nothing was exploitable. | Low | Fixed: the whole text is checked. |
+| R15 | Table questions | SQL injection through column names, filter values or the question. | None found | Python builds every statement; columns get synthetic names (`g0`, `v`, `f1`), values are bound parameters, DuckDB runs in memory with external access and extension loading off and its configuration locked, in a worker. |
+| R16 | SymPy | Code execution through an expression. | None found | Peritus's own parser builds SymPy objects; `sympify`/`parse_expr` never see the text. Length, token, depth, exponent and digit limits, then a worker with time and memory limits. |
+| R17 | Skill Creator, community skills | Code or prompt injection through a draft; denial of service through formulas. | None found | Drafts are JSON data (no YAML from the API, so no alias bombs), formulas use the bounded calc grammar, community skills have no `llm` step and are never routed automatically, source URLs must be on an allowlist, and proposals go through a reviewed pull request. |
+| R18 | Widget and `/embed/*` | Clickjacking, or the host page reading what a person types. | None found | `/embed/*` may be framed only by `PERITUS_EMBED_ORIGINS` (none by default); every other page keeps `frame-ancestors 'none'`. The frame is another origin, so the host cannot read it; the only message is the page height, and `widget.js` checks its origin and source. |
+| R19 | Worker processes | A worker limits time and memory, but it runs as the same user and inherits the server's environment (model key). Code execution inside a parser (pdfplumber, openpyxl, DuckDB) would not be contained. | Info (accepted) | Documented in the threat model. Deploy in a container that holds no other secrets; keep the lock file current (pip-audit). |
+
 ## Not covered
 
 - No automated browser test runs in CI yet (the Playground was checked by hand in

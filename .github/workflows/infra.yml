@@ -1,0 +1,79 @@
+name: Infra
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml"]
+  pull_request:
+    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  tofu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - run: tofu fmt -check -recursive deploy/tofu
+      - run: tofu -chdir=deploy/tofu init -backend=false -input=false
+      - run: tofu -chdir=deploy/tofu validate
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck deploy/bootstrap.sh deploy/release.sh deploy/ship.sh
+
+  # Runs the server setup in a Debian container (systemd replaced by a stub) to check
+  # that every package exists and the files land where expected.
+  bootstrap:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stub systemd and sshd
+        run: |
+          printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/systemctl
+          chmod +x /usr/local/bin/systemctl
+          mkdir -p /etc/ssh/sshd_config.d
+      - run: bash deploy/bootstrap.sh
+        env:
+          DEPLOY_SSH_PUBLIC_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGNpY2hlY2tvbmx5 ci
+      - name: Check the result
+        run: |
+          docker --version
+          docker compose version
+          restic version
+          id deploy | grep -q docker
+          test "$(stat -c %a /home/deploy/.ssh/authorized_keys)" = 600
+          test -d /opt/peritus
+          grep -q 'Automatic-Reboot "true"' /etc/apt/apt.conf.d/51peritus-upgrades
+          grep -q '^PasswordAuthentication no' /etc/ssh/sshd_config.d/50-peritus.conf
+          /usr/local/sbin/peritus-backup | grep -q 'backup.env missing'
+
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t peritus:ci .
+      - name: Start the stack on localhost
+        working-directory: deploy
+        run: |
+          printf 'PERITUS_DOMAIN=localhost\nACME_EMAIL=ci@example.org\nPERITUS_IMAGE=peritus:ci\n' > .env
+          printf 'MODEL_PROVIDER=none\nPERITUS_HOSTING_LOCATION=CH\n' > peritus.env
+          docker compose up --detach --wait --wait-timeout 180
+      - name: Check HTTPS, redirect and settings
+        run: |
+          for i in $(seq 1 20); do curl -fsk https://localhost/health && break; sleep 2; done
+          curl -fsk https://localhost/health | grep -q '"status":"ok"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          curl -fsk https://localhost/privacy | grep -q '"stores_content":false'
+          docker compose -f deploy/compose.yaml exec -T redis redis-cli -s /run/redis/redis.sock ping | grep -q PONG
+      - name: Logs on failure
+        if: failure()
+        working-directory: deploy
+        run: docker compose logs --no-color | tail -100

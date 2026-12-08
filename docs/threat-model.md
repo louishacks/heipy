@@ -4,7 +4,7 @@ Scope: the Peritus HTTP API (`peritus.api`) and the web Playground served by it,
 as a public, free service with no user accounts. The CLI run by a person on their own
 machine is trusted by construction and only mentioned where it differs.
 
-Last reviewed: 2026-12-07.
+Last reviewed: 2026-12-08 (second pass: [security-review-2026-12.md](security-review-2026-12.md)).
 
 ## Assets
 
@@ -44,6 +44,12 @@ Last reviewed: 2026-12-07.
 | T13 | Vulnerable or compromised dependency | Lock file with hashes, pip-audit weekly and on lock changes, Dependabot, pinned and checksummed gitleaks in CI | `.github/` |
 | T15 | Injection into exported files (`.ics` properties, PDF actions) | `.ics` values escaped with every line break and control character handled, `source_url` plain https; letters through fpdf2 (escaped strings), bounded text | `ics.py`, `letters.py`, [security-review-2026-12.md](security-review-2026-12.md) |
 | T16 | Edited share links (values, skill, date) shown as a result on the operator's site | Values validated and recomputed, no explanation by default, the page says the values come from the link | `share.py`, `api.py`, Playground |
+| T17 | Uploaded file sent whole to the model provider | Pre-fill sends only the header and a few rows of a file; explanations replace inputs declared in `documents` with a line count | `runtime.py`, `workflow._without_files` |
+| T18 | Code or SQL injection through table questions or maths expressions | Python builds every SQL statement (synthetic column names, bound values, DuckDB without external access); maths text read by Peritus's own parser, never by `sympify` | `tools/tables.py`, `tools/symbolic.py` |
+| T19 | A flood of slow computations (SymPy, DuckDB, PDF) blocking the server | Each runs in a worker with time and memory limits; a request waits at most one time limit for a busy worker | `sandbox.py` |
+| T20 | XML attacks in bank statements (external entities, entity expansion) | Any DOCTYPE or entity declaration refused before parsing; Python's parser fetches nothing; size and entry caps | `tools/bank.py` |
+| T21 | Malicious community skill | Data only (no code, no `llm` step), bounded formula grammar, sources on an allowlist, never routed automatically, reviewed pull request, withdrawn after `review_by` | `community.py` |
+| T22 | Clickjacking or data capture through the widget | `/embed/*` framed only by `PERITUS_EMBED_ORIGINS` (none by default); the host page is another origin and only receives the frame's height | `security.py`, `web/static/widget.js` |
 | T14 | Wrong result presented as verified | Independent recomputation (`verify.py`), dated and sourced rule tables, `retrieved`/`computed`/`generated` separation | `verify.py`, `rules.py`, `result.py` |
 
 ## Known limits (accepted for now)
@@ -60,7 +66,12 @@ Last reviewed: 2026-12-07.
   request runs; it is deleted when the request ends. Use a host whose temporary
   directory is not persisted or backed up (for example a tmpfs).
 - PDF and Excel files are read by one worker process at a time: a slow file holds the
-  next upload until it is stopped (30 s).
+  next upload until it is stopped (30 s); a third waiting upload is refused as busy.
+- Worker processes bound time and memory, not privileges: they run as the server's user
+  with its environment. A code-execution bug in a parser (pdfplumber, openpyxl, DuckDB)
+  would reach the model key. Run the server in a container that holds no other secrets.
+- One client can keep a worker busy within its rate limit; others then get "busy, try
+  again" for SymPy, table questions or uploads until it stops.
 - API keys are shared secrets with no expiry or scopes. Rotate them by changing
   `PERITUS_API_KEYS`.
 - The model provider receives the text of pre-fill requests and documents. Where it

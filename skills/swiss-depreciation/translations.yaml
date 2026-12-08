@@ -7,6 +7,10 @@ fr:
     rate: {label: Taux, description: "Taux sur la valeur comptable, à la place du taux AFC."}
     method: Méthode
     years: Années
+    useful_life: Durée d'utilisation (années)
+    acquired: Date d'acquisition
+    year_end: Date de clôture
+    year: Exercice
   choices:
     residential_building: "Immeuble d'habitation (bâtiment seul)"
     residential_building_with_land: "Immeuble d'habitation avec terrain"
@@ -45,6 +49,10 @@ de:
     rate: {label: Satz, description: "Satz auf dem Buchwert, anstelle des ESTV-Satzes."}
     method: Methode
     years: Jahre
+    useful_life: Nutzungsdauer (Jahre)
+    acquired: Anschaffungsdatum
+    year_end: Abschlussdatum
+    year: Geschäftsjahr
   choices:
     residential_building: "Wohnhaus (Gebäude allein)"
     residential_building_with_land: "Wohnhaus mit Land"
@@ -83,6 +91,10 @@ it:
     rate: {label: Aliquota, description: "Aliquota sul valore contabile, invece di quella AFC."}
     method: Metodo
     years: Anni
+    useful_life: Durata d'utilizzo (anni)
+    acquired: Data d'acquisto
+    year_end: Data di chiusura
+    year: Esercizio
   choices:
     residential_building: "Immobile abitativo (solo edificio)"
     residential_building_with_land: "Immobile abitativo con terreno"

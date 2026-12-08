@@ -1,0 +1,69 @@
+fr:
+  title: Décompte TVA (méthode effective)
+  description: Décompte TVA selon les chiffres du formulaire de l'AFC, du chiffre d'affaires (200) au montant à payer (500) ou au solde en faveur (510).
+  fields:
+    period_start: Début de la période
+    period_end: Fin de la période
+    amounts_include_vat: Montants TVA comprise
+    turnover: Total des contre-prestations (ch. 200)
+    exempt: Prestations exonérées (ch. 220)
+    abroad: Prestations à l'étranger (ch. 221)
+    notification: Transferts par procédure de déclaration (ch. 225)
+    excluded: Prestations exclues sans option (ch. 230)
+    reductions: Diminutions de la contre-prestation (ch. 235)
+    other_deductions: Divers (ch. 280)
+    normal: Prestations au taux normal
+    reduced: Prestations au taux réduit
+    accommodation: Prestations au taux spécial hébergement
+    acquisitions: Impôt sur les acquisitions, prestations (ch. 383)
+    input_materials: Impôt préalable sur matières et services (ch. 400)
+    input_investments: Impôt préalable sur investissements et autres charges (ch. 405)
+    relief: Dégrèvement ultérieur (ch. 410)
+    input_corrections: Corrections de l'impôt préalable (ch. 415)
+    input_reductions: Réductions de l'impôt préalable (ch. 420)
+de:
+  title: MWST-Abrechnung (effektive Methode)
+  description: MWST-Abrechnung nach den Ziffern des ESTV-Formulars, vom Umsatz (200) bis zum zu bezahlenden Betrag (500) oder Guthaben (510).
+  fields:
+    period_start: Beginn der Periode
+    period_end: Ende der Periode
+    amounts_include_vat: Beträge inklusive MWST
+    turnover: Total der Entgelte (Ziff. 200)
+    exempt: Von der Steuer befreite Leistungen (Ziff. 220)
+    abroad: Leistungen im Ausland (Ziff. 221)
+    notification: Übertragung im Meldeverfahren (Ziff. 225)
+    excluded: Von der Steuer ausgenommene Leistungen ohne Option (Ziff. 230)
+    reductions: Entgeltsminderungen (Ziff. 235)
+    other_deductions: Diverses (Ziff. 280)
+    normal: Leistungen zum Normalsatz
+    reduced: Leistungen zum reduzierten Satz
+    accommodation: Leistungen zum Beherbergungssatz
+    acquisitions: Bezugsteuer, Leistungen (Ziff. 383)
+    input_materials: Vorsteuer auf Material- und Dienstleistungsaufwand (Ziff. 400)
+    input_investments: Vorsteuer auf Investitionen und übrigem Betriebsaufwand (Ziff. 405)
+    relief: Einlageentsteuerung (Ziff. 410)
+    input_corrections: Vorsteuerkorrekturen (Ziff. 415)
+    input_reductions: Vorsteuerkürzungen (Ziff. 420)
+it:
+  title: Rendiconto IVA (metodo effettivo)
+  description: Rendiconto IVA secondo le cifre del modulo dell'AFC, dalla cifra d'affari (200) all'importo da pagare (500) o al saldo a favore (510).
+  fields:
+    period_start: Inizio del periodo
+    period_end: Fine del periodo
+    amounts_include_vat: Importi IVA inclusa
+    turnover: Totale delle controprestazioni (cifra 200)
+    exempt: Prestazioni esenti (cifra 220)
+    abroad: Prestazioni all'estero (cifra 221)
+    notification: Trasferimenti con procedura di notifica (cifra 225)
+    excluded: Prestazioni escluse senza opzione (cifra 230)
+    reductions: Diminuzioni della controprestazione (cifra 235)
+    other_deductions: Diversi (cifra 280)
+    normal: Prestazioni all'aliquota normale
+    reduced: Prestazioni all'aliquota ridotta
+    accommodation: Prestazioni all'aliquota speciale per l'alloggio
+    acquisitions: Imposta sull'acquisto, prestazioni (cifra 383)
+    input_materials: Imposta precedente su materiale e servizi (cifra 400)
+    input_investments: Imposta precedente su investimenti e altri costi (cifra 405)
+    relief: Sgravio fiscale successivo (cifra 410)
+    input_corrections: Correzioni dell'imposta precedente (cifra 415)
+    input_reductions: Riduzioni dell'imposta precedente (cifra 420)

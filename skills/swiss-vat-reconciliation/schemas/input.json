@@ -1,0 +1,102 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "year_end": {
+      "description": "Last day of the financial year.",
+      "format": "date",
+      "title": "Year End",
+      "type": "string"
+    },
+    "booked_turnover": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Turnover in the books (revenue accounts, without VAT).",
+      "title": "Booked Turnover"
+    },
+    "declared_turnover": {
+      "description": "Figure 200 of each return of the year.",
+      "items": {
+        "maximum": 1000000000000.0,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 12,
+      "title": "Declared Turnover",
+      "type": "array"
+    },
+    "booked_output_tax": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "VAT owed booked in the year (account 2200).",
+      "title": "Booked Output Tax"
+    },
+    "declared_tax": {
+      "description": "Figure 399 of each return.",
+      "items": {
+        "maximum": 1000000000000.0,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 12,
+      "title": "Declared Tax",
+      "type": "array"
+    },
+    "booked_input_tax": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Input tax booked in the year (accounts 1170, 1171).",
+      "title": "Booked Input Tax"
+    },
+    "declared_input_tax": {
+      "description": "Figure 479 of each return.",
+      "items": {
+        "maximum": 1000000000000.0,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 12,
+      "title": "Declared Input Tax",
+      "type": "array"
+    },
+    "tolerance": {
+      "default": 0,
+      "description": "Differences up to this are accepted.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Tolerance",
+      "type": "number"
+    }
+  },
+  "required": [
+    "year_end"
+  ],
+  "title": "ReconciliationRequest",
+  "type": "object"
+}

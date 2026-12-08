@@ -65,6 +65,10 @@ def test_inconsistent_balances_are_flagged() -> None:
     ("text", "message"),
     [
         ('<!DOCTYPE x [<!ENTITY a "b">]><Document/>', "document type"),
+        (
+            f"<!-- {'x' * 5000} --><!DOCTYPE Document SYSTEM 'file:///etc/passwd'><Document/>",
+            "document type",
+        ),  # fmt: skip
         ("<Document><Other/></Document>", "camt.053"),
         ("not xml", "XML"),
     ],

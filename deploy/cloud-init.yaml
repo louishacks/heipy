@@ -1,0 +1,10 @@
+#cloud-config
+# Rendered by OpenTofu (deploy/tofu/main.tf). The image's `debian` user gets the admin key
+# from the key pair; bootstrap.sh prepares Docker, updates, SSH, the deploy user, backups.
+write_files:
+  - path: /root/peritus-bootstrap.sh
+    permissions: "0700"
+    encoding: b64
+    content: ${bootstrap_b64}
+runcmd:
+  - [env, "DEPLOY_SSH_PUBLIC_KEY=${deploy_ssh_public_key}", bash, /root/peritus-bootstrap.sh]

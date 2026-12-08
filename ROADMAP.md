@@ -10,6 +10,11 @@ of each phase is in the git log and in the linked docs.
   closing checks and entries, profit allocation, VAT and payroll reconciliation, in four lots;
   [docs/accounting-plan.md](docs/accounting-plan.md). Lot 0 done: uncovered bookkeeping
   requests are declined, and a 49-task accounting set is frozen outside the repository.
+  Lot 1 done: `swiss-annual-accounts` and `swiss-closing-review` read a Bexio, Abacus or other
+  trial balance export (formats still to be checked on real exports). Lot 2 done:
+  `swiss-closing-entries` (accruals, delcredere, tax provision), `swiss-profit-allocation`
+  (CO 672, withholding tax) and depreciation pro rata. Lot 3 done: `swiss-vat-return` (ESTV
+  figures 200 to 510) and `swiss-vat-reconciliation` (books against returns, LTVA art. 72).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
@@ -43,6 +48,13 @@ of each phase is in the git log and in the linked docs.
 - Open-source release (Phase 7); name checks (GitHub, domains, Swissreg).
 
 ## Done
+
+- **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
+  Docker image, Compose stack (Caddy TLS, Peritus, Redis on a unix socket, no ports but 80/443,
+  read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script
+  (automatic security updates, SSH by key, fail2ban, restic backups encrypted before upload),
+  and a GitHub Actions release to staging then production with approval. Infrastructure not
+  created yet: waiting for the Public Cloud project and the domain.
 
 - **Files: Excel, CSV and PDF** ([docs/tables-and-documents.md](docs/tables-and-documents.md)):
   `csv-data-analyzer` 0.2 answers questions about a CSV or Excel table with DuckDB (totals per
@@ -124,6 +136,14 @@ of each phase is in the git log and in the linked docs.
 - **UX review, lot 3** (2026-12-08): Benchmark page folded around its headline set; Skill
   Creator asks one language first and the GitHub account last, with no problem list before the
   first word; widget without its "Form" heading; the field list of calculator pages folded.
+- **UX polish, night of 2026-12-08**: home page about half as long (compact lists per category,
+  links to each audience, a filter box), a "Science and study" audience for maths, physics,
+  statistics, chemistry and biology; result tables with right-aligned numbers and amounts in
+  cents, rates per period in %, no repeated "Details"; a file field (`documents` in
+  `skill.yaml`) takes its file where it is, by button or drag and drop; axe 0 violations.
+- **Accessibility check in CI** (2026-12-08): axe-core in Chromium on every kind of page and the
+  main flows, four languages, desktop and phone, against an offline server with a scripted model
+  (`scripts/ui_server.py`, `tests/browser/`).
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep

@@ -1,7 +1,8 @@
 # Deploying the API securely
 
 The defaults suit local use: no API key, generous rate limits. Before exposing the API or
-the Playground on the internet, go through this list.
+the Playground on the internet, go through this list. A ready-made setup for Infomaniak that
+applies it is in [deploy-infomaniak.md](deploy-infomaniak.md).
 
 ## Settings
 

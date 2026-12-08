@@ -1,0 +1,42 @@
+fr:
+  title: Affectation du bénéfice et impôt anticipé
+  description: Attribution à la réserve légale issue du bénéfice (CO art. 672), bénéfice distribuable et impôt anticipé de 35 % sur un dividende, avec les écritures.
+  fields:
+    profit: Bénéfice de l'exercice
+    carried_forward: Bénéfice reporté
+    loss_carried_forward: Perte reportée
+    share_capital: Capital-actions ou capital social
+    statutory_capital_reserve: Réserve légale issue du capital
+    statutory_retained_earnings: Réserve légale issue du bénéfice
+    voluntary_reserves: Réserves facultatives
+    holding: Société holding
+    dividend: Dividende brut
+    net_dividend: Dividende net (impôt anticipé à la charge de la société)
+de:
+  title: Gewinnverwendung und Verrechnungssteuer
+  description: Zuweisung an die gesetzliche Gewinnreserve (OR Art. 672), ausschüttbarer Gewinn und 35 % Verrechnungssteuer auf einer Dividende, mit Buchungen.
+  fields:
+    profit: Jahresgewinn
+    carried_forward: Gewinnvortrag
+    loss_carried_forward: Verlustvortrag
+    share_capital: Aktien- oder Stammkapital
+    statutory_capital_reserve: Gesetzliche Kapitalreserve
+    statutory_retained_earnings: Gesetzliche Gewinnreserve
+    voluntary_reserves: Freiwillige Gewinnreserven
+    holding: Holdinggesellschaft
+    dividend: Bruttodividende
+    net_dividend: Nettodividende (Verrechnungssteuer zulasten der Gesellschaft)
+it:
+  title: Impiego dell'utile e imposta preventiva
+  description: Attribuzione alla riserva legale da utili (CO art. 672), utile distribuibile e imposta preventiva del 35 % su un dividendo, con le scritture.
+  fields:
+    profit: Utile dell'esercizio
+    carried_forward: Utile riportato
+    loss_carried_forward: Perdita riportata
+    share_capital: Capitale azionario o sociale
+    statutory_capital_reserve: Riserva legale da capitale
+    statutory_retained_earnings: Riserva legale da utili
+    voluntary_reserves: Riserve facoltative
+    holding: Società holding
+    dividend: Dividendo lordo
+    net_dividend: Dividendo netto (imposta preventiva a carico della società)

@@ -1,0 +1,77 @@
+// Accessibility check in Chromium with axe-core (WCAG 2 A/AA, 2.1 AA, best practices).
+// Visits every kind of page and the main flows (question -> draft -> result, file upload)
+// at desktop and phone widths, in the four languages. Fails on any violation.
+//
+// Needs the offline server: `uv run python scripts/ui_server.py 8765`, then `npm run a11y`.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const require = createRequire(import.meta.url);
+const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+const BASE = process.env.PERITUS_URL || "http://127.0.0.1:8765";
+const SALES = fileURLToPath(new URL("../data/sales.csv", import.meta.url));
+const LANGS = ["fr", "de", "it", "en"];
+const QUESTION = {
+  fr: "Combien vaudront 25 000 francs placés à 1,5 % par an pendant 8 ans ?",
+  de: "Ich spare 15 Jahre lang 300 Franken pro Monat zu 2,5 % Jahreszins. Wie viel habe ich am Ende?",
+  it: "Quanto varranno in potere d'acquisto 1'000 franchi tra 10 anni con un'inflazione del 2 % all'anno?",
+  en: "Revenue grew from CHF 1.2 million to CHF 1.8 million in 5 years. What is the CAGR?",
+};
+const PAGES = (l) => [`/${l}/`, `/${l}/skills/swiss-payroll`, `/${l}/skills/csv-data-analyzer`,
+  `/${l}/journeys/new-child`, `/${l}/benchmarks`, `/${l}/create`, `/embed/swiss-vat?lang=${l}`];
+
+let failures = 0;
+const errors = [];
+
+async function audit(page, name) {
+  await page.addScriptTag({ content: AXE });
+  const result = await page.evaluate(() =>
+    window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }));
+  for (const v of result.violations) {
+    failures += 1;
+    console.log(`✗ ${name}: ${v.id} (${v.impact}) ${v.help}`);
+    for (const n of v.nodes.slice(0, 3)) console.log(`    ${n.target.join(" ")}`);
+  }
+  if (!result.violations.length) console.log(`✓ ${name}`);
+}
+
+// CHROMIUM_PATH: a Chromium already on the machine, instead of the one Playwright installs.
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+for (const [width, height] of [[1280, 860], [390, 844]]) {
+  // The axe script is added by the test, so the page's strict CSP is bypassed for it only.
+  const context = await browser.newContext({ bypassCSP: true, viewport: { width, height } });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${page.url()}: ${m.text()}`));
+  for (const lang of LANGS) {
+    for (const path of PAGES(lang)) {
+      await page.goto(BASE + path);
+      await page.waitForLoadState("networkidle");
+      await audit(page, `${width}px ${path}`);
+    }
+    await page.goto(`${BASE}/${lang}/`);
+    await page.fill("#ask-input", QUESTION[lang]);
+    await page.click("form.ask button[type=submit]");
+    await page.waitForSelector("#draft-title");
+    await audit(page, `${width}px ${lang} draft`);
+    await page.click("form.skill-form button.primary[type=submit]");
+    await page.waitForSelector("#result-title");
+    await audit(page, `${width}px ${lang} result`);
+  }
+  await page.goto(`${BASE}/fr/skills/csv-data-analyzer`);
+  await page.waitForSelector("#doc-file", { state: "attached" });
+  await page.setInputFiles("#doc-file", SALES);
+  await page.waitForSelector("#draft-title");
+  await audit(page, `${width}px csv draft`);
+  await page.click("form.skill-form button.primary[type=submit]");
+  await page.waitForSelector("#result-title");
+  await audit(page, `${width}px csv result`);
+  await context.close();
+}
+await browser.close();
+
+for (const e of errors) console.log(`✗ script error: ${e}`);
+console.log(`${failures} violation(s), ${errors.length} script error(s)`);
+process.exit(failures || errors.length ? 1 : 0);
