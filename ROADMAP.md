@@ -140,6 +140,9 @@ of each phase is in the git log and in the linked docs.
 - **Accessibility check in CI** (2026-12-08): axe-core in Chromium on every kind of page and the
   main flows, four languages, desktop and phone, against an offline server with a scripted model
   (`scripts/ui_server.py`, `tests/browser/`).
+- **CSV columns chosen by the person** (2026-12-08): when the headers of a CSV or Excel file do
+  not name the fields, the person picks the column of each value from a preview, then Python
+  reads the cells (`status: "columns"` drafts, `columns` on `/prefill/document`); no model.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep

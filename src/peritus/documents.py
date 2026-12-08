@@ -32,6 +32,7 @@ import csv
 import hashlib
 import io
 import re
+import unicodedata
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -39,7 +40,7 @@ from pydantic import BaseModel, Field
 from peritus import catalog, readers
 from peritus.catalog import Form, FormField
 from peritus.errors import InputValidationError, ToolError
-from peritus.prefill import FieldSource
+from peritus.prefill import ColumnChoice, ColumnTarget, FieldSource
 from peritus.skills import Skill
 from peritus.tools import data as csvdata
 
@@ -263,10 +264,22 @@ def locate(doc: Document, evidence: str | None) -> str | None:
 
 
 def _key(text: str) -> str:
-    return re.sub(r"[\s_\-]+", "_", text.strip().lower())
+    """Header and field names compared without case, accents or separators: "Âge" = "age"."""
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[\s_\-]+", "_", plain.strip().lower())
 
 
-def _column(header: list[str], field: FormField) -> int | None:
+# Columns chosen by the person: value path ("employees/name", "values") -> file column header,
+# "" for none. A path left out is found by name.
+Columns = dict[str, str]
+
+
+def _column(
+    header: list[str], field: FormField, path: str, chosen: Columns | None = None
+) -> int | None:
+    if chosen is not None and path in chosen:
+        hits = [i for i, h in enumerate(header) if h == chosen[path]] if chosen[path] else []
+        return hits[0] if hits else None
     names = {_key(field.name), _key(field.label)}
     hits = [i for i, h in enumerate(header) if _key(h) in names]
     return hits[0] if len(hits) == 1 else None
@@ -302,8 +315,12 @@ def _decimal(doc: Document, col: int) -> str:
     return csvdata._decimal_style([r[col] for r in doc.rows], doc.delimiter or ",")
 
 
-def _table_fill(doc: Document, form: Form, field: FormField) -> tuple[list[Any], list[Any]] | None:
-    columns = {c.name: _column(doc.header, c) for c in field.fields or []}
+def _table_fill(
+    doc: Document, form: Form, field: FormField, chosen: Columns | None = None
+) -> tuple[list[Any], list[Any]] | None:
+    columns = {
+        c.name: _column(doc.header, c, f"{field.name}/{c.name}", chosen) for c in field.fields or []
+    }
     required = [c.name for c in field.fields or [] if c.required]
     if not all(columns.get(name) is not None for name in required):
         return None
@@ -332,8 +349,10 @@ def _table_fill(doc: Document, form: Form, field: FormField) -> tuple[list[Any],
     return rows, sources
 
 
-def _list_fill(doc: Document, field: FormField) -> tuple[list[Any], FieldSource] | None:
-    i = _column(doc.header, field)
+def _list_fill(
+    doc: Document, field: FormField, chosen: Columns | None = None
+) -> tuple[list[Any], FieldSource] | None:
+    i = _column(doc.header, field, field.name, chosen)
     if i is None:
         return None
     decimal = _decimal(doc, i)
@@ -352,12 +371,12 @@ def _list_fill(doc: Document, field: FormField) -> tuple[list[Any], FieldSource]
     return values, source
 
 
-def _form_fill(doc: Document, form: Form) -> DocumentFill | None:
+def _form_fill(doc: Document, form: Form, chosen: Columns | None = None) -> DocumentFill | None:
     values: dict[str, Any] = {}
     sources: list[FieldSource] = []
     for f in form.fields:
         if f.type == "table":
-            filled = _table_fill(doc, form, f)
+            filled = _table_fill(doc, form, f, chosen)
             if filled is None:
                 if f.required:
                     return None
@@ -365,7 +384,7 @@ def _form_fill(doc: Document, form: Form) -> DocumentFill | None:
             values[f.name], more = filled
             sources += more
         elif f.type == "number_list":
-            listed = _list_fill(doc, f)
+            listed = _list_fill(doc, f, chosen)
             if listed is None:
                 if f.required:
                     return None
@@ -382,8 +401,36 @@ def _form_fill(doc: Document, form: Form) -> DocumentFill | None:
     return DocumentFill(form=form, values=values, fields=sources, method="csv columns")
 
 
-def deterministic_fill(
+def column_choice(
     skill: Skill, doc: Document, operation: str | None = None
+) -> tuple[Form, ColumnChoice] | None:
+    """For a table file whose headers do not name the fields: the first form that takes
+    columns (a table or a list of numbers) and what the person must match."""
+    if doc.kind not in ("csv", "xlsx") or not doc.header:
+        return None
+    for form in catalog.forms(skill):
+        if operation is not None and form.operation != operation:
+            continue
+        targets: list[ColumnTarget] = []
+        for f in form.fields:
+            if f.type == "table":
+                for c in f.fields or []:
+                    i = _column(doc.header, c, f"{f.name}/{c.name}")
+                    found = doc.header[i] if i is not None else None
+                    targets.append(
+                        ColumnTarget(path=f"{f.name}/{c.name}", required=c.required, found=found)
+                    )
+            elif f.type == "number_list":
+                i = _column(doc.header, f, f.name)
+                found = doc.header[i] if i is not None else None
+                targets.append(ColumnTarget(path=f.name, required=f.required, found=found))
+        if targets:
+            return form, ColumnChoice(header=doc.header, preview=doc.rows[:3], targets=targets)
+    return None
+
+
+def deterministic_fill(
+    skill: Skill, doc: Document, operation: str | None = None, columns: Columns | None = None
 ) -> DocumentFill | None:
     """Values read from the document by Python alone, or None when it takes a model."""
     available = catalog.forms(skill)
@@ -417,7 +464,7 @@ def deterministic_fill(
                 )
     if doc.kind not in ("csv", "xlsx"):
         return None
-    fills = [fill for form in available if (fill := _form_fill(doc, form)) is not None]
+    fills = [fill for form in available if (fill := _form_fill(doc, form, columns)) is not None]
     return fills[0] if len(fills) == 1 else None
 
 

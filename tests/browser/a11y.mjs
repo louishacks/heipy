@@ -12,6 +12,7 @@ const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const BASE = process.env.PERITUS_URL || "http://127.0.0.1:8765";
 const SALES = fileURLToPath(new URL("../data/sales.csv", import.meta.url));
+const TEAM = fileURLToPath(new URL("../data/team.csv", import.meta.url)); // headers name no field
 const LANGS = ["fr", "de", "it", "en"];
 const QUESTION = {
   fr: "Combien vaudront 25 000 francs placés à 1,5 % par an pendant 8 ans ?",
@@ -68,6 +69,19 @@ for (const [width, height] of [[1280, 860], [390, 844]]) {
   await page.click("form.skill-form button.primary[type=submit]");
   await page.waitForSelector("#result-title");
   await audit(page, `${width}px csv result`);
+  await page.goto(`${BASE}/fr/skills/swiss-payroll-batch`);
+  await page.waitForSelector("#doc-file", { state: "attached" });
+  await page.setInputFiles("#doc-file", TEAM);
+  await page.waitForSelector("form.columns");
+  await audit(page, `${width}px columns`);
+  await page.click("form.columns button.primary");
+  await audit(page, `${width}px columns missing`);
+  const selects = page.locator("form.columns select");
+  await selects.nth(0).selectOption("Nom");
+  await selects.nth(1).selectOption("Salaire mensuel brut");
+  await page.click("form.columns button.primary");
+  await page.waitForSelector("form.columns", { state: "detached" });
+  await audit(page, `${width}px columns draft`);
   await context.close();
 }
 await browser.close();

@@ -76,13 +76,17 @@ OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_do
    the `number_list` fields of exactly one operation, fill them cell by cell. A number
    whose notation does not fit its column (`540,50` in a column of `1'080.00`) is kept as
    typed and flagged `invalid`, never guessed.
-3. Otherwise the model reads the instruction and the text (at most 12,000 characters; a
+3. A CSV or Excel file whose headers do not name the fields of a form that takes columns
+   (a `table` or a `number_list`) returns a draft with `status: "columns"`: the header,
+   the first three rows and the values to place (`employees/name`, required or not, and
+   the column found by name if any). The person chooses; the same file is sent again with
+   `columns` (form field, JSON `{"employees/name": "Nom", "employees/age": ""}`, `""` for
+   none) and Python reads the cells. No model reads the rows.
+4. Otherwise the model reads the instruction and the text (at most 12,000 characters; a
    longer document is refused, not cut). The unused-number check is off for documents: an
    invoice states many numbers that no calculation uses.
 
-Not done yet: choosing CSV columns whose headers do not match field names (the person
-will map them in the form), OCR, several documents at once (the second file of a
-comparison is pasted).
+Not done yet: OCR, several documents at once (the second file of a comparison is pasted).
 
 ## 4. HTTP API (`peritus.api`, optional extra `api`)
 
