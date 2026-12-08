@@ -4,6 +4,7 @@ description: Monthly payslips for several employees at once (fiches de salaire, 
 license: Apache-2.0
 metadata:
   title: Payslips for my whole team
+  keywords: "fiches de salaire salaires employés équipe Lohnabrechnungen Lohnabrechnung Monatslohn Löhne Mitarbeitende Team buste paga stipendi dipendenti"
   version: "0.1.0"
   category: business
   level: workflow
