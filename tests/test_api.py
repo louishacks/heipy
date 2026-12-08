@@ -76,6 +76,10 @@ def test_run_typed_values_and_record_edits() -> None:
     assert out["result"]["status"] == "success"
     assert out["result"]["data"]["result"] == 6200.0
     assert out["result"]["sources"]
+    # the tools' English sentences come with their French, German and Italian text
+    assumptions = out["result"]["data"]["assumptions"]
+    assert set(out["phrases"]) == {"fr", "de", "it"}
+    assert all(a in out["phrases"]["de"] for a in assumptions), assumptions
 
 
 def test_run_reports_field_errors() -> None:

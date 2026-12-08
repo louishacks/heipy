@@ -10,7 +10,9 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /prefill                      {query, skill?} -> draft (model chooses and fills)
     POST /prefill/document             file (+ instruction, skill, operation) -> draft
     POST /skills/{name}/run            confirmed values -> result with sources
-                                       (style "simple": plain-language explanation)
+                                       (style "simple": plain-language explanation;
+                                       `phrases`: the tools' English sentences in
+                                       fr/de/it, see peritus.phrases)
     POST /share                        confirmed values -> stateless share token
     POST /share/open                   token -> the run again, recomputed
     GET  /letters                      letter templates and their input schemas
@@ -60,6 +62,7 @@ from peritus import (
     letters,
     log,
     pages,
+    phrases,
     prefill,
     scoreboard,
     share,
@@ -326,7 +329,12 @@ def create_app(
         explain = may_explain(http, body.explain)
         result = await run_confirmed(name, values, explain, body.request, body.style)
         edits = prefill.edits(body.proposed, values) if body.proposed is not None else None
-        return {"result": result, "inputs": values, "edits": edits}
+        return {
+            "result": result,
+            "inputs": values,
+            "edits": edits,
+            "phrases": phrases.by_language(result),
+        }
 
     # ------------------------------------------------------------- share links
 
@@ -354,7 +362,12 @@ def create_app(
         values = confirmed_values(skill, shared.values, None, as_typed=False)
         explain = may_explain(http, body.explain)
         result = await run_confirmed(skill.name, values, explain, None, body.style)
-        return {"result": result, "inputs": values, "shared_on": shared.shared_on.isoformat()}
+        return {
+            "result": result,
+            "inputs": values,
+            "shared_on": shared.shared_on.isoformat(),
+            "phrases": phrases.by_language(result),
+        }
 
     # ------------------------------------------------------------- letters
 

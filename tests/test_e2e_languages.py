@@ -9,13 +9,14 @@ check of the explanation.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-from peritus import Runtime, SkillRegistry
+from peritus import Runtime, SkillRegistry, phrases
 from peritus.models import MockAdapter
 from peritus.models.base import ModelRequest
 from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM, shortlist
@@ -24,6 +25,40 @@ from peritus.tools import default_registry
 ROOT = Path(__file__).resolve().parents[1]
 CASES = yaml.safe_load((ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8"))
 LANGUAGES = ("fr", "de", "it", "en")
+
+
+# Retrieved or proper names: they stay as the institution writes them.
+KEPT = (
+    re.compile(r"Ständige und nichtständige Wohnbevölkerung.*"),
+    re.compile(r"Landesindex – .*"),
+    re.compile(r"Caisse cantonale neuchâteloise de compensation"),
+    re.compile(r"MIT"),
+)
+_WORDS = re.compile(r"[a-z]{3,}")
+
+
+def _needs_text(s: str) -> bool:
+    return bool(_WORDS.search(s.replace("CHF", ""))) and not any(k.fullmatch(s) for k in KEPT)
+
+
+def untranslated(result: dict[str, Any]) -> list[str]:
+    """Sentences people read in a dumped result (assumptions, caveats, the display line,
+    sources) that have no template in one of the languages."""
+    data = result.get("data") if isinstance(result.get("data"), dict) else {}
+    texts = [*(data.get("assumptions") or []), *(data.get("caveats") or [])]
+    if isinstance(data.get("display"), str):
+        texts.append(data["display"])
+    for s in result.get("sources") or []:
+        texts += [s.get(k) for k in ("title", "institution", "period", "units", "licence")]
+    return sorted(
+        {
+            f"{lang}: {t}"
+            for t in texts
+            if isinstance(t, str) and _needs_text(t)
+            for lang in phrases.LANGS
+            if phrases.translate(t, lang) is None
+        }
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -101,3 +136,13 @@ async def test_end_to_end(case: dict[str, Any]) -> None:
     assert result.answer and "{" not in result.answer, result.answer
     explain = next(s for s in result.trace.steps if s.id == "explain")
     assert explain.status == "success" and not explain.rejected, explain
+
+    # the sentences the tools write in English have a template in French, German and Italian
+    assert not untranslated(result.model_dump(mode="json")), "add them to data/phrases"
+
+
+def test_untranslated_finds_a_new_sentence() -> None:
+    result = {"data": {"assumptions": ["A brand new assumption."]}, "sources": []}
+    assert untranslated(result) == [
+        f"{lang}: A brand new assumption." for lang in ("de", "fr", "it")
+    ]

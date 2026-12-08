@@ -106,6 +106,10 @@ of each phase is in the git log and in the linked docs.
 - **UX review, lot 3** (2026-12-08): Benchmark page folded around its headline set; Skill
   Creator asks one language first and the GitHub account last, with no problem list before the
   first word; widget without its "Form" heading; the field list of calculator pages folded.
+- **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
+  messages and sources written by Python shown in the reader's language from a catalogue of
+  templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
+  the English text.
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by
