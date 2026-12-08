@@ -1,0 +1,52 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - bio.sequence
+  - bio.verify
+result: compute
+workflow:
+  - id: compute
+    tool: bio.sequence
+    input: "${inputs}"
+    timeout_s: 40
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${compute.output}"
+
+  - id: verify
+    tool: bio.verify
+    input:
+      request: "${inputs}"
+      computed: "${compute.output}"
+    timeout_s: 40
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, compute]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+# Routing (peritus.routing): offered only when the request names a sequence, a strand,
+# a primer or a molecule, so that "taux", "prime" or "complète" alone never bring it in.
+routing:
+  require: [ADN, DNA, ARN, RNA, ARNm, mRNA, sequen*, séquence*, Sequenz*, protéine*, Protein*,
+            proteina*, proteine, amorce*, primer*, oligo*, codon*, ORF*, GC, Tm, nucléot*,
+            Nukleot*, nucleot*, acide aminé, acides aminés, Aminosäure*, amminoacid*,
+            amino acid*, transcri*, Transkri*, trascri*, tradu*, translat*, Translation,
+            übersetz*, brin, Strang*, Gegenstrang, filament*, strand*, FASTA, ATG]

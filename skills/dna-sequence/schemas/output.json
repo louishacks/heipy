@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "Orf": {
+      "properties": {
+        "frame": {
+          "title": "Frame",
+          "type": "integer"
+        },
+        "start": {
+          "description": "1-based position of A of ATG on the given strand.",
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "description": "1-based position of the last base of the stop codon.",
+          "title": "End",
+          "type": "integer"
+        },
+        "length_aa": {
+          "title": "Length Aa",
+          "type": "integer"
+        },
+        "protein": {
+          "title": "Protein",
+          "type": "string"
+        }
+      },
+      "required": [
+        "frame",
+        "start",
+        "end",
+        "length_aa",
+        "protein"
+      ],
+      "title": "Orf",
+      "type": "object"
+    },
+    "Row": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "magnitude": {
+          "title": "Magnitude",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "magnitude",
+        "unit"
+      ],
+      "title": "Row",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "length": {
+      "title": "Length",
+      "type": "integer"
+    },
+    "sequence": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The resulting sequence.",
+      "title": "Sequence"
+    },
+    "magnitude": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Headline number.",
+      "title": "Magnitude"
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unit"
+    },
+    "counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "rows": {
+      "items": {
+        "$ref": "#/$defs/Row"
+      },
+      "title": "Rows",
+      "type": "array"
+    },
+    "orfs": {
+      "items": {
+        "$ref": "#/$defs/Orf"
+      },
+      "title": "Orfs",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "operation",
+    "kind",
+    "length"
+  ],
+  "title": "SequenceResult",
+  "type": "object"
+}

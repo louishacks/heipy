@@ -66,6 +66,12 @@ of each phase is in the git log and in the linked docs.
   never reads text), a time- and memory-limited worker process and numerical checks with
   mpmath. Next candidates: geometry, percentages and rule of three, inequalities.
 
+- **Sciences, lot 1** ([docs/sciences.md](docs/sciences.md)): primitives `chem.molar_mass`
+  (IUPAC atomic weights), `lab.compute`, `bio.sequence`, `linalg.compute`, `measure.compute`,
+  each with an independent check; skills `lab-solutions`, `dna-sequence`, `linear-algebra`
+  and `measurement-uncertainty`, offered only when the request names their subject
+  (`routing.require`). Next: probability, enzyme kinetics and growth, more physics formulas.
+
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull

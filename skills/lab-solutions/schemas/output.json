@@ -1,0 +1,122 @@
+{
+  "$defs": {
+    "Row": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "magnitude": {
+          "title": "Magnitude",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "in_mix": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For the whole mix, same unit.",
+          "title": "In Mix"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Atoms of this element (molar mass).",
+          "title": "Count"
+        }
+      },
+      "required": [
+        "name",
+        "magnitude",
+        "unit"
+      ],
+      "title": "Row",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "quantity": {
+      "description": "What `magnitude` is, e.g. mass, v1, ph.",
+      "title": "Quantity",
+      "type": "string"
+    },
+    "magnitude": {
+      "title": "Magnitude",
+      "type": "number"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "equation": {
+      "title": "Equation",
+      "type": "string"
+    },
+    "rows": {
+      "description": "Every computed quantity, or one row per tube.",
+      "items": {
+        "$ref": "#/$defs/Row"
+      },
+      "title": "Rows",
+      "type": "array"
+    },
+    "molar_mass": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "g/mol, when used.",
+      "title": "Molar Mass"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "quantity",
+    "magnitude",
+    "unit",
+    "equation",
+    "rows",
+    "steps"
+  ],
+  "title": "LabResult",
+  "type": "object"
+}
