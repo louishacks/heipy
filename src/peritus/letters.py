@@ -89,6 +89,8 @@ class Letter(BaseModel):
     signatories: list[Line] = Field(min_length=1, max_length=4)
     enclosures: list[Line] = Field(default_factory=list, max_length=10)
     enclosures_label: str = Field(default="Annexes", max_length=40)
+    # A form the recipient fills in and returns (heading first), printed on its own page.
+    reply_form: list[Paragraph] = Field(default_factory=list, max_length=10)
 
     def text(self) -> str:
         """The letter as plain text (also what the citation check reads)."""
@@ -100,6 +102,8 @@ class Letter(BaseModel):
         lines += ["", *self.signatories]
         if self.enclosures:
             lines += ["", f"{self.enclosures_label}:", *(f"- {e}" for e in self.enclosures)]
+        if self.reply_form:
+            lines += ["", "-" * 60, *self.reply_form]
         return "\n".join(lines)
 
 
@@ -249,4 +253,18 @@ def render_pdf(letter: Letter) -> bytes:
         pdf.cell(width, 4.5, f"{letter.enclosures_label}:", new_x="LMARGIN", new_y="NEXT")
         for e in letter.enclosures:
             pdf.multi_cell(width, 4.5, align="L", text=f"– {e}", new_x="LMARGIN", new_y="NEXT")
+
+    if letter.reply_form:
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=9)
+        for line in [letter.sender.name, *letter.sender.address]:
+            pdf.cell(80, 4.2, line, new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(10)
+        heading, *rest = letter.reply_form
+        pdf.set_font("Helvetica", style="B", size=FONT_SIZE)
+        pdf.multi_cell(width, LINE, align="L", text=heading, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", size=FONT_SIZE)
+        for paragraph in rest:
+            pdf.ln(6)
+            pdf.multi_cell(width, LINE, align="L", text=paragraph, new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())

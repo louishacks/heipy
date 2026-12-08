@@ -2166,3 +2166,484 @@
   extract: {operation: michaelis_menten, substrate: [0.5, 1, 2, 5], rate: [2, 3, 4, 5], substrate_unit: mM, rate_unit: µmol/min}
   expect: {km: 1, vmax: 6}
   answer: "Km = {compute.km} mM e Vmax = {compute.vmax} µmol/min."
+
+# ----------------------------------------------------------------- audit-analytical-review, audit-journal-tests, audit-sample
+# Worked out by hand; journal: 7.3.2026 is a Saturday.
+# changes >= 10,000: 1020 +10,000, 1100 +20,000, 3400 -20,000, 4000 +10,000, 5000 -10,000; current ratio 80,000 / 20,000
+- skill: audit-analytical-review
+  lang: fr
+  query: 'Revue analytique de cette balance avec un seuil de 10 000 francs pour les variations :
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 10000
+  expect:
+    result: 5
+    ratios.current_ratio: 4.0
+    ratios.days_sales_outstanding: 54.75
+  answer: 'Comptes à examiner : {result}.'
+
+# changes >= 20,000: 1100 +20,000 and 3400 -20,000
+- skill: audit-analytical-review
+  lang: de
+  query: 'Analytische Prüfung dieser Saldenliste, Wesentlichkeitsschwelle 20''000 Franken für Veränderungen:
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 20000
+  expect:
+    result: 2
+    variations.0.change: 20000
+  answer: Zu prüfen sind {result} Konten.
+
+# >= 10,000 and >= 25 %: 1020 (10,000 / 40,000) and 1100 (20,000 / 10,000)
+- skill: audit-analytical-review
+  lang: it
+  query: 'Revisione analitica di questo bilancio di verifica: soglia 10''000 franchi e almeno il 25 % del saldo precedente.
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 10000
+    threshold_share: 0.25
+  expect:
+    result: 2
+  answer: 'Conti da esaminare: {result}.'
+
+# >= 15,000: 1100 and 3400; equity (50,000 + profit 10,000) / total assets 80,000 = 0.75
+- skill: audit-analytical-review
+  lang: en
+  query: 'Analytical review of this trial balance, threshold CHF 15,000 for changes:
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 15000
+  expect:
+    result: 2
+    ratios.equity_ratio: 0.75
+  answer: '{result} accounts to look at.'
+
+# rows 3 (Saturday 7.3.2026, round), 4 and 5 (duplicates, round), 7 (after year end), 8 (9,500 just below 10,000)
+- skill: audit-journal-tests
+  lang: fr
+  query: 'Tests du journal pour l''exercice clos le 31.12.2026, limite de visa 10 000 :
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    year_end: '2026-12-31'
+    approval_limit: 10000
+  expect:
+    result: 5
+    tests.0.count: 2
+  answer: '{result} écritures signalées.'
+
+# rows 3, 4, 5: 5,000 each, 3 Saturday, 4 and 5 duplicates
+- skill: audit-journal-tests
+  lang: de
+  query: 'Prüfe dieses Buchungsjournal auf Duplikate und runde Beträge:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+  expect:
+    result: 3
+    tests.1.count: 3
+  answer: '{result} Buchungen sind markiert.'
+
+# multiples of 100: 5,000 x 3, 300, 9,500; plus Saturday and duplicates -> rows 3, 4, 5, 7, 8
+- skill: audit-journal-tests
+  lang: it
+  query: 'Test del giornale, importi tondi a multipli di 100:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    round_unit: 100
+  expect:
+    result: 5
+    tests.1.count: 5
+  answer: 'Registrazioni segnalate: {result}.'
+
+# rows 3, 4, 5 (round, Saturday, duplicates) and 7 (5.1.2027, after the year end)
+- skill: audit-journal-tests
+  lang: en
+  query: 'Run journal tests on this ledger export, year end 31.12.2026:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    year_end: '2026-12-31'
+  expect:
+    result: 4
+    tests.4.count: 1
+  answer: '{result} entries are flagged.'
+
+# 100,000 x 3 / 30,000 = 10 > 4 items -> 4, interval 25,000; seed 1 start 3,359.11: points in A (2) and B (2)
+- skill: audit-sample
+  lang: fr
+  query: 'Échantillon en unités monétaires sur ces débiteurs, erreur tolérable 30 000, confiance 95 % :
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 30000
+    confidence: 95
+  expect:
+    result: 2
+    sample_size: 4
+    interval: 25000
+  answer: 'Postes sélectionnés : {result}.'
+
+# ceil(100,000 x 2.31 / 80,000) = 3, interval 33,333.33, start 4,478.81: points 4,479, 37,812 (A), 71,146 (B)
+- skill: audit-sample
+  lang: de
+  query: 'Monetary Unit Sampling auf dieser Debitorenliste, tolerierbarer Fehler 80''000, Konfidenz 90 %:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 80000
+    confidence: 90
+  expect:
+    result: 2
+    sample_size: 3
+  answer: 'Ausgewählt: {result} Posten.'
+
+# 6 > 4 items -> 4, interval 25,000, start 8,095.82: points 8,096 and 33,096 (A), 58,096 (B), 83,096 (C)
+- skill: audit-sample
+  lang: it
+  query: 'Campione per unità monetaria su questi debitori, errore tollerabile 50''000, seme 7:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 50000
+    seed: 7
+  expect:
+    result: 3
+    sample_size: 4
+  answer: 'Voci selezionate: {result}.'
+
+# ceil(3) = 3, interval 33,333.33, start 4,478.81: A and B
+- skill: audit-sample
+  lang: en
+  query: 'Monetary unit sample of these receivables, tolerable misstatement CHF 100,000, 95 % confidence:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 100000
+    confidence: 95
+  expect:
+    result: 2
+    sample_size: 3
+  answer: '{result} items are selected.'
+

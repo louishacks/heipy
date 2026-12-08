@@ -30,8 +30,9 @@ network or file access. Python in community skills (a WebAssembly sandbox) is a 
 format: 1
 name: ahv-employee-share          # = file name; lowercase, digits, hyphens
 version: 0.1.0
-category: work                    # accounting, business, dates, family, finance, health,
-                                  # household, housing, law, math, pensions, statistics, work
+category: work                    # accounting, biology, business, chemistry, dates, family,
+                                  # finance, health, household, housing, law, math, pensions,
+                                  # physics, statistics, work
 owner: octocat                    # GitHub account responsible for the skill
 trust: community                  # only maintainers set verified or official
 checked_on: 2026-12-07            # when the constants were read at their source

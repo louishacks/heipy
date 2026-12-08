@@ -36,6 +36,16 @@ Templates (`peritus.letter_templates`) are fixed sentences filled with confirmed
   to the lease when the dwelling is the family home (art. 266m CO). The template does not
   check the end date; its notes tell the person what to check (art. 266c, 266a al. 2 CO).
 
+- `balance-confirmation`: the audited company asks a customer or supplier to confirm a
+  balance directly to the auditor (external confirmation), with the balance stated or blank.
+  The reply form is printed on its own page (`Letter.reply_form`). A blank request asks the
+  counterparty for its balance.
+- `limited-audit-report`: draft of the auditor's report to the general meeting after a
+  limited audit, with the elements of art. 729b al. 1 CO. The opinion (unmodified,
+  qualified, adverse) and the findings come from the auditor; the template only words them,
+  with the subject and verb agreeing in German and Italian. The firm aligns the wording with
+  its own limited-audit standard template before signing.
+
 Skill-specific letters are built by their skills with the same model (for example the rent
 reduction request of `swiss-rent-adjustment`) and rendered by `POST /letters/render`.
 

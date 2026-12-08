@@ -16,7 +16,10 @@ of each phase is in the git log and in the linked docs.
   (CO 672, withholding tax) and depreciation pro rata. Lot 3 done: `swiss-vat-return` (ESTV
   figures 200 to 510) and `swiss-vat-reconciliation` (books against returns, LTVA art. 72).
   Lot 4: `swiss-shareholder-loan-interest` (ESTV safe harbour 2026), `swiss-gaap-fer-size`
-  and `swiss-payroll-reconciliation`; bookings from camt still to do.
+  and `swiss-payroll-reconciliation`; bookings from camt still to do. Audit procedures:
+  `audit-analytical-review`, `audit-journal-tests` (Benford), `audit-sample` (MUS), and
+  letters `balance-confirmation` (reply goes to the auditor) and `limited-audit-report`
+  (draft, CO 729b).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
@@ -154,6 +157,9 @@ of each phase is in the git log and in the linked docs.
 - **CSV columns chosen by the person** (2026-12-08): when the headers of a CSV or Excel file do
   not name the fields, the person picks the column of each value from a preview, then Python
   reads the cells (`status: "columns"` drafts, `columns` on `/prefill/document`); no model.
+- **Small UX fixes** (2026-12-08): large amounts grouped in form inputs (25'000), operations in
+  two even columns on phones, full-width title and description in the Skill Creator, and the
+  categories physics, chemistry and biology for community skills.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep

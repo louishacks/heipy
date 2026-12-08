@@ -819,7 +819,7 @@ function renderField(field, value, path, draft) {
     control = h("select", { ...common, "data-type": "choice" }, options);
     control._choices = field.choices || [];
   } else if (field.type === "number" || field.type === "integer") {
-    control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtInput(initial), "data-type": field.type });
+    control = h("input", { ...common, type: "text", inputmode: field.type === "integer" ? "numeric" : "decimal", autocomplete: "off", value: initial === null ? "" : fmtAmountInput(initial), "data-type": field.type });
   } else if (field.type === "date") {
     control = h("input", { ...common, type: "date", value: initial ?? "", "data-type": "date" });
   } else if (field.type === "text_list") {
@@ -842,6 +842,12 @@ function renderField(field, value, path, draft) {
     desc,
     err,
   );
+}
+
+// A large amount reads better grouped (25'000); parseNumber reads it back as typed.
+function fmtAmountInput(v) {
+  if (typeof v !== "number" || Math.abs(v) < 10000) return fmtInput(v);
+  return new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 10, useGrouping: true }).format(v);
 }
 
 function fmtInput(v) {
@@ -1445,7 +1451,8 @@ function localizeLetterForm(form) {
     fields.map((f) => {
       const key = `letterfield.${f.name}`;
       const label = key in state.dict || key in state.fallback ? t(key) : f.label;
-      const choiceLabels = f.name === "language" ? { fr: "Français", de: "Deutsch", it: "Italiano", en: "English" } : f.choice_labels;
+      const translated = (f.choices || []).filter((v) => `letterchoice.${f.name}.${v}` in state.dict || `letterchoice.${f.name}.${v}` in state.fallback);
+      const choiceLabels = f.name === "language" ? { fr: "Français", de: "Deutsch", it: "Italiano", en: "English" } : translated.length ? Object.fromEntries(translated.map((v) => [String(v), t(`letterchoice.${f.name}.${v}`)])) : f.choice_labels;
       return { ...f, label, description: state.dict[`${key}.desc`] ?? (state.lang === "en" ? f.description : null), choice_labels: choiceLabels, fields: f.fields ? walk(f.fields) : f.fields };
     });
   return { ...form, fields: walk(form.fields) };
@@ -1520,6 +1527,7 @@ function renderLetterPreview(out) {
       h("p", {}, l.closing),
       h("p", {}, l.signatories.map((s, i) => [i ? h("br") : null, s])),
       l.enclosures && l.enclosures.length ? h("p", {}, `${l.enclosures_label}: ${l.enclosures.join(", ")}`) : null,
+      l.reply_form && l.reply_form.length ? h("div", { class: "letter-reply" }, h("hr"), h("p", {}, h("strong", {}, l.reply_form[0])), l.reply_form.slice(1).map((p) => h("p", {}, p))) : null,
     ),
     check.citations && check.citations.length
       ? h("div", { class: "sources" }, h("h3", {}, t("letters.citations")), h("ul", {}, check.citations.map((c) => h("li", {}, isWebUrl(c.url) ? h("a", { href: c.url, rel: "noopener noreferrer", target: "_blank" }, `art. ${c.article} ${c.code}`) : `art. ${c.article} ${c.code}`, c.title ? ` — ${c.title}` : ""))))

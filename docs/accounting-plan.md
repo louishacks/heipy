@@ -110,6 +110,31 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 - Still to do: booking proposals from a camt.053 statement (needs the client's account
   mapping; waiting for a real export).
 
+## Audit procedures (asked by Louis on 2026-12-08, after lots 1 to 4)
+
+A fiduciary that audits many SMEs (mostly limited audits) spends its time on the same
+procedures. `tools/audit.py` and three skills cover the first ones; none of them gives an
+opinion, each points at what the auditor looks at, and every threshold comes from the
+auditor:
+
+- `audit-analytical-review`: ratios of both years (current ratio, equity ratio, gross and
+  net margin, personnel expenses, days of sales outstanding on 365 days) and the accounts
+  whose change reaches the auditor's threshold (and share of the prior balance).
+- `audit-journal-tests`: duplicates, round amounts, weekend entries, entries after the
+  year end, voucher gaps, amounts just below an approval limit (10 % band), Benford's law on
+  first digits with the mean absolute deviation and Nigrini's ranges.
+- `audit-sample`: monetary unit sampling without expected error (Poisson factors 2.31 and
+  3.00), systematic selection from a seeded random start, so the sample can be repeated.
+- Already there: `swiss-audit-requirement` (CO 727, 727a), `swiss-closing-review` (CO 725a,
+  725b, bank against camt.053).
+- Letters (`peritus.letter_templates`): `balance-confirmation` (a customer or supplier
+  confirms its balance directly to the auditor, stated or blank, with a reply form on its
+  own page) and `limited-audit-report` (draft of the report to the general meeting with the
+  CO 729b elements: nature of the audit, opinion chosen by the auditor, independence and
+  any bookkeeping or other services under CO 729 al. 2, auditor in charge and licence).
+- Next: one confirmation letter per sampled item in a single PDF, and journal column
+  layouts checked on real Bexio and Abacus exports.
+
 ## Corrections to the frozen task set (before any run)
 
 - The `peritus.path` of most review and annual-accounts tasks points at `result`; the
