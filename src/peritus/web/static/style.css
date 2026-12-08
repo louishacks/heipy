@@ -356,3 +356,11 @@ ul.problems code { overflow-wrap: anywhere; }
 .langs button { min-width: 2.4rem; min-height: 36px; padding: .4rem .5rem; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
 .langs button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 .langs button:hover { color: var(--ink); }
+details.bench-set { margin: 1.5rem 0; }
+details.bench-set > summary, details.panel > summary { cursor: pointer; }
+@media print { details.panel:not([open]) { display: none; } }
+details.bench-set > summary h2, details.panel > summary h2 { display: inline; }
+.langs4 .other-langs { grid-column: 1 / -1; }
+.langs4 .other-langs > summary { cursor: pointer; color: var(--ink-2); padding: .25rem 0; }
+.langs4 .other-langs[open] { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem 1rem; }
+.langs4 .other-langs[open] > summary { grid-column: 1 / -1; }

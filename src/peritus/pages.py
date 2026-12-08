@@ -540,10 +540,10 @@ def skill_page(
 <div id="app" {attrs}>
   <noscript><p class="notice">{_e(t(lang, "page.noscript"))}</p></noscript>
 </div>
-<section class="panel" aria-labelledby="needs-title">
-  <h2 id="needs-title">{_e(t(lang, "page.what_you_need"))}</h2>
+<details class="panel">
+  <summary><h2 id="needs-title">{_e(t(lang, "page.what_you_need"))}</h2></summary>
   {_fields_list(lang, entry)}
-</section>
+</details>
 <section class="panel" aria-labelledby="how-title">
   <h2 id="how-title">{_e(t(lang, "page.how"))}</h2>
   {"".join(f"<p>{_e(p)}</p>" for p in how)}
@@ -928,7 +928,10 @@ def _bench_worse(board: scoreboard.Board, lang: str, groups: list[scoreboard.Gro
     return f'<div class="notice warn"><p><strong>{_e(t(lang, "bench.worse_title"))}</strong></p><ul>{items}</ul></div>'
 
 
-def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet) -> str:
+def _bench_set(
+    board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet, *, open_: bool = False
+) -> str:
+    """One task set, folded unless it is the headline (the page stays short for readers)."""
     groups = board.latest(task_set.id)
     anchor = f"set-{task_set.id}"
     title = scoreboard.text(task_set.title, lang)
@@ -964,8 +967,8 @@ def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet)
         + "</li>"
         for r in runs
     )
-    return f"""<section class="bench-set" aria-labelledby="{anchor}">
-  <h2 id="{anchor}">{_e(title)}</h2>
+    return f"""<details class="bench-set" id="{anchor}"{" open" if open_ else ""}>
+  <summary><h2>{_e(title)}</h2></summary>
   <p>{_e(scoreboard.text(task_set.note, lang))}</p>
   {badge}
   {_bench_chart(board, lang, groups)}
@@ -975,7 +978,7 @@ def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet)
   {_bench_breakdown(board, lang, groups, "by_lang", "lang", title)}
   {_bench_breakdown(board, lang, groups, "by_expect", "expect", title)}
   <ul class="hint bench-meta">{meta}</ul>
-</section>"""
+</details>"""
 
 
 def _bench_history(board: scoreboard.Board, lang: str) -> str:
@@ -1075,12 +1078,12 @@ def benchmarks_page(board: scoreboard.Board, lang: str, base: str) -> str:
   {head_note}
 </header>
 {_bench_key_figures(board, lang, headline) if headline else ""}
-<section class="panel" aria-labelledby="bench-terms">
-  <h2 id="bench-terms">{_e(t(lang, "bench.terms"))}</h2>
+<details class="panel">
+  <summary><h2 id="bench-terms">{_e(t(lang, "bench.terms"))}</h2></summary>
   <dl class="bench-terms">{terms}</dl>
-</section>
+</details>
 <nav class="panel" aria-labelledby="bench-toc"><h2 id="bench-toc">{_e(t(lang, "bench.sets"))}</h2><ul>{toc}</ul></nav>
-{"".join(_bench_set(board, lang, s) for s in shown)}
+{"".join(_bench_set(board, lang, s, open_=headline is not None and s.id == headline.id) for s in shown)}
 <section class="panel" aria-labelledby="bench-caveats">
   <h2 id="bench-caveats">{_e(t(lang, "bench.caveats"))}</h2>
   <ul>{caveats}</ul>

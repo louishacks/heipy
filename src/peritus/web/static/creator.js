@@ -225,21 +225,26 @@ function checkInput(label, value, onchange) {
 // The same text in the four languages.
 function langTexts(label, obj, multiline = false, hint = null) {
   const hintId = hint ? nextId("h") : null;
+  // The page's language first; the three others are folded until the person needs them.
+  const one = (l) => {
+    const id = nextId("l");
+    const attrs = { id, lang: l, value: obj[l] ?? "", oninput: (e) => { obj[l] = e.target.value; save(); } };
+    return h(
+      "div",
+      { class: "field" },
+      h("label", { for: id }, l.toUpperCase(), h("span", { class: "visually-hidden" }, ` ${LANG_NAMES[l]}`)),
+      multiline ? h("textarea", { ...attrs, rows: 3 }, obj[l] ?? "") : h("input", { ...attrs, type: "text" }),
+    );
+  };
+  const others = LANGS.filter((l) => l !== state.lang);
+  const filled = others.some((l) => obj[l]);
   return h(
     "fieldset",
     { class: "field type-group langs4", "aria-describedby": hintId },
     h("legend", {}, label),
     hint ? h("p", { class: "hint", id: hintId }, hint) : null,
-    LANGS.map((l) => {
-      const id = nextId("l");
-      const attrs = { id, lang: l, value: obj[l] ?? "", oninput: (e) => { obj[l] = e.target.value; save(); } };
-      return h(
-        "div",
-        { class: "field" },
-        h("label", { for: id }, l.toUpperCase(), h("span", { class: "visually-hidden" }, ` ${LANG_NAMES[l]}`)),
-        multiline ? h("textarea", { ...attrs, rows: 3 }, obj[l] ?? "") : h("input", { ...attrs, type: "text" }),
-      );
-    }),
+    one(state.lang),
+    h("details", { class: "other-langs", open: filled }, h("summary", {}, t("creator.other_langs")), others.map(one)),
   );
 }
 
@@ -270,7 +275,6 @@ function stepIdentity() {
       { class: "fields" },
       textInput(t("creator.slug"), d.name, (v) => { d.name = v.trim(); save(); }, { hint: t("creator.slug_hint"), spellcheck: "false" }),
       selectInput(t("creator.category"), d.category, CATEGORIES.map((c) => [c, t(`category.${c}`)]), (v) => { d.category = v; save(); }),
-      textInput(t("creator.owner"), d.owner, (v) => { d.owner = v.trim().replace(/^@/, ""); save(); }, { hint: t("creator.owner_hint"), spellcheck: "false" }),
     ),
     langTexts(t("creator.skill_title"), d.title),
     langTexts(t("creator.description"), d.description, true, t("creator.description_hint")),
@@ -463,7 +467,9 @@ function stepSend() {
   if (!r) return [h("p", {}, t("creator.checking"))];
   const p = r.proposal;
   const passed = (r.tests || []).filter((x) => x.ok).length;
+  const d = state.draft;
   return [
+    h("div", { class: "fields" }, textInput(t("creator.owner"), d.owner, (v) => { d.owner = v.trim().replace(/^@/, ""); save(); scheduleCheck(); }, { hint: t("creator.owner_hint"), spellcheck: "false" })),
     r.ok ? h("p", { class: "notice ok" }, t("creator.ready")) : h("div", { class: "notice error" }, h("p", {}, t("creator.problems", { n: r.errors.length })), problemList(r.errors, "problems")),
     r.warnings && r.warnings.length ? h("div", { class: "notice warn" }, h("p", {}, t("creator.warnings")), problemList(r.warnings, "problems")) : null,
     r.tests && r.tests.length ? h("p", {}, t("creator.tests_summary", { ok: passed, n: r.tests.length })) : null,
@@ -489,10 +495,23 @@ function renderStatus() {
   const el = document.getElementById("creator-status");
   if (!el) return;
   const r = state.report;
+  if (!touched()) {
+    el.replaceChildren();
+    el.className = "notice status-line";
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
   el.replaceChildren(
     state.checking ? t("creator.checking") : !r ? "" : r.ok ? t("creator.status_ok", { n: (r.tests || []).length }) : t("creator.status_bad", { n: r.errors.length, ok: (r.tests || []).filter((x) => x.ok).length, total: (r.tests || []).length }),
   );
   el.className = `notice status-line ${r && !state.checking ? (r.ok ? "ok" : "warn") : ""}`;
+}
+
+// An untouched draft has nothing to fix yet: no list of problems before the first word.
+function touched() {
+  const d = state.draft;
+  return Boolean(d && (d.name || LANGS.some((l) => d.title[l] || d.description[l]) || state.step > 0));
 }
 
 function go(step) {

@@ -78,4 +78,4 @@ notice (values typed in the frame go to the Peritus operator, for the computatio
 
 ## Skill Creator
 
-`/{lang}/create` (fr, de, it, en) is the Skill Creator (`static/creator.js`): it writes a community skill file, checks it with `POST /community/check` and opens a GitHub pull request. `PERITUS_COMMUNITY_REPO` sets the repository (default `louishacks/peritus`). With `PERITUS_API_PUBLIC_RUNS`, `/community/*` works without a key. See [community-skills.md](community-skills.md).
+`/{lang}/create` (fr, de, it, en) is the Skill Creator (`static/creator.js`): it writes a community skill file, checks it with `POST /community/check` and opens a GitHub pull request. Titles and descriptions show the page's language first, the other three folded (all four are required before proposing); the GitHub account is asked in the last step; the status line stays empty until the person has written something. `PERITUS_COMMUNITY_REPO` sets the repository (default `louishacks/peritus`). With `PERITUS_API_PUBLIC_RUNS`, `/community/*` works without a key. See [community-skills.md](community-skills.md).

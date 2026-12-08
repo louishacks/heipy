@@ -529,7 +529,8 @@ async function renderSkill(main, route) {
     h(
       "section",
       { class: "panel", "aria-labelledby": "form-title" },
-      h("h2", { id: "form-title" }, t("skill.form_title")),
+      // In the widget the partner's page gives the context: the heading is for screen readers.
+      h("h2", { id: "form-title", class: PAGE && PAGE.embed ? "visually-hidden" : null }, t("skill.form_title")),
       opPicker,
       form.description && forms.length === 1 ? h("p", { class: "hint" }, form.description) : null,
       formEl,
