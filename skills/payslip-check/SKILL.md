@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   title: Is this payslip correct?
   version: "0.1.0"
-  category: payroll
+  category: accounting
   level: workflow
   keywords: "fiche de salaire bulletin de salaire décompte PDF vérifier AVS AC LPP net brut, Lohnabrechnung Lohnzettel PDF prüfen AHV ALV BVG netto brutto, busta paga cedolino PDF verificare AVS AD LPP netto lordo, payslip PDF check"
 ---

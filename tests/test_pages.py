@@ -108,10 +108,14 @@ def test_index_is_the_home_page() -> None:
     assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
     # Journeys first, then calculators by audience, then the letters.
     order = [html.index(x) for x in ('id="journeys-title"', 'id="aud-people"', 'id="aud-business"',
-                                      'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
+                                      'id="aud-sciences"', 'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
     assert order == sorted(order)
     assert 'href="/#/letter/payment-reminder"' in html
     assert pages.AUDIENCE_OF["family"] == "people" and pages.AUDIENCE_OF["accounting"] == "business"
+    assert pages.AUDIENCE_OF["math"] == "sciences" and pages.AUDIENCE_OF["physics"] == "sciences"
+    # Links to each audience, and a filter box shown by a small script (the list works without).
+    assert 'href="#aud-sciences"' in html and '<div class="filter" hidden>' in html
+    assert '<script type="module" src="/static/filter.js"></script>' in html
 
 
 def test_text_is_escaped() -> None:

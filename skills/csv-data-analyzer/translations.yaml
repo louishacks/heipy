@@ -1,6 +1,6 @@
 fr:
   title: Analyse de fichier CSV et Excel
-  description: Questions sur un tableau CSV ou Excel calculées par Python - profil (types, statistiques, valeurs manquantes, corrélations), totaux par client, catégorie, mois, trimestre ou année, doublons et comparaison de deux fichiers. Formats suisses compris.
+  description: "Questions sur un tableau CSV ou Excel, calculées exactement : profil (types, statistiques, valeurs manquantes, corrélations), totaux par client, catégorie, mois, trimestre ou année, doublons et comparaison de deux fichiers. Formats suisses compris."
   operations:
     profile: Profil du fichier
     totals: Totaux
@@ -8,7 +8,7 @@ fr:
     compare: Comparer deux fichiers
   fields:
     path: "Chemin du fichier"
-    text: {label: Contenu du tableau, description: "Collez le contenu CSV ou importez le fichier (CSV, Excel) ci-dessous."}
+    text: {label: Contenu du tableau, description: "Collez le contenu CSV, ou importez un fichier CSV, Excel ou PDF."}
     sheet: {label: Feuille Excel, description: "Par défaut : la première feuille avec des données."}
     delimiter: Séparateur
     max_rows: Lignes au maximum
@@ -48,7 +48,7 @@ fr:
     until: jusqu'à
 de:
   title: CSV- und Excel-Analyse
-  description: Fragen zu einer CSV- oder Excel-Tabelle, von Python berechnet - Profil (Typen, Statistik, fehlende Werte, Korrelationen), Summen pro Kunde, Kategorie, Monat, Quartal oder Jahr, Duplikate und Vergleich zweier Dateien. Inklusive Schweizer Formate.
+  description: "Fragen zu einer CSV- oder Excel-Tabelle, exakt berechnet: Profil (Typen, Statistik, fehlende Werte, Korrelationen), Summen pro Kunde, Kategorie, Monat, Quartal oder Jahr, Duplikate und Vergleich zweier Dateien. Inklusive Schweizer Formate."
   operations:
     profile: Profil der Datei
     totals: Summen
@@ -56,7 +56,7 @@ de:
     compare: Zwei Dateien vergleichen
   fields:
     path: "Dateipfad"
-    text: {label: Tabelleninhalt, description: "CSV-Inhalt einfügen oder die Datei (CSV, Excel) unten hochladen."}
+    text: {label: Tabelleninhalt, description: "CSV-Inhalt einfügen oder eine CSV-, Excel- oder PDF-Datei hochladen."}
     sheet: {label: Excel-Blatt, description: "Standard: das erste Blatt mit Daten."}
     delimiter: Trennzeichen
     max_rows: Höchstens Zeilen
@@ -96,7 +96,7 @@ de:
     until: bis
 it:
   title: Analisi di file CSV ed Excel
-  description: Domande su una tabella CSV o Excel calcolate da Python - profilo (tipi, statistiche, valori mancanti, correlazioni), totali per cliente, categoria, mese, trimestre o anno, duplicati e confronto di due file. Formati svizzeri compresi.
+  description: "Domande su una tabella CSV o Excel, calcolate esattamente: profilo (tipi, statistiche, valori mancanti, correlazioni), totali per cliente, categoria, mese, trimestre o anno, duplicati e confronto di due file. Formati svizzeri compresi."
   operations:
     profile: Profilo del file
     totals: Totali
@@ -104,7 +104,7 @@ it:
     compare: Confrontare due file
   fields:
     path: "Percorso del file"
-    text: {label: Contenuto della tabella, description: "Incollare il contenuto CSV o caricare il file (CSV, Excel) qui sotto."}
+    text: {label: Contenuto della tabella, description: "Incollare il contenuto CSV o caricare un file CSV, Excel o PDF."}
     sheet: {label: Foglio Excel, description: "Predefinito: il primo foglio con dati."}
     delimiter: Separatore
     max_rows: Righe al massimo

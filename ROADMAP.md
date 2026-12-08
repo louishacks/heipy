@@ -118,6 +118,11 @@ of each phase is in the git log and in the linked docs.
 - **UX review, lot 3** (2026-12-08): Benchmark page folded around its headline set; Skill
   Creator asks one language first and the GitHub account last, with no problem list before the
   first word; widget without its "Form" heading; the field list of calculator pages folded.
+- **UX polish, night of 2026-12-08**: home page about half as long (compact lists per category,
+  links to each audience, a filter box), a "Science and study" audience for maths, physics,
+  statistics, chemistry and biology; result tables with right-aligned numbers and amounts in
+  cents, rates per period in %, no repeated "Details"; a file field (`documents` in
+  `skill.yaml`) takes its file where it is, by button or drag and drop; axe 0 violations.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
   templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep

@@ -288,7 +288,7 @@ def _card(href: str, kicker: str, title: str, text: str, badge: str = "") -> str
 
 
 # The home page groups categories by who they are for; unknown categories go to "tools".
-AUDIENCES = ("people", "business", "tools")
+AUDIENCES = ("people", "business", "sciences", "tools")
 AUDIENCE_OF = {
     "household": "people",
     "family": "people",
@@ -300,7 +300,21 @@ AUDIENCE_OF = {
     "accounting": "business",
     "business": "business",
     "law": "business",
+    "payroll": "business",
+    "math": "sciences",
+    "physics": "sciences",
+    "chemistry": "sciences",
+    "biology": "sciences",
+    "statistics": "sciences",
 }
+
+
+def _link(href: str, title: str, text: str, badge: str = "") -> str:
+    """One calculator in the home page list: a title and two lines of description."""
+    return (
+        f'<li><a class="pick" href="{_e(href)}"><span class="pick-title">{_e(title)}</span>{badge}'
+        f'<span class="pick-desc">{_e(_short(text, 160))}</span></a></li>'
+    )
 
 
 def index_page(site: Site, lang: str, base: str) -> str:
@@ -321,29 +335,28 @@ def index_page(site: Site, lang: str, base: str) -> str:
     by_audience: dict[str, list[str]] = {a: [] for a in AUDIENCES}
     for cat in groups:
         by_audience[AUDIENCE_OF.get(cat, "tools")].append(cat)
-    sections = []
+    sections, jumps = [], []
     for audience, cats in by_audience.items():
         if not cats:
             continue
         parts = []
         for cat in sorted(cats, key=lambda c: category_label(lang, c)):
-            cards = "".join(
-                _card(
-                    skill_path(lang, e.skill.name),
-                    category_label(lang, cat),
-                    e.card.title,
-                    e.card.description,
-                    trust_badge(lang, e.card),
-                )
+            links = "".join(
+                _link(skill_path(lang, e.skill.name), e.card.title, e.card.description,
+                      trust_badge(lang, e.card))
                 for e in sorted(groups[cat], key=lambda e: e.card.title)
-            )
+            )  # fmt: skip
             parts.append(
                 f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h4 id="cat-{_e(cat)}">'
-                f'{_e(category_label(lang, cat))}</h4><ul class="cards">{cards}</ul></section>'
+                f'{_e(category_label(lang, cat))}</h4><ul class="picks">{links}</ul></section>'
             )
+        n = sum(len(groups[c]) for c in cats)
+        jumps.append(f'<li><a href="#aud-{audience}">{_e(t(lang, f"audience.{audience}"))}'
+                     f' <span class="count">{n}</span></a></li>')  # fmt: skip
         sections.append(
             f'<section class="audience" aria-labelledby="aud-{audience}">'
-            f'<h3 id="aud-{audience}">{_e(t(lang, f"audience.{audience}"))}</h3>{"".join(parts)}</section>'
+            f'<h3 id="aud-{audience}">{_e(t(lang, f"audience.{audience}"))}</h3>'
+            f'<div class="groups">{"".join(parts)}</div></section>'
         )
     letters = "".join(
         _card(f"/#/letter/{_e(name)}", t(lang, "letters.kind"), t(lang, f"letters.{name}.title"),
@@ -371,6 +384,12 @@ def index_page(site: Site, lang: str, base: str) -> str:
 </section>
 <section class="library" aria-labelledby="library-title">
   <h2 id="library-title">{_e(t(lang, "page.all_skills"))} <span class="count">({len(entries)})</span></h2>
+  <nav class="jumps" aria-label="{_e(t(lang, "page.jump_label"))}"><ul>{"".join(jumps)}</ul></nav>
+  <div class="filter" hidden>
+    <label for="filter-input">{_e(t(lang, "page.filter_label"))}</label>
+    <input id="filter-input" type="search" autocomplete="off" spellcheck="false" placeholder="{_e(t(lang, "page.filter_placeholder"))}">
+    <p class="hint" id="filter-none" role="status" hidden>{_e(t(lang, "page.filter_none"))}</p>
+  </div>
   {"".join(sections)}
 </section>
 <section class="library letters" aria-labelledby="letters-title">
@@ -378,13 +397,15 @@ def index_page(site: Site, lang: str, base: str) -> str:
   <p class="hint">{_e(t(lang, "letters.lead"))}</p>
   <ul class="cards">{letters}</ul>
 </section>
-<p class="hint"><a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>"""
+<p class="more-link"><a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>"""
     return _page(
         lang,
         title=f"{title} · Peritus",
         description=t(lang, "page.home_lead"),
         main=main,
         base=base,
+        script=True,
+        script_src="/static/filter.js",
         path=index_path(lang),
         alternates=_same_in_every_lang(index_path),
         jsonld={
