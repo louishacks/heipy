@@ -307,6 +307,11 @@ def _common(rules_: VatRules) -> list[str]:
     return [*rules_.notes, "Amounts are rounded to the centime at the end, half up."]
 
 
+def _chf(amount: float) -> str:
+    """Whole francs with Swiss thousands separators: 5'024'000."""
+    return f"{amount:,.0f}".replace(",", "'")
+
+
 def _vat_in_gross(gross: Decimal, rate: Decimal) -> Decimal:
     return gross * rate / (1 + rate)
 
@@ -407,9 +412,9 @@ def calculate(params: CalculateInput) -> VatResult:
             assumptions=[
                 f"Net tax rate method (art. 37 LTVA) at {percent(rate)}; input tax is not "
                 "deducted, the rate already accounts for it.",
-                f"The limits (turnover CHF {r.net_tax_max_turnover:,.0f}, tax CHF "
-                f"{r.net_tax_max_tax:,.0f}) apply to a full year; the check uses the "
-                "amounts as given.".replace(",", "'"),
+                f"The limits (turnover CHF {_chf(r.net_tax_max_turnover)}, tax CHF "
+                f"{_chf(r.net_tax_max_tax)}) apply to a full year; the check uses the "
+                "amounts as given.",
                 *common,
             ],
         )

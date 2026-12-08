@@ -47,6 +47,7 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 | `rules.py`, `verify.py`, `units.py` | Dated rule tables, independent recomputation, units of tool outputs |
 | `territory.py` | Swiss cantons, communes, postal codes and commune history (local copy in `data/territory/`) |
 | `grounding.py`, `facts.py`, `law.py` | Checks on generated text: figures, placeholders, citations |
+| `phrases.py` | Tool sentences (assumptions, sources) in French, German and Italian, from templates in `data/phrases/` |
 | `catalog.py`, `prefill.py`, `documents.py` | Skill cards and forms, drafts with provenance, CSV/PDF reading |
 | `models/` | `ModelAdapter`: OpenAI-compatible (Infomaniak), Anthropic, Mock; budget ledger |
 | `api.py`, `cli.py`, `web/` | FastAPI app, Typer CLI and the static Playground on top of `Runtime` |
