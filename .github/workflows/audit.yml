@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: Export the locked dependencies (all extras and groups, with hashes)
         run: uv export --frozen --all-extras --all-groups --no-emit-project --format requirements-txt -o requirements-audit.txt
       - name: Audit against the PyPI advisory database
