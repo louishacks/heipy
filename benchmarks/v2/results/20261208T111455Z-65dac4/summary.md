@@ -3,12 +3,21 @@
 - Peritus 0.1.0.dev0, 293 tasks (sha256 dfc8c7784340), data mode record
 - Started 2026-12-08T11:14:55.423290+00:00, finished 2026-12-08T14:28:41.194118+00:00
 
-| Config | Mode | Correct | Accuracy | Silent errors | Abstained | Errors | Routing | Cost | Median latency |
-|---|---|---|---|---|---|---|---|---|---|
-| apertus | bare | 49/293 | 17% | 183 (62.5%) | 61 | 0 | n/a | 0.1819 CHF | 2382 ms |
-| apertus | peritus | 230/293 | 78% | 26 (8.9%) | 37 | 0 | 234/249 | 0.8465 CHF | 4204 ms |
-| claude | bare | 233/293 | 80% | 45 (15.4%) | 15 | 0 | n/a | 2.6162 CHF | 4484 ms |
-| claude | peritus | 255/293 | 87% | 11 (3.8%) | 27 | 0 | 245/249 | 6.1531 CHF | 3228 ms |
+| Config | Mode | Correct | Accuracy | Silent errors | Abstained | Errors | Routing | Cost | Median latency | p90 latency |
+|---|---|---|---|---|---|---|---|---|---|---|
+| apertus | bare | 49/293 | 17% | 183 (62.5%) | 61 | 0 | n/a | 0.1819 CHF | 2382 ms | 5221 ms |
+| apertus | peritus | 230/293 | 78% | 26 (8.9%) | 37 | 0 | 234/249 | 0.8465 CHF | 4204 ms | 10666 ms |
+| claude | bare | 233/293 | 80% | 45 (15.4%) | 15 | 0 | n/a | 2.6162 CHF | 4484 ms | 7215 ms |
+| claude | peritus | 255/293 | 87% | 11 (3.8%) | 27 | 0 | 245/249 | 6.1531 CHF | 3228 ms | 9113 ms |
+
+## Tokens and cost per correct answer
+
+| Config | Mode | Input tokens | Output tokens | Tokens / correct | Cost / correct |
+|---|---|---|---|---|---|
+| apertus | bare | 151308 | 30407 | 3708 | 0.0037 CHF |
+| apertus | peritus | 1072603 | 38290 | 4830 | 0.0037 CHF |
+| claude | bare | 158043 | 99203 | 1104 | 0.0112 CHF |
+| claude | peritus | 1312799 | 45095 | 5325 | 0.0241 CHF |
 
 ## By expected outcome (correct / tasks, silent errors)
 

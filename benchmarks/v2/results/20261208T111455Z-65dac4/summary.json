@@ -197,9 +197,14 @@
       "routing": null,
       "cost": 0.181933,
       "currency": "CHF",
+      "input_tokens": 151308,
+      "output_tokens": 30407,
       "accuracy": 0.1672,
       "silent_error_rate": 0.6246,
-      "latency_ms_median": 2382.4
+      "latency_ms_median": 2382.4,
+      "latency_ms_p90": 5221.0,
+      "tokens_per_correct": 3708,
+      "cost_per_correct": 0.003713
     },
     {
       "config": "apertus",
@@ -339,9 +344,14 @@
       },
       "cost": 0.846547,
       "currency": "CHF",
+      "input_tokens": 1072603,
+      "output_tokens": 38290,
       "accuracy": 0.785,
       "silent_error_rate": 0.0887,
-      "latency_ms_median": 4203.9
+      "latency_ms_median": 4203.9,
+      "latency_ms_p90": 10666.1,
+      "tokens_per_correct": 4830,
+      "cost_per_correct": 0.003681
     },
     {
       "config": "claude",
@@ -478,9 +488,14 @@
       "routing": null,
       "cost": 2.616232,
       "currency": "CHF",
+      "input_tokens": 158043,
+      "output_tokens": 99203,
       "accuracy": 0.7952,
       "silent_error_rate": 0.1536,
-      "latency_ms_median": 4483.6
+      "latency_ms_median": 4483.6,
+      "latency_ms_p90": 7215.3,
+      "tokens_per_correct": 1104,
+      "cost_per_correct": 0.011228
     },
     {
       "config": "claude",
@@ -620,9 +635,14 @@
       },
       "cost": 6.153096,
       "currency": "CHF",
+      "input_tokens": 1312799,
+      "output_tokens": 45095,
       "accuracy": 0.8703,
       "silent_error_rate": 0.0375,
-      "latency_ms_median": 3228.5
+      "latency_ms_median": 3228.5,
+      "latency_ms_p90": 9113.3,
+      "tokens_per_correct": 5325,
+      "cost_per_correct": 0.02413
     }
   ]
 }
