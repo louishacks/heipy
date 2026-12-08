@@ -7,6 +7,34 @@ for a frontier model? Results are published whether they favour Peritus or not.
 Benchmark v2 (391 tasks in four languages, a held-out split and the silent error rate)
 has its own protocol: [benchmark-v2.md](benchmark-v2.md).
 
+## The Benchmark page
+
+`/{lang}/benchmarks` (fr, de, it, en) shows the results to everyone. It is built from the
+committed `summary.json` files under `benchmarks/` (code: `src/peritus/scoreboard.py`, page in
+`pages.py`), so it updates when a new run is committed; the server rereads the summaries when
+they change. Only summaries are read: a held-out run needs no per-task rows.
+
+- Each summary is matched to a task set of [`benchmarks/sets.yaml`](../benchmarks/sets.yaml)
+  by the SHA-256 of its task file (the file named in the set, a split of
+  `benchmarks/v2/MANIFEST.json`, or extra hashes). A run that matches no set is listed as
+  "task file not identified".
+- Per set, model and mode the page shows the latest run that covered every task (a partial
+  run only when there is no complete one): correct with its 95 % Wilson interval, silent
+  errors, no answer, failures, right skill, cost, and breakdowns by category, language and
+  expected outcome (value, clarification trap, refusal trap).
+- `changed_after` marks when Peritus was changed after seeing results on a set: later runs
+  are shown as not independent. `runs.<id>.excluded` leaves a run out of the figures, with the
+  reason shown in the run history.
+- Summaries written before outcomes were counted get their silent errors from their
+  `results.jsonl`, with the rule of `bench.classify`.
+- The headline is the first set in `order` that has results.
+
+To publish a run: commit its `summary.json` and `summary.md` (and `results.jsonl` for a
+public set) under `benchmarks/results/<run_id>/` or `benchmarks/v2/results/<run_id>/`, add a
+set to `sets.yaml` if its task file is new, and run `uv run pytest tests/test_scoreboard.py`
+(it fails when a run matches no set or a text lacks a language). `PERITUS_BENCHMARKS_DIR`
+points the server at another directory.
+
 ## Design
 
 - **Tasks**: [`benchmarks/tasks.jsonl`](../benchmarks/tasks.jsonl), 36 questions in French,

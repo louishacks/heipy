@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from peritus import catalog, community, journeys
+from peritus import catalog, community, journeys, scoreboard
 from peritus.journeys import Journey
 from peritus.skills import Skill
 
@@ -122,6 +122,10 @@ def journey_path(lang: str, journey_id: str) -> str:
 
 def creator_path(lang: str) -> str:
     return f"/{lang}/create"
+
+
+def benchmarks_path(lang: str) -> str:
+    return f"/{lang}/benchmarks"
 
 
 def embed_path(lang: str, name: str) -> str:
@@ -231,7 +235,7 @@ def _page(
     <div class="wrap">
       <p id="privacy">{_e(t(lang, "privacy.default"))}</p>
       <p>{_e(t(lang, "foot.independent"))}</p>
-      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
+      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a> · <a href="{benchmarks_path(lang)}">{_e(t(lang, "bench.link"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
     </div>
   </footer>
   {_key_dialog(lang) if script and script_src.endswith("/app.js") else ""}
@@ -662,6 +666,401 @@ def not_found_page(lang: str, base: str) -> str:
     )
 
 
+# --------------------------------------------------------------------------- benchmark
+
+BENCH_SEGMENTS = (
+    ("correct", "bench.correct"),
+    ("abstained", "bench.abstained"),
+    ("silent_error", "bench.silent"),
+    ("error", "bench.errors"),
+)
+
+
+def _pct(value: float, digits: int = 0) -> str:
+    return f"{value * 100:.{digits}f} %"
+
+
+def _money(value: float, currency: str | None, digits: int = 2) -> str:
+    return f"{currency or ''} {value:.{digits}f}".strip()
+
+
+def _bench_label(lang: str, key: str, value: str) -> str:
+    found = t(lang, f"bench.{key}.{value}")
+    return found if found != f"bench.{key}.{value}" else value.replace("-", " ").replace("_", " ")
+
+
+def _mode_label(lang: str, mode: str) -> str:
+    return t(lang, {"bare": "bench.without", "peritus": "bench.with"}.get(mode, "bench.explained"))
+
+
+def _group_label(board: scoreboard.Board, lang: str, g: scoreboard.Group) -> str:
+    return f"{board.models.get(g.model, g.model)}, {_mode_label(lang, g.mode)}"
+
+
+def _bar_text(lang: str, g: scoreboard.Group) -> str:
+    if not g.known:
+        return t(lang, "bench.bar_correct", correct=_pct(g.rate("correct")))
+    return t(
+        lang, "bench.bar", correct=_pct(g.rate("correct")), silent=_pct(g.rate("silent_error"), 1)
+    )
+
+
+def _bench_chart(board: scoreboard.Board, lang: str, groups: list[scoreboard.Group]) -> str:
+    """Stacked bars, one per model and mode. Decorative for screen readers: the table that
+    follows has the same figures. Widths are SVG attributes, so the strict CSP holds."""
+    rows = []
+    for g in groups:
+        x = 0.0
+        rects = []
+        for outcome, _ in BENCH_SEGMENTS:
+            if not g.known and outcome != "correct":
+                continue
+            width = g.rate(outcome) * 100
+            if width > 0:
+                rects.append(
+                    f'<rect class="seg-{outcome}" x="{x:.2f}" y="0" width="{width:.2f}" height="10"/>'
+                )
+            x += width
+        rows.append(
+            f'<li><span class="bench-bar-label">{_e(_group_label(board, lang, g))}'
+            f" <strong>{_e(t(lang, 'bench.bar', correct=_pct(g.rate('correct')), silent=_pct(g.rate('silent_error'), 1)))}</strong></span>"
+            f'<svg class="bench-bar" viewBox="0 0 100 10" preserveAspectRatio="none" '
+            f'focusable="false">{"".join(rects)}</svg></li>'
+        )
+    legend = "".join(
+        f'<li><svg class="swatch" viewBox="0 0 10 10" focusable="false">'
+        f'<rect class="seg-{o}" width="10" height="10"/></svg>{_e(t(lang, key))}</li>'
+        for o, key in BENCH_SEGMENTS
+    )
+    return (
+        f'<figure class="bench-chart" aria-hidden="true"><ul class="bench-bars">{"".join(rows)}</ul>'
+        f'<ul class="bench-legend">{legend}</ul></figure>'
+    )
+
+
+def _set_size(board: scoreboard.Board, g: scoreboard.Group) -> int | None:
+    run = board.run(g.run_id)
+    task_set = board.set(run.set_id) if run and run.set_id else None
+    return task_set.tasks if task_set else None
+
+
+def _bench_table(
+    board: scoreboard.Board, lang: str, groups: list[scoreboard.Group], where: str
+) -> str:
+    head = "".join(
+        f'<th scope="col">{_e(t(lang, k))}</th>'
+        for k in (
+            "bench.model",
+            "bench.correct",
+            "bench.silent",
+            "bench.abstained",
+            "bench.errors",
+            "bench.routing",
+            "bench.cost",
+        )
+    )
+    body = []
+    for g in groups:
+        low, high = g.interval
+        routing = f"{g.routing['ok']}/{g.routing['checked']}" if g.routing else "–"
+        per_task = g.cost / g.tasks if g.tasks else 0.0
+        total = _set_size(board, g)
+        partial = (
+            f'<br><span class="hint">{_e(t(lang, "bench.partial", n=g.tasks, total=total))}</span>'
+            if total and g.tasks < total
+            else ""
+        )
+        run = board.run(g.run_id)
+        if run is not None and run.independent is False:
+            partial += f'<br><span class="hint">{_e(t(lang, "bench.not_independent_short"))}</span>'
+        body.append(
+            f'<tr><th scope="row">{_e(_group_label(board, lang, g))}{partial}</th>'
+            f"<td><strong>{g.correct}/{g.tasks}</strong> ({_e(_pct(g.rate('correct')))})"
+            f'<br><span class="hint">{_e(t(lang, "bench.interval", low=_pct(low), high=_pct(high)))}</span></td>'
+            + (
+                f"<td>{g.outcomes.get('silent_error', 0)} ({_e(_pct(g.rate('silent_error'), 1))})</td>"
+                f"<td>{g.outcomes.get('abstained', 0)}</td>"
+                if g.known
+                else f'<td colspan="2">{_e(t(lang, "bench.not_counted"))}</td>'
+            )
+            + f"<td>{g.outcomes.get('error', 0)}</td>"
+            f"<td>{_e(routing)}</td>"
+            f"<td>{_e(_money(g.cost, g.currency))}"
+            f'<br><span class="hint">{_e(t(lang, "bench.per_task", cost=_money(per_task, g.currency, 4)))}</span></td></tr>'
+        )
+    return (
+        f'<div class="table-scroll" tabindex="0" role="region" aria-label="{_e(t(lang, "bench.results"))}, {_e(where)}"><table class="data bench-table"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(body)}</tbody></table></div>"
+    )
+
+
+def _bench_breakdown(
+    board: scoreboard.Board,
+    lang: str,
+    groups: list[scoreboard.Group],
+    attr: str,
+    key: str,
+    where: str,
+) -> str:
+    names = sorted({n for g in groups for n in getattr(g, attr)})
+    if not names:
+        return ""
+    head = "".join(f'<th scope="col">{_e(_group_label(board, lang, g))}</th>' for g in groups)
+    rows = []
+    for name in names:
+        cells = []
+        for g in groups:
+            c = getattr(g, attr).get(name)
+            if c is None:
+                text = "–"
+            elif "silent_errors" in c:
+                text = t(
+                    lang,
+                    "bench.cell",
+                    correct=c["correct"],
+                    tasks=c["tasks"],
+                    silent=c["silent_errors"],
+                )
+            else:
+                text = t(lang, "bench.cell_correct", correct=c["correct"], tasks=c["tasks"])
+            cells.append(f"<td>{_e(text)}</td>")
+        label = LANG_NAMES.get(name, name) if attr == "by_lang" else _bench_label(lang, key, name)
+        rows.append(f'<tr><th scope="row">{_e(label)}</th>{"".join(cells)}</tr>')
+    title = t(lang, f"bench.by_{key}")
+    return (
+        f'<details class="panel bench-detail"><summary>{_e(title)}</summary>'
+        f'<div class="table-scroll" tabindex="0" role="region" aria-label="{_e(title)}, {_e(where)}"><table class="data"><caption class="visually-hidden">{_e(title)}</caption>'
+        f'<thead><tr><th scope="col">{_e(t(lang, "bench.group"))}</th>{head}</tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div></details>"
+    )
+
+
+def _bench_worse(board: scoreboard.Board, lang: str, groups: list[scoreboard.Group]) -> str:
+    """Negative results, computed: every category, language or task type where a model
+    with Peritus got fewer tasks right than the same model alone."""
+    lines = []
+    for model in dict.fromkeys(g.model for g in groups):
+        bare = next((g for g in groups if g.model == model and g.mode == "bare"), None)
+        for tool in (g for g in groups if g.model == model and g.mode != "bare"):
+            if bare is None or bare.tasks != tool.tasks:
+                continue
+            pairs = [("all", "", bare.correct, tool.correct, bare.tasks)]
+            for attr, key in (
+                ("by_category", "category"),
+                ("by_lang", "lang"),
+                ("by_expect", "expect"),
+            ):
+                for name, cell in getattr(tool, attr).items():
+                    other = getattr(bare, attr).get(name)
+                    if other and other["tasks"] == cell["tasks"]:
+                        label = (
+                            LANG_NAMES.get(name, name)
+                            if attr == "by_lang"
+                            else _bench_label(lang, key, name)
+                        )
+                        pairs.append(
+                            (attr, label, other["correct"], cell["correct"], cell["tasks"])
+                        )
+            for _, label, without, with_, tasks in pairs:
+                if with_ < without:
+                    lines.append(
+                        t(
+                            lang,
+                            "bench.worse_line",
+                            model=_group_label(board, lang, tool),
+                            what=label or t(lang, "bench.all_tasks"),
+                            with_=f"{with_}/{tasks}",
+                            without=f"{without}/{tasks}",
+                        )
+                    )
+    if not lines:
+        return ""
+    items = "".join(f"<li>{_e(line)}</li>" for line in lines)
+    return f'<div class="notice warn"><p><strong>{_e(t(lang, "bench.worse_title"))}</strong></p><ul>{items}</ul></div>'
+
+
+def _bench_set(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet) -> str:
+    groups = board.latest(task_set.id)
+    anchor = f"set-{task_set.id}"
+    title = scoreboard.text(task_set.title, lang)
+    if not groups:
+        return (
+            f'<section class="bench-set" aria-labelledby="{anchor}"><h2 id="{anchor}">{_e(title)}</h2>'
+            f"<p>{_e(scoreboard.text(task_set.note, lang))}</p>"
+            f'<p class="notice">{_e(t(lang, "bench.no_results"))}</p></section>'
+        )
+    runs = [r for rid in dict.fromkeys(g.run_id for g in groups) if (r := board.run(rid))]
+    flags = {bool(r.independent) for r in runs}
+    badge_key = (
+        "bench.mixed"
+        if len(flags) > 1
+        else "bench.independent"
+        if True in flags
+        else "bench.not_independent"
+    )
+    badge = f'<p class="notice {"ok" if badge_key == "bench.independent" else "warn"}">{_e(t(lang, badge_key))}</p>'
+    meta = "".join(
+        "<li>"
+        + _e(
+            t(
+                lang,
+                "bench.run_meta",
+                id=r.run_id,
+                date=r.started_at.date().isoformat(),
+                version=r.peritus_version or "?",
+                data=r.data_mode or "?",
+                hash=r.sha256[:12],
+            )
+        )
+        + "</li>"
+        for r in runs
+    )
+    return f"""<section class="bench-set" aria-labelledby="{anchor}">
+  <h2 id="{anchor}">{_e(title)}</h2>
+  <p>{_e(scoreboard.text(task_set.note, lang))}</p>
+  {badge}
+  {_bench_chart(board, lang, groups)}
+  {_bench_table(board, lang, groups, title)}
+  {_bench_worse(board, lang, groups)}
+  {_bench_breakdown(board, lang, groups, "by_category", "category", title)}
+  {_bench_breakdown(board, lang, groups, "by_lang", "lang", title)}
+  {_bench_breakdown(board, lang, groups, "by_expect", "expect", title)}
+  <ul class="hint bench-meta">{meta}</ul>
+</section>"""
+
+
+def _bench_history(board: scoreboard.Board, lang: str) -> str:
+    rows = []
+    for r in board.runs:
+        task_set = board.set(r.set_id) if r.set_id else None
+        name = scoreboard.text(task_set.title, lang) if task_set else t(lang, "bench.unknown_set")
+        what = ", ".join(_group_label(board, lang, g) for g in r.groups)
+        if r.excluded:
+            status = t(lang, "bench.excluded", reason=scoreboard.text(r.excluded, lang))
+        elif r.independent:
+            status = t(lang, "bench.independent_short")
+        elif r.independent is False:
+            status = t(lang, "bench.not_independent_short")
+        else:
+            status = "–"
+        rows.append(
+            f"<tr><td>{_e(r.started_at.date().isoformat())}</td><td><code>{_e(r.run_id)}</code></td>"
+            f"<td>{_e(name)}</td><td>{_e(what)}</td><td>{_e(status)}</td></tr>"
+        )
+    head = "".join(
+        f'<th scope="col">{_e(t(lang, k))}</th>'
+        for k in ("bench.date", "bench.run", "bench.set", "bench.group", "bench.status")
+    )
+    return (
+        f'<div class="table-scroll" tabindex="0" role="region" aria-label="{_e(t(lang, "bench.results"))}, {_e(t(lang, "bench.history"))}"><table class="data"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+    )
+
+
+def _bench_key_figures(board: scoreboard.Board, lang: str, task_set: scoreboard.TaskSet) -> str:
+    """The headline in one sentence per model: without and with Peritus."""
+    groups = board.latest(task_set.id)
+    lines = []
+    for model in dict.fromkeys(g.model for g in groups):
+        bare = next((g for g in groups if g.model == model and g.mode == "bare"), None)
+        tool = next((g for g in groups if g.model == model and g.mode != "bare"), None)
+        if bare is None or tool is None:
+            continue
+        lines.append(
+            "<li>"
+            + _e(
+                t(
+                    lang,
+                    "bench.key_line",
+                    model=board.models.get(model, model),
+                    before=_pct(bare.rate("correct")),
+                    after=_pct(tool.rate("correct")),
+                    sbefore=_pct(bare.rate("silent_error"), 1),
+                    safter=_pct(tool.rate("silent_error"), 1),
+                )
+            )
+            + "</li>"
+        )
+    if not lines:
+        return ""
+    return (
+        f'<section class="panel bench-key" aria-labelledby="bench-key">'
+        f'<h2 id="bench-key">{_e(t(lang, "bench.key_title", set=scoreboard.text(task_set.title, lang)))}</h2>'
+        f'<ul>{"".join(lines)}</ul><p><a href="#set-{_e(task_set.id)}">{_e(t(lang, "bench.details"))}</a></p></section>'
+    )
+
+
+def benchmarks_page(board: scoreboard.Board, lang: str, base: str) -> str:
+    """Benchmark results by task set, model and mode, from the committed run summaries
+    (`peritus.scoreboard`): accuracy with its interval, silent errors, abstentions, cost,
+    breakdowns by category, language and task type, caveats and every run."""
+    title = t(lang, "bench.title")
+    updated = board.updated
+    headline = board.headline()
+    sets_with_runs = [s for s in board.sets if board.runs_of(s.id)]
+    shown = [s for s in board.sets if s in sets_with_runs or s.order <= 2]
+    toc = "".join(
+        f'<li><a href="#set-{_e(s.id)}">{_e(scoreboard.text(s.title, lang))}</a></li>'
+        for s in shown
+    )
+    caveats = "".join(f"<li>{_e(t(lang, f'bench.caveat{i}'))}</li>" for i in range(1, 7))
+    terms = "".join(
+        f"<dt>{_e(t(lang, k))}</dt><dd>{_e(t(lang, k + '_hint'))}</dd>"
+        for k in ("bench.correct", "bench.silent", "bench.abstained", "bench.errors")
+    )
+    head_note = (
+        f'<p class="hint">{_e(t(lang, "bench.updated", date=updated.date().isoformat()))}'
+        + (
+            f" · {_e(t(lang, 'bench.headline', set=scoreboard.text(headline.title, lang)))}"
+            if headline
+            else ""
+        )
+        + "</p>"
+        if updated
+        else f'<p class="notice">{_e(t(lang, "bench.no_results"))}</p>'
+    )
+    main = f"""<header class="skill-head">
+  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(t(lang, "bench.lead"))}</p>
+  {head_note}
+</header>
+{_bench_key_figures(board, lang, headline) if headline else ""}
+<section class="panel" aria-labelledby="bench-terms">
+  <h2 id="bench-terms">{_e(t(lang, "bench.terms"))}</h2>
+  <dl class="bench-terms">{terms}</dl>
+</section>
+<nav class="panel" aria-labelledby="bench-toc"><h2 id="bench-toc">{_e(t(lang, "bench.sets"))}</h2><ul>{toc}</ul></nav>
+{"".join(_bench_set(board, lang, s) for s in shown)}
+<section class="panel" aria-labelledby="bench-caveats">
+  <h2 id="bench-caveats">{_e(t(lang, "bench.caveats"))}</h2>
+  <ul>{caveats}</ul>
+</section>
+<section aria-labelledby="bench-history">
+  <h2 id="bench-history">{_e(t(lang, "bench.history"))}</h2>
+  {_bench_history(board, lang)}
+</section>"""
+    return _page(
+        lang,
+        title=f"{title} · Peritus",
+        description=t(lang, "bench.lead"),
+        main=main,
+        base=base,
+        path=benchmarks_path(lang),
+        alternates=_same_in_every_lang(benchmarks_path),
+        jsonld={
+            "@context": "https://schema.org",
+            "@type": "Dataset",
+            "name": title,
+            "description": t(lang, "bench.lead"),
+            "url": base + benchmarks_path(lang),
+            "inLanguage": lang,
+            "isAccessibleForFree": True,
+            **({"dateModified": updated.date().isoformat()} if updated else {}),
+        },
+    )
+
+
 # --------------------------------------------------------------------------- crawlers
 
 
@@ -676,7 +1075,7 @@ def sitemap(site: Site, base: str) -> str:
         for lang in LANGS:
             yield f"<url><loc>{_e(base + make(lang))}</loc>{alts}</url>"
 
-    urls: list[str] = [*url(index_path), *url(creator_path)]
+    urls: list[str] = [*url(index_path), *url(creator_path), *url(benchmarks_path)]
     for j in site.journeys:
         urls += url(lambda lang, j=j: journey_path(lang, j.id))  # type: ignore[misc]
     for e in site.entries(DEFAULT_LANG):
@@ -695,6 +1094,7 @@ def robots(base: str) -> str:
 __all__ = [
     "LANGS",
     "Entry",
+    "benchmarks_page",
     "Site",
     "creator_page",
     "embed_page",

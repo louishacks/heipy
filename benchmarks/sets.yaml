@@ -1,0 +1,146 @@
+# Task sets shown on the Benchmark page (/{lang}/benchmarks, peritus.scoreboard).
+#
+# Every committed `summary.json` under benchmarks/ is matched to a set by the SHA-256 of its
+# task file (`task_file_sha256`, LF line endings). A set names its file (hashed when the page
+# is built), a split of benchmarks/v2/MANIFEST.json, or extra hashes (`sha256`).
+#
+# `changed_after`: Peritus was changed after seeing results on these tasks from this moment on.
+# Runs that start later are shown as "not independent". Omit it while the set is still blind.
+# `order`: the page shows sets in this order; the first set with results is the headline.
+# Text is in fr, de, it and en (tests/test_scoreboard.py checks it).
+
+models:
+  # Display names of the model ids found in summaries (configs.*.MODEL_ID).
+  swiss-ai/Apertus-v1.5-70B: Apertus v1.5 70B
+  claude-opus-5-5: Claude Opus 5.5
+
+sets:
+  - id: v2-heldout
+    order: 1
+    manifest_split: heldout
+    tasks: 293
+    written: "2026-12-08"
+    changed_after: "2026-12-08T11:15:00Z"
+    title:
+      en: "Benchmark v2, held-out split (293 tasks)"
+      fr: "Benchmark v2, partie cachée (293 tâches)"
+      de: "Benchmark v2, verdeckter Teil (293 Aufgaben)"
+      it: "Benchmark v2, parte nascosta (293 compiti)"
+    note:
+      en: "The measurement. Written and frozen before any result, kept outside the repository until its first run, so no Peritus change could be tuned on it. 28 skills, French, German, Italian and English, 44 clarification or refusal traps. Published after its first run: later runs on it are no longer blind."
+      fr: "La mesure. Écrite et gelée avant tout résultat, gardée hors du dépôt jusqu'à son premier run : aucune modification de Peritus n'a pu être ajustée dessus. 28 skills, français, allemand, italien et anglais, 44 pièges de clarification ou de refus. Publiée après son premier run : les runs suivants ne sont plus à l'aveugle."
+      de: "Die eigentliche Messung. Vor jedem Ergebnis geschrieben und eingefroren, bis zum ersten Lauf ausserhalb des Repositorys aufbewahrt: Peritus konnte nicht darauf abgestimmt werden. 28 Skills, Französisch, Deutsch, Italienisch und Englisch, 44 Fallen mit Rückfrage oder Ablehnung. Nach dem ersten Lauf veröffentlicht: spätere Läufe sind nicht mehr blind."
+      it: "La misura. Scritta e congelata prima di ogni risultato, tenuta fuori dal repository fino al primo run: nessuna modifica di Peritus ha potuto adattarsi. 28 skill, francese, tedesco, italiano e inglese, 44 trappole di chiarimento o di rifiuto. Pubblicata dopo il primo run: i run successivi non sono più alla cieca."
+
+  - id: v2-dev
+    order: 2
+    manifest_split: dev
+    tasks: 98
+    written: "2026-12-08"
+    changed_after: "2026-12-08T11:15:00Z"
+    title:
+      en: "Benchmark v2, public dev split (98 tasks)"
+      fr: "Benchmark v2, partie publique (98 tâches)"
+      de: "Benchmark v2, öffentlicher Teil (98 Aufgaben)"
+      it: "Benchmark v2, parte pubblica (98 compiti)"
+    note:
+      en: "Same generator as the held-out split, public from the start. No Peritus change was made from it before the held-out run; fixes drawn from it come after."
+      fr: "Même générateur que la partie cachée, publique dès le départ. Aucune modification de Peritus n'en a été tirée avant le run caché ; les corrections viennent après."
+      de: "Gleicher Generator wie der verdeckte Teil, von Anfang an öffentlich. Vor dem verdeckten Lauf wurde Peritus nicht danach geändert; Korrekturen folgen danach."
+      it: "Stesso generatore della parte nascosta, pubblica fin dall'inizio. Nessuna modifica di Peritus ne è stata tratta prima del run nascosto; le correzioni vengono dopo."
+
+  - id: languages
+    order: 3
+    file: benchmarks/tasks-languages.jsonl
+    tasks: 24
+    written: "2026-12-07"
+    changed_after: "2026-12-07T00:00:00Z"
+    title:
+      en: "German and Italian tasks (24)"
+      fr: "Tâches en allemand et en italien (24)"
+      de: "Aufgaben auf Deutsch und Italienisch (24)"
+      it: "Compiti in tedesco e in italiano (24)"
+    note:
+      en: "Written after the end-to-end language tests and their fixes, so not blind to them."
+      fr: "Écrites après les tests de langues de bout en bout et leurs corrections : pas à l'aveugle."
+      de: "Nach den End-to-End-Sprachtests und ihren Korrekturen geschrieben, also nicht blind."
+      it: "Scritti dopo i test linguistici end-to-end e le loro correzioni: non alla cieca."
+
+  - id: third
+    order: 4
+    file: benchmarks/tasks-third.jsonl
+    tasks: 31
+    written: "2026-12-07"
+    changed_after: "2026-12-07T21:35:00Z"
+    title:
+      en: "Third task set (31)"
+      fr: "Troisième jeu de tâches (31)"
+      de: "Dritter Aufgabensatz (31)"
+      it: "Terzo insieme di compiti (31)"
+    note:
+      en: "Committed before the fixes it measures; its first run is blind to them. Apertus only."
+      fr: "Commité avant les corrections qu'il mesure ; son premier run est à l'aveugle. Apertus seulement."
+      de: "Vor den gemessenen Korrekturen committet; der erste Lauf ist blind. Nur Apertus."
+      it: "Registrato prima delle correzioni che misura; il primo run è alla cieca. Solo Apertus."
+
+  - id: holdout-v1
+    order: 5
+    file: benchmarks/tasks-holdout.jsonl
+    tasks: 32
+    written: "2026-12-07"
+    changed_after: "2026-12-07T21:10:00Z"
+    title:
+      en: "First held-out set (32)"
+      fr: "Premier jeu de contrôle (32)"
+      de: "Erster Kontrollsatz (32)"
+      it: "Primo insieme di controllo (32)"
+    note:
+      en: "Committed before the routing repairs it measures; its first run is blind to them. Apertus only."
+      fr: "Commité avant les réparations du routage qu'il mesure ; son premier run est à l'aveugle. Apertus seulement."
+      de: "Vor den gemessenen Routing-Reparaturen committet; der erste Lauf ist blind. Nur Apertus."
+      it: "Registrato prima delle riparazioni del routing che misura; il primo run è alla cieca. Solo Apertus."
+
+  - id: accounting
+    order: 6
+    file: benchmarks/tasks-accounting.jsonl
+    tasks: 19
+    written: "2026-12-07"
+    changed_after: "2026-12-07T20:00:00Z"
+    title:
+      en: "Accounting tasks (19)"
+      fr: "Tâches de comptabilité (19)"
+      de: "Buchhaltungsaufgaben (19)"
+      it: "Compiti di contabilità (19)"
+    note:
+      en: "VAT, payroll and QR-bill. Peritus was fixed after the first run on these tasks."
+      fr: "TVA, salaires et QR-facture. Peritus a été corrigé après le premier run sur ces tâches."
+      de: "MWST, Lohn und QR-Rechnung. Peritus wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
+      it: "IVA, salari e QR-fattura. Peritus è stato corretto dopo il primo run su questi compiti."
+
+  - id: v1
+    order: 7
+    file: benchmarks/tasks.jsonl
+    # The first run hashed the Windows checkout (CRLF line endings).
+    sha256: ["2fc8d12970dc74ccc636de0f30026330fc064f40545dd57f057bfc5e6c461e03"]
+    tasks: 36
+    written: "2026-12-07"
+    changed_after: "2026-12-07T14:30:00Z"
+    title:
+      en: "First task set (36)"
+      fr: "Premier jeu de tâches (36)"
+      de: "Erster Aufgabensatz (36)"
+      it: "Primo insieme di compiti (36)"
+    note:
+      en: "Finance, statistics and Swiss data. Peritus was fixed after the first run on these tasks."
+      fr: "Finance, statistiques et données suisses. Peritus a été corrigé après le premier run sur ces tâches."
+      de: "Finanzen, Statistik und Schweizer Daten. Peritus wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
+      it: "Finanza, statistica e dati svizzeri. Peritus è stato corretto dopo il primo run su questi compiti."
+
+runs:
+  # Runs left out of the figures, with the reason (shown in the run history).
+  20261207T195023Z-8937c5:
+    excluded:
+      en: "Not a quality measure: the provider's rate limit (HTTP 429) failed 14 tasks in a row."
+      fr: "Pas une mesure de qualité : la limite de débit du fournisseur (HTTP 429) a fait échouer 14 tâches de suite."
+      de: "Keine Qualitätsmessung: das Ratenlimit des Anbieters (HTTP 429) liess 14 Aufgaben in Folge scheitern."
+      it: "Non è una misura di qualità: il limite di frequenza del fornitore (HTTP 429) ha fatto fallire 14 compiti di fila."

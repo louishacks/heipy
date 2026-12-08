@@ -6,10 +6,12 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
-- **New held-out set.** The fixes after benchmark v2's first run (missing dates and cantons
-  asked for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
-  were measured offline only. A new held-out set, written before any result, will measure them;
-  the goal is a silent error rate under 3 %.
+- **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
+  correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
+  [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
+  for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
+  were measured offline only. Next: a new held-out set written before any result; the goal is a
+  silent error rate under 3 %.
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).
@@ -37,6 +39,10 @@ of each phase is in the git log and in the linked docs.
 - Open-source release (Phase 7); name checks (GitHub, domains, Swissreg).
 
 ## Done
+
+- **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
+  errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
+  ([docs/benchmarks.md](docs/benchmarks.md#the-benchmark-page)).
 
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
