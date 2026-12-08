@@ -51,6 +51,7 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
 | `rent-or-buy` | Cost of owning a home against renting a similar one over a horizon | none (computed) |
 | `swiss-family-allowances` | Child, training and birth allowances of a canton | OFAS table 2026 (pinned) |
+| `swiss-parental-leave` | Maternity and paternity allowance (APG/EO) | AHV/IV information centre, LAPG |
 | `swiss-late-interest` | Late interest on an unpaid amount (CO 104) | none (computed) |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out (CO 727, 727a) | none (computed) |
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 (pinned) |

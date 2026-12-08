@@ -19,6 +19,8 @@ Ages are completed years; the month-by-month start and end are not modelled.
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
+from fractions import Fraction
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -26,9 +28,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
 from peritus.rules import Period, RuleTable, fedlex
-from peritus.tools.money import display
+from peritus.tools.money import cents, display
 from peritus.tools.registry import ToolRegistry
-from peritus.verify import EXACT, Verification, check, verification
+from peritus.verify import EXACT, HALF_CENTIME, Verification, check, exact, verification
 
 CHECKED_ON = dt.date(2026, 12, 7)
 Canton = Literal[
@@ -306,6 +308,124 @@ def verify(params: FamilyVerifyInput) -> Verification:
     )
 
 
+# --------------------------------------------------------------------------- parental leave
+
+APG_MAX_DAY = 220
+APG_DAYS = {"mother": 98, "other_parent": 14}
+AHV_IV_CENTRE = Source(
+    url="https://www.ahv-iv.ch/fr/Assurances-sociales/"
+    "Prestations-du-r%C3%A9gime-des-APG-AMat-AAP-APC-AAdop/Allocation-de-maternit%C3%A9",
+    institution="AHV/IV information centre (Centre d'information AVS/AI)",
+    title="Maternity and other-parent allowances: 80 % of the income, at most CHF 220 a day; "
+    "98 days (mother), 14 daily allowances within six months (other parent)",
+    retrieved_at=dt.datetime(2026, 12, 8, tzinfo=dt.UTC),
+)
+LAPG = fedlex(
+    "1952/1021_1046_1050",
+    "SR 834.1",
+    "LAPG art. 16b-16k (maternity and other-parent allowances)",
+    CHECKED_ON,
+)
+
+
+class LeaveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    parent: Literal["mother", "other_parent"] = Field(
+        default="mother",
+        description="Mother (maternity) or the father or the mother's wife (other parent).",
+    )
+    monthly_salary: Annotated[float, Field(gt=0, le=1e7)] | None = Field(
+        default=None, description="Average gross monthly salary of an employee."
+    )
+    yearly_income: Annotated[float, Field(gt=0, le=1e8)] | None = Field(
+        default=None, description="Yearly AHV income of a self-employed person."
+    )
+
+    @model_validator(mode="after")
+    def _one_income(self) -> LeaveRequest:
+        if (self.monthly_salary is None) == (self.yearly_income is None):
+            raise ValueError("give either monthly_salary or yearly_income")
+        return self
+
+
+class LeaveResult(BaseModel):
+    parent: str
+    days: int
+    daily_allowance: float
+    capped: bool
+    total: float
+    result: float = Field(description="Total of the daily allowances.")
+    display: str
+    assumptions: list[str]
+    sources: list[Source]
+
+
+def _daily(req: LeaveRequest) -> Fraction:
+    if req.monthly_salary is not None:
+        raw = exact(req.monthly_salary) * Fraction(8, 10) / 30
+    else:
+        raw = exact(req.yearly_income or 0) * Fraction(8, 10) / 360
+    return min(raw, Fraction(APG_MAX_DAY))
+
+
+def parental_leave(params: LeaveRequest) -> LeaveResult:
+    daily = _daily(params)
+    days = APG_DAYS[params.parent]
+    capped = daily == APG_MAX_DAY
+    total = daily * days
+    who = "Maternity allowance" if params.parent == "mother" else "Other-parent allowance"
+    span = (
+        "98 days (14 weeks) from the birth, ending early if work resumes"
+        if params.parent == "mother"
+        else "14 daily allowances (2 weeks), taken within six months of the birth"
+    )
+    notes = [
+        f"80 % of the average income before the birth, at most CHF {APG_MAX_DAY} a day "
+        "(reached from CHF 8,250 a month or CHF 99,000 a year).",
+        f"{span}.",
+        "Conditions: insured under AHV for the nine months before the birth (less for a "
+        "premature birth) and gainfully employed for at least five of them.",
+        "AHV/IV/EO and ALV contributions are deducted from the allowance; the employer or "
+        "a collective agreement may pay more. The compensation office's own rounding may "
+        "differ by a few centimes.",
+    ]
+    return LeaveResult(
+        parent=params.parent,
+        days=days,
+        daily_allowance=float(cents(Decimal(daily.numerator) / Decimal(daily.denominator))),
+        capped=capped,
+        total=float(cents(Decimal(total.numerator) / Decimal(total.denominator))),
+        result=float(cents(Decimal(total.numerator) / Decimal(total.denominator))),
+        display=f"{who}: {display(float(daily))} a day for {days} days = {display(float(total))}",
+        assumptions=notes,
+        sources=[AHV_IV_CENTRE, LAPG],
+    )
+
+
+class LeaveVerifyInput(BaseModel):
+    request: LeaveRequest
+    computed: LeaveResult
+
+
+def verify_leave(params: LeaveVerifyInput) -> Verification:
+    """Income per day the other way round: monthly x 12 / 360 equals monthly / 30."""
+    r, c = params.request, params.computed
+    yearly = (
+        exact(r.monthly_salary) * 12
+        if r.monthly_salary is not None
+        else exact(r.yearly_income or 0)
+    )
+    daily = min(yearly / 360 * Fraction(4, 5), Fraction(APG_MAX_DAY))
+    days = 98 if r.parent == "mother" else 14
+    return verification(
+        [
+            check("days", days, c.days, EXACT),
+            check("total", daily * days, c.total, HALF_CENTIME),
+        ],
+        "daily allowance from the yearly income / 360",
+    )
+
+
 def register(registry: ToolRegistry) -> None:
     registry.tool(
         "family.allowances",
@@ -317,3 +437,12 @@ def register(registry: ToolRegistry) -> None:
         description="Recompute family allowances from the table.",
         kind=ValueKind.VALIDATED,
     )(verify)
+    registry.tool(
+        "family.parental_leave",
+        description="Maternity or other-parent allowance (APG/EO): daily amount and total.",
+    )(parental_leave)
+    registry.tool(
+        "family.verify_parental_leave",
+        description="Recompute a parental-leave allowance.",
+        kind=ValueKind.VALIDATED,
+    )(verify_leave)

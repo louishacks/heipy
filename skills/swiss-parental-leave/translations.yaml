@@ -1,0 +1,30 @@
+fr:
+  title: Combien touche-t-on pendant le congé maternité ou paternité ?
+  description: Allocation de maternité ou à l'autre parent (APG) - 80 % du revenu jusqu'à 220 francs par jour, 98 jours pour la mère, 14 jours pour le père ou l'autre parent.
+  fields:
+    parent: Parent
+    monthly_salary: {label: Salaire mensuel brut, description: "Salaire moyen avant la naissance (salariés)."}
+    yearly_income: {label: Revenu annuel AVS, description: "Pour les indépendants."}
+  choices:
+    mother: Mère (maternité)
+    other_parent: Père ou autre parent
+de:
+  title: Wie viel erhalte ich im Mutterschafts- oder Vaterschaftsurlaub?
+  description: Mutterschafts- oder Vaterschaftsentschädigung (EO) - 80 % des Einkommens bis 220 Franken pro Tag, 98 Tage für die Mutter, 14 Tage für den Vater oder den anderen Elternteil.
+  fields:
+    parent: Elternteil
+    monthly_salary: {label: Monatlicher Bruttolohn, description: "Durchschnittslohn vor der Geburt (Angestellte)."}
+    yearly_income: {label: AHV-Jahreseinkommen, description: "Für Selbständigerwerbende."}
+  choices:
+    mother: Mutter (Mutterschaft)
+    other_parent: Vater oder anderer Elternteil
+it:
+  title: Quanto ricevo durante il congedo di maternità o paternità?
+  description: Indennità di maternità o per l'altro genitore (IPG) - 80 % del reddito fino a 220 franchi al giorno, 98 giorni per la madre, 14 giorni per il padre o l'altro genitore.
+  fields:
+    parent: Genitore
+    monthly_salary: {label: Salario mensile lordo, description: "Salario medio prima della nascita (dipendenti)."}
+    yearly_income: {label: Reddito annuo AVS, description: "Per gli indipendenti."}
+  choices:
+    mother: Madre (maternità)
+    other_parent: Padre o altro genitore

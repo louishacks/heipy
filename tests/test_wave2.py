@@ -306,6 +306,31 @@ def test_every_canton_pays_at_least_the_federal_minimum() -> None:
     assert len(family.RATES_2026) == 26
 
 
+@pytest.mark.parametrize(
+    ("fields", "daily", "days", "total"),
+    [
+        # 6,000 x 0.8 / 30 = 160 a day; 98 days = 15,680
+        ({"parent": "mother", "monthly_salary": 6000}, 160, 98, 15680),
+        # 9,000 x 0.8 / 30 = 240, capped at 220; 98 days = 21,560
+        ({"parent": "mother", "monthly_salary": 9000}, 220, 98, 21560),
+        # self-employed 72,000 x 0.8 / 360 = 160; 14 days = 2,240
+        ({"parent": "other_parent", "yearly_income": 72000}, 160, 14, 2240),
+    ],
+)
+def test_parental_leave_by_hand(
+    fields: dict[str, object], daily: float, days: int, total: float
+) -> None:
+    req = family.LeaveRequest.model_validate(fields)
+    r = family.parental_leave(req)
+    assert (r.daily_allowance, r.days, r.total) == (daily, days, total)
+    assert family.verify_leave(family.LeaveVerifyInput(request=req, computed=r)).consistent
+
+
+def test_parental_leave_needs_one_income() -> None:
+    with pytest.raises(ValueError):
+        family.LeaveRequest(parent="mother")
+
+
 # --------------------------------------------------------------------------- skills
 
 MODELS = {
@@ -318,6 +343,7 @@ MODELS = {
     "car-cost": (household.CarRequest, household.CarResult),
     "rent-or-buy": (household.RentBuyRequest, household.RentBuyResult),
     "swiss-family-allowances": (family.FamilyRequest, family.FamilyResult),
+    "swiss-parental-leave": (family.LeaveRequest, family.LeaveResult),
 }
 
 
