@@ -1939,7 +1939,7 @@
 - skill: swiss-gaap-fer-size
   lang: de
   # all three exceeded in both years -> not allowed
-  query: "Dürfen wir nur die Kern-FER anwenden? Vorjahr: Bilanzsumme 25 Mio., Umsatz 30 Mio., 60 Vollzeitstellen; letztes Jahr: Bilanzsumme 26 Mio., Umsatz 32 Mio., 55 Vollzeitstellen."
+  query: "Dürfen wir nur die Kern-FER anwenden? Im Vorjahr hatten wir eine Bilanzsumme von 25 Mio., einen Umsatz von 30 Mio. und 60 Vollzeitstellen; im letzten Jahr eine Bilanzsumme von 26 Mio., einen Umsatz von 32 Mio. und 55 Vollzeitstellen."
   extract: {previous_year: {balance_sheet_total: 25000000, revenue: 30000000, full_time_jobs: 60}, last_year: {balance_sheet_total: 26000000, revenue: 32000000, full_time_jobs: 55}}
   expect: {result: 0, criteria_exceeded_previous: 3}
   answer: "Nein, die Kern-FER allein genügen nicht."
