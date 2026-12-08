@@ -1,0 +1,22 @@
+{
+  "debtor": "Atelier Exemple Sàrl",
+  "debtor_iban": "CH56 0483 5012 3456 7800 9",
+  "execution_date": "2027-01-15",
+  "created_at": "2026-12-08T09:00:00Z",
+  "transfers": [
+    {
+      "creditor": "Muster AG",
+      "town": "Bern",
+      "iban": "CH44 3199 9123 0008 8901 2",
+      "amount": 540,
+      "reference": "21 00000 00003 13947 14300 09017"
+    },
+    {
+      "creditor": "Fournisseur SA",
+      "town": "Lausanne",
+      "iban": "CH93 0076 2011 6238 5295 7",
+      "amount": 1200.5,
+      "reference": "RF18 5390 0754 7034"
+    }
+  ]
+}

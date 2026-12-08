@@ -1169,3 +1169,33 @@
   extract: {statement: "<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy=\"CHF\">150.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2027-01-05</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>", invoices: [{reference: RF18539007547034, amount: 150}]}
   expect: {matched_total: 150, open_total: 0}
   answer: "Still open: CHF {open_total}."
+
+# ----------------------------------------------------------------- swiss-payment-order
+# One transfer each; the control sum is the amount.
+- skill: swiss-payment-order
+  lang: fr
+  query: "Prépare un fichier de paiement : Atelier Exemple Sàrl, compte CH5604835012345678009, payer le 2027-01-15 Fournisseur SA à Lausanne, IBAN CH9300762011623852957, CHF 1200.50, référence RF18539007547034"
+  extract: {debtor: Atelier Exemple Sàrl, debtor_iban: CH5604835012345678009, execution_date: "2027-01-15", transfers: [{creditor: Fournisseur SA, town: Lausanne, iban: CH9300762011623852957, amount: 1200.5, reference: RF18539007547034}]}
+  expect: {transfers: 1, control_sum: 1200.5}
+  answer: "Le fichier contient {transfers} paiement pour CHF {control_sum}."
+
+- skill: swiss-payment-order
+  lang: de
+  query: "Erstelle einen Zahlungsauftrag: Beispiel GmbH, Konto CH5604835012345678009, am 2027-02-01 an Muster AG in Bern, QR-IBAN CH4431999123000889012, CHF 540, QR-Referenz 210000000003139471430009017"
+  extract: {debtor: Beispiel GmbH, debtor_iban: CH5604835012345678009, execution_date: "2027-02-01", transfers: [{creditor: Muster AG, town: Bern, iban: CH4431999123000889012, amount: 540, reference: "210000000003139471430009017"}]}
+  expect: {transfers: 1, control_sum: 540}
+  answer: "Die Datei enthält {transfers} Zahlung über CHF {control_sum}."
+
+- skill: swiss-payment-order
+  lang: it
+  query: "Prepara un ordine di pagamento: Esempio SA, conto CH5604835012345678009, il 2027-03-10 a Rossi Sagl a Lugano, IBAN CH9300762011623852957, CHF 350, comunicazione fattura 77"
+  extract: {debtor: Esempio SA, debtor_iban: CH5604835012345678009, execution_date: "2027-03-10", transfers: [{creditor: Rossi Sagl, town: Lugano, iban: CH9300762011623852957, amount: 350, message: fattura 77}]}
+  expect: {transfers: 1, control_sum: 350}
+  answer: "Il file contiene {transfers} pagamento di CHF {control_sum}."
+
+- skill: swiss-payment-order
+  lang: en
+  query: "Make a payment file: Example Ltd, account CH5604835012345678009, on 2027-04-01 pay Supplier AG in Basel, IBAN CH9300762011623852957, CHF 75.25, message invoice 9"
+  extract: {debtor: Example Ltd, debtor_iban: CH5604835012345678009, execution_date: "2027-04-01", transfers: [{creditor: Supplier AG, town: Basel, iban: CH9300762011623852957, amount: 75.25, message: invoice 9}]}
+  expect: {transfers: 1, control_sum: 75.25}
+  answer: "The file holds {transfers} transfer of CHF {control_sum}."

@@ -1,0 +1,60 @@
+fr:
+  title: Payer plusieurs factures d'un coup
+  description: Fichier de paiement pour l'e-banking - transforme une liste de paiements (bénéficiaire, IBAN ou QR-IBAN, montant, référence QR ou RF ou message) en fichier pain.001 à charger et signer dans l'e-banking.
+  fields:
+    debtor: Titulaire du compte débité
+    debtor_iban: IBAN du compte débité
+    execution_date: Date d'exécution
+    transfers: Paiements
+    transfers.creditor: Bénéficiaire
+    transfers.town: Localité du bénéficiaire
+    transfers.country: Pays du bénéficiaire
+    transfers.iban: IBAN ou QR-IBAN du bénéficiaire
+    transfers.amount: Montant
+    transfers.currency: Monnaie
+    transfers.reference: Référence QR ou RF
+    transfers.message: Communication
+    created_at: Date de création du fichier
+  choices:
+    CHF: CHF
+    EUR: EUR
+de:
+  title: Mehrere Rechnungen auf einmal bezahlen
+  description: Zahlungsdatei für das E-Banking - macht aus einer Liste von Zahlungen (Empfänger, IBAN oder QR-IBAN, Betrag, QR- oder RF-Referenz oder Mitteilung) eine pain.001-Datei zum Hochladen und Visieren im E-Banking.
+  fields:
+    debtor: Inhaber des Belastungskontos
+    debtor_iban: IBAN des Belastungskontos
+    execution_date: Ausführungsdatum
+    transfers: Zahlungen
+    transfers.creditor: Empfänger
+    transfers.town: Ort des Empfängers
+    transfers.country: Land des Empfängers
+    transfers.iban: IBAN oder QR-IBAN des Empfängers
+    transfers.amount: Betrag
+    transfers.currency: Währung
+    transfers.reference: QR- oder RF-Referenz
+    transfers.message: Mitteilung
+    created_at: Erstellungszeit der Datei
+  choices:
+    CHF: CHF
+    EUR: EUR
+it:
+  title: Pagare più fatture in una volta
+  description: File di pagamento per l'e-banking - trasforma un elenco di pagamenti (beneficiario, IBAN o QR-IBAN, importo, riferimento QR o RF o comunicazione) in un file pain.001 da caricare e firmare nell'e-banking.
+  fields:
+    debtor: Titolare del conto di addebito
+    debtor_iban: IBAN del conto di addebito
+    execution_date: Data di esecuzione
+    transfers: Pagamenti
+    transfers.creditor: Beneficiario
+    transfers.town: Località del beneficiario
+    transfers.country: Paese del beneficiario
+    transfers.iban: IBAN o QR-IBAN del beneficiario
+    transfers.amount: Importo
+    transfers.currency: Valuta
+    transfers.reference: Riferimento QR o RF
+    transfers.message: Comunicazione
+    created_at: Data di creazione del file
+  choices:
+    CHF: CHF
+    EUR: EUR

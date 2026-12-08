@@ -62,6 +62,7 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | Code of Obligations |
 | `swiss-payroll-batch` | Payslips of a whole team, e.g. from a CSV | pinned payroll parameters |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | none (computed) |
+| `swiss-payment-order` | A pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards (SIX), ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 bank statement shows as paid | Swiss Payment Standards (SIX) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 

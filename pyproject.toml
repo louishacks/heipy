@@ -60,6 +60,7 @@ dev = [
     "scipy-stubs>=1.11",
     "types-jsonschema>=4.21",
     "types-pyyaml>=6.0",
+    "xmlschema>=4,<5",
 ]
 
 [build-system]
