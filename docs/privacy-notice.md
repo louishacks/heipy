@@ -1,9 +1,9 @@
 # Privacy notice (template)
 
-Text for the privacy page of a Peritus deployment, in English and French. Replace the
-`{placeholders}` with the operator's details and the values of `GET /privacy`, and remove
-the sentences that do not apply. German and Italian versions should be translated from
-the final text and reviewed. See [privacy.md](privacy.md) for the reasoning.
+Text for the privacy page of a Peritus deployment, in English, French, German and
+Italian. Replace the `{placeholders}` with the operator's details and the values of
+`GET /privacy`, and remove the sentences that do not apply. Have the final text reviewed
+in each language before publishing. See [privacy.md](privacy.md) for the reasoning.
 
 ---
 
@@ -72,7 +72,76 @@ Dernière mise à jour : {date}.
 
 ---
 
+## Deutsch
+
+**Datenschutz**
+
+Dieser Dienst wird von {operator}, {address}, betrieben. Kontakt für Datenschutzfragen:
+{contact}.
+
+**Was wir mit Ihren Daten tun.** Wir verwenden die von Ihnen eingegebenen Werte und
+hochgeladenen Dateien ausschliesslich, um das gewünschte Ergebnis zu berechnen. Wir
+speichern sie nicht: Sie bleiben während Ihrer Anfrage im Arbeitsspeicher des Servers und
+werden an deren Ende gelöscht. Wir protokollieren weder Ihre Eingaben noch Ihre Dateien,
+und Ihre Daten werden nicht zum Trainieren von Modellen verwendet. Es gibt kein Konto und
+kein Tracking.
+
+**Wo.** Der Dienst wird in {hosting_location} betrieben.
+
+**Automatisches Vorausfüllen.** Wenn Sie das Vorausfüllen aus einem Satz oder einem
+Dokument nutzen, wird dessen Text an {model_provider} übermittelt, das ihn in
+{model_data_location} verarbeitet, um Werte für das Formular vorzuschlagen. Es wird nichts
+berechnet, bevor Sie die Werte bestätigen. Berechnungen mit bestätigten Werten senden Ihre
+Daten an kein Modell{explanation_clause}.
+
+**Technische Daten.** Zum Schutz vor Missbrauch zählen wir die Anfragen pro Adresse oder
+API-Schlüssel während einer Minute, nur im Arbeitsspeicher.
+
+**Ihre Rechte.** Sie können Auskunft darüber verlangen, welche Daten wir über Sie
+bearbeiten, und deren Löschung verlangen. Da wir keine Inhalte speichern, haben wir in der
+Regel keine. Schreiben Sie an {contact}. Sie können sich auch an den Eidgenössischen
+Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.
+
+Letzte Aktualisierung: {date}.
+
+---
+
+## Italiano
+
+**Protezione dei dati**
+
+Questo servizio è gestito da {operator}, {address}. Contatto per la protezione dei dati:
+{contact}.
+
+**Che cosa facciamo con i suoi dati.** Utilizziamo i valori che inserisce e i file che
+carica unicamente per calcolare il risultato richiesto. Non li conserviamo: restano nella
+memoria del server durante la sua richiesta e vengono cancellati al termine. Non teniamo
+alcun registro di ciò che inserisce o carica e i suoi dati non servono ad addestrare alcun
+modello. Non ci sono account né tracciamento.
+
+**Dove.** Il servizio è ospitato in {hosting_location}.
+
+**Precompilazione automatica.** Se usa la precompilazione a partire da una frase o da un
+documento, il testo viene trasmesso a {model_provider}, che lo tratta in
+{model_data_location} per proporre i valori del modulo. Nulla viene calcolato prima che lei
+confermi i valori. I calcoli su valori confermati non trasmettono i suoi dati a un
+modello{explanation_clause}.
+
+**Dati tecnici.** Per proteggere il servizio dagli abusi, contiamo le richieste per
+indirizzo o per chiave API durante un minuto, solo in memoria.
+
+**I suoi diritti.** Può chiederci quali dati trattiamo su di lei e chiederne la
+cancellazione. Poiché non conserviamo alcun contenuto, di regola non ne abbiamo. Scriva a
+{contact}. Può anche rivolgersi all'Incaricato federale della protezione dei dati e della
+trasparenza (IFPDT).
+
+Ultimo aggiornamento: {date}.
+
+---
+
 `{explanation_clause}`: if explanations are on, use ", except the explanation in plain
 words, which sends the result and your values to the same provider" (fr: ", sauf
 l'explication en mots simples, qui transmet le résultat et vos valeurs au même
-fournisseur").
+fournisseur"; de: ", ausser der Erklärung in einfachen Worten, die das Ergebnis und Ihre
+Werte an denselben Anbieter übermittelt"; it: ", salvo la spiegazione in parole semplici,
+che trasmette il risultato e i suoi valori allo stesso fornitore").

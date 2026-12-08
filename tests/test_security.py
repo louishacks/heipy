@@ -283,3 +283,90 @@ def test_damaged_pdf_is_refused_not_crashing(data: bytes) -> None:
     pytest.importorskip("pypdf")
     with pytest.raises(InputValidationError):
         read_document("x.pdf", data)
+
+
+# ------------------------------------------------------------------ shared limits (Redis)
+
+
+class FakePipeline:
+    def __init__(self, store: dict[str, int], fail: bool) -> None:
+        self.store, self.fail, self.ops = store, fail, []
+
+    def incr(self, key: str) -> None:
+        self.ops.append(("incr", key))
+
+    def expire(self, key: str, seconds: int) -> None:
+        self.ops.append(("expire", key, seconds))
+
+    async def execute(self) -> list:
+        if self.fail:
+            raise ConnectionError("redis down")
+        out = []
+        for op in self.ops:
+            if op[0] == "incr":
+                self.store[op[1]] = self.store.get(op[1], 0) + 1
+                out.append(self.store[op[1]])
+            else:
+                out.append(True)
+        return out
+
+
+class FakeRedis:
+    def __init__(self, fail: bool = False) -> None:
+        self.store: dict[str, int] = {}
+        self.fail = fail
+
+    def pipeline(self, transaction: bool = True) -> FakePipeline:
+        return FakePipeline(self.store, self.fail)
+
+
+async def test_redis_limiter_fixed_window() -> None:
+    from peritus.security import RedisRateLimiter
+
+    now = [120.0]
+    redis = FakeRedis()
+    limiter = RedisRateLimiter(redis, clock=lambda: now[0])
+    assert await limiter.check("all", "ip:1.2.3.4", 2) is None
+    assert await limiter.check("all", "ip:1.2.3.4", 2) is None
+    assert await limiter.check("all", "ip:1.2.3.4", 2) == pytest.approx(60.0)
+    assert await limiter.check("all", "ip:5.6.7.8", 2) is None  # per client
+    now[0] = 180.0  # next window
+    assert await limiter.check("all", "ip:1.2.3.4", 2) is None
+    assert await limiter.check("all", "x", 0) is None
+    assert not any("1.2.3.4" in k for k in redis.store)  # client ids are hashed
+
+
+async def test_redis_limiter_fails_open() -> None:
+    from peritus.security import RedisRateLimiter
+
+    limiter = RedisRateLimiter(FakeRedis(fail=True))
+    assert await limiter.check("all", "a", 1) is None
+    assert await limiter.check("all", "a", 1) is None
+
+
+def test_shared_limiter_in_the_app() -> None:
+    from peritus.security import RedisRateLimiter
+
+    redis = FakeRedis()
+    rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), None, retry_delay_s=0)
+    settings = SecuritySettings(rate_limit_per_minute=1)
+    first, second = (  # two instances sharing one Redis
+        TestClient(create_app(rt, security=settings, rate_limiter=RedisRateLimiter(redis)))
+        for _ in range(2)
+    )
+    assert first.get("/skills").status_code == 200
+    assert second.get("/skills").status_code == 429
+
+
+def test_redis_url_is_read_but_never_shown() -> None:
+    s = SecuritySettings.from_env({"PERITUS_API_RATE_LIMIT_REDIS_URL": "redis://:pw@host:6379/0"})
+    assert s.redis_url == "redis://:pw@host:6379/0" and "pw" not in repr(s)
+    assert "pw" not in str(privacy_info({}, s))
+
+
+def test_redis_limiter_from_url() -> None:
+    pytest.importorskip("redis")
+    from peritus.security import RedisRateLimiter
+
+    limiter = RedisRateLimiter.from_url("redis://localhost:6379/0")  # connects lazily
+    assert limiter.window_s == 60

@@ -39,17 +39,17 @@ class Deadline(BaseModel):
     def _url(cls, v: str | None) -> str | None:
         if v is not None and not v.startswith("https://"):
             raise ValueError("source_url must be an https URL")
+        if v is not None and any(ch.isspace() or not ch.isprintable() for ch in v):
+            raise ValueError("source_url must not contain spaces or control characters")
         return v
 
 
 def _escape(text: str) -> str:
-    return (
-        text.replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\r\n", "\\n")
-        .replace("\n", "\\n")
-    )
+    # Any line break (CRLF, CR, LF, Unicode separators) becomes the escaped "\n" of RFC 5545,
+    # and other control characters are dropped: a value can never start a new property.
+    text = "\n".join(text.splitlines())
+    text = "".join(ch for ch in text if ch == "\n" or ch == "\t" or ch.isprintable())
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _fold(line: str) -> str:

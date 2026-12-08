@@ -37,4 +37,5 @@ deployment that disables the protections described in
 - Dependencies are locked (`uv.lock`) and audited for known vulnerabilities with
   pip-audit (`.github/workflows/audit.yml`), and kept current by Dependabot.
 
-The threat model is in [docs/threat-model.md](docs/threat-model.md).
+The threat model is in [docs/threat-model.md](docs/threat-model.md); reviews are in
+`docs/security-review-*.md`.

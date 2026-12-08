@@ -12,8 +12,10 @@ All optional, read from the environment or `.env` (see `.env.example`).
 | `PERITUS_API_KEYS` | empty (no auth) | Comma-separated keys, 24 characters or more. When set, every route except `/`, `/static/*`, `/health`, `/privacy` and the API docs needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
 | `PERITUS_API_RATE_LIMIT` | 120 | Requests per minute per client on API routes. 0 disables. |
 | `PERITUS_API_MODEL_RATE_LIMIT` | 10 | Requests per minute per client on `/prefill*` (model calls). 0 disables. |
+| `PERITUS_API_RUN_RATE_LIMIT` | 30 | When a model is configured: requests per minute per client on `/skills/{name}/run` and `/share/open`, which call it for explanations. |
 | `PERITUS_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
 | `PERITUS_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
+| `PERITUS_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL may hold a password: it is never shown. |
 | `PERITUS_API_KEEP_TRACES` | off | When on, run traces (with the person's values) are written to `PERITUS_TRACES_DIR`. Leave off in production. |
 | `PERITUS_API_CORS_ORIGINS` | empty | Browser origins allowed to call the API from another origin. Not needed when the Playground is served by the API itself. |
 | `MODEL_BUDGET` | empty | Spending cap for model calls. Set it on any public deployment with a paid model. |
@@ -41,8 +43,9 @@ A client is identified by its API key when keys are configured, otherwise by its
    searched) and client addresses. If the reverse proxy logs requests, configure it to
    log neither query strings nor bodies, and keep its logs only as long as needed for
    operations.
-4. Run one worker, or move rate limiting to the reverse proxy: the built-in limits count
-   per process.
+4. Run one worker, or set `PERITUS_API_RATE_LIMIT_REDIS_URL` (a Redis reachable only by
+   the API, ideally in the same Swiss host), or limit at the reverse proxy: the default
+   limits count per process.
 5. Set `MODEL_BUDGET` and prices for any paid model. Choose a model provider whose
    processing location and retention match your privacy notice, and set
    `MODEL_DATA_LOCATION` accordingly.

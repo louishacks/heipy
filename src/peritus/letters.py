@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -54,6 +54,11 @@ def amount(value: Decimal | float | int, currency: str = "CHF") -> str:
     return f"{currency} {text}"
 
 
+# Bounds on free text, so a request cannot ask for a PDF of thousands of pages.
+Paragraph = Annotated[str, Field(max_length=4000)]
+Line = Annotated[str, Field(max_length=200)]
+
+
 class Party(BaseModel):
     """A person or company with its postal address, one line per entry."""
 
@@ -79,11 +84,11 @@ class Letter(BaseModel):
     delivery: str | None = Field(default=None, max_length=80)  # "Recommandé", "Einschreiben"
     subject: str = Field(min_length=1, max_length=300)
     salutation: str = Field(max_length=200)
-    paragraphs: list[str] = Field(min_length=1, max_length=30)
+    paragraphs: list[Paragraph] = Field(min_length=1, max_length=30)
     closing: str = Field(max_length=200)
-    signatories: list[str] = Field(min_length=1, max_length=4)
-    enclosures: list[str] = Field(default_factory=list, max_length=10)
-    enclosures_label: str = "Annexes"
+    signatories: list[Line] = Field(min_length=1, max_length=4)
+    enclosures: list[Line] = Field(default_factory=list, max_length=10)
+    enclosures_label: str = Field(default="Annexes", max_length=40)
 
     def text(self) -> str:
         """The letter as plain text (also what the citation check reads)."""

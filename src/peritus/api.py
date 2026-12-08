@@ -49,7 +49,7 @@ from peritus import catalog, documents, ics, letter_templates, letters, log, pre
 from peritus.config import load_env
 from peritus.errors import InputValidationError, PeritusError, SkillNotFoundError
 from peritus.runtime import Runtime
-from peritus.security import SecurityMiddleware, SecuritySettings, privacy_info
+from peritus.security import Limiter, SecurityMiddleware, SecuritySettings, privacy_info
 from peritus.skills import Skill
 from peritus.workflow import ExplainStyle
 
@@ -82,7 +82,9 @@ class ShareBody(BaseModel):
 
 class OpenShareBody(BaseModel):
     token: str = Field(min_length=3, max_length=share.MAX_TOKEN)
-    explain: bool = True
+    # Off by default: the values in a link are not checked by anyone, and a generated text
+    # about them would appear on this site. The recipient can ask for an explanation.
+    explain: bool = False
     style: ExplainStyle = "standard"
 
 
@@ -117,6 +119,7 @@ def create_app(
     web: bool = True,
     security: SecuritySettings | None = None,
     privacy: dict[str, Any] | None = None,
+    rate_limiter: Limiter | None = None,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -125,7 +128,12 @@ def create_app(
         version="0.1.0",
     )
     # Added first, so CORS (added after) wraps it: a 401 or 429 still carries CORS headers.
-    api.add_middleware(SecurityMiddleware, settings=security)
+    api.add_middleware(
+        SecurityMiddleware,
+        settings=security,
+        limiter=rate_limiter,
+        model_configured=runtime.model is not None,
+    )
     if cors_origins:
         api.add_middleware(
             CORSMiddleware,
