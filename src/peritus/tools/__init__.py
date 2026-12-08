@@ -10,6 +10,7 @@ def default_registry() -> ToolRegistry:
         bank,
         business,
         calc,
+        closing,
         data,
         employment,
         family,
@@ -57,6 +58,7 @@ def default_registry() -> ToolRegistry:
     sme.register(registry)
     ledger.register(registry)
     accounts.register(registry)
+    closing.register(registry)
     prices.register(registry)
     bank.register(registry)
     orders.register(registry)

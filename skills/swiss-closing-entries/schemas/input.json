@@ -1,0 +1,171 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "operation": {
+      "description": "prepaid_expense: paid now, partly for next year; accrued_expense: owed for this year, paid later; deferred_income: received now, partly for next year; accrued_income: earned this year, received later; delcredere; tax_provision.",
+      "enum": [
+        "prepaid_expense",
+        "accrued_expense",
+        "deferred_income",
+        "accrued_income",
+        "delcredere",
+        "tax_provision"
+      ],
+      "title": "Operation",
+      "type": "string"
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Amount for the whole period.",
+      "title": "Amount"
+    },
+    "period_start": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "First day the amount covers.",
+      "title": "Period Start"
+    },
+    "period_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last day the amount covers.",
+      "title": "Period End"
+    },
+    "closing_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last day of the financial year.",
+      "title": "Closing Date"
+    },
+    "receivables_domestic": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Receivables Domestic"
+    },
+    "receivables_foreign": {
+      "default": 0,
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Receivables Foreign",
+      "type": "number"
+    },
+    "rate_domestic": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Delcredere rate on domestic receivables.",
+      "title": "Rate Domestic"
+    },
+    "rate_foreign": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Delcredere rate on foreign receivables.",
+      "title": "Rate Foreign"
+    },
+    "current_allowance": {
+      "default": 0,
+      "description": "Delcredere already booked.",
+      "maximum": 1000000000000.0,
+      "minimum": 0,
+      "title": "Current Allowance",
+      "type": "number"
+    },
+    "profit_before_tax": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": -1000000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Profit Before Tax"
+    },
+    "tax_rate": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Effective tax rate on the profit before tax.",
+      "title": "Tax Rate"
+    }
+  },
+  "required": [
+    "operation"
+  ],
+  "title": "ClosingRequest",
+  "type": "object"
+}

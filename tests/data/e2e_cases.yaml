@@ -1653,3 +1653,71 @@
     critical: 0
     warnings: 0
   answer: Receivables changed the most against the prior year.
+
+# ----------------------------------------------------------------- swiss-closing-entries
+# 30/360: a year is 360 days, each month 30 days; amounts worked out by hand.
+- skill: swiss-closing-entries
+  lang: fr
+  # 1.10.2026-30.9.2027, closing 31.12.2026: 270 of 360 days after -> 9/12 of 12,000 = 9,000
+  query: "Prime d'assurance de 12 000 francs payée pour la période du 1.10.2026 au 30.9.2027 : quel actif transitoire au 31.12.2026 ?"
+  extract: {operation: prepaid_expense, amount: 12000, period_start: "2026-10-01", period_end: "2027-09-30", closing_date: "2026-12-31"}
+  expect: {result: 9000, days: 270}
+  answer: "L'actif transitoire est de CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: de
+  # interest 6,000 for 1.7.2026-30.6.2027, closing 31.12.2026: 6 of 12 months owed -> 3,000
+  query: "Darlehenszinsen von 6000 Franken für 1.7.2026 bis 30.6.2027 werden nachschüssig bezahlt. Wie viel passive Rechnungsabgrenzung per 31.12.2026?"
+  extract: {operation: accrued_expense, amount: 6000, period_start: "2026-07-01", period_end: "2027-06-30", closing_date: "2026-12-31"}
+  expect: {result: 3000, days: 180}
+  answer: "Abzugrenzen sind CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: it
+  # 5 % of 80,000 + 10 % of 20,000 = 6,000; already 4,000 -> +2,000
+  query: "Crediti svizzeri 80'000 franchi al 5 %, crediti esteri 20'000 al 10 %, delcredere attuale 4'000: di quanto adeguare il delcredere?"
+  extract: {operation: delcredere, receivables_domestic: 80000, rate_domestic: 0.05, receivables_foreign: 20000, rate_foreign: 0.10, current_allowance: 4000}
+  expect: {result: 2000, new_allowance: 6000}
+  answer: "Il delcredere va aumentato di CHF {result}."
+
+- skill: swiss-closing-entries
+  lang: en
+  # 14 % of 120,000 = 16,800
+  query: "Profit before tax is CHF 120,000 and our effective tax rate is 14 %. What tax provision do we book at year end?"
+  extract: {operation: tax_provision, profit_before_tax: 120000, tax_rate: 0.14}
+  expect: {result: 16800}
+  answer: "The tax provision is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-profit-allocation
+# CO 672: 5 % of the profit until the statutory reserves reach 50 % of the capital; WHT 35 %.
+- skill: swiss-profit-allocation
+  lang: fr
+  # 5 % of 80,000 = 4,000 (room 50,000 - 10,000); WHT 35 % of 40,000 = 14,000
+  query: "Notre SA a un bénéfice de 80 000 francs, un capital-actions de 100 000 et une réserve légale issue du bénéfice de 10 000. Combien attribuer à la réserve légale si on verse un dividende brut de 40 000 ?"
+  extract: {profit: 80000, share_capital: 100000, statutory_retained_earnings: 10000, dividend: 40000}
+  expect: {result: 4000, withholding_tax: 14000, distributable: 76000, dividend_within_limit: true}
+  answer: "L'attribution à la réserve légale est de CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: de
+  # (30,000 - 10,000) x 5 % = 1,000; room 10,000 - 9,000 = 1,000; distributable 30,000 - 10,000 - 1,000
+  query: "GmbH mit Jahresgewinn 30'000 Franken, Verlustvortrag 10'000, Stammkapital 20'000 und gesetzlicher Gewinnreserve 9'000: wie viel muss in die Gewinnreserve?"
+  extract: {profit: 30000, loss_carried_forward: 10000, share_capital: 20000, statutory_retained_earnings: 9000}
+  expect: {result: 1000, distributable: 19000}
+  answer: "In die gesetzliche Gewinnreserve gehen CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: it
+  # net 65,000 = 65 % of gross -> gross 100,000, tax 35,000
+  query: "Vogliamo versare agli azionisti un dividendo netto di 65'000 franchi con l'imposta preventiva a carico della società: quanta imposta preventiva?"
+  extract: {net_dividend: 65000}
+  expect: {result: 35000, dividend_gross: 100000}
+  answer: "L'imposta preventiva è di CHF {result}."
+
+- skill: swiss-profit-allocation
+  lang: en
+  # room 50,000 - 49,000 = 1,000 < 5 % of 50,000; WHT 35 % of 20,000 = 7,000
+  query: "Our AG made a profit of CHF 50,000; share capital 100,000 and statutory retained earnings already 49,000. How much goes to the legal reserve, and what withholding tax on a 20,000 dividend?"
+  extract: {profit: 50000, share_capital: 100000, statutory_retained_earnings: 49000, dividend: 20000}
+  expect: {result: 1000, withholding_tax: 7000}
+  answer: "CHF {result} goes to the legal reserve."

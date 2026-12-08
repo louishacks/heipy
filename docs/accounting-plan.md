@@ -51,6 +51,27 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 - Known limits: column layouts of real Bexio and Abacus exports not checked yet; an export
   with every balance positive is read only when it then balances.
 
+## Lot 2 (done)
+
+- `tools/closing.py`, skill `swiss-closing-entries`: prepaid and accrued expenses, deferred
+  and accrued income by days with 30-day months (an end on the last day of a month closes a
+  whole month, 28 February too), the delcredere at the rates the person gives (cantonal
+  practice differs: no default rate), and the tax provision at the effective rate the person
+  gives (no profit tax computed). Each result gives the booking with SME chart accounts.
+- Skill `swiss-profit-allocation`: CO art. 672 (5 % after offsetting a loss carried forward,
+  until the statutory reserves reach 50 % of the capital, 20 % for a holding; checked on the
+  CO text in `data/law`), distributable profit, withholding tax 35 % (LIA art. 13 al. 1 let.
+  a, due 30 days after the claim, art. 16 al. 1 let. c; checked on Fedlex 2026-12-08), and the
+  gross-up at 35/65 when the company bears it. A dividend above the distributable amount is
+  flagged. Capital contribution reserves are not handled.
+- `swiss-depreciation`: first year pro rata from the acquisition date, useful life
+  (straight-line 1/N), and the depreciation of a given financial year.
+- The out-of-scope list no longer holds accruals, delcredere, provisions, legal reserve,
+  profit allocation and withholding tax. Still declined: booking a transaction, hidden
+  reserves, chart of accounts questions, ESTV safe-harbour rates and private shares (lot 4).
+- Known limits: provisions other than tax (warranty, litigation) reach the closing entries
+  skill, which has no operation for them and asks for the missing fields.
+
 ## Corrections to the frozen task set (before any run)
 
 - The `peritus.path` of most review and annual-accounts tasks points at `result`; the
@@ -58,6 +79,8 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
   before the first run; queries and expected values stay as frozen.
 - The prior-year column of one fictitious balance (company D) does not balance (difference
   CHF 42,000). The review reports it as a warning; the tasks on it ask for other figures.
+- Tasks clo-01 to clo-04 name `swiss-closing-entries` as reference skill, but depreciation
+  stays in `swiss-depreciation`: their reference skill will be set to it before the run.
 
 ## The work, in the order an accountant does it
 
