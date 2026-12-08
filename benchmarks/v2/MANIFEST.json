@@ -1,0 +1,122 @@
+{
+  "name": "Peritus benchmark v2",
+  "frozen_on": "2026-12-08",
+  "written_before_any_result": true,
+  "peritus_commit_at_freeze": "e553890",
+  "hash": "sha256 of the file with LF line endings (same as summary.json task_file_sha256)",
+  "splits": {
+    "dev": {
+      "file": "benchmarks/v2/dev.jsonl",
+      "public": true,
+      "sha256": "9a492b15bab4b13d14fa42650cf5cf0d85886b9299c07cc083ea0d857ef0f21a",
+      "tasks": 98,
+      "by_expect": {
+        "clarify": 8,
+        "decline": 7,
+        "value": 83
+      },
+      "by_lang": {
+        "de": 27,
+        "en": 13,
+        "fr": 36,
+        "it": 22
+      },
+      "by_skill": {
+        "(none: abstain)": 15,
+        "break-even": 2,
+        "car-cost": 2,
+        "cash-flow-forecast": 2,
+        "chf-exchange-rates": 2,
+        "exact-calculator": 4,
+        "financial-calculator": 8,
+        "statistical-analysis": 4,
+        "swiss-audit-requirement": 2,
+        "swiss-demographics": 4,
+        "swiss-depreciation": 1,
+        "swiss-economic-indicators": 3,
+        "swiss-family-allowances": 4,
+        "swiss-lamal-deductible": 2,
+        "swiss-late-interest": 2,
+        "swiss-mortgage-affordability": 3,
+        "swiss-notice-period": 4,
+        "swiss-parental-leave": 3,
+        "swiss-payroll": 6,
+        "swiss-payroll-batch": 1,
+        "swiss-pension-estimate": 4,
+        "swiss-pillar-3a": 2,
+        "swiss-purchasing-power": 1,
+        "swiss-qr-bill": 2,
+        "swiss-rent-adjustment": 2,
+        "swiss-vacation-days": 2,
+        "swiss-vat": 8,
+        "swiss-working-days": 3
+      }
+    },
+    "heldout": {
+      "file": "heldout.jsonl (kept outside Git until its first run is reported)",
+      "public": false,
+      "sha256": "dfc8c77843409ad8edb70c56985550e0f5f4ae9bd1fffccccaa46895e5ff72e9",
+      "tasks": 293,
+      "by_expect": {
+        "clarify": 23,
+        "decline": 21,
+        "value": 249
+      },
+      "by_lang": {
+        "de": 87,
+        "en": 67,
+        "fr": 81,
+        "it": 58
+      },
+      "by_skill": {
+        "(none: abstain)": 44,
+        "break-even": 6,
+        "car-cost": 6,
+        "cash-flow-forecast": 4,
+        "chf-exchange-rates": 8,
+        "exact-calculator": 10,
+        "financial-calculator": 22,
+        "statistical-analysis": 10,
+        "swiss-audit-requirement": 4,
+        "swiss-demographics": 8,
+        "swiss-depreciation": 7,
+        "swiss-economic-indicators": 10,
+        "swiss-family-allowances": 10,
+        "swiss-lamal-deductible": 8,
+        "swiss-late-interest": 6,
+        "swiss-mortgage-affordability": 7,
+        "swiss-notice-period": 10,
+        "swiss-parental-leave": 7,
+        "swiss-payroll": 16,
+        "swiss-payroll-batch": 5,
+        "swiss-pension-estimate": 10,
+        "swiss-pillar-3a": 8,
+        "swiss-purchasing-power": 5,
+        "swiss-qr-bill": 8,
+        "swiss-rent-adjustment": 9,
+        "swiss-vacation-days": 10,
+        "swiss-vat": 24,
+        "swiss-working-days": 11
+      }
+    }
+  },
+  "all_sha256": "4d1fd908724744b7fd851a8b136a7d776c584e7d1f1211beed78e36aea68de24",
+  "generator_sha256": "0b2095d0f6308a13e3a4aa3789cfa40d765a7af26919f933b221cb402dad4c91",
+  "pre_freeze_check_sha256": "5b29ab229d8ef7130875c7c9b702bae5774cd1c97f36f5580765f667227e0487",
+  "official_data_sha256": {
+    "bfs_population.txt": "ae07028a433e94a62d8d16c0ef792daad5e836f7127a9961025ead501add659c",
+    "ofas_family_2026.txt": "4575f17ccabff9a1c99b6698cf58f0d0589d0aa55e3bee21de0f0dd39a197539",
+    "snb_amarbma_unemployment.txt": "07b3423e1d5288c0afa3a017c26b71037287fd11c5d2ba29358e9370ebc89603",
+    "snb_devkua_2010_2025.txt": "c7ef6f9ff4fceee96bb9b0a7ad8836d4aefee6e28a0d0d82d315206fa77906a0",
+    "snb_plkopr_cpi.txt": "081a46aff919a4aac133882f812cfdc0ec98318b35afde2efed09e0309ad786d"
+  },
+  "pre_freeze_check": {
+    "method": "each value task run through its skill with hand-written inputs, no model; compared with the independent expected value",
+    "agree": 288,
+    "disagree": 3,
+    "not_checked": 100,
+    "not_checked_reason": "59 abstention tasks have no value; 41 official-data tasks need live data (their values come straight from the BFS and SNB APIs)",
+    "disagreements": "3 held-out rent tasks ask about a hypothetical reference rate; the skill always uses the published rate of the day. Kept unchanged: a real limit of Peritus, counted as found before the run. Not fixed before the held-out run.",
+    "tasks_fixed_after_check": "net tax rate method: an outdated rate (4.3 %, valid until 2023) replaced by the 2024 list before freezing; no value was taken from Peritus"
+  }
+}
