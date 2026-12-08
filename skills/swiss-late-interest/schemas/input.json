@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "amount": {
+      "description": "Unpaid amount.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+    },
+    "start": {
+      "description": "First day of default (day after the due date).",
+      "format": "date",
+      "title": "Start",
+      "type": "string"
+    },
+    "end": {
+      "description": "Day of payment or of the calculation.",
+      "format": "date",
+      "title": "End",
+      "type": "string"
+    },
+    "rate": {
+      "default": 0.05,
+      "description": "Yearly rate: 5 % by law, higher only if agreed.",
+      "maximum": 0.5,
+      "minimum": 0,
+      "title": "Rate",
+      "type": "number",
+      "unit": "ratio"
+    },
+    "day_count": {
+      "default": "act/365",
+      "enum": [
+        "act/365",
+        "30/360"
+      ],
+      "title": "Day Count",
+      "type": "string"
+    }
+  },
+  "required": [
+    "amount",
+    "start",
+    "end"
+  ],
+  "title": "InterestRequest",
+  "type": "object"
+}

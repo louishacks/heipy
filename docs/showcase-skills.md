@@ -42,10 +42,10 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 20 | VAT: effective or net tax rate method? | `swiss-vat` | done | comparison already built |
 | 21 | Total cost of an employee | `swiss-payroll` | done | employer cost; 2027 parameters |
 | 22 | Monthly payslips from a CSV | `swiss-payroll` + documents | wave 3 | one row per employee, PDF payslips |
-| 23 | Must I register for VAT? Do I need an audit? | `swiss-vat` + new | wave 3 | VAT threshold built; audit thresholds of CO art. 727 and opting-out art. 727a |
-| 24 | Late interest on an unpaid invoice and a reminder | new | wave 3 | CO art. 104 (5 %), reminder letter as PDF |
-| 25 | Tax depreciation of my equipment | new | wave 3 | ESTV federal depreciation rates |
-| 26 | Break-even and selling price | new | wave 3 | plain deterministic formulas |
+| 23 | Must I register for VAT? Do I need an audit? | `swiss-vat` + `swiss-audit-requirement` | done (wave 3) | VAT threshold in `swiss-vat`; audit thresholds of CO art. 727 and opting-out art. 727a, text checked against the CO snapshot |
+| 24 | Late interest on an unpaid invoice and a reminder | `swiss-late-interest` | done (wave 3) | CO art. 104 (5 % or a higher agreed rate), actual/365 or 30/360; the amount goes into the payment reminder letter template |
+| 25 | Tax depreciation of my equipment | `swiss-depreciation` | done (wave 3) | ESTV notice A 1995 normal rates (26 categories), declining or straight-line at half the rate |
+| 26 | Break-even and selling price | `break-even` | done (wave 3) | units and revenue, target profit, safety margin |
 | 27 | Loan or leasing: the real cost? | new | wave 3 | effective rate (IRR) of both offers |
 | 28 | Analyse my accounting CSV export | `csv-data-analyzer` | wave 3 extension | DuckDB for larger files, monthly trends |
 | 29 | Sole proprietorship, GmbH or AG? | new | wave 3, reduced | a comparison of legal facts (capital, liability, formation, CO art. 773 and 621) without a recommendation |

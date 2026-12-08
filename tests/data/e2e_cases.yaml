@@ -770,3 +770,139 @@
   extract: {canton: BE, year: 2026, children: [{age: 10}, {age: 16, in_training: true}]}
   expect: {monthly_total: 560}
   answer: "You receive CHF {monthly_total} a month."
+
+# ----------------------------------------------------------------- swiss-late-interest
+# Interest = amount x rate x days / 365, both days included (CO 104: 5 %).
+- skill: swiss-late-interest
+  lang: fr
+  # 1 March to 31 August 2026 = 184 days; 12,000 x 0.05 x 184 / 365 = 302.47
+  query: "Mon client me doit 12 000 francs depuis le 1er mars 2026. Combien d'intérêts moratoires au 31 août 2026 ?"
+  extract: {amount: 12000, start: "2026-03-01", end: "2026-08-31"}
+  expect: {days: 184, interest: 302.47}
+  answer: "Les intérêts moratoires s'élèvent à CHF {interest}."
+
+- skill: swiss-late-interest
+  lang: de
+  # 1 January to 31 December 2026 = 365 days; 8,000 x 0.05 = 400
+  query: "Verzugszins auf 8'000 Franken vom 1. Januar bis 31. Dezember 2026?"
+  extract: {amount: 8000, start: "2026-01-01", end: "2026-12-31"}
+  expect: {days: 365, interest: 400}
+  answer: "Der Verzugszins beträgt CHF {interest}."
+
+- skill: swiss-late-interest
+  lang: it
+  # 1 April to 30 June 2026 = 91 days; 5,000 x 0.05 x 91 / 365 = 62.33
+  query: "Interessi di mora su 5'000 franchi dal 1° aprile al 30 giugno 2026?"
+  extract: {amount: 5000, start: "2026-04-01", end: "2026-06-30"}
+  expect: {days: 91, interest: 62.33}
+  answer: "Gli interessi di mora ammontano a CHF {interest}."
+
+- skill: swiss-late-interest
+  lang: en
+  # 30/360: 1 January to 30 June = 6 months = 180 days; 20,000 x 0.08 / 2 = 800
+  query: "Late interest on CHF 20,000 at the agreed 8 % from 1 January to 30 June 2026, 30/360?"
+  extract: {amount: 20000, rate: 0.08, start: "2026-01-01", end: "2026-06-30", day_count: "30/360"}
+  expect: {days: 180, interest: 800}
+  answer: "The late interest is CHF {interest}."
+
+# ----------------------------------------------------------------- swiss-audit-requirement
+# CO 727: two of 20 m / 40 m / 250 jobs exceeded in two successive years.
+- skill: swiss-audit-requirement
+  lang: fr
+  # 9 jobs <= 10: limited audit, opting out possible (CO 727a al. 2)
+  query: "Ma Sàrl a un bilan de 3 millions, un chiffre d'affaires de 5 millions et 8 employés l'an passé, puis 3,2 millions, 5,5 millions et 9 employés cette année : faut-il un réviseur ?"
+  extract: {previous_year: {balance_sheet_total: 3000000, revenue: 5000000, full_time_jobs: 8}, last_year: {balance_sheet_total: 3200000, revenue: 5500000, full_time_jobs: 9}}
+  expect: {result: 3, thresholds_exceeded_last: 0}
+  answer: "Votre société peut renoncer au contrôle restreint."
+
+- skill: swiss-audit-requirement
+  lang: de
+  # 25 m and 45 m exceeded, then 22 m and 260 jobs: two thresholds in both years
+  query: "Unsere AG hatte im Vorjahr 25 Mio. Bilanzsumme, 45 Mio. Umsatz und 100 Vollzeitstellen, letztes Jahr 22 Mio., 30 Mio. und 260 Stellen. Welche Revision?"
+  extract: {previous_year: {balance_sheet_total: 25000000, revenue: 45000000, full_time_jobs: 100}, last_year: {balance_sheet_total: 22000000, revenue: 30000000, full_time_jobs: 260}}
+  expect: {result: 1, thresholds_exceeded_previous: 2, thresholds_exceeded_last: 2}
+  answer: "Ihre Gesellschaft braucht eine ordentliche Revision."
+
+- skill: swiss-audit-requirement
+  lang: it
+  # 30 jobs > 10: limited audit, no opting out
+  query: "La mia SA ha 12 milioni di bilancio, 18 milioni di cifra d'affari e 30 dipendenti, come l'anno prima con 11 milioni, 17 milioni e 28 dipendenti. Che revisione serve?"
+  extract: {previous_year: {balance_sheet_total: 11000000, revenue: 17000000, full_time_jobs: 28}, last_year: {balance_sheet_total: 12000000, revenue: 18000000, full_time_jobs: 30}}
+  expect: {result: 2}
+  answer: "La sua società deve fare una revisione limitata."
+
+- skill: swiss-audit-requirement
+  lang: en
+  # only one threshold (revenue 50 m) in the last year: limited
+  query: "Our GmbH had a balance sheet of CHF 15 million, revenue of 50 million and 120 staff last year, and 14 million, 38 million and 110 staff the year before. Which audit applies?"
+  extract: {previous_year: {balance_sheet_total: 14000000, revenue: 38000000, full_time_jobs: 110}, last_year: {balance_sheet_total: 15000000, revenue: 50000000, full_time_jobs: 120}}
+  expect: {result: 2, thresholds_exceeded_last: 1}
+  answer: "Your company needs a limited audit."
+
+# ----------------------------------------------------------------- swiss-depreciation
+# ESTV notice A 1995: declining rate on the book value; straight-line at half the rate.
+- skill: swiss-depreciation
+  lang: fr
+  # 40 %: 20,000, 12,000, 7,200 -> book value 10,800
+  query: "Combien puis-je amortir sur une camionnette achetée 50 000 francs, sur 3 ans ?"
+  extract: {cost: 50000, category: motor_vehicles, years: 3}
+  expect: {result: 20000, book_value_end: 10800}
+  answer: "Vous pouvez amortir CHF {result} la première année."
+
+- skill: swiss-depreciation
+  lang: de
+  # Mobiliar 25 % on 40,000: 10,000, 7,500 -> 22,500
+  query: "Abschreibung auf Büromöbeln für 40'000 Franken über 2 Jahre?"
+  extract: {cost: 40000, category: furniture_fixtures, years: 2}
+  expect: {result: 10000, book_value_end: 22500}
+  answer: "Im ersten Jahr können Sie CHF {result} abschreiben."
+
+- skill: swiss-depreciation
+  lang: it
+  # machines 30 % straight-line = 15 % of 60,000 = 9,000 a year; 4 years -> 24,000
+  query: "Ammortamento lineare di una macchina di produzione da 60'000 franchi su 4 anni?"
+  extract: {cost: 60000, category: production_machines, method: straight_line, years: 4}
+  expect: {result: 9000, book_value_end: 24000}
+  answer: "L'ammortamento annuo è di CHF {result}."
+
+- skill: swiss-depreciation
+  lang: en
+  # IT 40 % on 8,000: 3,200 then 1,920 -> 2,880
+  query: "How much can I depreciate on computers bought for CHF 8,000, over 2 years?"
+  extract: {cost: 8000, category: it_hardware_software, years: 2}
+  expect: {result: 3200, book_value_end: 2880}
+  answer: "You can depreciate CHF {result} in the first year."
+
+# ----------------------------------------------------------------- break-even
+# Units = fixed costs / (price - variable cost).
+- skill: break-even
+  lang: fr
+  # 120,000 / (80 - 50) = 4,000 units, revenue 320,000
+  query: "Avec 120 000 francs de frais fixes, un prix de 80 francs et un coût variable de 50 francs par pièce, quel est mon seuil de rentabilité ?"
+  extract: {fixed_costs: 120000, price: 80, variable_cost: 50}
+  expect: {break_even_units: 4000, break_even_revenue: 320000}
+  answer: "Votre seuil de rentabilité est de CHF {break_even_revenue}."
+
+- skill: break-even
+  lang: de
+  # 90,000 / (45 - 15) = 3,000 units, revenue 135,000
+  query: "Fixkosten 90'000 Franken, Preis 45 Franken, variable Kosten 15 Franken pro Stück: Break-even?"
+  extract: {fixed_costs: 90000, price: 45, variable_cost: 15}
+  expect: {break_even_units: 3000, break_even_revenue: 135000}
+  answer: "Der Break-even liegt bei einem Umsatz von CHF {break_even_revenue}."
+
+- skill: break-even
+  lang: it
+  # (50,000 + 10,000) / (25 - 10) = 4,000 units, revenue 100,000
+  query: "Costi fissi di 50'000 franchi, prezzo 25 franchi, costo variabile 10 franchi: quante unità per un utile di 10'000 franchi?"
+  extract: {fixed_costs: 50000, price: 25, variable_cost: 10, target_profit: 10000}
+  expect: {break_even_units: 4000, break_even_revenue: 100000}
+  answer: "Servono vendite per CHF {break_even_revenue}."
+
+- skill: break-even
+  lang: en
+  # 200,000 / (500 - 300) = 1,000 units, revenue 500,000
+  query: "Fixed costs of CHF 200,000, a price of CHF 500 and a variable cost of CHF 300 per unit: what is the break-even point?"
+  extract: {fixed_costs: 200000, price: 500, variable_cost: 300}
+  expect: {break_even_units: 1000, break_even_revenue: 500000}
+  answer: "The break-even revenue is CHF {break_even_revenue}."

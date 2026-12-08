@@ -1,0 +1,33 @@
+fr:
+  title: Ma société doit-elle être révisée ?
+  description: Contrôle ordinaire ou restreint d'une SA ou Sàrl selon les seuils de l'art. 727 CO, et renonciation (opting-out) avec 10 emplois au plus (art. 727a CO).
+  fields:
+    previous_year: Exercice précédent
+    last_year: Dernier exercice
+    balance_sheet_total: Total du bilan
+    revenue: Chiffre d'affaires
+    full_time_jobs: {label: Emplois à plein temps, description: "Moyenne annuelle."}
+    listed_or_bonds: Cotée en bourse ou emprunt obligataire
+    consolidates: Doit établir des comptes consolidés
+de:
+  title: Muss meine Gesellschaft revidiert werden?
+  description: Ordentliche oder eingeschränkte Revision einer AG oder GmbH nach den Schwellen von Art. 727 OR, und Verzicht (Opting-out) mit höchstens 10 Vollzeitstellen (Art. 727a OR).
+  fields:
+    previous_year: Vorjahr
+    last_year: Letztes Geschäftsjahr
+    balance_sheet_total: Bilanzsumme
+    revenue: Umsatzerlös
+    full_time_jobs: {label: Vollzeitstellen, description: "Jahresdurchschnitt."}
+    listed_or_bonds: Börsenkotiert oder Anleihensobligationen
+    consolidates: Muss eine Konzernrechnung erstellen
+it:
+  title: La mia società deve essere revisionata?
+  description: Revisione ordinaria o limitata di una SA o Sagl secondo le soglie dell'art. 727 CO, e rinuncia (opting-out) con al massimo 10 posti a tempo pieno (art. 727a CO).
+  fields:
+    previous_year: Esercizio precedente
+    last_year: Ultimo esercizio
+    balance_sheet_total: Somma di bilancio
+    revenue: Cifra d'affari
+    full_time_jobs: {label: Posti a tempo pieno, description: "Media annua."}
+    listed_or_bonds: Quotata in borsa o prestito obbligazionario
+    consolidates: Deve allestire un conto di gruppo

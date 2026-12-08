@@ -1,0 +1,114 @@
+fr:
+  title: Combien puis-je amortir ?
+  description: Plan d'amortissement d'un actif avec les taux normaux de l'AFC (notice A 1995) - véhicules, machines, informatique, mobilier, immeubles - dégressif sur la valeur comptable ou linéaire à la moitié du taux.
+  fields:
+    cost: Coût d'acquisition
+    category: Catégorie AFC
+    rate: {label: Taux, description: "Taux sur la valeur comptable, à la place du taux AFC."}
+    method: Méthode
+    years: Années
+  choices:
+    residential_building: "Immeuble d'habitation (bâtiment seul)"
+    residential_building_with_land: "Immeuble d'habitation avec terrain"
+    office_building: "Bâtiment commercial ou de bureaux (seul)"
+    office_building_with_land: "Bâtiment commercial ou de bureaux avec terrain"
+    hotel_building: "Hôtel ou restaurant (bâtiment seul)"
+    hotel_building_with_land: "Hôtel ou restaurant avec terrain"
+    industrial_building: "Fabrique, entrepôt, atelier (bâtiment seul)"
+    industrial_building_with_land: "Fabrique, entrepôt, atelier avec terrain"
+    high_bay_warehouse: "Entrepôt à hauts rayonnages"
+    building_on_third_party_land: "Construction mobilière sur terrain d'autrui"
+    rail_siding: "Voie de raccordement"
+    water_pipes: "Conduites d'eau industrielles"
+    tanks_containers: "Citernes, conteneurs"
+    furniture_fixtures: "Mobilier commercial, installations d'atelier"
+    transport_without_motor: "Moyens de transport sans moteur, remorques"
+    production_machines: "Machines et appareils de production"
+    motor_vehicles: "Véhicules à moteur"
+    shift_machines: "Machines en travail par équipes"
+    chemical_machines: "Machines exposées aux agents chimiques"
+    office_machines: "Machines de bureau"
+    it_hardware_software: "Informatique (matériel et logiciels)"
+    control_systems: "Systèmes de commande automatiques"
+    safety_measuring: "Sécurité, appareils de mesure et de contrôle"
+    tools_equipment: "Outillage, palettes, échafaudages"
+    hotel_tableware_linen: "Vaisselle et linge d'hôtellerie"
+    intangible_goodwill: "Valeurs immatérielles, goodwill"
+    declining: Dégressif (valeur comptable)
+    straight_line: Linéaire (coût d'acquisition)
+de:
+  title: Wie viel kann ich abschreiben?
+  description: Abschreibungsplan eines Anlageguts mit den Normalsätzen der ESTV (Merkblatt A 1995) - Fahrzeuge, Maschinen, EDV, Mobiliar, Gebäude - degressiv auf dem Buchwert oder linear zum halben Satz.
+  fields:
+    cost: Anschaffungswert
+    category: ESTV-Kategorie
+    rate: {label: Satz, description: "Satz auf dem Buchwert, anstelle des ESTV-Satzes."}
+    method: Methode
+    years: Jahre
+  choices:
+    residential_building: "Wohnhaus (Gebäude allein)"
+    residential_building_with_land: "Wohnhaus mit Land"
+    office_building: "Geschäfts- oder Bürohaus (Gebäude allein)"
+    office_building_with_land: "Geschäfts- oder Bürohaus mit Land"
+    hotel_building: "Hotel oder Gastwirtschaft (Gebäude allein)"
+    hotel_building_with_land: "Hotel oder Gastwirtschaft mit Land"
+    industrial_building: "Fabrik, Lager, Werkstatt (Gebäude allein)"
+    industrial_building_with_land: "Fabrik, Lager, Werkstatt mit Land"
+    high_bay_warehouse: "Hochregallager"
+    building_on_third_party_land: "Fahrnisbaute auf fremdem Boden"
+    rail_siding: "Geleiseanschluss"
+    water_pipes: "Industrielle Wasserleitungen"
+    tanks_containers: "Tanks, Container"
+    furniture_fixtures: "Geschäftsmobiliar, Werkstatteinrichtungen"
+    transport_without_motor: "Transportmittel ohne Motor, Anhänger"
+    production_machines: "Maschinen und Apparate zur Produktion"
+    motor_vehicles: "Motorfahrzeuge"
+    shift_machines: "Maschinen im Schichtbetrieb"
+    chemical_machines: "Maschinen unter chemischen Einflüssen"
+    office_machines: "Büromaschinen"
+    it_hardware_software: "EDV (Hardware und Software)"
+    control_systems: "Automatische Steuerungssysteme"
+    safety_measuring: "Sicherheits-, Mess- und Prüfgeräte"
+    tools_equipment: "Werkzeuge, Paletten, Gerüstmaterial"
+    hotel_tableware_linen: "Hotelgeschirr und -wäsche"
+    intangible_goodwill: "Immaterielle Werte, Goodwill"
+    declining: Degressiv (Buchwert)
+    straight_line: Linear (Anschaffungswert)
+it:
+  title: Quanto posso ammortizzare?
+  description: Piano d'ammortamento di un bene con le aliquote normali dell'AFC (promemoria A 1995) - veicoli, macchine, informatica, mobilio, immobili - decrescente sul valore contabile o lineare a metà aliquota.
+  fields:
+    cost: Costo d'acquisto
+    category: Categoria AFC
+    rate: {label: Aliquota, description: "Aliquota sul valore contabile, invece di quella AFC."}
+    method: Metodo
+    years: Anni
+  choices:
+    residential_building: "Immobile abitativo (solo edificio)"
+    residential_building_with_land: "Immobile abitativo con terreno"
+    office_building: "Edificio commerciale o uffici (solo edificio)"
+    office_building_with_land: "Edificio commerciale o uffici con terreno"
+    hotel_building: "Albergo o ristorante (solo edificio)"
+    hotel_building_with_land: "Albergo o ristorante con terreno"
+    industrial_building: "Fabbrica, magazzino, officina (solo edificio)"
+    industrial_building_with_land: "Fabbrica, magazzino, officina con terreno"
+    high_bay_warehouse: "Magazzino a scaffalature alte"
+    building_on_third_party_land: "Costruzione mobiliare su terreno altrui"
+    rail_siding: "Binario di raccordo"
+    water_pipes: "Condotte d'acqua industriali"
+    tanks_containers: "Cisterne, container"
+    furniture_fixtures: "Mobilio commerciale, impianti d'officina"
+    transport_without_motor: "Mezzi di trasporto senza motore, rimorchi"
+    production_machines: "Macchine e apparecchi di produzione"
+    motor_vehicles: "Veicoli a motore"
+    shift_machines: "Macchine in turni"
+    chemical_machines: "Macchine esposte ad agenti chimici"
+    office_machines: "Macchine d'ufficio"
+    it_hardware_software: "Informatica (hardware e software)"
+    control_systems: "Sistemi di comando automatici"
+    safety_measuring: "Sicurezza, apparecchi di misura e controllo"
+    tools_equipment: "Utensili, pallet, ponteggi"
+    hotel_tableware_linen: "Stoviglie e biancheria alberghiere"
+    intangible_goodwill: "Valori immateriali, avviamento"
+    declining: Decrescente (valore contabile)
+    straight_line: Lineare (costo d'acquisto)

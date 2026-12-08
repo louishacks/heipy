@@ -51,6 +51,10 @@ language models on specialised tasks?* This is a hypothesis to test. Negative re
 | `car-cost` | Monthly cost of owning a car (depreciation, energy, fixed costs, interest) | none (computed) |
 | `rent-or-buy` | Cost of owning a home against renting a similar one over a horizon | none (computed) |
 | `swiss-family-allowances` | Child, training and birth allowances of a canton | OFAS table 2026 (pinned) |
+| `swiss-late-interest` | Late interest on an unpaid amount (CO 104) | none (computed) |
+| `swiss-audit-requirement` | Ordinary or limited audit, opting out (CO 727, 727a) | none (computed) |
+| `swiss-depreciation` | Depreciation schedule with the ESTV normal rates | ESTV notice A 1995 (pinned) |
+| `break-even` | Break-even units and revenue | none (computed) |
 | `swiss-pension-estimate` | AHV pension (formula of LAVS art. 34, 13th pension), BVG legal-minimum projection, reference age | pinned OFAS amounts and BVG minimum interest |
 
 Swiss data skills need `uv sync --extra swissdata` for live calls. Tests replay real recorded
