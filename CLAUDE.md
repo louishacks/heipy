@@ -17,7 +17,7 @@
 
 ## Development
 
-- `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`, `uv run mypy` (strict).
+- `uv sync`, then `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format src tests`, `uv run mypy` (strict). Accessibility in a browser: `scripts/ui_server.py` + `tests/browser/` (npm, axe-core), CI job `browser`.
 - Code lives in `src/peritus/`: `skills.py` (loading/validation), `tools/` (registry, primitives; `formula.py` evaluates community formulas; `symbolic.py` runs SymPy in a time-limited worker behind its own parser, `physics.py` school formulas with units, `tables.py` CSV/Excel questions with DuckDB in a worker, `checks.py` invoice and payslip checks), `sandbox.py` (worker processes with time and memory limits), `readers.py` (Excel and PDF parsed in a worker),
   `workflow.py` (references + executor), `rules.py` (dated rule tables), `verify.py`
   (independent-recomputation kit), `normalize.py` (values read in requests), `grounding.py`
