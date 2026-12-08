@@ -15,22 +15,21 @@
   <a class="skip" href="#main" data-i18n="a11y.skip">Skip to content</a>
   <header class="top">
     <div class="wrap top-row">
-      <a class="brand" href="#/">
+      <a class="brand" href="/">
         <img src="/static/favicon.svg" alt="" width="28" height="28">
         <span class="brand-name">Peritus</span>
         <span class="brand-tag" data-i18n="brand.tagline">Verified answers for Swiss everyday questions</span>
       </a>
       <div class="top-tools">
         <button type="button" class="link-button" id="key-button" hidden data-i18n="key.button">Access key</button>
-        <label class="lang">
-          <span class="visually-hidden" data-i18n="lang.label">Language</span>
-          <select id="lang">
-            <option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-            <option value="it">Italiano</option>
-            <option value="en">English</option>
-          </select>
-        </label>
+        <nav class="langs" id="lang" aria-label="Language" data-i18n-label="lang.label">
+          <ul>
+            <li><button type="button" data-lang="fr" lang="fr">FR<span class="visually-hidden"> Français</span></button></li>
+            <li><button type="button" data-lang="de" lang="de">DE<span class="visually-hidden"> Deutsch</span></button></li>
+            <li><button type="button" data-lang="it" lang="it">IT<span class="visually-hidden"> Italiano</span></button></li>
+            <li><button type="button" data-lang="en" lang="en">EN<span class="visually-hidden"> English</span></button></li>
+          </ul>
+        </nav>
       </div>
     </div>
   </header>
@@ -59,7 +58,7 @@
     <div class="wrap">
       <p id="privacy" data-i18n="privacy.default">No account. What you enter is sent only to the server that hosts this page, to compute the result.</p>
       <p data-i18n="foot.independent">Peritus is an independent open-source project. It is not an official service, and its results do not replace professional advice.</p>
-      <p class="foot-links"><a id="pages-link" href="/en/" data-i18n="foot.pages">All calculators</a> · <a href="/docs" data-i18n="foot.api">HTTP API</a></p>
+      <p class="foot-links"><a id="pages-link" href="/en/" data-i18n="foot.pages">All calculators</a> · <a id="creator-link" href="/en/create" data-i18n="creator.link">Propose a calculator</a> · <a id="bench-link" href="/en/benchmarks" data-i18n="bench.link">Benchmark</a> · <a href="/docs" data-i18n="foot.api">HTTP API</a></p>
     </div>
   </footer>
 </body>

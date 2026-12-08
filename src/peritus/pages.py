@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from peritus import catalog, community, journeys, scoreboard
+from peritus import catalog, community, journeys, letter_templates, scoreboard
 from peritus.journeys import Journey
 from peritus.skills import Skill
 
@@ -287,6 +287,22 @@ def _card(href: str, kicker: str, title: str, text: str, badge: str = "") -> str
 # --------------------------------------------------------------------------- pages
 
 
+# The home page groups categories by who they are for; unknown categories go to "tools".
+AUDIENCES = ("people", "business", "tools")
+AUDIENCE_OF = {
+    "household": "people",
+    "family": "people",
+    "housing": "people",
+    "pensions": "people",
+    "health": "people",
+    "work": "people",
+    "dates": "people",
+    "accounting": "business",
+    "business": "business",
+    "law": "business",
+}
+
+
 def index_page(site: Site, lang: str, base: str) -> str:
     """Every skill by category, and the journeys: what search engines crawl first."""
     entries = site.entries(lang)
@@ -302,28 +318,51 @@ def index_page(site: Site, lang: str, base: str) -> str:
     groups: dict[str, list[Entry]] = {}
     for e in entries:
         groups.setdefault(e.card.category or "other", []).append(e)
+    by_audience: dict[str, list[str]] = {a: [] for a in AUDIENCES}
+    for cat in groups:
+        by_audience[AUDIENCE_OF.get(cat, "tools")].append(cat)
     sections = []
-    for cat in sorted(groups, key=lambda c: category_label(lang, c)):
-        cards = "".join(
-            _card(
-                skill_path(lang, e.skill.name),
-                category_label(lang, cat),
-                e.card.title,
-                e.card.description,
-                trust_badge(lang, e.card),
+    for audience, cats in by_audience.items():
+        if not cats:
+            continue
+        parts = []
+        for cat in sorted(cats, key=lambda c: category_label(lang, c)):
+            cards = "".join(
+                _card(
+                    skill_path(lang, e.skill.name),
+                    category_label(lang, cat),
+                    e.card.title,
+                    e.card.description,
+                    trust_badge(lang, e.card),
+                )
+                for e in sorted(groups[cat], key=lambda e: e.card.title)
             )
-            for e in sorted(groups[cat], key=lambda e: e.card.title)
-        )
+            parts.append(
+                f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h4 id="cat-{_e(cat)}">'
+                f'{_e(category_label(lang, cat))}</h4><ul class="cards">{cards}</ul></section>'
+            )
         sections.append(
-            f'<section class="group" aria-labelledby="cat-{_e(cat)}"><h3 id="cat-{_e(cat)}">'
-            f'{_e(category_label(lang, cat))}</h3><ul class="cards">{cards}</ul></section>'
+            f'<section class="audience" aria-labelledby="aud-{audience}">'
+            f'<h3 id="aud-{audience}">{_e(t(lang, f"audience.{audience}"))}</h3>{"".join(parts)}</section>'
         )
+    letters = "".join(
+        _card(f"/#/letter/{_e(name)}", t(lang, "letters.kind"), t(lang, f"letters.{name}.title"),
+              t(lang, f"letters.{name}.desc"))
+        for name in letter_templates.TEMPLATES
+    )  # fmt: skip
     title = t(lang, "page.home_title")
     main = f"""<section class="hero">
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "page.home_lead"))}</p>
-  <p><a class="button primary" href="/">{_e(t(lang, "page.ask"))}</a>
-     <a class="button" href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>
+  <form class="ask" action="/" method="get">
+    <input type="hidden" name="lang" value="{lang}">
+    <label for="ask-input" class="ask-label">{_e(t(lang, "page.ask_label"))}</label>
+    <div class="ask-row">
+      <textarea id="ask-input" name="q" rows="2" maxlength="4000" required aria-describedby="ask-hint" placeholder="{_e(t(lang, "home.placeholder"))}"></textarea>
+      <button type="submit" class="primary">{_e(t(lang, "page.ask_button"))}</button>
+    </div>
+    <p id="ask-hint" class="hint">{_e(t(lang, "page.ask_hint"))}</p>
+  </form>
 </section>
 <section class="library" aria-labelledby="journeys-title">
   <h2 id="journeys-title">{_e(t(lang, "journey.title"))}</h2>
@@ -333,7 +372,13 @@ def index_page(site: Site, lang: str, base: str) -> str:
 <section class="library" aria-labelledby="library-title">
   <h2 id="library-title">{_e(t(lang, "page.all_skills"))} <span class="count">({len(entries)})</span></h2>
   {"".join(sections)}
-</section>"""
+</section>
+<section class="library letters" aria-labelledby="letters-title">
+  <h2 id="letters-title">{_e(t(lang, "letters.title"))}</h2>
+  <p class="hint">{_e(t(lang, "letters.lead"))}</p>
+  <ul class="cards">{letters}</ul>
+</section>
+<p class="hint"><a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>"""
     return _page(
         lang,
         title=f"{title} · Peritus",

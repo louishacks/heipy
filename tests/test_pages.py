@@ -99,6 +99,19 @@ def test_index_lists_every_skill_and_journey() -> None:
     assert ld(html)["@type"] == "WebSite"
 
 
+def test_index_is_the_home_page() -> None:
+    html = C.get("/fr/").text
+    # The question box sends to the Playground, which asks it in the page's language.
+    assert '<form class="ask" action="/" method="get">' in html
+    assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
+    # Journeys first, then calculators by audience, then the letters.
+    order = [html.index(x) for x in ('id="journeys-title"', 'id="aud-people"', 'id="aud-business"',
+                                      'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
+    assert order == sorted(order)
+    assert 'href="/#/letter/payment-reminder"' in html
+    assert pages.AUDIENCE_OF["family"] == "people" and pages.AUDIENCE_OF["accounting"] == "business"
+
+
 def test_text_is_escaped() -> None:
     page = C.get('/fr/skills/swiss-vat?journey="><script>alert(1)</script>')
     assert page.status_code == 200 and "<script>alert" not in page.text
