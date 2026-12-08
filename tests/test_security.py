@@ -286,7 +286,7 @@ def test_too_many_columns_is_refused() -> None:
     ],
 )
 def test_damaged_pdf_is_refused_not_crashing(data: bytes) -> None:
-    pytest.importorskip("pypdf")
+    pytest.importorskip("pdfplumber")
     with pytest.raises(InputValidationError):
         read_document("x.pdf", data)
 

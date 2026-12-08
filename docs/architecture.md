@@ -48,7 +48,8 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 | `territory.py` | Swiss cantons, communes, postal codes and commune history (local copy in `data/territory/`) |
 | `grounding.py`, `facts.py`, `law.py` | Checks on generated text: figures, placeholders, citations |
 | `phrases.py` | Tool sentences (assumptions, sources) in French, German and Italian, from templates in `data/phrases/` |
-| `catalog.py`, `prefill.py`, `documents.py` | Skill cards and forms, drafts with provenance, CSV/PDF reading |
+| `catalog.py`, `prefill.py`, `documents.py` | Skill cards and forms, drafts with provenance, CSV/Excel/PDF reading |
+| `sandbox.py`, `readers.py` | Worker processes with time and memory limits; Excel and PDF parsed there |
 | `models/` | `ModelAdapter`: OpenAI-compatible (Infomaniak), Anthropic, Mock; budget ledger |
 | `api.py`, `cli.py`, `web/` | FastAPI app, Typer CLI and the static Playground on top of `Runtime` |
 | `pages.py`, `journeys.py`, `web/static/widget.js` | Server-rendered page per skill and language, life journeys, embeddable widget ([web-pages.md](web-pages.md)) |

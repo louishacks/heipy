@@ -60,7 +60,7 @@ All keys are optional; unknown keys are rejected.
 | `result` | id of the step whose output becomes `RunResult.data` (default: last computed or retrieved step) |
 | `lexicon` | terms of a request that fix an input value (below) |
 | `territory` | inputs that name a canton, filled from canton names, towns and postal codes (below) |
-| `documents` | document kinds passed whole to one input, e.g. `{csv: text}`; kinds `csv`, `pdf`, `text`, `xml` ([library](library.md)) |
+| `documents` | document kinds passed whole to one input, e.g. `{csv: text}`; kinds `csv`, `xlsx`, `pdf`, `text`, `xml`; an Excel sheet or the tables of a PDF reach a `csv` input when no `xlsx`/`pdf` input is declared ([library](library.md)) |
 | `routing` | terms a request must or must not contain for the router to offer the skill, and numbers the skill always uses (below) |
 
 ### Lexicon

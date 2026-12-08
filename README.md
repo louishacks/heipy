@@ -80,7 +80,7 @@ CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
 
 ## Skill catalogue
 
-39 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+41 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -89,6 +89,7 @@ Display text is translated into French, German and Italian.
 |---|---|---|
 | `swiss-payroll` | Net salary, employee deductions, employer cost (AHV/IV/EO, ALV, BVG minimum), 2025-2027 | Federal laws, pinned per year |
 | `swiss-payroll-batch` | Payslips of a whole team, e.g. from a CSV | Same tables |
+| `payslip-check` | Check a payslip PDF: AHV/IV/EO, ALV and the net salary | Same tables |
 | `swiss-notice-period` | Last day of employment after notice, probation, suspension by illness | CO 335b-336c |
 | `swiss-vacation-days` | Holiday entitlement, pro rata, reductions for absence | CO 329a-329b |
 | `swiss-working-days` | Working days between two dates, or N working days after a date, per canton | Cantonal public holidays |
@@ -120,7 +121,8 @@ Display text is translated into French, German and Italian.
 | `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references | Swiss Payment Standards |
 | `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
-| `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV export | Computed |
+| `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV or Excel export, or the tables of a PDF statement | Computed |
+| `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN | LTVA art. 25 and 26 |
 | `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
 | `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
 | `swiss-closing-entries` | Closing entries: accruals and deferrals (30/360), delcredere at given rates, tax provision | CO |
@@ -159,7 +161,7 @@ Display text is translated into French, German and Italian.
 | `physics-formulas` | 15 school physics formulas solved for any unknown, with unit conversion | Computed |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |
-| `csv-data-analyzer` | Profile a CSV file: types, statistics, missing values, correlations | Local file |
+| `csv-data-analyzer` | Questions about a CSV or Excel table: profile, totals per group and month, duplicates, comparison of two files (DuckDB) | Your file |
 
 Results can also become documents: letters as PDF (payment reminders, lease termination, rent
 reduction), deadlines as `.ics`, and share links that recompute the result

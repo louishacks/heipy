@@ -32,7 +32,7 @@ Last reviewed: 2026-12-07.
 | T1 | Anonymous abuse of model-backed routes to spend the budget | Lower per-client limit on `/prefill*` (default 10/min) and on runs and opened share links when a model is configured (30/min), budget cap that refuses calls once reached, optional API keys | `peritus.security`, `models/budget.py` |
 | T2 | Flooding any route | Per-client sliding-window limit (default 120/min, public files 600/min), 429 + `Retry-After` | `peritus.security` |
 | T3 | Huge bodies or uploads exhausting memory or disk | 413 above 11 MB, counted while receiving (not trusting Content-Length); file read capped at 10 MB | `peritus.security`, `api.py` |
-| T4 | Malicious PDF (decompression bomb, deep nesting, parser crash) | Text layer only via pypdf (with its stream-size limits), 50 pages, 2 M characters, any parser error becomes a 422, parsing off the event loop | `documents.py` |
+| T4 | Malicious PDF or Excel file (decompression or zip bomb, deep nesting, parser crash, slow file) | Parsed only in a worker process killed after 30 s, address space capped at 1 GB (POSIX); PDF: text layer and ruled tables via pdfplumber, 50 pages, 2 M characters; Excel: zip size and ratio checked before parsing, cached values only (no formulas, macros or external links), 10,000 rows, 500 columns; any parser error becomes a 422, parsing off the event loop | `readers.py`, `sandbox.py`, `documents.py` |
 | T5 | Malicious CSV (huge rows, binary, formula injection) | Row and column caps, NUL bytes refused, values parsed as data; Peritus never exports CSV, so formulas are never re-emitted | `documents.py` |
 | T6 | Path traversal through file names or `path` inputs | File names reduced to a short base name; `path` inputs hidden from forms and refused with 403 | `documents.safe_name`, `api.py` |
 | T7 | Prompt injection in an uploaded document or a request | The model only chooses among registered operations and fills a schema; Python validates every value, shows its provenance and computes; the person confirms before any computation; generated text goes through the number and citation check | `prefill.py`, `grounding.py` |
@@ -59,8 +59,8 @@ Last reviewed: 2026-12-07.
 - Starlette may spool a multipart upload larger than 1 MB to a temporary file while the
   request runs; it is deleted when the request ends. Use a host whose temporary
   directory is not persisted or backed up (for example a tmpfs).
-- A PDF text extraction can still be slow on adversarial files within the limits above.
-  There is no per-request CPU timeout.
+- PDF and Excel files are read by one worker process at a time: a slow file holds the
+  next upload until it is stopped (30 s).
 - API keys are shared secrets with no expiry or scopes. Rotate them by changing
   `PERITUS_API_KEYS`.
 - The model provider receives the text of pre-fill requests and documents. Where it

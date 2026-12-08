@@ -25,7 +25,7 @@ fr:
     reduced: Taux réduit
     accommodation: Taux spécial (hébergement)
 de:
-  title: Schweizer Mehrwertsteuer
+  title: Schweizer Mehrwertsteuer (MWST)
   description: MWST zu den an einem Datum geltenden Sätzen hinzurechnen oder herausrechnen, geschuldete Steuer nach effektiver Methode oder Saldosteuersatz, Vergleich beider Methoden und Schwelle der Steuerpflicht.
   operations:
     add_vat: MWST hinzurechnen

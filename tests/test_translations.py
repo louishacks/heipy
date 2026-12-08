@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from peritus import Runtime, SkillRegistry, territory
-from peritus.api import FILE_FIELD, create_app
+from peritus.api import FILE_FIELDS, create_app
 from peritus.catalog import FormField, forms, localize_form, translation_problems
 from peritus.skills import Skill, SkillTranslation, load_skill
 from peritus.tools import default_registry
@@ -40,7 +40,7 @@ def test_translations_cover_every_field_and_operation(skill: Skill) -> None:
         ) -> None:
             for f in items:
                 path = f"{prefix}{f.name}"
-                if f.name != FILE_FIELD and path not in tr.fields and f.name not in tr.fields:
+                if f.name not in FILE_FIELDS and path not in tr.fields and f.name not in tr.fields:
                     missing.append(f"{lang}: field {path}")
                 missing.extend(
                     f"{lang}: choice {c!r} of {path}"
@@ -89,7 +89,7 @@ def test_api_serves_the_language_asked() -> None:
     rt = Runtime(REGISTRY, default_registry(), None)
     c = TestClient(create_app(rt))
     cards = {x["name"]: x for x in c.get("/skills", params={"lang": "de"}).json()}
-    assert cards["swiss-vat"]["title"] == "Schweizer Mehrwertsteuer"
+    assert cards["swiss-vat"]["title"] == "Schweizer Mehrwertsteuer (MWST)"
     skill = c.get("/skills/swiss-payroll", params={"lang": "it"}).json()
     assert skill["card"]["title"] == "Salario svizzero"
     assert skill["forms"][0]["fields"][0]["label"] == "Salario lordo"

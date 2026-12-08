@@ -1,5 +1,47 @@
 {
   "$defs": {
+    "Change": {
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "first": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First"
+        },
+        "second": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Second"
+        }
+      },
+      "required": [
+        "key",
+        "column",
+        "first",
+        "second"
+      ],
+      "title": "Change",
+      "type": "object"
+    },
     "ColumnProfile": {
       "properties": {
         "name": {
@@ -117,35 +159,219 @@
       ],
       "title": "ColumnProfile",
       "type": "object"
-    }
-  },
-  "properties": {
-    "source": {
-      "title": "Source",
-      "type": "string"
     },
-    "delimiter": {
-      "title": "Delimiter",
-      "type": "string"
-    },
-    "rows": {
-      "title": "Rows",
-      "type": "integer"
-    },
-    "truncated": {
-      "title": "Truncated",
-      "type": "boolean"
-    },
-    "columns": {
-      "items": {
-        "$ref": "#/$defs/ColumnProfile"
+    "Comparison": {
+      "properties": {
+        "key_columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Columns",
+          "type": "array"
+        },
+        "compared_columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Compared Columns",
+          "type": "array"
+        },
+        "rows_first": {
+          "title": "Rows First",
+          "type": "integer"
+        },
+        "rows_second": {
+          "title": "Rows Second",
+          "type": "integer"
+        },
+        "matched": {
+          "description": "Keys found in both files.",
+          "title": "Matched",
+          "type": "integer"
+        },
+        "unchanged": {
+          "title": "Unchanged",
+          "type": "integer"
+        },
+        "changed_rows": {
+          "title": "Changed Rows",
+          "type": "integer"
+        },
+        "changed_cells": {
+          "title": "Changed Cells",
+          "type": "integer"
+        },
+        "only_in_first": {
+          "title": "Only In First",
+          "type": "integer"
+        },
+        "only_in_second": {
+          "title": "Only In Second",
+          "type": "integer"
+        },
+        "only_in_first_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Only In First Keys",
+          "type": "array"
+        },
+        "only_in_second_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Only In Second Keys",
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Change"
+          },
+          "title": "Changes",
+          "type": "array"
+        }
       },
-      "title": "Columns",
-      "type": "array"
+      "required": [
+        "key_columns",
+        "compared_columns",
+        "rows_first",
+        "rows_second",
+        "matched",
+        "unchanged",
+        "changed_rows",
+        "changed_cells",
+        "only_in_first",
+        "only_in_second",
+        "only_in_first_keys",
+        "only_in_second_keys",
+        "changes"
+      ],
+      "title": "Comparison",
+      "type": "object"
     },
-    "correlations": {
-      "additionalProperties": {
-        "additionalProperties": {
+    "CsvProfile": {
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "delimiter": {
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "rows": {
+          "title": "Rows",
+          "type": "integer"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ColumnProfile"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "correlations": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "title": "Correlations",
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "delimiter",
+        "rows",
+        "truncated",
+        "columns",
+        "warnings"
+      ],
+      "title": "CsvProfile",
+      "type": "object"
+    },
+    "Duplicate": {
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "count": {
+          "description": "Rows with these values.",
+          "title": "Count",
+          "type": "integer"
+        },
+        "lines": {
+          "description": "Line numbers in the file (header = line 1).",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Lines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "count",
+        "lines"
+      ],
+      "title": "Duplicate",
+      "type": "object"
+    },
+    "Group": {
+      "properties": {
+        "label": {
+          "description": "Group values and period, joined by ' · '.",
+          "title": "Label",
+          "type": "string"
+        },
+        "keys": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Keys",
+          "type": "object"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "value": {
           "anyOf": [
             {
               "type": "number"
@@ -153,12 +379,142 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "title": "Value"
         },
-        "type": "object"
+        "count": {
+          "description": "Rows in the group.",
+          "title": "Count",
+          "type": "integer"
+        }
       },
-      "title": "Correlations",
+      "required": [
+        "label",
+        "value",
+        "count"
+      ],
+      "title": "Group",
       "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "rows": {
+      "description": "Data rows read (without the header).",
+      "title": "Rows",
+      "type": "integer"
+    },
+    "method": {
+      "description": "What was computed, in words.",
+      "title": "Method",
+      "type": "string"
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CsvProfile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "groups": {
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "title": "Groups",
+      "type": "array"
+    },
+    "total": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The aggregate over all rows kept (sum, mean...).",
+      "title": "Total"
+    },
+    "rows_used": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rows kept by the filters.",
+      "title": "Rows Used"
+    },
+    "rows_without_value": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Kept rows whose value is missing or not a number.",
+      "title": "Rows Without Value"
+    },
+    "duplicates": {
+      "items": {
+        "$ref": "#/$defs/Duplicate"
+      },
+      "title": "Duplicates",
+      "type": "array"
+    },
+    "duplicate_groups": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duplicate Groups"
+    },
+    "duplicate_rows": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rows that repeat an earlier row (copies beyond the first).",
+      "title": "Duplicate Rows"
+    },
+    "comparison": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Comparison"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "warnings": {
       "items": {
@@ -169,13 +525,11 @@
     }
   },
   "required": [
+    "operation",
     "source",
-    "delimiter",
     "rows",
-    "truncated",
-    "columns",
-    "warnings"
+    "method"
   ],
-  "title": "CsvProfile",
+  "title": "TableResult",
   "type": "object"
 }

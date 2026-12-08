@@ -6,7 +6,8 @@ Swiss conventions are understood: `;` delimiters, decimal commas, apostrophes as
 thousands separators (1'234.50) and `...` or `-` for missing values (as in BFS tables).
 
 Files are read only inside the data directory (`PERITUS_DATA_DIR`, default: the working
-directory), only with a .csv, .tsv or .txt suffix, and only up to a size limit.
+directory), only with a .csv, .tsv, .txt, .xlsx or .xlsm suffix, and only up to a size
+limit. An Excel sheet is read in a worker process (`peritus.readers`) and becomes CSV text.
 """
 
 from __future__ import annotations
@@ -29,7 +30,9 @@ from peritus.tools.registry import ToolRegistry
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_TEXT = 5 * 1024 * 1024
-SUFFIXES = {".csv", ".tsv", ".txt"}
+SUFFIXES = {".csv", ".tsv", ".txt", ".xlsx", ".xlsm"}
+EXCEL = {".xlsx", ".xlsm"}
+MAX_COLUMNS = 500
 DELIMITERS = [",", ";", "\t", "|"]
 MISSING = {"", "na", "n/a", "nan", "null", "none", "-", "--", "...", "…", "x", "()"}
 TOP_VALUES = 5
@@ -41,7 +44,9 @@ _DATE_FORMATS = ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%Y-%m", "%Y/%m/%d")
 
 class ProfileInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    path: str | None = Field(default=None, description="CSV file, relative to the data directory.")
+    path: str | None = Field(
+        default=None, description="CSV or Excel file, relative to the data directory."
+    )
     text: Annotated[str, Field(max_length=MAX_TEXT)] | None = Field(
         default=None, description="CSV content, when no file is given."
     )
@@ -86,7 +91,8 @@ def data_dir() -> Path:
     return Path(os.environ.get("PERITUS_DATA_DIR") or Path.cwd()).resolve()
 
 
-def _read_file(relative: str) -> str:
+def _read_file(relative: str, sheet: str | None = None, max_rows: int = 1_000_000) -> str:
+    """The file as text; an Excel sheet (the first with data, or `sheet`) as CSV."""
     base = data_dir()
     path = (base / relative).resolve()
     if not path.is_relative_to(base):
@@ -98,6 +104,17 @@ def _read_file(relative: str) -> str:
     if path.stat().st_size > MAX_BYTES:
         raise ToolError(f"File is larger than {MAX_BYTES // (1024 * 1024)} MB")
     raw = path.read_bytes()
+    if path.suffix.lower() in EXCEL:
+        from peritus import readers  # imported here: readers needs the sandbox
+
+        read = readers.read_xlsx(raw, sheet=sheet, max_rows=max_rows, max_columns=MAX_COLUMNS)
+        out = io.StringIO()
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(read["header"])
+        writer.writerows(read["rows"])
+        return out.getvalue()
+    if sheet is not None:
+        raise ToolError("A sheet can only be chosen in an Excel file")
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             return raw.decode(encoding)
