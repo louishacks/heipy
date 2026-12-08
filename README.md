@@ -194,7 +194,8 @@ Read these with care:
   [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
 - Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
   [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),
-  [showcase skills](docs/showcase-skills.md), [use cases](docs/use-cases.md)
+  [showcase skills](docs/showcase-skills.md), [use cases](docs/use-cases.md),
+  [community skills and the Skill Creator](docs/community-skills.md)
 - Sources: [Swiss data through MCP](docs/swiss-data.md), [Swiss law (CC, CO, CP)](docs/swiss-law.md),
   [cantonal and federal sources](docs/cantonal-sources.md)
 - Evaluation: [benchmarks](docs/benchmarks.md)

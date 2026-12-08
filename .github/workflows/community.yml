@@ -1,0 +1,75 @@
+name: Community skills
+
+# Checks community skills (skills/community/*.yaml): data files only, schema, formulas,
+# official sources, review date, personal data and secrets in the text, and the author's
+# test cases, run with the network cut and new processes blocked. Runs with a read-only
+# token and no secrets (pull_request, never pull_request_target), so a pull request from a
+# fork cannot reach anything. See docs/community-skills.md.
+
+on:
+  pull_request:
+    paths:
+      - "skills/community/**"
+      - "src/peritus/community.py"
+      - "src/peritus/tools/formula.py"
+      - ".github/workflows/community.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/community/**"
+  schedule:
+    - cron: "17 5 * * 1" # Mondays: flags skills whose review date has passed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: Files changed outside skills/community
+        if: github.event_name == 'pull_request'
+        run: |
+          outside=$(git diff --name-only HEAD^1 HEAD | grep -v '^skills/community/' || true)
+          inside=$(git diff --name-only HEAD^1 HEAD | grep '^skills/community/' || true)
+          if [ -n "$inside" ] && [ -n "$outside" ]; then
+            echo "::warning::This pull request changes community skills AND other files; review the other files as code:"
+            echo "$outside"
+          fi
+      - name: Check community skills (network cut, processes blocked)
+        run: |
+          if sudo -n unshare --net true 2>/dev/null; then
+            sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" HOME="$HOME" \
+              .venv/bin/peritus community check
+          else
+            echo "::warning::network namespace unavailable; relying on the audit hook only"
+            .venv/bin/peritus community check
+          fi
+      - name: Community tests
+        run: uv run pytest -q tests/test_community.py
+
+  links:
+    # Opens the source links. Official sites sometimes refuse robots or time out, so this
+    # job reports for the reviewer and does not block the pull request.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run peritus community links

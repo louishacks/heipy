@@ -38,6 +38,14 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
+  a page in four languages that writes a skill as data (inputs, dated constants with official
+  sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
+  request; primitive `formula.evaluate`/`formula.verify`; CI without network for
+  `skills/community/`; trust levels (community, verified, official) with badges, owner and
+  review date, automatic withdrawal of stale community skills. Next: Python in a WebAssembly
+  sandbox (V2), ratings and reports on the catalogue.
+
 - **Phase 0, research and architecture**: [ecosystem review](docs/ecosystem-review.md),
   [proposal](docs/phase-0-proposal.md).
 - **Phase 1, core runtime**: skill loader (Agent Skills spec + `skill.yaml`), tool registry with

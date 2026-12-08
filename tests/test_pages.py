@@ -172,7 +172,7 @@ def test_sitemap_and_robots() -> None:
     root = ET.fromstring(res.text)
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = root.findall("s:url", ns)
-    assert len(urls) == len(LANGS) * (1 + len(journeys.default()) + len(NAMES))
+    assert len(urls) == len(LANGS) * (2 + len(journeys.default()) + len(NAMES))  # index, creator
     first = urls[0]
     assert first.find("s:loc", ns).text == "https://peritus.example/fr/"  # type: ignore[union-attr]
     assert len(first.findall("x:link", ns)) == len(LANGS)

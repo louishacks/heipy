@@ -61,7 +61,7 @@ PUBLIC_PREFIXES = ("/static/", "/docs/", *PAGE_PREFIXES)
 EMBED_PREFIX = "/embed/"
 WIDGET_SCRIPT = "/static/widget.js"  # loaded by other sites with a <script> tag
 # Usable without a key when public runs are on: what a calculator page calls.
-PUBLIC_RUN_PREFIXES = ("/skills", "/share", "/calendar")
+PUBLIC_RUN_PREFIXES = ("/skills", "/share", "/calendar", "/community")
 MODEL_PREFIX = "/prefill"
 DOC_PATHS = frozenset({"/docs", "/redoc"})  # Swagger/ReDoc pages load scripts from a CDN
 

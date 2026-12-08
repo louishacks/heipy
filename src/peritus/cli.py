@@ -313,3 +313,101 @@ def bench_run(
 
 if __name__ == "__main__":
     app()
+
+
+community_app = typer.Typer(
+    no_args_is_help=True, help="Community skills: one data file each in skills/community/."
+)
+app.add_typer(community_app, name="community")
+CommunityFiles = Annotated[
+    list[Path] | None, typer.Argument(help="Community skill files (default: every file).")
+]
+CommunityDir = Annotated[
+    Path, typer.Option("--dir", help="Community folder (default: skills/community).")
+]
+
+
+def _community_files(files: list[Path] | None, folder: Path) -> list[Path]:
+    if files:
+        return files
+    return sorted(folder.glob("*.yaml")) if folder.is_dir() else []
+
+
+@community_app.command("check")
+def community_check(
+    files: CommunityFiles = None,
+    folder: CommunityDir = Path("skills/community"),
+    as_json: Annotated[bool, typer.Option("--json", help="Print the reports as JSON.")] = False,
+) -> None:
+    """Check community skill files and run their tests, with network and processes blocked."""
+    from peritus import community
+
+    problems = community.check_folder(folder) if folder.is_dir() else []
+    reports = {}
+    with community.offline():
+        for path in _community_files(files, folder):
+            reports[str(path)] = community.check_file(path)
+    failed = bool(problems) or any(not r.ok for r in reports.values())
+    if as_json:
+        _echo_json(
+            {
+                "folder": [p.model_dump() for p in problems],
+                "files": {k: r.model_dump(mode="json") for k, r in reports.items()},
+            }
+        )
+    else:
+        for p in problems:
+            typer.echo(f"FAIL {p.where}: {p.message}")
+        for name, r in reports.items():
+            passed = sum(o.ok for o in r.tests)
+            typer.echo(f"{'ok  ' if r.ok else 'FAIL'} {name} (tests {passed}/{len(r.tests)})")
+            for e in r.errors:
+                typer.echo(f"     error   {e.where}: {e.message}")
+            for w in r.warnings:
+                typer.echo(f"     warning {w.where}: {w.message}")
+        if not reports:
+            typer.echo("No community skill files.")
+    if failed:
+        raise typer.Exit(1)
+
+
+@community_app.command("export")
+def community_export(
+    file: Annotated[Path, typer.Argument(help="Community skill file.")],
+    out: Annotated[Path, typer.Argument(help="Folder to write the Agent Skill directory in.")],
+) -> None:
+    """Write a community skill as a regular Agent Skill directory (SKILL.md, skill.yaml...)."""
+    from peritus import community
+
+    draft, problems = community.parse_draft(community.load_text(file.read_text(encoding="utf-8")))
+    if draft is None:
+        _fail("; ".join(f"{p.where}: {p.message}" for p in problems))
+    typer.echo(str(community.materialize(draft, out)))
+
+
+@community_app.command("links")
+def community_links(
+    files: CommunityFiles = None,
+    folder: CommunityDir = Path("skills/community"),
+    timeout: Annotated[float, typer.Option(help="Seconds per link.")] = 20.0,
+) -> None:
+    """Open every source link of community skills (needs network; report only)."""
+    import httpx
+
+    from peritus import community
+
+    failed = 0
+    for path in _community_files(files, folder):
+        draft, _ = community.parse_draft(community.load_text(path.read_text(encoding="utf-8")))
+        if draft is None:
+            continue
+        for url in community.source_urls(draft):
+            try:
+                r = httpx.get(url, follow_redirects=True, timeout=timeout)
+                ok, status = r.status_code < 400, str(r.status_code)
+            except httpx.HTTPError as exc:
+                ok, status = False, type(exc).__name__
+            failed += not ok
+            typer.echo(f"{'ok  ' if ok else 'FAIL'} {status} {url} ({path.name})")
+    if failed:
+        raise typer.Exit(1)

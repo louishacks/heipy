@@ -74,3 +74,7 @@ and a journey id, each checked against known values. `/static/widget.js` is serv
 `same-origin`. Nothing new is stored: the API keeps no content, as before
 ([privacy.md](privacy.md)). A site that embeds the widget should mention it in its own privacy
 notice (values typed in the frame go to the Peritus operator, for the computation only).
+
+## Skill Creator
+
+`/{lang}/create` (fr, de, it, en) is the Skill Creator (`static/creator.js`): it writes a community skill file, checks it with `POST /community/check` and opens a GitHub pull request. `PERITUS_COMMUNITY_REPO` sets the repository (default `louishacks/peritus`). With `PERITUS_API_PUBLIC_RUNS`, `/community/*` works without a key. See [community-skills.md](community-skills.md).
