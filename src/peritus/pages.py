@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from peritus import catalog, journeys
+from peritus import catalog, community, journeys
 from peritus.journeys import Journey
 from peritus.skills import Skill
 
@@ -88,7 +88,7 @@ class Site:
             out = []
             for skill in self.skills:
                 forms = catalog.forms(skill)
-                if not forms:
+                if not forms or not community.listed(skill):
                     continue
                 card = catalog.localize_card(skill, catalog.card(skill), lang)
                 local = [
@@ -118,6 +118,10 @@ def skill_path(lang: str, name: str) -> str:
 
 def journey_path(lang: str, journey_id: str) -> str:
     return f"/{lang}/journeys/{journey_id}"
+
+
+def creator_path(lang: str) -> str:
+    return f"/{lang}/create"
 
 
 def embed_path(lang: str, name: str) -> str:
@@ -161,6 +165,7 @@ def _page(
     alternates: dict[str, str] | None = None,
     jsonld: dict[str, Any] | None = None,
     script: bool = False,
+    script_src: str = "/static/app.js",
 ) -> str:
     """A whole page: head (title, description, canonical, hreflang), header with the
     language links, `main`, footer. `alternates` maps each language to its path."""
@@ -183,7 +188,7 @@ def _page(
         if langs
         else ""
     )
-    head_script = '\n  <script type="module" src="/static/app.js"></script>' if script else ""
+    head_script = f'\n  <script type="module" src="{script_src}"></script>' if script else ""
     head_links = "\n  ".join(links)
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
@@ -226,10 +231,10 @@ def _page(
     <div class="wrap">
       <p id="privacy">{_e(t(lang, "privacy.default"))}</p>
       <p>{_e(t(lang, "foot.independent"))}</p>
-      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
+      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
     </div>
   </footer>
-  {_key_dialog(lang) if script else ""}
+  {_key_dialog(lang) if script and script_src.endswith("/app.js") else ""}
 </body>
 </html>
 """
@@ -239,10 +244,38 @@ def _same_in_every_lang(make: Callable[[str], str]) -> dict[str, str]:
     return {lang: make(lang) for lang in LANGS}
 
 
-def _card(href: str, kicker: str, title: str, text: str) -> str:
+def trust_badge(lang: str, card: catalog.SkillCard) -> str:
+    """A visible label for skills that are not maintained by the Peritus team, or whose
+    rules are due for review. Official, up-to-date skills carry none."""
+    badges = []
+    if card.trust != "official":
+        badges.append(
+            f'<span class="badge trust-{_e(card.trust)}">{_e(t(lang, "trust." + card.trust))}</span>'
+        )
+    if card.due_for_review:
+        badges.append(f'<span class="badge trust-due">{_e(t(lang, "trust.due"))}</span>')
+    return f'<span class="badges">{"".join(badges)}</span>' if badges else ""
+
+
+def _trust_notice(lang: str, card: catalog.SkillCard) -> str:
+    parts = []
+    if card.trust == "community":
+        parts.append(
+            t(lang, "trust.community_note", owner=card.owner or "?", review=card.review_by or "?")
+        )
+    elif card.trust == "verified":
+        parts.append(t(lang, "trust.verified_note"))
+    if card.due_for_review:
+        parts.append(t(lang, "trust.due_note", review=card.review_by or "?"))
+    if not parts:
+        return ""
+    return f'<p class="notice warn trust-notice">{_e(" ".join(parts))}</p>'
+
+
+def _card(href: str, kicker: str, title: str, text: str, badge: str = "") -> str:
     return (
         f'<li><a class="card" href="{_e(href)}"><span class="card-cat">{_e(kicker)}</span>'
-        f'<span class="card-title">{_e(title)}</span>'
+        f'<span class="card-title">{_e(title)}</span>{badge}'
         f'<span class="card-desc">{_e(_short(text, 220))}</span></a></li>'
     )
 
@@ -273,6 +306,7 @@ def index_page(site: Site, lang: str, base: str) -> str:
                 category_label(lang, cat),
                 e.card.title,
                 e.card.description,
+                trust_badge(lang, e.card),
             )
             for e in sorted(groups[cat], key=lambda e: e.card.title)
         )
@@ -284,7 +318,8 @@ def index_page(site: Site, lang: str, base: str) -> str:
     main = f"""<section class="hero">
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "page.home_lead"))}</p>
-  <p><a class="button primary" href="/">{_e(t(lang, "page.ask"))}</a></p>
+  <p><a class="button primary" href="/">{_e(t(lang, "page.ask"))}</a>
+     <a class="button" href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a></p>
 </section>
 <section class="library" aria-labelledby="journeys-title">
   <h2 id="journeys-title">{_e(t(lang, "journey.title"))}</h2>
@@ -400,6 +435,7 @@ def skill_page(
     tags = (
         f'<span class="tag">{_e(t(lang, "skill.online_data" if card.network else "skill.offline"))}</span>'
         + (f' <span class="tag muted">v{_e(card.version)}</span>' if card.version else "")
+        + (" " + trust_badge(lang, card) if trust_badge(lang, card) else "")
     )
     data = {
         "data-skill": name,
@@ -446,6 +482,7 @@ def skill_page(
   <h1>{_e(card.title)}</h1>
   <p class="lead">{_e(card.description)}</p>
   <p class="tags">{tags}</p>
+  {_trust_notice(lang, card)}
 </header>
 <div id="app" {attrs}>
   <noscript><p class="notice">{_e(t(lang, "page.noscript"))}</p></noscript>
@@ -482,6 +519,36 @@ def skill_page(
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CHF"},
         },
         script=True,
+    )
+
+
+def creator_page(lang: str, base: str) -> str:
+    """The Skill Creator: a form that writes a community skill file (`peritus.community`),
+    checks it on the server, runs its tests and opens a GitHub pull request."""
+    title = t(lang, "creator.title")
+    steps = "".join(f"<li>{_e(t(lang, f'creator.how{i}'))}</li>" for i in range(1, 5))
+    main = f"""<header class="skill-head">
+  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(t(lang, "creator.lead"))}</p>
+</header>
+<section class="panel" aria-labelledby="creator-how">
+  <h2 id="creator-how">{_e(t(lang, "creator.how"))}</h2>
+  <ol>{steps}</ol>
+</section>
+<div id="creator" data-lang="{lang}">
+  <noscript><p class="notice">{_e(t(lang, "creator.noscript"))}</p></noscript>
+</div>"""
+    return _page(
+        lang,
+        title=f"{title} · Peritus",
+        description=t(lang, "creator.lead"),
+        main=main,
+        base=base,
+        path=creator_path(lang),
+        alternates=_same_in_every_lang(creator_path),
+        script=True,
+        script_src="/static/creator.js",
     )
 
 
@@ -609,7 +676,7 @@ def sitemap(site: Site, base: str) -> str:
         for lang in LANGS:
             yield f"<url><loc>{_e(base + make(lang))}</loc>{alts}</url>"
 
-    urls: list[str] = [*url(index_path)]
+    urls: list[str] = [*url(index_path), *url(creator_path)]
     for j in site.journeys:
         urls += url(lambda lang, j=j: journey_path(lang, j.id))  # type: ignore[misc]
     for e in site.entries(DEFAULT_LANG):
@@ -629,6 +696,7 @@ __all__ = [
     "LANGS",
     "Entry",
     "Site",
+    "creator_page",
     "embed_page",
     "index_page",
     "journey_page",

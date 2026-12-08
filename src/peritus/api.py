@@ -17,8 +17,10 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /letters/render               a Letter (from a skill) -> PDF
     POST /letters/{template}           template values -> PDF (?format=json: letter + notes)
     POST /calendar                     deadlines -> .ics file
+    GET  /community/example            a complete community skill draft (Skill Creator)
+    POST /community/check              community skill draft -> problems, tests, GitHub links
     GET  /  and  /static/*             the Playground (static files in `peritus/web`)
-    GET  /{lang}/, /{lang}/skills/{name}, /{lang}/journeys/{id}
+    GET  /{lang}/, /{lang}/skills/{name}, /{lang}/journeys/{id}, /{lang}/create
                                        server-rendered pages (peritus.pages), fr/de/it/en
     GET  /embed/{name}?lang=           one calculator alone, for an iframe (widget.js)
     GET  /sitemap.xml, /robots.txt     for search engines
@@ -51,6 +53,7 @@ from pydantic import BaseModel, Field
 
 from peritus import (
     catalog,
+    community,
     documents,
     ics,
     letter_templates,
@@ -102,6 +105,10 @@ class OpenShareBody(BaseModel):
     style: ExplainStyle = "standard"
 
 
+class CommunityBody(BaseModel):
+    draft: dict[str, Any]
+
+
 class CalendarBody(BaseModel):
     calendar: str = Field(default="Peritus", min_length=1, max_length=100)
     deadlines: list[ics.Deadline] = Field(min_length=1, max_length=ics.MAX_DEADLINES)
@@ -135,6 +142,7 @@ def create_app(
     privacy: dict[str, Any] | None = None,
     rate_limiter: Limiter | None = None,
     public_url: str | None = None,
+    community_repo: str = community.DEFAULT_REPO,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -161,9 +169,12 @@ def create_app(
 
     def skill_or_404(name: str) -> Skill:
         try:
-            return runtime.get_skill(name)
+            skill = runtime.get_skill(name)
         except SkillNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
+        if not community.listed(skill):
+            raise HTTPException(404, f"Skill '{name}' is withdrawn until its rules are reviewed")
+        return skill
 
     @api.get("/health")
     def health() -> dict[str, Any]:
@@ -180,9 +191,16 @@ def create_app(
 
     @api.get("/skills")
     def list_skills(
-        category: str | None = None, q: str | None = None, lang: str | None = None
+        category: str | None = None,
+        q: str | None = None,
+        lang: str | None = None,
+        trust: str | None = None,
     ) -> list[dict[str, Any]]:
-        skills = runtime.list_skills()
+        skills = [
+            s
+            for s in runtime.list_skills()
+            if community.listed(s) and trust in (None, community.trust(s))
+        ]
         cards = catalog.search(q, skills, limit=50) if q else catalog.catalog(skills)
         by_name = {s.name: s for s in skills}
         return [
@@ -381,6 +399,23 @@ def create_app(
 
     # ------------------------------------------------------------- calendar
 
+    @api.get("/community/example")
+    def community_example() -> dict[str, Any]:
+        """A complete community skill draft, to start from in the Skill Creator."""
+        data: dict[str, Any] = community.load_text(community.EXAMPLE.read_text(encoding="utf-8"))
+        return data
+
+    @api.post("/community/check")
+    def community_check(body: CommunityBody) -> dict[str, Any]:
+        """Check a community skill draft and run its tests (no model, no network). When it
+        is valid, also return its YAML file and the GitHub links to propose it."""
+        report = community.check(body.draft)
+        out: dict[str, Any] = report.model_dump(mode="json")
+        draft, _ = community.parse_draft(body.draft)
+        if draft is not None:
+            out["proposal"] = community.proposal(draft, repo=community_repo)
+        return out
+
     @api.post("/calendar")
     def calendar(body: CalendarBody) -> Response:
         text = ics.to_ics(body.deadlines, calendar=body.calendar)
@@ -441,6 +476,12 @@ def _add_pages(
             raise HTTPException(404, "Not found")
         return HTMLResponse(pages.index_page(site, lang, base(request)))
 
+    @api.get("/{lang}/create", include_in_schema=False)
+    def creator(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return HTMLResponse(pages.creator_page(lang, base(request)))
+
     @api.get("/{lang}/skills/{name}", include_in_schema=False)
     def skill_page(
         lang: str, name: str, request: Request, journey: str | None = None
@@ -475,6 +516,7 @@ def _app_from_env() -> FastAPI:
         security=security,
         privacy=privacy_info(env, security),
         public_url=(env.get("PERITUS_PUBLIC_URL") or "").strip() or None,
+        community_repo=(env.get("PERITUS_COMMUNITY_REPO") or "").strip() or community.DEFAULT_REPO,
     )
 
 

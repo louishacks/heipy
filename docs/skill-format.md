@@ -30,6 +30,11 @@ metadata:                      # optional, strings only
 Instructions for the model.
 ```
 
+`metadata.trust` (optional): `community`, `verified` or `official` (default). With
+`metadata.owner` and `metadata.review_by` (YYYY-MM-DD) it drives badges, routing and the
+withdrawal of stale community skills; see [community-skills.md](community-skills.md). Community
+skills are written as one data file in `skills/community/` and built into this format.
+
 `metadata.keywords` (optional) lists words people use for the skill in French, German
 and Italian. When there are more than 12 skills, the router keeps those that share the
 most words with the request (name, title, description, keywords, lexicon terms), so a

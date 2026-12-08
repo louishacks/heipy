@@ -387,6 +387,7 @@ class SkillRegistry:
         self.root = Path(root)
         self._skills: dict[str, Skill] = {}
         self.errors: dict[str, list[str]] = {}
+        self._build_root: Path | None = None  # where community skills are built
 
     @classmethod
     def discover(cls, root: Path) -> SkillRegistry:
@@ -408,6 +409,32 @@ class SkillRegistry:
                 self.errors[child.name] = exc.errors
             else:
                 self._skills[skill.name] = skill
+        self._load_community()
+
+    def _load_community(self) -> None:
+        """Community skills: one data file each in `<root>/community/*.yaml`, built into
+        Agent Skill directories outside the repository (`peritus.community`)."""
+        from peritus import community
+
+        folder = self.root / community.COMMUNITY_DIR
+        if not folder.is_dir():
+            return
+        for path in sorted(folder.glob("*.yaml")):
+            key = f"{community.COMMUNITY_DIR}/{path.name}"
+            if path.is_symlink():
+                self.errors[key] = ["symbolic links are not allowed"]
+                continue
+            if self._build_root is None:
+                self._build_root = community.build_root()
+            try:
+                skill = community.compile_file(path, self._build_root)
+            except SkillError as exc:
+                self.errors[key] = exc.errors or [str(exc)]
+                continue
+            if skill.name in self._skills:
+                self.errors[key] = [f"a skill named '{skill.name}' already exists"]
+                continue
+            self._skills[skill.name] = skill
 
     def add(self, skill: Skill) -> None:
         """Register an already-loaded skill (used to validate a directory outside root)."""

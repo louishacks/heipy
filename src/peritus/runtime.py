@@ -12,7 +12,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from peritus import catalog, documents, log, prefill
+from peritus import catalog, community, documents, log, prefill
 from peritus.errors import InputValidationError, PeritusError, SkillError
 from peritus.models import ModelAdapter, adapter_from_env
 from peritus.models.base import Message, ModelRequest
@@ -66,6 +66,11 @@ class Runtime:
 
     def list_skills(self) -> list[Skill]:
         return self.skills.list()
+
+    def routable_skills(self) -> list[Skill]:
+        """Skills automatic routing may choose: community skills are only opened on purpose,
+        and a community skill past its review date is withdrawn (`peritus.community`)."""
+        return [s for s in self.skills.list() if community.routable(s)]
 
     def get_skill(self, name: str) -> Skill:
         return self.skills.get(name)
@@ -183,7 +188,7 @@ class Runtime:
         if self.model is None:
             raise PeritusError("Automatic routing needs a model (set MODEL_PROVIDER)")
         clock = Stopwatch()
-        decision = await Router(self.model).route(query, self.skills.list())
+        decision = await Router(self.model).route(query, self.routable_skills())
         route = {
             "skill": decision.skill,
             "inputs": decision.inputs,
@@ -237,7 +242,7 @@ class Runtime:
             raise PeritusError("Pre-filling a form needs a model (set MODEL_PROVIDER)")
         router = Router(self.model)
         chosen = self.skills.get(skill) if skill is not None else None
-        decision = await router.route(query, self.skills.list(), chosen=chosen)
+        decision = await router.route(query, self.routable_skills(), chosen=chosen)
         picked = self.skills.get(decision.skill) if decision.skill else None
         return prefill.draft_from_decision(decision, picked, today=router.today)
 
@@ -272,7 +277,7 @@ class Runtime:
                 raise PeritusError("Choosing a skill for a document needs a model")
             head = f"{instruction.strip()}\n\n" if instruction and instruction.strip() else ""
             excerpt = f"{head}Document '{doc.name}' ({doc.kind}):\n{doc.text[:2000]}"
-            selection = await router.select(excerpt, self.skills.list())
+            selection = await router.select(excerpt, self.routable_skills())
             steps, usage = selection.steps, selection.usage
             if selection.skill is None:
                 return prefill.Draft(
