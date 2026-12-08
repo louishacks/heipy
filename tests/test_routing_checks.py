@@ -267,24 +267,35 @@ async def test_excluded_skill_is_not_offered_to_the_model() -> None:
     assert "swiss-payroll" not in model.requests[0].messages[1].content
 
 
-# --------------------------------------------------------------- the v2 dev split
+# --------------------------------------------------------------- the v2 tasks
 
-DEV = [json.loads(line) for line in (ROOT / "benchmarks/v2/dev.jsonl").open(encoding="utf-8")]
+V2 = ROOT / "benchmarks" / "v2"
+DEV = [json.loads(line) for line in (V2 / "dev.jsonl").open(encoding="utf-8")]
+# Published after its first run, so no longer blind (docs/benchmark-v2.md).
+HELDOUT = [json.loads(line) for line in (V2 / "heldout.jsonl").open(encoding="utf-8")]
+TASKS = {t["id"]: t for t in DEV + HELDOUT}
 # Hand-written inputs that state more than the request: an age the coordinated salary does
 # not need and a year the minimum holidays do not depend on. A correct extraction leaves
-# them out (checked in test_dev_extractions_are_accepted).
-EXTRA = {"v2-pay-21": "age", "v2-pay-22": "age", "v2-emp-17": "year"}
-VALUE_TASKS = [t["id"] for t in DEV if t["expect"] == "value" and t.get("qa_inputs")]
+# them out.
+EXTRA = {
+    **{f"v2-pay-{n}": "age" for n in (19, 20, 21, 22)},
+    **{f"v2-emp-{n}": "year" for n in range(15, 21)},
+}
+# A hypothetical reference rate the rent skill cannot take (known before the first run):
+# the router rightly asks.
+ASKS = {f"v2-house-{n}" for n in (18, 19, 20, 21)}
+VALUE_TASKS = sorted(i for i, t in TASKS.items() if t["expect"] == "value" and t.get("qa_inputs"))
 
 
 @pytest.mark.parametrize("task_id", VALUE_TASKS)
-async def test_dev_extractions_are_accepted(task_id: str) -> None:
-    """Replay of the dev split: the hand-written inputs, given as the model's extraction,
-    pass every check. Before these fixes 6 of 83 were refused."""
-    task = next(t for t in DEV if t["id"] == task_id)
+async def test_v2_extractions_are_accepted(task_id: str) -> None:
+    """Replay of all 332 v2 value tasks: the hand-written inputs, given as the model's
+    extraction, pass every check. Before these fixes 34 were refused (6 of the 83 dev ones)."""
+    task = TASKS[task_id]
     inputs = {k: v for k, v in task["qa_inputs"].items() if k != EXTRA.get(task_id)}
     decision = await route(task["query"], task["peritus"]["skill"], inputs)
-    assert decision.status == "ready", decision.clarification
+    expected = "needs_clarification" if task_id in ASKS else "ready"
+    assert decision.status == expected, decision.clarification
 
 
 def _numeric_paths(value: Any, path: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
@@ -299,7 +310,7 @@ def _numeric_paths(value: Any, path: tuple[Any, ...] = ()) -> list[tuple[Any, ..
     return []
 
 
-async def test_invented_numbers_are_still_refused_on_the_dev_split() -> None:
+async def test_invented_numbers_are_still_refused_on_the_dev_split() -> None:  # 247 cases
     """Each numeric input of each dev task changed to a value the request does not state
     must still be refused: the relaxed number check opens no hole."""
     passed = []
