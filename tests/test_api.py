@@ -27,7 +27,12 @@ def test_health_and_catalog() -> None:
     cards = c.get("/skills").json()
     assert "swiss-vat" in [x["name"] for x in cards]
     accounting = c.get("/skills", params={"category": "accounting"}).json()
-    assert {x["name"] for x in accounting} == {"swiss-vat", "swiss-payroll", "swiss-qr-bill", "iban-check"}
+    assert {x["name"] for x in accounting} == {
+        "swiss-vat",
+        "swiss-payroll",
+        "swiss-qr-bill",
+        "iban-check",
+    }
     assert c.get("/skills", params={"q": "MWST"}).json()[0]["name"] == "swiss-vat"
 
 
