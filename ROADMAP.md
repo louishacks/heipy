@@ -6,10 +6,10 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
-- **Unseen benchmark.** A larger task set that nobody working on the code has seen, frozen before
-  any run, covering the whole catalogue in four languages. It checks
-  whether the gains in [docs/benchmarks.md](docs/benchmarks.md) generalise beyond tasks the
-  project wrote itself. Results are published whatever they show.
+- **Unseen benchmark, first run.** Benchmark v2 is written and frozen (391 tasks, 28 skills,
+  fr/de/it/en, 59 clarification or refusal tasks, a held-out split kept outside Git, the silent
+  error rate as key metric; [docs/benchmark-v2.md](docs/benchmark-v2.md)). Next is its first live
+  run, after approval of the cost estimate. Results are published whatever they show.
 - **Tax.** Income and wealth tax, pension capital and pillar 3a savings per commune, from the ESTV
   tax calculator and its basic data. Waiting for ESTV's permission to use them; see
   [docs/cantonal-sources.md](docs/cantonal-sources.md).

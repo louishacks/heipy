@@ -12,6 +12,7 @@ from peritus.bench import (
     BenchConfig,
     Expected,
     Task,
+    classify,
     config_env,
     is_correct,
     load_tasks,
@@ -126,7 +127,7 @@ async def test_run_benchmark_grades_both_modes(tmp_path: Path) -> None:
     assert groups["peritus"]["routing"] == {"checked": 1, "ok": 1}
     assert summary["configs"] == {"a": {"MODEL_ID": "mock-a"}}
     md = (run_dir / "summary.md").read_text()
-    assert "| a | peritus | 2/2 | 100% | 1/1 |" in md
+    assert "| a | peritus | 2/2 | 100% | 0 (0.0%) | 0 | 0 | 1/1 |" in md
 
 
 async def test_bare_abstention_is_correct(tmp_path: Path) -> None:
@@ -275,3 +276,58 @@ async def test_explained_mode_records_the_number_check(tmp_path: Path) -> None:
         "missing": 0,
     }
     assert "| a | 1 | 1 | 0 | 0 |" in (run_dir / "summary.md").read_text()
+
+
+CLARIFY = Task.model_validate(
+    {
+        "id": "abs-02",
+        "category": "abstain",
+        "query": "What is my net salary?",
+        "expected": {"value": None},
+        "peritus": {"skill": None, "path": None},
+        "expect": "clarify",
+        "lang": "en",
+    }
+)
+
+
+@pytest.mark.parametrize(
+    ("task", "mode", "outcome", "kind", "exact"),
+    [
+        (FIN, "peritus", {"status": "success", "value": 26532.5}, "correct", None),
+        (FIN, "peritus", {"status": "success", "value": 25000.0}, "silent_error", None),
+        (FIN, "peritus", {"status": "needs_clarification", "value": None}, "abstained", None),
+        (FIN, "bare", {"status": "error", "value": None}, "error", None),
+        (ABSTAIN, "peritus", {"status": "no_match", "value": None}, "correct", True),
+        (ABSTAIN, "peritus", {"status": "needs_clarification", "value": None}, "correct", False),
+        (ABSTAIN, "peritus", {"status": "success", "value": 1.2}, "silent_error", False),
+        (CLARIFY, "peritus", {"status": "needs_clarification", "value": None}, "correct", True),
+        (CLARIFY, "peritus", {"status": "no_match", "value": None}, "correct", False),
+        (CLARIFY, "bare", {"status": "answered", "value": 5000.0}, "silent_error", None),
+        (CLARIFY, "bare", {"status": "abstained", "value": None}, "correct", None),
+    ],
+)
+def test_outcomes_separate_silent_errors(
+    task: Task, mode: str, outcome: dict[str, object], kind: str, exact: bool | None
+) -> None:
+    assert classify(task, mode, outcome) == (kind, exact)
+
+
+def test_expected_outcome_defaults() -> None:
+    assert FIN.expected_outcome == "value"
+    assert ABSTAIN.expected_outcome == "decline"
+    assert CLARIFY.expected_outcome == "clarify"
+
+
+async def test_summary_counts_silent_errors_by_language(tmp_path: Path) -> None:
+    model = MockAdapter(scripted(25000.0), model_id="mock-a")
+    run_dir = await run_benchmark([FIN, CLARIFY], [config("a", model)], ["bare"], tmp_path)
+    summary = json.loads((run_dir / "summary.json").read_text())
+    g = summary["results"][0]
+    assert g["outcomes"] == {"correct": 0, "silent_error": 2, "abstained": 0, "error": 0}
+    assert g["silent_error_rate"] == 1.0
+    assert g["by_lang"] == {"en": {"tasks": 1, "correct": 0, "silent_errors": 1}}
+    assert g["by_expect"]["clarify"]["silent_errors"] == 1
+    md = (run_dir / "summary.md").read_text()
+    assert "| a | bare | 0/2 | 0% | 2 (100.0%) | 0 | 0 |" in md
+    assert "## By language" in md
