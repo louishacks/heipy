@@ -1,0 +1,69 @@
+fr:
+  title: Écritures de clôture
+  description: Actifs et passifs transitoires au prorata (30/360), ducroire aux taux donnés et provision pour impôts au taux effectif donné, avec l'écriture au débit et au crédit.
+  fields:
+    operation: Écriture
+    amount: Montant de la période entière
+    period_start: Début de la période
+    period_end: Fin de la période
+    closing_date: Date de clôture
+    receivables_domestic: Créances suisses
+    receivables_foreign: Créances étrangères
+    rate_domestic: Taux du ducroire (Suisse)
+    rate_foreign: Taux du ducroire (étranger)
+    current_allowance: Ducroire déjà comptabilisé
+    profit_before_tax: Bénéfice avant impôts
+    tax_rate: Taux d'imposition effectif
+  choices:
+    prepaid_expense: Charge payée d'avance (actif transitoire)
+    accrued_expense: Charge à payer (passif transitoire)
+    deferred_income: Produit reçu d'avance (passif transitoire)
+    accrued_income: Produit à recevoir (actif transitoire)
+    delcredere: Ducroire
+    tax_provision: Provision pour impôts
+de:
+  title: Abschlussbuchungen
+  description: Aktive und passive Rechnungsabgrenzung pro rata (30/360), Delkredere zu den angegebenen Sätzen und Steuerrückstellung zum angegebenen effektiven Satz, mit Buchungssatz (Soll, Haben).
+  fields:
+    operation: Buchung
+    amount: Betrag für die ganze Periode
+    period_start: Beginn der Periode
+    period_end: Ende der Periode
+    closing_date: Abschlussdatum
+    receivables_domestic: Forderungen Inland
+    receivables_foreign: Forderungen Ausland
+    rate_domestic: Delkrederesatz Inland
+    rate_foreign: Delkrederesatz Ausland
+    current_allowance: Bereits gebuchtes Delkredere
+    profit_before_tax: Gewinn vor Steuern
+    tax_rate: Effektiver Steuersatz
+  choices:
+    prepaid_expense: Vorausbezahlter Aufwand (aktive Rechnungsabgrenzung)
+    accrued_expense: Noch nicht bezahlter Aufwand (passive Rechnungsabgrenzung)
+    deferred_income: Im Voraus erhaltener Ertrag (passive Rechnungsabgrenzung)
+    accrued_income: Noch nicht erhaltener Ertrag (aktive Rechnungsabgrenzung)
+    delcredere: Delkredere
+    tax_provision: Steuerrückstellung
+it:
+  title: Scritture di chiusura
+  description: Ratei e risconti pro rata (30/360), delcredere ai tassi indicati e accantonamento per imposte all'aliquota effettiva indicata, con la scrittura (dare, avere).
+  fields:
+    operation: Scrittura
+    amount: Importo per l'intero periodo
+    period_start: Inizio del periodo
+    period_end: Fine del periodo
+    closing_date: Data di chiusura
+    receivables_domestic: Crediti in Svizzera
+    receivables_foreign: Crediti all'estero
+    rate_domestic: Tasso del delcredere (Svizzera)
+    rate_foreign: Tasso del delcredere (estero)
+    current_allowance: Delcredere già registrato
+    profit_before_tax: Utile prima delle imposte
+    tax_rate: Aliquota fiscale effettiva
+  choices:
+    prepaid_expense: Costo pagato in anticipo (risconto attivo)
+    accrued_expense: Costo da pagare (rateo passivo)
+    deferred_income: Ricavo incassato in anticipo (risconto passivo)
+    accrued_income: Ricavo da incassare (rateo attivo)
+    delcredere: Delcredere
+    tax_provision: Accantonamento per imposte

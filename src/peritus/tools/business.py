@@ -86,6 +86,15 @@ def days_30_360(start: dt.date, end: dt.date) -> int:
     return (end.year - start.year) * 360 + (end.month - start.month) * 30 + (d2 - d1) + 1
 
 
+def days_months(start: dt.date, end: dt.date) -> int:
+    """Days from start to end, both included, counting every month as 30 days: an end on
+    the last day of its month (28 February too) closes a whole month. Used for accruals and
+    depreciation pro rata, where a period of whole months must give whole months."""
+    last = (end + dt.timedelta(days=1)).day == 1
+    d1, d2 = min(start.day, 30), 30 if last else min(end.day, 30)
+    return (end.year - start.year) * 360 + (end.month - start.month) * 30 + (d2 - d1) + 1
+
+
 def interest_days(req: InterestRequest) -> tuple[int, int]:
     if req.day_count == "30/360":
         return days_30_360(req.start, req.end), 360
@@ -287,16 +296,37 @@ class DepreciationRequest(BaseModel):
     rate: Annotated[float, Field(gt=0, le=1, json_schema_extra=RATIO)] | None = Field(
         default=None, description="Rate on the book value, instead of the ESTV rate."
     )
+    useful_life: Annotated[int, Field(ge=1, le=100)] | None = Field(
+        default=None,
+        description="Useful life in years: straight-line, the same share of the cost each year.",
+    )
     method: Literal["declining", "straight_line"] = Field(
         default="declining",
         description="On the book value (declining) or on the cost at half the rate.",
     )
     years: Annotated[int, Field(ge=1, le=50)] = 5
+    acquired: LenientDate | None = Field(
+        default=None,
+        description="Day the asset was acquired or put in use: the first year is pro rata.",
+    )
+    year_end: LenientDate | None = Field(
+        default=None,
+        description="Closing date of the first financial year (default 31 December of the "
+        "year of acquisition).",
+    )
+    year: Annotated[int, Field(ge=1900, le=2200)] | None = Field(
+        default=None,
+        description="Financial year asked for (calendar year of its closing date).",
+    )
 
     @model_validator(mode="after")
     def _one_rate(self) -> DepreciationRequest:
-        if (self.category is None) == (self.rate is None):
-            raise ValueError("give either category or rate")
+        if sum(x is not None for x in (self.category, self.rate, self.useful_life)) != 1:
+            raise ValueError("give one of category, rate or useful_life")
+        if self.useful_life is not None:
+            self.method = "straight_line"
+        if self.year is not None and self.acquired is None:
+            raise ValueError("a financial year needs the acquisition date")
         return self
 
 
@@ -304,59 +334,114 @@ class DepreciationYear(BaseModel):
     year: int
     depreciation: float
     book_value: float
+    fiscal_year: int | None = Field(default=None, description="Calendar year of the closing date.")
 
 
 class DepreciationResult(BaseModel):
     rate: float = Field(json_schema_extra=RATIO)
     method: str
+    first_year_share: float = Field(
+        default=1.0, description="Share of a full year in the first year (pro rata, 30/360)."
+    )
     schedule: list[DepreciationYear]
     total_depreciation: float
     book_value_end: float
-    result: float = Field(description="Depreciation of the first year.")
+    result: float = Field(description="Depreciation of the year asked, or of the first year.")
     display: str
     assumptions: list[str]
     sources: list[Source]
 
 
 def _rate(req: DepreciationRequest) -> Fraction:
+    if req.useful_life is not None:
+        return Fraction(1, req.useful_life)
     base = exact(req.rate) if req.rate is not None else estv_rate(str(req.category))
     return base / 2 if req.method == "straight_line" else base
 
 
+def _first_close(req: DepreciationRequest) -> dt.date | None:
+    if req.acquired is None:
+        return None
+    if req.year_end is not None:
+        if req.year_end < req.acquired:
+            raise ToolError("The first closing date is before the acquisition date")
+        if (req.year_end - req.acquired).days > 731:
+            raise ToolError("The first closing date is more than two years after the acquisition")
+        return req.year_end
+    return dt.date(req.acquired.year, 12, 31)
+
+
+def _share(req: DepreciationRequest) -> Fraction:
+    close = _first_close(req)
+    if close is None or req.acquired is None:
+        return Fraction(1)
+    return Fraction(days_months(req.acquired, close), 360)
+
+
 def depreciation(params: DepreciationRequest) -> DepreciationResult:
-    rate, cost = _rate(params), exact(params.cost)
+    rate, cost, share = _rate(params), exact(params.cost), _share(params)
+    close = _first_close(params)
+    years = params.years
+    if params.useful_life is not None:
+        years = max(years, params.useful_life + (1 if share < 1 else 0))
+    if params.year is not None and close is not None:
+        if params.year < close.year:
+            raise ToolError(f"The asset was acquired after the financial year {params.year}")
+        years = max(years, params.year - close.year + 1)
+        if years > 50:
+            raise ToolError("At most 50 years")
     value, rows = cost, []
-    for year in range(1, params.years + 1):
-        amount = cost * rate if params.method == "straight_line" else value * rate
+    for i in range(years):
+        part = share if i == 0 else Fraction(1)
+        amount = cost * rate * part if params.method == "straight_line" else value * rate * part
         amount = min(amount, value)
         value -= amount
         rows.append(
-            DepreciationYear(year=year, depreciation=_money(amount), book_value=_money(value))
+            DepreciationYear(
+                year=i + 1,
+                depreciation=_money(amount),
+                book_value=_money(value),
+                fiscal_year=close.year + i if close is not None else None,
+            )
         )
+    if params.useful_life is not None:
+        how = f"Straight-line over a useful life of {params.useful_life} years."
+    elif params.method == "straight_line":
+        how = "Straight-line: half the rate on the acquisition cost (ESTV note 3)."
+    else:
+        how = "Declining: the rate on the book value of each year."
     notes = [
         "ESTV notice A 1995 normal rates apply to the direct federal tax; cantons mostly "
         "follow them. Higher depreciation must be justified."
         if params.category
         else "Rate given by the person, not an ESTV normal rate.",
-        "Straight-line: half the rate on the acquisition cost (ESTV note 3)."
-        if params.method == "straight_line"
-        else "Declining: the rate on the book value of each year.",
-        "Full years only: no pro rata for an asset bought during the year.",
+        how,
     ]
+    if close is None:
+        notes.append("Full years only: no pro rata for an asset bought during the year.")
+    else:
+        notes.append(
+            f"First year pro rata from {params.acquired} to {close}: "
+            f"{float(share) * 100:.2f} % of a year (30/360)."
+        )
     if params.category and params.category.endswith("_with_land"):
         notes.append("Buildings with land in one item: depreciation only down to the value "
                      "of the land (ESTV note 5); the land value is not checked here.")  # fmt: skip
-    first = rows[0].depreciation
+    asked = rows[0]
+    if params.year is not None:
+        asked = next(r for r in rows if r.fiscal_year == params.year)
+    label = f"in {asked.fiscal_year}" if asked.fiscal_year else "the first year"
     return DepreciationResult(
         rate=float(rate),
         method=params.method,
+        first_year_share=float(share),
         schedule=rows,
         total_depreciation=_money(cost - value),
         book_value_end=_money(value),
-        result=first,
+        result=asked.depreciation,
         display=f"{float(rate) * 100:g} % {params.method.replace('_', '-')}: "
-        f"{display(first)} the first year, book value {display(_money(value))} after "
-        f"{params.years} years",
+        f"{display(asked.depreciation)} {label}, book value {display(_money(value))} after "
+        f"{years} years",
         assumptions=notes,
         sources=[ESTV_A1995] if params.category else [],
     )
@@ -368,12 +453,19 @@ class DepreciationVerifyInput(BaseModel):
 
 
 def verify_depreciation(params: DepreciationVerifyInput) -> Verification:
-    """Closed forms: cost x (1 - r)^n (declining) or cost x max(0, 1 - n r)."""
+    """Closed forms: cost x (1 - r f)(1 - r)^(n-1) (declining, first year share f) or
+    cost x max(0, 1 - r (f + n - 1)) (straight-line)."""
     r, c = params.request, params.computed
-    rate, cost, n = _rate(r), exact(r.cost), r.years
-    end = (
-        cost * (1 - rate) ** n if r.method == "declining" else cost * max(Fraction(0), 1 - n * rate)
+    rate, cost, n = _rate(r), exact(r.cost), len(c.schedule)
+    f = (
+        Fraction(days_months(r.acquired, _first_close(r) or r.acquired), 360)
+        if r.acquired
+        else Fraction(1)
     )
+    if r.method == "declining":
+        end = cost * (1 - rate * f) * (1 - rate) ** (n - 1)
+    else:
+        end = cost * max(Fraction(0), 1 - rate * (f + n - 1))
     return verification(
         [
             check("book_value_end", end, c.book_value_end, HALF_CENTIME),
