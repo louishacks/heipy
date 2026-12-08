@@ -306,7 +306,8 @@ def catalog(skills: list[Skill], *, category: str | None = None) -> list[SkillCa
 def search(query: str, skills: list[Skill], limit: int = 10) -> list[SkillCard]:
     """Keyword search over names, titles, descriptions and categories (no model).
 
-    Skills sharing no word with the query are left out; ties keep alphabetical order."""
+    Skills sharing no word with the query are left out; a word of a title (in any language)
+    counts twice ("MWST" finds swiss-vat before invoice-check); ties keep alphabetical order."""
     words = {w.lower() for w in _WORD.findall(query)}
     scored = []
     for s in skills:
@@ -318,6 +319,8 @@ def search(query: str, skills: list[Skill], limit: int = 10) -> list[SkillCard]:
             f" {translated}"
         )
         hits = len(words & {w.lower() for w in _WORD.findall(text)})
+        titles = " ".join([s.title, *(t.title or "" for t in s.translations.values())])
+        hits += len(words & {w.lower() for w in _WORD.findall(titles)})
         if hits:
             scored.append((-hits, s.name, s))
     return [card(s) for _, _, s in sorted(scored)[:limit]]

@@ -62,8 +62,8 @@ def test_totals_per_client_with_exact_decimals() -> None:
     }
     assert [g.count for g in r.groups] == [3, 1, 1]
     assert r.total == 1750.40 and r.rows_used == 5 and r.rows_without_value == 1
-    assert any("no number" in w for w in r.warnings)
-    assert "Sum of 'Montant' per 'Client'" in r.method
+    assert "Rows without a number in 'Montant', left out: 1." in r.warnings
+    assert r.method.startswith("Sum of 'Montant'; per 'Client'; ")
 
 
 def test_totals_per_month_with_a_filter() -> None:
@@ -80,7 +80,7 @@ def test_totals_per_month_with_a_filter() -> None:
         ("2026-03", None, 1),
     ]
     assert r.rows_used == 4  # Coop is "ouvert"
-    assert "per month of 'Date'" in r.method  # the date column was found by its name
+    assert "; per month of 'Date'; where 'Statut' equals 'PAYÉ'" in r.method  # found by name
 
 
 def test_count_mean_and_numeric_filters() -> None:
@@ -184,7 +184,7 @@ def test_compare_two_files_by_key() -> None:
     }  # fmt: skip
     assert c.only_in_first_keys == ["Migros · 02.02.2026", "Denner · 03.03.2026"]
     assert c.only_in_second_keys == ["Volg · 2026-03-01"]
-    assert any("key already seen" in w for w in r.warnings)
+    assert any("repeat a key" in w for w in r.warnings)
 
 
 # --------------------------------------------------------------------------- Excel

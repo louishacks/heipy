@@ -58,15 +58,21 @@ the fields the person changed.
 
 ## 3. Documents (`peritus.documents`)
 
-`read_document(name, bytes)` accepts CSV/TSV, PDF and plain text up to 10 MB. CSV is read
-by Python (delimiter sniffing, Swiss numbers). PDF is reduced to its text layer with
-`pypdf` (optional extra `documents`); a PDF without text (a scan) is refused because there
-is no OCR. `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
+`read_document(name, bytes)` accepts CSV/TSV, Excel (.xlsx, .xlsm), PDF and plain text up
+to 10 MB. CSV is read by Python (delimiter sniffing, Swiss numbers). Excel and PDF files are
+parsed in a worker process with a time limit and a memory cap (`peritus.readers`): an Excel
+sheet becomes a header and rows from the values Excel saved (openpyxl, extra `tables`;
+formulas are not computed, macros not read), a PDF its text layer and ruled tables
+(pdfplumber, extra `documents`). A PDF without text (a scan) is refused because there is no
+OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
 
 1. Without a skill, the model chooses one from the instruction and the first 2,000
    characters of the document.
 2. Python fills the form when it can: a skill that declares `documents: {csv: text}` (or
-   `{xml: statement}` for a camt.053 file) gets the whole file in that input; CSV headers that name the columns of a `table` field, or
+   `{xml: statement}` for a camt.053 file) gets the whole file in that input; an Excel
+   sheet or the tables of a PDF reach a `csv` input as CSV text. When the person also asks
+   a question and the skill has several operations (`csv-data-analyzer`), the model reads
+   only the header and the first five rows to choose the operation and the columns; CSV headers that name the columns of a `table` field, or
    the `number_list` fields of exactly one operation, fill them cell by cell. A number
    whose notation does not fit its column (`540,50` in a column of `1'080.00`) is kept as
    typed and flagged `invalid`, never guessed.
@@ -75,7 +81,8 @@ is no OCR. `Runtime.prefill_document(doc, instruction=None, skill=None, operatio
    invoice states many numbers that no calculation uses.
 
 Not done yet: choosing CSV columns whose headers do not match field names (the person
-will map them in the form), OCR, Excel files, several documents at once.
+will map them in the form), OCR, several documents at once (the second file of a
+comparison is pasted).
 
 ## 4. HTTP API (`peritus.api`, optional extra `api`)
 

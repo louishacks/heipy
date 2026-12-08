@@ -268,7 +268,7 @@ def _read(path: str | None, text: str | None, sheet: str | None, delimiter: str 
         raise ToolError("The table has a header but no data rows")
     table = _Table(path or "<text>", names, rows, delim)
     if ragged:
-        table.warnings.append(f"{ragged} rows do not have {len(names)} fields (padded or cut).")
+        table.warnings.append(f"Rows without {len(names)} fields (padded or cut): {ragged}.")
     return table
 
 
@@ -443,7 +443,8 @@ def _filters(
                 same = f"lower(trim({name})) = lower(trim(?))"
                 clauses.append(same if f.op == "equals" else f"({name} IS NULL OR NOT {same})")
             params.append(f.value)
-            words.append(f"'{header}' {f.op.replace('_', ' ')} '{f.value}'")
+            verb = {"equals": "equals", "not_equals": "does not equal", "contains": "contains"}
+            words.append(f"where '{header}' {verb[f.op]} '{f.value}'")
             continue
         if kind == "number":
             cast, bound = f"TRY_CAST({name} AS DECIMAL(38, 10))", _number(f.value)
@@ -457,7 +458,7 @@ def _filters(
             f"{cast} {sign} CAST(? AS {'DATE' if kind == 'date' else 'DECIMAL(38, 10)'})"
         )
         params.append(bound)
-        words.append(f"'{header}' {sign} {bound}")
+        words.append(f"where '{header}' {sign} {bound}")
     return clauses, params, words
 
 
@@ -564,7 +565,7 @@ def totals(p: TotalsRequest) -> TableResult:
         )
     without = rows_used - with_value if value_name is not None else None
     if without:
-        warnings.append(f"{_rows(without)} no number in '{value_name}' and were left out.")
+        warnings.append(f"Rows without a number in '{value_name}', left out: {without}.")
     seen: dict[str, str] = {}
     for g in groups:
         if g.label.lower() in seen and seen[g.label.lower()] != g.label:
@@ -573,25 +574,25 @@ def totals(p: TotalsRequest) -> TableResult:
             )
         seen.setdefault(g.label.lower(), g.label)
     if period_select and any(g.period is None for g in groups):
-        warnings.append(f"Some rows have no date in '{date_name}' (group '(no date)').")
+        warnings.append(f"Some rows have no date in '{date_name}': group '(no date)'.")
     if rows_used == 0:
         warnings.append("No row matches the filters.")
-    what = {"sum": "Sum", "count": "Count", "mean": "Mean", "min": "Minimum", "max": "Maximum"}
-    method = f"{what[p.aggregate]} of '{value_name}'" if value_name else "Number of rows"
-    if group_names or period_select:
-        by = [f"'{g}'" for g in group_names] + (
-            [f"{p.period} of '{date_name}'"] if p.period else []
-        )
-        method += " per " + " and ".join(by)
-    if filter_words:
-        method += ", where " + " and ".join(filter_words)
+    # Parts joined by "; ", each one a sentence of the phrase catalogue (peritus.phrases).
+    what = {"sum": "Sum", "mean": "Mean", "min": "Minimum", "max": "Maximum"}
+    parts = [f"{what[p.aggregate]} of '{value_name}'" if value_name else "Number of rows"]
+    if group_names:
+        parts.append("per " + ", ".join(f"'{g}'" for g in group_names))
+    if p.period:
+        parts.append(f"per {p.period} of '{date_name}'")
+    parts += filter_words
     if p.top:
-        method += f", largest {p.top} groups"
+        parts.append(f"largest {p.top} groups")
+    parts.append("computed by DuckDB with exact decimals")
     return TableResult(
         operation="totals",
         source=table.source,
         rows=len(table.rows),
-        method=method + ". Computed by DuckDB with exact decimals.",
+        method="; ".join(parts),
         groups=groups,
         total=_float(overall[0]),
         rows_used=rows_used,
@@ -653,13 +654,16 @@ def duplicates(p: DuplicatesRequest) -> TableResult:
     warnings = list(table.warnings)
     if len(found) > MAX_LISTED:
         warnings.append(f"Only the first {MAX_LISTED} groups of duplicates are listed.")
-    scope = "whole rows" if not p.columns else ", ".join(f"'{n}'" for n in names)
+    scope = (
+        "Rows equal in every column"
+        if not p.columns
+        else "Rows with the same values in " + ", ".join(f"'{n}'" for n in names)
+    )
     return TableResult(
         operation="duplicates",
         source=table.source,
         rows=len(table.rows),
-        method=f"Rows with the same values in {scope} (numbers and dates compared as values, "
-        "text without case or extra spaces).",
+        method=f"{scope}; numbers and dates compared as values, text without case or extra spaces",
         duplicates=listed,
         duplicate_groups=len(found),
         duplicate_rows=extra,
@@ -722,7 +726,7 @@ def compare(p: CompareRequest) -> TableResult:
     for n, side in zip(counts, (first, second), strict=True):
         if n:
             warnings.append(
-                f"{_rows(n)} a key already seen in {side.source}; only the first is compared."
+                f"Rows that repeat a key in {side.source} (only the first is compared): {n}."
             )
     only_a = _query(
         f"SELECT x.line FROM {ua} x ANTI JOIN {ub} y ON "
@@ -794,14 +798,11 @@ def compare(p: CompareRequest) -> TableResult:
         source=f"{first.source} / {second.source}",
         rows=len(first.rows),
         method=f"Rows matched on {', '.join(repr(n) for n in key_names)}; "
-        f"{len(names)} columns compared (numbers and dates as values, text without case).",
+        f"columns compared: {len(names)}; numbers and dates compared as values, text without "
+        "case or extra spaces",
         comparison=comparison,
         warnings=warnings,
     )
-
-
-def _rows(n: int) -> str:
-    return "1 row has" if n == 1 else f"{n} rows have"
 
 
 def _label(row: list[str], indexes: list[int]) -> str:
@@ -959,7 +960,7 @@ def profile(p: ProfileRequest) -> TableResult:
         operation="profile",
         source=result.source,
         rows=result.rows,
-        method="Column types, statistics, missing values and duplicates of the whole table.",
+        method="Column types, statistics, missing values and duplicates of the whole table",
         profile=result,
         warnings=result.warnings,
     )

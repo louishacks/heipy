@@ -26,12 +26,12 @@ of each phase is in the git log and in the linked docs.
 
 - Skills: remaining candidates in [docs/showcase-skills.md](docs/showcase-skills.md),
   [docs/skill-categories.md](docs/skill-categories.md) and [docs/use-cases.md](docs/use-cases.md)
-  (PDF payslips, IBAN and bank lookup, calendar deadlines, commune in figures).
+  (IBAN and bank lookup, calendar deadlines, commune in figures).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
   (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
   statistics and payments onto the verification kit.
-- Playground: CSV column mapping by the person, browser tests in CI, a CPU time limit for PDF
-  parsing.
+- Playground: CSV column mapping by the person, browser tests in CI, a second upload for the
+  file comparison.
 - Live measures not yet made: placeholder answers, units check and "explain simply" with
   explanations on; pre-fill from PDFs with Apertus; re-run of the accounting set after its fixes.
 - Upkeep each January: payroll, pension, pillar 3a and family allowance tables for the new year
@@ -39,6 +39,14 @@ of each phase is in the git log and in the linked docs.
 - Open-source release (Phase 7); name checks (GitHub, domains, Swissreg).
 
 ## Done
+
+- **Files: Excel, CSV and PDF** ([docs/tables-and-documents.md](docs/tables-and-documents.md)):
+  `csv-data-analyzer` 0.2 answers questions about a CSV or Excel table with DuckDB (totals per
+  group and per month, quarter or year, filters, duplicates, comparison of two files), the
+  query built by Python and recomputed without DuckDB; `invoice-check` and `payslip-check`
+  recompute a PDF invoice (VAT rates in force, VAT, totals, UID, IBAN) or payslip (AHV/IV/EO,
+  ALV, net); Excel and PDF parsed in a time- and memory-limited worker (openpyxl,
+  pdfplumber), which also gives PDF parsing its CPU time limit.
 
 - **Routing after benchmark v2, round 2** ([docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md#round-2-routing-scope-and-data-cache)):
   the model picks among 5 skills chosen by a weighted word shortlist (reference skill
@@ -76,7 +84,7 @@ of each phase is in the git log and in the linked docs.
 - **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
-- **Skills**: 39 skills for work and payroll, family and pensions, housing, small companies and
+- **Skills**: 41 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
 - **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
   numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS

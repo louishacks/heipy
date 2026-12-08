@@ -89,7 +89,7 @@ def test_api_serves_the_language_asked() -> None:
     rt = Runtime(REGISTRY, default_registry(), None)
     c = TestClient(create_app(rt))
     cards = {x["name"]: x for x in c.get("/skills", params={"lang": "de"}).json()}
-    assert cards["swiss-vat"]["title"] == "Schweizer Mehrwertsteuer"
+    assert cards["swiss-vat"]["title"] == "Schweizer Mehrwertsteuer (MWST)"
     skill = c.get("/skills/swiss-payroll", params={"lang": "it"}).json()
     assert skill["card"]["title"] == "Salario svizzero"
     assert skill["forms"][0]["fields"][0]["label"] == "Salario lordo"
