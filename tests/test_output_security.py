@@ -85,6 +85,7 @@ def test_tampered_share_link_is_validated_and_not_explained() -> None:
     c = _client(model=True)
     opened = c.post("/share/open", json={"token": token})
     assert opened.status_code == 200, opened.text  # computed without calling the model
+    assert opened.json()["phrases"]["fr"]  # the link's reader gets the sentences in fr/de/it
     bad = share.encode("swiss-vat", {"operation": "add_vat", "amount": "x", "date": "2026-06-30"})
     assert c.post("/share/open", json={"token": bad}).status_code == 422
     path = share.encode("csv-data-analyzer", {"path": "../.env"})
