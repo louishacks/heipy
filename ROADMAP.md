@@ -13,7 +13,8 @@ of each phase is in the git log and in the linked docs.
   Lot 1 done: `swiss-annual-accounts` and `swiss-closing-review` read a Bexio, Abacus or other
   trial balance export (formats still to be checked on real exports). Lot 2 done:
   `swiss-closing-entries` (accruals, delcredere, tax provision), `swiss-profit-allocation`
-  (CO 672, withholding tax) and depreciation pro rata.
+  (CO 672, withholding tax) and depreciation pro rata. Lot 3 done: `swiss-vat-return` (ESTV
+  figures 200 to 510) and `swiss-vat-reconciliation` (books against returns, LTVA art. 72).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
   correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked

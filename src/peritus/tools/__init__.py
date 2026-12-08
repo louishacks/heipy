@@ -34,6 +34,7 @@ def default_registry() -> ToolRegistry:
         symbolic,
         tables,
         vat,
+        vatreturn,
         workdays,
     )
 
@@ -49,6 +50,7 @@ def default_registry() -> ToolRegistry:
     checks.register(registry)
     swiss.register(registry)
     vat.register(registry)
+    vatreturn.register(registry)
     payroll.register(registry)
     payments.register(registry)
     law.register(registry)

@@ -1821,3 +1821,72 @@
   extract: {year: 2026, gross: 15000, ahv_iv_eo: 795, alv: 135.85, net: 14069.15}
   expect: {all_ok: true, expected_alv: 135.85, alv_monthly_ceiling: 12350}
   answer: "The payslip is right: ALV CHF {expected_alv}."
+
+# ----------------------------------------------------------------- swiss-vat-return
+# Rates since 2024: 8.1 %, 2.6 %. 299 = 200 - 289; 479 = 400 + 405 + 410 - 415 - 420.
+- skill: swiss-vat-return
+  lang: fr
+  # 299 = 500,000 - 100,000; 8.1 % x 350,000 = 28,350; 2.6 % x 50,000 = 1,300; 399 = 29,650;
+  # 479 = 12,000 + 3,000 - 500 = 14,500; 500 = 15,150
+  query: "Décompte TVA du 1er trimestre 2026 : chiffre 200 = 500 000, exportations 80 000, rabais 20 000, taux normal 350 000, taux réduit 50 000, impôt préalable 12 000 sur matières et 3 000 sur investissements, correction 500. Montant à payer ?"
+  extract: {period_start: "2026-01-01", period_end: "2026-03-31", turnover: 500000, exempt: 80000, reductions: 20000, normal: 350000, reduced: 50000, input_materials: 12000, input_investments: 3000, input_corrections: 500}
+  expect: {result: 15150, taxable: 400000, tax_due: 29650, input_tax: 14500}
+  answer: "Le montant à payer est de CHF {result}."
+
+- skill: swiss-vat-return
+  lang: de
+  # 8.1 % x 200,000 = 16,200; Vorsteuer 4,000 + 1,200 = 5,200 -> 11,000
+  query: "MWST-Abrechnung 2. Quartal 2026: Umsatz 200'000 alles zum Normalsatz, Vorsteuer Material 4'000 und Investitionen 1'200. Zu bezahlender Betrag?"
+  extract: {period_start: "2026-04-01", period_end: "2026-06-30", turnover: 200000, normal: 200000, input_materials: 4000, input_investments: 1200}
+  expect: {result: 11000, tax_due: 16200}
+  answer: "Zu bezahlen sind CHF {result}."
+
+- skill: swiss-vat-return
+  lang: it
+  # amounts incl. VAT: 108,100 x 8.1/108.1 = 8,100; input tax 9,000 -> credit 900
+  query: "Rendiconto IVA 3° trimestre 2026: cifra d'affari 108'100 IVA inclusa, tutta all'aliquota normale, imposta precedente 9'000. Importo da pagare o saldo a favore?"
+  extract: {period_start: "2026-07-01", period_end: "2026-09-30", amounts_include_vat: true, turnover: 108100, normal: 108100, input_materials: 9000}
+  expect: {result: -900, credit: 900, tax_due: 8100}
+  answer: "Il saldo a favore è di CHF {credit}."
+
+- skill: swiss-vat-return
+  lang: en
+  # 8.1 % x 100,000 = 8,100; 3.8 % x 50,000 = 1,900; 399 = 10,000; input 2,500 -> 7,500
+  query: "VAT return for Q4 2026: turnover CHF 150,000, of which 100,000 at the normal rate and 50,000 at the accommodation rate; input tax on materials 2,500. Amount payable?"
+  extract: {period_start: "2026-10-01", period_end: "2026-12-31", turnover: 150000, normal: 100000, accommodation: 50000, input_materials: 2500}
+  expect: {result: 7500, tax_due: 10000}
+  answer: "The amount payable is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-vat-reconciliation
+# Year end 31.12.2026 + 180 days = 29.6.2027 (31 + 28 + 31 + 30 + 31 + 29).
+- skill: swiss-vat-reconciliation
+  lang: fr
+  # 240,000 + 260,000 + 250,000 + 245,000 = 995,000; 1,000,000 - 995,000 = 5,000
+  query: "Concordance TVA 2026 : chiffre d'affaires comptabilisé 1 000 000, chiffres d'affaires déclarés 240 000, 260 000, 250 000 et 245 000. Quel écart ?"
+  extract: {year_end: "2026-12-31", booked_turnover: 1000000, declared_turnover: [240000, 260000, 250000, 245000]}
+  expect: {result: 5000, differences: 1, comparisons.0.difference: 5000}
+  answer: "L'écart est de CHF {result}."
+
+- skill: swiss-vat-reconciliation
+  lang: de
+  # 19,440 + 21,060 + 20,250 + 19,845 = 80,595; 81,000 - 80,595 = 405
+  query: "MWST-Abstimmung 2026: verbuchte geschuldete MWST 81'000, deklarierte Steuer in den vier Abrechnungen 19'440, 21'060, 20'250 und 19'845. Differenz?"
+  extract: {year_end: "2026-12-31", booked_output_tax: 81000, declared_tax: [19440, 21060, 20250, 19845]}
+  expect: {result: 405, comparisons.0.declared: 80595}
+  answer: "Die Differenz beträgt CHF {result}."
+
+- skill: swiss-vat-reconciliation
+  lang: it
+  # 7,000 + 8,000 + 7,500 + 7,500 = 30,000: no difference
+  query: "Riconciliazione IVA 2026: imposta precedente contabilizzata 30'000, dichiarata nei rendiconti 7'000, 8'000, 7'500 e 7'500. Ci sono differenze?"
+  extract: {year_end: "2026-12-31", booked_input_tax: 30000, declared_input_tax: [7000, 8000, 7500, 7500]}
+  expect: {result: 0, differences: 0}
+  answer: "Nessuna differenza: CHF {result}."
+
+- skill: swiss-vat-reconciliation
+  lang: en
+  # 400,000 + 410,000 = 810,000; 812,000 - 810,000 = 2,000
+  query: "VAT reconciliation for the year ending 30 June 2026: booked turnover 812,000, the two semester returns declared 400,000 and 410,000. What is the difference?"
+  extract: {year_end: "2026-06-30", booked_turnover: 812000, declared_turnover: [400000, 410000]}
+  expect: {result: 2000, correction_deadline: "2026-12-27"}
+  answer: "The difference is CHF {result}."
