@@ -97,6 +97,9 @@ of each phase is in the git log and in the linked docs.
   sitemap, JSON-LD) with the skill's calculator, five life journeys (moving house, expecting a
   child, losing a job, retiring, starting a company) and an embeddable widget for partner sites
   ([docs/web-pages.md](docs/web-pages.md)).
+- **UX review, lot 1** (2026-12-08): confirmation card in plain words (only what to check),
+  advanced options folded, labelled headline figure, result keys and rates in the reader's
+  language, interface in the language of the question, "calculator" instead of "skill".
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).
 - **Security and privacy**: API keys, rate limits, size limits, strict headers, no retention by

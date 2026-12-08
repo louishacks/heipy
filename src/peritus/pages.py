@@ -436,10 +436,14 @@ def skill_page(
     if card.network:
         how.append(t(lang, "page.how_online"))
     how.append(t(lang, "page.how_sources"))
-    tags = (
-        f'<span class="tag">{_e(t(lang, "skill.online_data" if card.network else "skill.offline"))}</span>'
-        + (f' <span class="tag muted">v{_e(card.version)}</span>' if card.version else "")
-        + (" " + trust_badge(lang, card) if trust_badge(lang, card) else "")
+    # Only what tells the reader something: official data read online, community status.
+    tags = " ".join(
+        x
+        for x in (
+            f'<span class="tag">{_e(t(lang, "skill.online_data"))}</span>' if card.network else "",
+            trust_badge(lang, card),
+        )
+        if x
     )
     data = {
         "data-skill": name,
@@ -485,7 +489,7 @@ def skill_page(
   <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a> / {_e(category_label(lang, card.category))}</p>
   <h1>{_e(card.title)}</h1>
   <p class="lead">{_e(card.description)}</p>
-  <p class="tags">{tags}</p>
+  {f'<p class="tags">{tags}</p>' if tags else ""}
   {_trust_notice(lang, card)}
 </header>
 <div id="app" {attrs}>

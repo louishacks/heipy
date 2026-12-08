@@ -83,6 +83,24 @@ function humanize(name) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Result keys: a shared glossary (out.<key>) in each language, else the key made readable.
+function outLabel(key) {
+  const skill = state.skill && state.skill.card ? state.skill.card.name : "";
+  for (const k of [`out.${skill}.${key}`, `out.${key}`]) if (k in state.dict || k in state.fallback) return t(k);
+  return humanize(key);
+}
+
+// Rates are ratios in results (0.053): shown as percentages (5.3 %).
+const RATE_KEY = /(^|_)rate$|^cagr$/;
+
+function isRate(key, v) {
+  return typeof v === "number" && RATE_KEY.test(String(key)) && Math.abs(v) <= 1;
+}
+
+function fmtPercent(v) {
+  return `${fmtNumber(Number((v * 100).toPrecision(10)))} %`;
+}
+
 function categoryLabel(cat) {
   if (!cat) return t("category.other");
   const key = `category.${cat}`;
@@ -329,7 +347,7 @@ async function onAsk(event) {
   await withBusy(event.submitter || event.target.querySelector("button"), async () => {
     if (hasModel) {
       const draft = await api("/prefill", { json: { query } });
-      handleDraft(draft, query);
+      await handleDraft(draft, query);
     } else {
       const cards = await api(`/skills?q=${encodeURIComponent(query)}&lang=${state.lang}`);
       state.suggestions = { query, cards };
@@ -352,7 +370,7 @@ async function onHomeFile(event) {
   const label = document.querySelector("label[for=home-file]");
   await withBusy(label, async () => {
     const draft = await api("/prefill/document", { method: "POST", body: form });
-    handleDraft(draft, instruction);
+    await handleDraft(draft, instruction);
   }, (err) => {
     state.suggestions = { query: file.name, cards: [], error: err.message };
     refreshSuggestions();
@@ -360,7 +378,7 @@ async function onHomeFile(event) {
   event.target.value = "";
 }
 
-function handleDraft(draft, query) {
+async function handleDraft(draft, query) {
   if (draft.status === "no_match" || !draft.skill) {
     // The candidates are the router's shortlist, often the whole library: not shown.
     state.suggestions = { query, cards: [], reason: t("home.no_match") };
@@ -370,6 +388,16 @@ function handleDraft(draft, query) {
   }
   state.draft = draft;
   const op = draft.operation ? `?op=${encodeURIComponent(draft.operation)}` : "";
+  // Answer in the language of the question, unless the person chose a language.
+  if (draft.lang && draft.lang !== state.lang && LANGS.includes(draft.lang) && !localStorage.getItem(LANG_KEY)) {
+    await loadLanguage(draft.lang);
+    announce(t("lang.from_request"));
+    try {
+      state.skills = await api(`/skills?lang=${state.lang}`);
+    } catch {
+      /* keep the cards already shown */
+    }
+  }
   go(`#/skill/${encodeURIComponent(draft.skill)}${op}`);
 }
 
@@ -503,8 +531,7 @@ async function renderSkill(main, route) {
     h(
       "p",
       { class: "tags" },
-      card.network ? h("span", { class: "tag" }, t("skill.online_data")) : h("span", { class: "tag" }, t("skill.offline")),
-      card.version ? h("span", { class: "tag muted" }, `v${card.version}`) : null,
+      card.network ? h("span", { class: "tag" }, t("skill.online_data")) : null,
     ),
   );
 
@@ -544,7 +571,7 @@ async function renderSkill(main, route) {
   main.replaceChildren(
     PAGE ? "" : head,
     carriedNotice(form, values),
-    draft ? renderDraftCard(draft) : "",
+    draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : "",
     shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
       "section",
@@ -603,8 +630,38 @@ function rememberForJourney(values) {
 
 const ORIGIN_CLASS = { request: "ok", document: "ok", lexicon: "ok", default: "muted", model: "warn" };
 
-function renderDraftCard(draft) {
-  const ready = draft.status === "ready";
+// The form's own labels, in the page's language, for paths such as "sales/0/amount".
+function labelsOf(fields, paths) {
+  const labels = new Map();
+  const walk = (items, prefix) => {
+    for (const f of items || []) {
+      labels.set(prefix + f.name, f.label);
+      if (f.fields) walk(f.fields, `${prefix}${f.name}/`);
+    }
+  };
+  walk(fields, "");
+  const name = (p) => {
+    const parts = String(p).split("/").filter((x) => !/^\d+$/.test(x));
+    return labels.get(parts.join("/")) || labels.get(parts[0]) || humanize(parts[parts.length - 1] || p);
+  };
+  return [...new Set(paths.map(name))].join(", ");
+}
+
+// What the person must look at before computing; the rest of the doubts stay quiet.
+const TODO_KINDS = ["missing", "invalid", "unsupported", "low_confidence", "unused"];
+
+function todoText(d, form) {
+  const fields = labelsOf(form.fields, d.fields || []);
+  if (d.kind === "unused") return t("draft.todo.unused", { numbers: (d.numbers || []).map(fmtNumber).join(", ") || "?" });
+  if (d.kind === "low_confidence") return t("draft.todo.low_confidence");
+  return fields ? t(`draft.todo.${d.kind}`, { fields }) : t(`doubt.${d.kind}`);
+}
+
+function renderDraftCard(draft, form, advanced) {
+  const doubts = draft.doubts || [];
+  const todo = doubts.filter((d) => TODO_KINDS.includes(d.kind));
+  const repaired = doubts.filter((d) => d.kind === "repaired").flatMap((d) => d.fields || []);
+  const ready = !todo.length;
   const source = draft.document ? t("draft.from_document", { name: draft.document.name }) : draft.query ? t("draft.from_text", { text: draft.query }) : "";
   return h(
     "section",
@@ -612,21 +669,9 @@ function renderDraftCard(draft) {
     h("h2", { id: "draft-title" }, ready ? t("draft.ready_title") : t("draft.review_title")),
     source ? h("p", { class: "draft-source" }, source) : null,
     h("p", {}, ready ? t("draft.ready_text") : t("draft.review_text")),
-    draft.doubts && draft.doubts.length
-      ? h(
-          "ul",
-          { class: "doubts" },
-          draft.doubts.map((d) =>
-            h(
-              "li",
-              {},
-              h("strong", {}, t(`doubt.${d.kind}`)),
-              d.fields && d.fields.length ? ` (${d.fields.map(humanize).join(", ")})` : "",
-              d.message ? h("span", { class: "hint" }, " ", d.message) : null,
-            ),
-          ),
-        )
-      : null,
+    todo.length ? h("ul", { class: "doubts" }, todo.map((d) => h("li", {}, todoText(d, form)))) : null,
+    repaired.length ? h("p", { class: "hint" }, t("draft.understood", { fields: labelsOf(form.fields, repaired) })) : null,
+    advanced ? h("p", { class: "hint" }, t("draft.defaults")) : null,
     h("p", { class: "draft-actions" }, h("button", { type: "button", class: "link-button", onclick: () => { state.draft = null; render(); } }, t("draft.discard"))),
   );
 }
@@ -639,11 +684,11 @@ function provenanceFor(draft, path) {
 function doubted(draft, path) {
   if (!draft || !draft.doubts) return false;
   // Defaults are listed in the card but not highlighted: they are often right.
-  return draft.doubts.some((d) => d.kind !== "defaults" && (d.fields || []).some((f) => f === path || f.startsWith(`${path}/`)));
+  return draft.doubts.some((d) => TODO_KINDS.includes(d.kind) && (d.fields || []).some((f) => f === path || f.startsWith(`${path}/`)));
 }
 
 function provenanceBadge(src) {
-  if (!src) return null;
+  if (!src || src.origin === "default") return null; // defaults are the usual case: no badge
   let text = t(`origin.${src.origin}`);
   if (src.evidence) text += `${t("punct.colon")}${t("punct.quote", { text: src.evidence })}`;
   if (src.location) text += ` (${src.location})`;
@@ -660,9 +705,40 @@ function fieldId(path) {
   return `f-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
+// Optional numbers, dates and lists that nobody filled in are folded under "Advanced
+// options", when there are enough of them to crowd the form. Choices stay visible.
+const FOLDABLE = new Set(["number", "integer", "date", "string", "text_list", "number_list"]);
+
+function filled(v) {
+  return v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
+}
+
+function advancedFields(form, values, draft) {
+  const fromDraft = (name) => {
+    const src = provenanceFor(draft, name);
+    return src && src.origin !== "default";
+  };
+  const fold = form.fields.filter((f) => !f.required && FOLDABLE.has(f.type) && !fromDraft(f.name) && !(filled(values[f.name]) && !draft));
+  return form.fields.length > 4 && fold.length >= 3 ? fold : [];
+}
+
 function buildForm(form, values, draft, options = {}) {
   const errorSummary = h("div", { class: "error-summary", id: "error-summary", tabindex: "-1", hidden: true });
-  const body = h("div", { class: "fields" }, form.fields.map((f) => renderField(f, values[f.name], f.name, draft)));
+  const advanced = new Set(advancedFields(form, values, draft));
+  const main = form.fields.filter((f) => !advanced.has(f));
+  const body = h(
+    "div",
+    { class: "fields" },
+    main.map((f) => renderField(f, values[f.name], f.name, draft)),
+    advanced.size
+      ? h(
+          "details",
+          { class: "advanced" },
+          h("summary", {}, t("form.advanced", { n: advanced.size })),
+          h("div", { class: "fields" }, [...advanced].map((f) => renderField(f, values[f.name], f.name, draft))),
+        )
+      : null,
+  );
   const submit = h("button", { type: "submit", class: "primary" }, options.submitLabel || t("form.compute"));
   const el = h(
     "form",
@@ -909,6 +985,8 @@ function showErrors(formEl, errors) {
   for (const e of errors) {
     const target = findFieldForPath(formEl, e.path);
     if (target) {
+      const fold = target.wrap.closest("details");
+      if (fold) fold.open = true;
       const errEl = target.wrap.querySelector(":scope > .field-error");
       if (errEl) {
         errEl.hidden = false;
@@ -1043,10 +1121,12 @@ function renderDocumentFill(card, form) {
 function renderValue(v, depth = 0, key = "") {
   if (v === null || v === undefined) return h("span", { class: "muted" }, "—");
   if (typeof v === "number" && /year/i.test(key) && Number.isInteger(v)) return String(v);
+  if (isRate(key, v)) return h("span", { class: "num" }, fmtPercent(v));
   if (typeof v === "number") return h("span", { class: "num" }, fmtNumber(v));
   if (typeof v === "boolean") return t(v ? "common.yes" : "common.no");
   if (typeof v === "string") {
     if (isWebUrl(v)) return h("a", { href: v, rel: "noopener noreferrer", target: "_blank" }, v);
+    if (ISO_DATE.test(v)) return fmtDate(v);
     return v;
   }
   if (Array.isArray(v)) {
@@ -1060,21 +1140,45 @@ function renderValue(v, depth = 0, key = "") {
       return h(
         "div",
         { class: "table-scroll" },
-        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, humanize(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
+        h("table", { class: "data" }, h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col" }, outLabel(c))))), h("tbody", {}, v.slice(0, 500).map((row) => h("tr", {}, cols.map((c) => h("td", {}, depth > 3 ? JSON.stringify(row[c]) : renderValue(row[c], depth + 1, c))))))),
       );
     }
     return h("pre", {}, JSON.stringify(v, null, 2));
   }
   if (depth > 4) return h("pre", {}, JSON.stringify(v, null, 2));
-  return h("dl", { class: "kv" }, Object.entries(v).map(([k, x]) => [h("dt", {}, humanize(k)), h("dd", {}, renderValue(x, depth + 1, k))]));
+  // Machine copies of a value (end_yyyymmdd) are for programs, not for the reader.
+  return h("dl", { class: "kv" }, Object.entries(v).filter(([k]) => !/_yyyymmdd$/.test(k)).map(([k, x]) => [h("dt", {}, outLabel(k)), h("dd", {}, renderValue(x, depth + 1, /(^|_)rates(_|$)/.test(key) ? `${k}_rate` : k))]));
+}
+
+// The key that holds the same value as `result` names the headline ("net_per_salary").
+function resultKey(data) {
+  // The last match: results list intermediate values first and the final one last.
+  const same = (v) => v === data.result && v !== null && v !== undefined;
+  const top = Object.entries(data).filter(([k, v]) => !HEADLINE_KEYS.has(k) && same(v));
+  if (top.length) return top[top.length - 1][0];
+  const details = Object.entries(data.details && typeof data.details === "object" ? data.details : {}).filter(([, v]) => same(v));
+  return details.length ? details[details.length - 1][0] : null;
 }
 
 function headlineOf(data) {
   if (!data || typeof data !== "object") return null;
-  if (data.display || typeof data.result === "number") {
-    return { value: data.display || `${fmtNumber(data.result)}${data.unit ? " " + data.unit : ""}`, label: data.headline || null };
+  if (!data.display && typeof data.result !== "number") return null;
+  const key = resultKey(data);
+  const r = data.result;
+  let value = null;
+  if (typeof r === "number") {
+    if (data.unit === "ratio" || isRate(key, r)) value = fmtPercent(r);
+    else if (data.unit === "CHF") value = `CHF ${fmtNumber(r)}`;
+    else value = `${fmtNumber(r)}${data.unit ? " " + data.unit : ""}`;
+  } else if (typeof r === "string" && ISO_DATE.test(r)) {
+    value = fmtDate(r);
   }
-  return null;
+  // A sentence written by Python is English: other languages show the figure and its label.
+  const display = typeof data.display === "string" ? data.display : null;
+  const sentence = display && /[a-z]{3,}/i.test(display.replace(/\b(CHF|EUR|USD)\b/g, ""));
+  if (display && (!sentence || state.lang === "en" || value === null)) value = display;
+  const label = key ? outLabel(key) : state.lang === "en" ? data.headline || null : null;
+  return { value, label };
 }
 
 function renderResult(res) {
@@ -1091,7 +1195,7 @@ function renderResult(res) {
     h("div", { class: "print-only print-head" }, h("strong", {}, "Peritus"), ` · ${state.skill.card.title} · ${fmtDate(res.at)}`),
     h("h2", { id: "result-title", tabindex: "-1" }, ok ? t("result.title") : t("result.failed")),
     !ok && r.error ? h("p", { class: "notice error" }, r.error.message || JSON.stringify(r.error)) : null,
-    headline ? h("div", { class: "headline" }, h("span", { class: "big" }, headline.value), headline.label ? h("span", { class: "headline-label" }, headline.label) : null) : null,
+    headline ? h("div", { class: "headline" }, headline.label ? h("span", { class: "headline-label" }, headline.label) : null, h("span", { class: "big" }, headline.value)) : null,
     verify ? renderVerify(verify) : null,
     r.answer ? h("div", { class: "answer" }, h("h3", {}, t("result.explanation")), h("p", { class: "label generated" }, t("kind.generated_note")), h("p", {}, r.answer)) : null,
     rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
@@ -1393,7 +1497,7 @@ function toDisplay(form, values) {
 }
 
 function renderVerify(v) {
-  if (v.consistent === true) return h("p", { class: "verify ok" }, "✓ ", t("result.verified"), v.method ? h("span", { class: "hint" }, ` (${v.method})`) : null);
+  if (v.consistent === true) return h("p", { class: "verify ok" }, "✓ ", t("result.verified"), v.method && state.lang === "en" ? h("span", { class: "hint" }, ` (${v.method})`) : null);
   if (v.consistent === false) return h("p", { class: "verify warn" }, "⚠ ", t("result.not_verified"));
   return null;
 }
@@ -1401,12 +1505,27 @@ function renderVerify(v) {
 function renderInputs(res) {
   const edits = res.edits;
   const changed = Array.isArray(edits) ? edits.filter((p) => p !== "operation") : [];
+  const fields = (res.form && res.form.fields) || [];
+  const byName = new Map(fields.map((f) => [f.name, f]));
+  const shown = (k, v) => {
+    const f = byName.get(k);
+    if (f && f.choice_labels && v !== null && typeof v !== "object" && f.choice_labels[String(v)]) return f.choice_labels[String(v)];
+    if (f && f.display === "percent" && typeof v === "number") return fmtPercent(v);
+    return renderValue(v, 1, k);
+  };
+  const entries = Object.entries(res.inputs || {}).filter(([k]) => k !== "operation");
+  // A value left at its default was not changed by the person, even if the draft omitted it.
+  const atDefault = (p) => {
+    const f = byName.get(p);
+    return f && f.default !== undefined && f.default !== null && String(res.inputs[p]) === String(f.default);
+  };
+  const edited = changed.filter((p) => !atDefault(p));
   return h(
     "div",
     { class: "inputs" },
     h("h3", {}, t("result.inputs")),
-    renderValue(Object.fromEntries(Object.entries(res.inputs || {}).filter(([k]) => k !== "operation"))),
-    changed.length ? h("p", { class: "hint" }, t("result.edited", { fields: changed.map(humanize).join(", ") })) : null,
+    h("dl", { class: "kv" }, entries.map(([k, v]) => [h("dt", {}, byName.has(k) ? byName.get(k).label : outLabel(k)), h("dd", {}, shown(k, v))])),
+    edited.length ? h("p", { class: "hint" }, t("result.edited", { fields: labelsOf(fields, edited) })) : null,
   );
 }
 

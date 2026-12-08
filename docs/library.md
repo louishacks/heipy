@@ -51,7 +51,10 @@ Doubts list what deserves a second look; a draft with any doubt has status `revi
 `repaired` (Python corrected the extraction), `retried`, `low_confidence`. This follows
 the decision of 2026-12-07 to show the confirmation card only when routing had a doubt;
 defaults count as a doubt, so a skill with many optional settings (payroll) will often ask
-for review. `prefill.edits(proposed, confirmed)` lists the fields the person changed.
+for review. The Playground shows only the doubts the person must act on (missing, invalid,
+unsupported, unused, low confidence) and words them itself; `message` stays English for API
+clients, and `unused` doubts carry their `numbers`. `prefill.edits(proposed, confirmed)` lists
+the fields the person changed.
 
 ## 3. Documents (`peritus.documents`)
 

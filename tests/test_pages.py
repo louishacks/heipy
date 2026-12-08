@@ -71,6 +71,8 @@ def test_skill_page_is_translated_and_explains_how_it_computes() -> None:
     assert "Kanton" in html  # the field list, in German
     assert pages.t("de", "page.how_verified") in html  # it has an independent recomputation
     assert pages.t("de", "page.how_online") not in html  # no network
+    # Nothing for developers in the page's head: no version, no "computed on the server".
+    assert f"v{skill.version}" not in html and pages.t("de", "skill.offline") not in html
 
 
 def test_hidden_inputs_are_not_listed() -> None:

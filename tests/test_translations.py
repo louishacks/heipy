@@ -77,6 +77,10 @@ def test_localized_form_changes_text_only() -> None:
         "reduced": "Taux réduit",
         "accommodation": "Taux spécial (hébergement)",
     }
+    # A description with no translation is left out rather than shown in English.
+    english = {f.name: f.description for f in original.fields}
+    for f in fr.fields:
+        assert f.description is None or f.description != english[f.name], f.name
     assert localize_form(vat, original, None) == original
     assert localize_form(vat, original, "rm") == original  # untranslated: unchanged
 

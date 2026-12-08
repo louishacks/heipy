@@ -356,8 +356,8 @@ def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:
             update: dict[str, Any] = {}
             if t.label:
                 update["label"] = t.label
-            if t.description:
-                update["description"] = t.description
+            # An English description in a translated form is left out, like the form's own.
+            update["description"] = t.description or None
             if f.choices:
                 labels = {str(c): tr.choices[str(c)] for c in f.choices if str(c) in tr.choices}
                 kind = skill.spec.territory.get(path)

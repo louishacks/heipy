@@ -170,7 +170,8 @@ fr:
 ```
 
 Top keys are languages (`fr`, `de`, `it`, `en`). A field is looked up by its path, then by
-its name. Quote a description that contains a comma or a colon. The tests
+its name. Quote a description that contains a comma or a colon. A field description with no
+translation is left out in that language rather than shown in English. The tests
 (`tests/test_translations.py`) fail when a key names a field, operation or choice that the skill
 does not have, or when a language leaves out the title, a field or an operation.
 

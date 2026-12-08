@@ -53,6 +53,7 @@ async def test_clean_request_is_ready_and_runs_nothing() -> None:
     assert draft.display["annual_rate"] == 5.0 and draft.values["annual_rate"] == 0.05
     assert len(model.requests) == 2  # select + extract, no explanation, no tool call
     assert draft.form is not None and draft.form.operation == "compound_interest"
+    assert draft.lang == "fr"  # the Playground answers in the language of the request
 
 
 async def test_value_without_evidence_is_flagged() -> None:

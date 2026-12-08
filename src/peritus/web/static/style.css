@@ -163,6 +163,9 @@ input[type=checkbox], input[type=radio] { width: 1.15rem; height: 1.15rem; accen
 .op { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .8rem; cursor: pointer; min-height: 44px; }
 .op:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem 1.25rem; }
+.advanced { grid-column: 1 / -1; border-top: 1px solid var(--line, #ddd); padding-top: .75rem; }
+.advanced > summary { cursor: pointer; font-weight: 600; padding: .35rem 0; }
+.advanced > .fields { margin-top: .75rem; }
 .field { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
 .field > label, legend { font-weight: 600; }
 .field .hint { font-size: .85rem; }
