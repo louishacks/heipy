@@ -102,7 +102,7 @@ CATALOG: tuple[Unit, ...] = (
        "Quadratzentimeter", "centimetro quadrato", "centimetri quadrati"),
     _u("ha", "area", "hectare", 10**4, "hectare", "hectares", "Hektar", "ettaro", "ettari"),
     _u("a", "area", "are", 100, "are", "ares", "Ar", "ara"),
-    _u("acre", "area", "acre", 4840 * (3 * FOOT) ** 2, "acres", "Acre", "acro", "acri"),
+    _u("acre", "area", "intl_acre", 4840 * (3 * FOOT) ** 2, "acres", "Acre", "acro", "acri"),
     _u("ft2", "area", "foot**2", FOOT**2, "sq ft", "sqft", "square foot", "square feet",
        "pied carré", "pieds carrés", "Quadratfuss", "piede quadrato", "piedi quadrati"),
     # volume
@@ -279,6 +279,8 @@ def registry() -> Any:
 
     ureg: Any = pint.UnitRegistry(non_int_type=Fraction)
     ureg.define("hundred_km = 100 * kilometer")
+    # Pint 0.25 (Python 3.11) reads "acre" as the US survey acre, 0.26 as the international one
+    ureg.define("intl_acre = 4840 * yard ** 2")
     ureg.define("metric_tablespoon = 15 * milliliter")
     ureg.define("metric_teaspoon = 5 * milliliter")
     return ureg
