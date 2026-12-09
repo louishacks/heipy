@@ -91,7 +91,11 @@ class OfficialApi:
 
 
 APIS: dict[str, OfficialApi] = {
-    a.name: a for a in (OfficialApi(name="snb_api", base_url="https://data.snb.ch/api"),)
+    a.name: a
+    for a in (
+        OfficialApi(name="snb_api", base_url="https://data.snb.ch/api"),
+        OfficialApi(name="ecb_api", base_url="https://data-api.ecb.europa.eu/service"),
+    )
 }
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 HTTP_TIMEOUT_S = 30.0

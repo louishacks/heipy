@@ -9,8 +9,9 @@ since 2025-11-21: structured addresses only). Check digits come from `python-std
 
 from __future__ import annotations
 
+import datetime as dt
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from iso3166 import countries
 from pydantic import BaseModel, ConfigDict, Field, RootModel
@@ -242,7 +243,15 @@ def check(req: CheckInput) -> QrBillResult:
 
 
 def _payload(req: CheckInput, account: str, ref: str) -> str:
+    payload: str = qr_bill(req).qr_data()
+    return payload
+
+
+def qr_bill(req: CheckInput, language: str = "en") -> Any:
+    """The `qrbill.QRBill` of valid data (its payload, or its payment part as SVG)."""
     from qrbill import QRBill  # imported here: only needed for valid data
+
+    account, ref = _compact(req.account), _compact(req.reference)
 
     def addr(a: Address) -> dict[str, str]:
         return {
@@ -263,11 +272,11 @@ def _payload(req: CheckInput, account: str, ref: str) -> str:
             debtor=addr(req.debtor) if req.debtor else None,
             reference_number=ref or None,
             additional_information=req.message,
+            language=language,
         )
     except ValueError as exc:  # should not happen after the checks above
         raise ToolError(f"QR-bill payload could not be built: {exc}") from exc
-    payload: str = bill.qr_data()
-    return payload
+    return bill
 
 
 def create_reference(req: ReferenceInput) -> QrBillResult:
@@ -307,6 +316,112 @@ def create_reference(req: ReferenceInput) -> QrBillResult:
 def process(params: ProcessInput) -> QrBillResult:
     req = params.root
     return check(req) if isinstance(req, CheckInput) else create_reference(req)
+
+
+# --------------------------------------------------------------------------- reading
+
+
+class BillingInfo(BaseModel):
+    """Swico S1 billing information of a QR-bill (`//S1/10/...`), the tags Heipy reads."""
+
+    invoice_number: str | None = None
+    invoice_date: dt.date | None = None
+    uid: str | None = Field(default=None, description="CHE-123.456.789, from tag 30.")
+    vat_rates: str | None = Field(default=None, description="Tag 32 as written: rate[:net];...")
+    conditions: str | None = Field(default=None, description="Tag 40 as written.")
+
+
+class ReadQrBill(BaseModel):
+    """What the Swiss QR Code of a bill says, field by field."""
+
+    account: str
+    creditor: Address
+    amount: float | None
+    currency: str
+    debtor: Address | None
+    reference_type: str
+    reference: str
+    message: str
+    billing: str = Field(description="Billing information as written (e.g. //S1/10/...).")
+    billing_info: BillingInfo | None = None
+
+
+def _read_address(kind: str, f: list[str]) -> Address | None:
+    name, a, b, pcode, town, country = f
+    if not name:
+        return None
+    if kind == "K":  # combined lines (no longer allowed since 2025-11-21, still read)
+        pcode, _, town = b.partition(" ")
+        return Address(name=name, street=a, postal_code=pcode, town=town, country=country)
+    return Address(
+        name=name, street=a, building_number=b, postal_code=pcode, town=town, country=country
+    )
+
+
+def _billing_info(text: str) -> BillingInfo | None:
+    if not text.startswith("//S1/"):
+        return None
+    parts = re.split(r"(?<!\\)/", text[5:])
+    tags = dict(zip(parts[0::2], (p.replace("\\/", "/") for p in parts[1::2]), strict=False))
+    date = None
+    if re.fullmatch(r"\d{6}", tags.get("11", "")):
+        y, m, d = tags["11"][:2], tags["11"][2:4], tags["11"][4:]
+        try:
+            date = dt.date(2000 + int(y), int(m), int(d))
+        except ValueError:
+            date = None
+    uid = tags.get("30")
+    if uid and re.fullmatch(r"\d{9}", uid):
+        uid = f"CHE-{uid[:3]}.{uid[3:6]}.{uid[6:]}"
+    return BillingInfo(
+        invoice_number=tags.get("10"),
+        invoice_date=date,
+        uid=uid,
+        vat_rates=tags.get("32"),
+        conditions=tags.get("40"),
+    )
+
+
+def read_payload(text: str) -> ReadQrBill:
+    """Fields of a Swiss QR Code payload (Swiss Implementation Guidelines, version 2.x)."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if len(lines) < 31 or lines[0] != "SPC" or not lines[1].startswith("02"):
+        raise ToolError("Not a Swiss QR Code (SPC, version 2)")
+    if lines[30] != "EPD":
+        raise ToolError("Swiss QR Code without its EPD trailer")
+    creditor = _read_address(lines[4], lines[5:11])
+    if creditor is None:
+        raise ToolError("Swiss QR Code without creditor")
+    try:
+        amount = float(lines[18]) if lines[18] else None
+    except ValueError:
+        raise ToolError(f"Swiss QR Code amount {lines[18]!r} is not a number") from None
+    billing = lines[31] if len(lines) > 31 else ""
+    return ReadQrBill(
+        account=lines[3],
+        creditor=creditor,
+        amount=amount,
+        currency=lines[19],
+        debtor=_read_address(lines[20], lines[21:27]),
+        reference_type=lines[27],
+        reference=lines[28],
+        message=lines[29],
+        billing=billing,
+        billing_info=_billing_info(billing),
+    )
+
+
+def as_check_input(bill: ReadQrBill) -> CheckInput:
+    return CheckInput(
+        operation="check",
+        account=bill.account,
+        creditor=bill.creditor,
+        amount=bill.amount,
+        currency=bill.currency,
+        debtor=bill.debtor,
+        reference=bill.reference,
+        message=bill.message,
+    )
 
 
 # --------------------------------------------------------------------------- verification

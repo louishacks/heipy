@@ -344,6 +344,40 @@
   expect: {end_value: 1.06811}
   answer: "In 2015 one euro cost CHF {end_value} on average."
 
+# ----------------------------------------------------------------- chf-daily-rate
+# Expected: ECB reference rates recorded on 2026-12-09. CHF per unit = CHF/EUR / CUR/EUR.
+- skill: chf-daily-rate
+  lang: fr
+  # 2026-12-08: 0.9278 / 1.0846 = 0.8554306; 250 x 0.8554306 = 213.86
+  query: "Combien valent 250 dollars américains en francs au cours du 8 décembre 2026 ?"
+  extract: {currency: USD, date: "2026-12-08", amount: 250, direction: to_chf}
+  expect: {chf_per_unit: 0.855431, converted: 213.86, rate_date: "2026-12-08"}
+  answer: "Au cours du 8 décembre 2026 (1 USD = CHF {chf_per_unit}), 250 dollars valent CHF {converted}."
+
+- skill: chf-daily-rate
+  lang: de
+  # Sunday: no ECB rate, Friday 2026-12-04 is used: 0.9223 CHF per EUR
+  query: "Wie stand der Euro am Sonntag, 6. Dezember 2026, in Franken?"
+  extract: {currency: EUR, date: "2026-12-06"}
+  expect: {chf_per_unit: 0.9223, rate_date: "2026-12-04"}
+  answer: "Am Sonntag gibt es keinen EZB-Kurs; am Freitag davor kostete ein Euro CHF {chf_per_unit}."
+
+- skill: chf-daily-rate
+  lang: it
+  # 2026-12-08: 0.9278 / 0.8349 = 1.1112708; 1000 / 1.1112708 = 899.87 GBP
+  query: "Quante sterline ottengo per 1'000 franchi al cambio dell'8 dicembre 2026?"
+  extract: {currency: GBP, date: "2026-12-08", amount: 1000, direction: from_chf}
+  expect: {chf_per_unit: 1.11127, converted: 899.87}
+  answer: "Con il cambio dell'8 dicembre 2026, 1'000 franchi valgono {converted} sterline."
+
+- skill: chf-daily-rate
+  lang: en
+  # 2026-12-08: 0.9278 / 174.25 = 0.00532453; 10,000 x 0.00532453 = 53.25
+  query: "How many Swiss francs is 10,000 yen at the exchange rate of 8 December 2026?"
+  extract: {currency: JPY, date: "2026-12-08", amount: 10000, direction: to_chf}
+  expect: {chf_per_unit: 0.00532453, converted: 53.25}
+  answer: "At the rate of 8 December 2026, 10,000 yen are CHF {converted}."
+
 # ----------------------------------------------------------------- swiss-law-lookup
 - skill: swiss-law-lookup
   lang: fr

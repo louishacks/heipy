@@ -18,6 +18,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     GET  /letters                      letter templates and their input schemas
     POST /letters/render               a Letter (from a skill) -> PDF
     POST /letters/{template}           template values -> PDF (?format=json: letter + notes)
+    POST /qr-bill/pdf                  QR-bill data (+ invoice header) -> A4 PDF with payment part
     POST /calendar                     deadlines -> .ics file
     GET  /community/example            a complete community skill draft (Skill Creator)
     POST /community/check              community skill draft -> problems, tests, GitHub links
@@ -65,11 +66,12 @@ from heipy import (
     pages,
     phrases,
     prefill,
+    qr_pdf,
     scoreboard,
     share,
 )
 from heipy.config import load_env
-from heipy.errors import HeipyError, InputValidationError, SkillNotFoundError
+from heipy.errors import HeipyError, InputValidationError, SkillNotFoundError, ToolError
 from heipy.runtime import Runtime
 from heipy.security import Limiter, SecurityMiddleware, SecuritySettings, privacy_info
 from heipy.skills import Skill
@@ -433,6 +435,20 @@ def create_app(
             check = letters.check(out.letter)
             return {**_dump(out), "check": _dump(check)}
         return pdf_response(out.letter, template)
+
+    # ------------------------------------------------------------- QR-bill PDF
+
+    @api.post("/qr-bill/pdf")
+    def qr_bill_pdf(req: qr_pdf.QrPdfRequest) -> Response:
+        try:
+            pdf = qr_pdf.render(req)
+        except ToolError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(
+            pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="qr-bill.pdf"'},
+        )
 
     # ------------------------------------------------------------- calendar
 

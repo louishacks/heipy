@@ -1,0 +1,79 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "currency": {
+      "description": "Foreign currency, ISO code (EUR, USD, GBP...).",
+      "enum": [
+        "EUR",
+        "USD",
+        "GBP",
+        "JPY",
+        "CNY",
+        "CAD",
+        "AUD",
+        "NZD",
+        "SEK",
+        "NOK",
+        "DKK",
+        "PLN",
+        "CZK",
+        "HUF",
+        "RON",
+        "BGN",
+        "TRY",
+        "ISK",
+        "BRL",
+        "MXN",
+        "INR",
+        "IDR",
+        "ILS",
+        "KRW",
+        "MYR",
+        "PHP",
+        "SGD",
+        "THB",
+        "HKD",
+        "ZAR"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "date": {
+      "description": "Day of the rate (the last working day before, if none).",
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Amount to convert, in `direction`.",
+      "title": "Amount"
+    },
+    "direction": {
+      "default": "to_chf",
+      "description": "to_chf: amount in the foreign currency; from_chf: in CHF.",
+      "enum": [
+        "to_chf",
+        "from_chf"
+      ],
+      "title": "Direction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "currency",
+    "date"
+  ],
+  "title": "DailyRateInput",
+  "type": "object"
+}

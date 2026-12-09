@@ -63,8 +63,10 @@ to 10 MB. CSV is read by Python (delimiter sniffing, Swiss numbers). Excel and P
 parsed in a worker process with a time limit and a memory cap (`heipy.readers`): an Excel
 sheet becomes a header and rows from the values Excel saved (openpyxl, extra `tables`;
 formulas are not computed, macros not read), a PDF its text layer and ruled tables
-(pdfplumber, extra `documents`). A PDF without text (a scan) is refused because there is no
-OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
+(pdfplumber, extra `documents`). The first three pages are also rendered (pypdfium2) and
+scanned for a Swiss QR Code (zxing-cpp), so a QR-bill fills `invoice-check` without a model:
+payload, amount, IBAN and, from Swico billing information, invoice date and UID. A PDF
+without text and without a Swiss QR Code (a scan) is refused because there is no OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
 
 1. Without a skill, the model chooses one from the instruction and the first 2,000
    characters of the document.
