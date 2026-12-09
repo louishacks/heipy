@@ -42,7 +42,7 @@ def test_home_has_eight_sections_in_order() -> None:
     # The question box sends to the Playground, which asks it in the page's language.
     assert '<form class="ask" action="/" method="get">' in html
     assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
-    assert "L&#x27;IA 200 % suisse" in html
+    assert pages._e(pages.t("fr", "land.title")) in html and "200\u00a0%" in pages.t("fr", "land.title")
     for name in landing.EXAMPLES:
         assert f'href="/fr/skills/{name}"' in html
     for name in landing.COMMITMENT_NAMES.values():
