@@ -123,3 +123,14 @@ invoices it had sent to the payroll and VAT calculators. The second selection is
 without the model: only candidates the shortlist ranked above the chosen skill are tried,
 best first, and the best-ranked skill never gives way (in all these tasks the reference
 skill is ranked first). Physics also reads quantity names ("distance", "time").
+
+## Re-run 3 (2026-12-09)
+
+Commit f410b92, 8 tasks, CHF 0.37 (Claude 0.33, Apertus 0.04). Claude 5 of 5 fixed (payslips
+and invoices now reach the check skills), Apertus 1 of 3 (`ns-phys-01`). Combined with the
+earlier runs: Claude with Heipy 114/114 and 49/49, Apertus with Heipy 107/114 and 44/49.
+Total spent on this benchmark: CHF 9.23.
+
+`ns-vatr-02` and `ns-vatr-03` now reach `swiss-vat-return` but Apertus leaves the rate split
+or the input tax out. Since then, words such as "der Rest zum Normalsatz" or "tutta
+all'aliquota ridotta" set `rest_at` by lexicon, so Python fills the split itself.

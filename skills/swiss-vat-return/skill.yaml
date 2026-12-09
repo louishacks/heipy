@@ -41,3 +41,15 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# "The rest at the normal rate", "all at the reduced rate": the turnover not split by rate
+# goes to that rate, computed by Python (rest_at).
+lexicon:
+  - {field: rest_at, value: normal, source: "words for the rest at one rate",
+     terms: [Rest zum Normalsatz, alles zum Normalsatz, reste au taux normal, tout au taux normal,
+             resto all'aliquota normale, tutta all'aliquota normale, rest at the normal rate,
+             rest at the standard rate, all at the normal rate, all at the standard rate]}
+  - {field: rest_at, value: reduced, source: "words for the rest at one rate",
+     terms: [Rest zum reduzierten Satz, alles zum reduzierten Satz, reste au taux réduit,
+             tout au taux réduit, resto all'aliquota ridotta, tutta all'aliquota ridotta,
+             rest at the reduced rate, all at the reduced rate]}
