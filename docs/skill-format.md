@@ -123,10 +123,11 @@ like schema defaults (defaults of fields inside lists count too). `sentences_onl
 skill that takes a few figures from a sentence (`swiss-capital-loss`) away from requests
 with a pasted export, which another skill reads whole (`swiss-closing-review`).
 
-When the chosen skill leaves values of the request unused, the router asks once more among
-the other candidates, telling the model which values were left; another skill is kept only
-if it uses every value and finds every value in the request (a payslip to check first sent
-to the payroll calculator).
+When the chosen skill leaves values of the request unused and the shortlist ranked other
+candidates above it, the router extracts inputs for those (best first, at most two) without
+another selection; one is kept only if it uses every value and finds every value in the
+request (a payslip to check first sent to the payroll calculator). The best-ranked skill
+never gives way: its unused values lead to a clarification.
 
 ### What the router checks
 

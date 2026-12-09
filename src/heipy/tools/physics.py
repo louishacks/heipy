@@ -270,8 +270,18 @@ def _letter(f: Formula, name: str) -> str:
     alias = LETTER_ALIASES.get(name)
     if alias in f.variables:
         return alias
-    by_name = [v for v, d in f.dimensions.items() if d.lower() == name.strip().lower()]
+    word = name.strip().lower()
+    dimension = QUANTITY_WORDS.get(word, word)
+    by_name = [v for v, d in f.dimensions.items() if d == dimension]
     return by_name[0] if len(by_name) == 1 else name
+
+
+# Quantity names a request or a model may use for a dimension of the formulas.
+QUANTITY_WORDS = {
+    "distance": "length", "height": "length", "displacement": "length", "duration": "time",
+    "velocity": "speed", "weight": "force", "work": "energy", "heat": "energy",
+    "temperature_change": "temperature_difference",
+}  # fmt: skip
 
 
 # Letters other textbooks use for the same quantity.

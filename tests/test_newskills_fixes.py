@@ -168,3 +168,41 @@ def test_more_fixes_after_the_rerun() -> None:
     tb = "Konto;Bezeichnung;Soll;Haben\n1020;Bank;1000;0\n2800;Kapital;0;1000\n"
     rows = read(TrialBalanceRequest(text=tb, balance_column="Soll")).accounts
     assert [a.balance for a in rows] == [1000, -1000]
+
+
+async def test_the_best_ranked_skill_never_gives_way() -> None:
+    import json
+    from pathlib import Path
+
+    from heipy import SkillRegistry
+    from heipy.models import MockAdapter, ModelRequest
+    from heipy.routing import Router
+
+    skills = SkillRegistry.discover(Path(__file__).parents[1] / "skills").list()
+    # Input tax left out by the model: swiss-vat-return is ranked first, so the request
+    # asks for clarification instead of trying the VAT reconciliation, which would use 6000.
+    query = (
+        "Rendiconto IVA 2° trimestre 2026: cifra d'affari 200'000, tutta all'aliquota "
+        "ridotta; imposta precedente 6'000. Importo da pagare?"
+    )
+    ret = {
+        "period_start": "2026-04-01",
+        "period_end": "2026-06-30",
+        "turnover": 200000,
+        "reduced": 200000,
+    }
+    rec = {
+        "year_end": "2026-06-30",
+        "booked_turnover": 200000,
+        "declared_turnover": [200000],
+        "booked_input_tax": 6000,
+    }
+
+    def reply(request: ModelRequest) -> str:
+        if "name of the skill" in request.messages[-1].content:
+            return "swiss-vat-return"
+        return json.dumps(rec if "booked_turnover" in str(request) else ret)
+
+    d = await Router(MockAdapter(reply)).route(query, skills)
+    assert d.candidates[0] == "swiss-vat-return"
+    assert d.status == "needs_clarification" and d.skill == "swiss-vat-return"

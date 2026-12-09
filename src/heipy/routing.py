@@ -1084,18 +1084,19 @@ class Router:
             return decision
 
         inputs, missing, unused = await self._extract_checked(decision, query, skill)
-        if unused and not missing and inputs is not None and chosen is None:
-            # The skill left values of the request unused: it may be the wrong one (a payslip
-            # to check sent to the payroll calculator). Another candidate is tried once, and
-            # kept only if it uses every value and finds every value in the request.
-            other_skill = await self._reselect(decision, query, skills, skill, unused)
-            if other_skill is not None:
+        if unused and inputs is not None and chosen is None:
+            # The model picked a skill that leaves values of the request unused, below
+            # better-matching candidates (a payslip to check sent to the payroll calculator):
+            # those are tried in shortlist order, and one is kept only if it uses every value
+            # and finds every value in the request. The best-ranked skill never gives way.
+            for other_skill in self._ranked_above(decision, skills, skill):
                 alt, alt_missing, alt_unused = await self._extract_checked(
                     decision, query, other_skill
                 )
                 if alt is not None and not alt_missing and not alt_unused:
                     decision.skill, skill = other_skill.name, other_skill
                     inputs, missing, unused = alt, [], []
+                    break
         if inputs is None:
             decision.status = "needs_clarification"
             decision.clarification = (
@@ -1166,34 +1167,14 @@ class Router:
                         inputs, missing, unused = other, [], []
         return inputs, missing, unused
 
-    async def _reselect(
-        self,
-        decision: RouteDecision,
-        query: str,
-        skills: list[Skill],
-        failed: Skill,
-        unused: list[float],
-    ) -> Skill | None:
-        """One more selection among the other candidates, told which values the first
-        skill could not use."""
-        others = [
-            s
-            for s in skills
-            if s.name in decision.candidates
-            and s.name != failed.name
-            and s.input_schema is not None
-        ]
-        if not others:
-            return None
-        shown = ", ".join(f"{n:g}" for n in unused)
-        note = (
-            f"{query}\n\n(The skill '{failed.name}' was tried and cannot use these values of "
-            f"the request: {shown}. Choose another skill only if it uses them; otherwise none.)"
-        )
-        selection = await self._step(decision, "route_reselect", self._select(note, others))
-        if selection is None or selection["skill"] == NONE:
-            return None
-        return next((s for s in others if s.name == selection["skill"]), None)
+    @staticmethod
+    def _ranked_above(decision: RouteDecision, skills: list[Skill], failed: Skill) -> list[Skill]:
+        """Candidates the shortlist ranked above `failed`, best first (at most two)."""
+        if failed.name not in decision.candidates:
+            return []
+        names = decision.candidates[: decision.candidates.index(failed.name)][:2]
+        by_name = {s.name: s for s in skills if s.input_schema is not None}
+        return [by_name[n] for n in names if n in by_name]
 
     def _checked(self, query: str) -> str:
         query = query.strip()

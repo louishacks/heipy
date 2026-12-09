@@ -97,9 +97,7 @@ Commit 3babbe6, Heipy mode only, each configuration on its own failures, CHF 1.3
 | Claude | 13 / 21 | 21 / 21 | 106/114 (93 %), 49/49 (100 %) |
 
 Still failing, and fixed since: payslips and invoices written in a sentence sent to the
-payroll calculator or the VAT calculator, which left their amounts unused (the router now
-tries another candidate once when values are left unused, and keeps it only if it uses
-every value); one unknown asked of a fully determined system; `swiss-capital-loss` chosen
+payroll calculator or the VAT calculator, which left their amounts unused (see re-run 2); one unknown asked of a fully determined system; `swiss-capital-loss` chosen
 for whole trial balances (`routing.sentences_only`) and capital amounts with a minus sign;
 physics letters of another formula ("P" and "U" for Ohm's law), "1 h 30" as 90 minutes or
 as a unit "h 30 min"; integral bounds written as numbers; a balance column named after the
@@ -110,3 +108,18 @@ not offered for a trial balance.
 Left to the model (no Heipy defect found): outputs given instead of inputs (Apertus,
 `iban-check`, `lab-solutions`), a wrong operation or a missing value (`probability`,
 closing entries without their period), an extra `answer` property.
+
+## Re-run 2 (2026-12-09)
+
+Commit bff2252, the 37 tasks still failing, CHF 0.79 (Apertus 0.15, Claude 0.64). Fixed:
+Apertus 16 of 29, Claude 3 of 8. Combined with run 1 and re-run 1: Apertus with Heipy
+106/114 (93 %) and 44/49 (90 %), Claude with Heipy 109/114 (96 %) and 49/49 (100 %).
+
+One silent error appeared: `ns-vatr-03` (Apertus). The VAT return left the input tax
+unused, and the second selection among the other candidates, which the model made, took
+the VAT reconciliation, which used every value and answered another question (0 instead of
+-800). Claude, on the other hand, declined the second selection for the payslips and
+invoices it had sent to the payroll and VAT calculators. The second selection is now made
+without the model: only candidates the shortlist ranked above the chosen skill are tried,
+best first, and the best-ranked skill never gives way (in all these tasks the reference
+skill is ranked first). Physics also reads quantity names ("distance", "time").
