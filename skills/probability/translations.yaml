@@ -1,10 +1,12 @@
 fr:
   title: Probabilités et dénombrement
-  description: Probabilités binomiales et de Poisson (exactement, au plus, au moins, entre), loi normale avec quantiles et z, factorielles, combinaisons et permutations, vérifiées par un second calcul.
+  description: Probabilités binomiales et de Poisson (exactement, au plus, au moins, entre), loi normale (avec z), de Student et du khi-deux avec quantiles, factorielles, combinaisons et permutations, vérifiées par un second calcul.
   operations:
     binomial: Loi binomiale
     poisson: Loi de Poisson
     normal: Loi normale
+    student_t: Loi de Student t
+    chi_square: Loi du khi-deux
     combinatorics: Dénombrement
   fields:
     n: {label: n, description: "Nombre d'essais, ou d'éléments."}
@@ -19,6 +21,7 @@ fr:
     x2: Borne supérieure
     probability: Probabilité (pour un quantile)
     kind: Type de dénombrement
+    df: Degrés de liberté
   choices:
     equal: Exactement k
     at_most: Au plus k
@@ -28,6 +31,7 @@ fr:
     between: Entre k et k2
     below: En dessous de x
     above: Au-dessus de x
+    two_sided: Bilatéral, |T| > |x|
     quantile: Quantile (x pour une probabilité)
     factorial: Factorielle n!
     combinations: Combinaisons C(n, k)
@@ -36,11 +40,13 @@ fr:
     arrangements_with_repetition: Arrangements avec répétition (n^k)
 de:
   title: Wahrscheinlichkeit und Kombinatorik
-  description: Binomial- und Poisson-Wahrscheinlichkeiten (genau, höchstens, mindestens, zwischen), Normalverteilung mit Quantilen und z-Werten, Fakultäten, Kombinationen und Permutationen, mit einer zweiten Rechnung geprüft.
+  description: Binomial- und Poisson-Wahrscheinlichkeiten (genau, höchstens, mindestens, zwischen), Normal-, Student-t- und Chi-Quadrat-Verteilung mit Quantilen, Fakultäten, Kombinationen und Permutationen, mit einer zweiten Rechnung geprüft.
   operations:
     binomial: Binomialverteilung
     poisson: Poisson-Verteilung
     normal: Normalverteilung
+    student_t: Student-t-Verteilung
+    chi_square: Chi-Quadrat-Verteilung
     combinatorics: Kombinatorik
   fields:
     n: {label: n, description: "Anzahl Versuche oder Elemente."}
@@ -55,6 +61,7 @@ de:
     x2: Obere Grenze
     probability: Wahrscheinlichkeit (für ein Quantil)
     kind: Art der Abzählung
+    df: Freiheitsgrade
   choices:
     equal: Genau k
     at_most: Höchstens k
@@ -64,6 +71,7 @@ de:
     between: Zwischen k und k2
     below: Unter x
     above: Über x
+    two_sided: Zweiseitig, |T| > |x|
     quantile: Quantil (x zu einer Wahrscheinlichkeit)
     factorial: Fakultät n!
     combinations: Kombinationen C(n, k)
@@ -72,11 +80,13 @@ de:
     arrangements_with_repetition: Variationen mit Wiederholung (n^k)
 it:
   title: Probabilità e calcolo combinatorio
-  description: Probabilità binomiali e di Poisson (esattamente, al massimo, almeno, tra), distribuzione normale con quantili e z, fattoriali, combinazioni e permutazioni, verificate con un secondo calcolo.
+  description: Probabilità binomiali e di Poisson (esattamente, al massimo, almeno, tra), distribuzione normale, t di Student e chi quadrato con quantili, fattoriali, combinazioni e permutazioni, verificate con un secondo calcolo.
   operations:
     binomial: Distribuzione binomiale
     poisson: Distribuzione di Poisson
     normal: Distribuzione normale
+    student_t: Distribuzione t di Student
+    chi_square: Distribuzione chi quadrato
     combinatorics: Calcolo combinatorio
   fields:
     n: {label: n, description: "Numero di prove o di elementi."}
@@ -91,6 +101,7 @@ it:
     x2: Limite superiore
     probability: Probabilità (per un quantile)
     kind: Tipo di conteggio
+    df: Gradi di libertà
   choices:
     equal: Esattamente k
     at_most: Al massimo k
@@ -100,6 +111,7 @@ it:
     between: Tra k e k2
     below: Sotto x
     above: Sopra x
+    two_sided: Bilaterale, |T| > |x|
     quantile: Quantile (x per una probabilità)
     factorial: Fattoriale n!
     combinations: Combinazioni C(n, k)

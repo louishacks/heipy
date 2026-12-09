@@ -1,0 +1,50 @@
+# Peritus runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - ode.solve
+  - ode.verify
+result: compute
+workflow:
+  - id: compute
+    tool: ode.solve
+    input: "${inputs}"
+    timeout_s: 40
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${compute.output}"
+
+  - id: verify
+    tool: ode.verify
+    input:
+      request: "${inputs}"
+      computed: "${compute.output}"
+    timeout_s: 40
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, compute]
+      temperature: 0
+      max_tokens: 500
+    timeout_s: 60
+    retries: 1
+    optional: true
+
+# Routing (peritus.routing): offered only when the request names a differential equation
+# or writes a derivative of the unknown function.
+routing:
+  require: [différentiel*, differentiel*, Differentialgleichung*, DGL, EDO, ODE,
+            differenzial*, differential equation*, "y'", "y''", dy/dx, dy/dt, dN/dt,
+            dT/dt, dx/dt, dv/dt, dC/dt, dQ/dt]

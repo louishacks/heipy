@@ -68,6 +68,83 @@
       "title": "BinomialInput",
       "type": "object"
     },
+    "ChiSquareInput": {
+      "additionalProperties": false,
+      "properties": {
+        "df": {
+          "description": "Degrees of freedom.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "title": "Df",
+          "type": "number"
+        },
+        "event": {
+          "description": "P(X < x), P(X > x), P(x < X < x2), P(|T| > |x|) (Student t only), or the x with P(X < x) = probability.",
+          "enum": [
+            "below",
+            "above",
+            "between",
+            "two_sided",
+            "quantile"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Value x (lower bound for between).",
+          "title": "X"
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper bound for between.",
+          "title": "X2"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For quantile.",
+          "title": "Probability"
+        },
+        "operation": {
+          "const": "chi_square",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "df",
+        "event",
+        "operation"
+      ],
+      "title": "ChiSquareInput",
+      "type": "object"
+    },
     "CombinatoricsInput": {
       "additionalProperties": false,
       "properties": {
@@ -254,15 +331,94 @@
       ],
       "title": "PoissonInput",
       "type": "object"
+    },
+    "StudentInput": {
+      "additionalProperties": false,
+      "properties": {
+        "df": {
+          "description": "Degrees of freedom.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "title": "Df",
+          "type": "number"
+        },
+        "event": {
+          "description": "P(X < x), P(X > x), P(x < X < x2), P(|T| > |x|) (Student t only), or the x with P(X < x) = probability.",
+          "enum": [
+            "below",
+            "above",
+            "between",
+            "two_sided",
+            "quantile"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Value x (lower bound for between).",
+          "title": "X"
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper bound for between.",
+          "title": "X2"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For quantile.",
+          "title": "Probability"
+        },
+        "operation": {
+          "const": "student_t",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "df",
+        "event",
+        "operation"
+      ],
+      "title": "StudentInput",
+      "type": "object"
     }
   },
   "description": "One probability or counting question, selected by `operation`.",
   "discriminator": {
     "mapping": {
       "binomial": "#/$defs/BinomialInput",
+      "chi_square": "#/$defs/ChiSquareInput",
       "combinatorics": "#/$defs/CombinatoricsInput",
       "normal": "#/$defs/NormalInput",
-      "poisson": "#/$defs/PoissonInput"
+      "poisson": "#/$defs/PoissonInput",
+      "student_t": "#/$defs/StudentInput"
     },
     "propertyName": "operation"
   },
@@ -275,6 +431,12 @@
     },
     {
       "$ref": "#/$defs/NormalInput"
+    },
+    {
+      "$ref": "#/$defs/StudentInput"
+    },
+    {
+      "$ref": "#/$defs/ChiSquareInput"
     },
     {
       "$ref": "#/$defs/CombinatoricsInput"

@@ -1,5 +1,6 @@
 """Sciences tools: molar mass, lab solutions, sequences, linear algebra, measurements,
-probabilities, enzyme kinetics and growth curves, and the lot 2 physics formulas.
+probabilities, enzyme kinetics and growth curves, the lot 2 physics formulas and
+differential equations.
 
 Expected values are worked out by hand from the cited formulas, or come from an
 independent program where stated (Biopython 1.88 for primer Tm and the genetic code,
@@ -17,7 +18,7 @@ import pytest
 
 from peritus import normalize
 from peritus.errors import ToolError
-from peritus.tools import bio, chem, kinetics, lab, linalg, measure, physics, prob
+from peritus.tools import bio, chem, kinetics, lab, linalg, measure, ode, physics, prob
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -485,6 +486,81 @@ def test_probability_refusals() -> None:
         _prob({"operation": "combinatorics", "kind": "combinations", "n": 3, "k": 5})
 
 
+def test_student_t_and_chi_square_against_tables() -> None:
+    # Student t with 1 df is the Cauchy distribution: P(T < 1) = 1/2 + atan(1)/π = 3/4
+    r = _prob({"operation": "student_t", "df": 1, "event": "below", "x": 1})
+    assert r.probability == pytest.approx(0.75)
+    # tables: t(0.975; 10) = 2.228, so P(|T| > 2.228) ≈ 0.05
+    r = _prob({"operation": "student_t", "df": 10, "event": "quantile", "probability": 0.975})
+    assert r.quantile == pytest.approx(2.228, abs=5e-4)
+    r = _prob({"operation": "student_t", "df": 10, "event": "two_sided", "x": -2.228})
+    assert r.probability == pytest.approx(0.05, abs=1e-4)
+    # chi-square with 2 df: P(X > x) = e^(-x/2); 95 % quantile with 3 df = 7.815
+    r = _prob({"operation": "chi_square", "df": 2, "event": "above", "x": 5.991})
+    assert r.probability == pytest.approx(math.exp(-5.991 / 2))
+    r = _prob({"operation": "chi_square", "df": 3, "event": "quantile", "probability": 0.95})
+    assert r.quantile == pytest.approx(7.815, abs=5e-4)
+    with pytest.raises(ToolError):
+        _prob({"operation": "chi_square", "df": 2, "event": "two_sided", "x": 1})
+
+
+# ------------------------------------------------------------------ differential equations
+
+
+def _ode(**request: Any) -> ode.OdeResult:
+    params = ode.OdeInput(**request)
+    r = ode.solve(params)
+    v = ode.verify(ode.OdeVerifyInput(request=params, computed=r))
+    assert v.consistent, (v.checks, v.failed_conditions)
+    return r
+
+
+def test_ode_constant_coefficients() -> None:
+    # r^2 + 3r + 2 = 0: roots -1, -2; y(0) = 1, y'(0) = 0 give y = 2e^-x - e^-2x
+    r = _ode(equation="y'' + 3y' + 2y = 0", conditions=["y(0) = 1", "y'(0) = 0"], at="1")
+    assert r.order == 2 and not r.constants
+    assert r.y_at == pytest.approx(2 * math.exp(-1) - math.exp(-2))
+    assert any("roots -1, -2" in s or "roots -2, -1" in s for s in r.steps)
+    general = _ode(equation="y'' + 4y = 0")
+    assert general.constants == ["C1", "C2"]
+
+
+def test_ode_decay_and_logistic() -> None:
+    r = _ode(equation="dy/dt = -2y", variable="t", conditions=["y(0) = 5"], at="1")
+    assert r.y_at == pytest.approx(5 * math.exp(-2))
+    # N = 1000 / (1 + 99 e^(-0.3 t))
+    r = _ode(equation="dN/dt = 0.3N(1 - N/1000)", function="N", variable="t",
+             conditions=["N(0) = 10"], at="10")  # fmt: skip
+    assert r.y_at == pytest.approx(1000 / (1 + 99 * math.exp(-3)))
+    # forced: y'' - 2y' + y = x, particular solution x + 2
+    r = _ode(equation="y'' - 2y' + y = x", conditions=["y(0) = 0", "y'(0) = 0"], at="0.5")
+    assert r.y_at == pytest.approx(0.5 + 2 + (0.5 - 2) * math.exp(0.5))
+
+
+def test_ode_rewrites_derivatives() -> None:
+    assert ode.rewrite("3y'' + y'(x) = d2y/dx2", "y", "x") == "3y_2 + y_1 = y_2"
+    assert ode.rewrite("dT/dt = -0.1(T - 20)", "T", "t") == "T_1 = -0.1(T - 20)"
+
+
+@pytest.mark.parametrize(
+    ("equation", "message"),
+    [
+        ("y' = k y", "give every parameter as a number"),
+        ("y = 3x", "No derivative"),
+        ("y'''' = y", "Write derivatives"),
+        ("y_1 = y", "reserved"),
+    ],
+)
+def test_ode_refusals(equation: str, message: str) -> None:
+    with pytest.raises(ToolError, match=message):
+        ode.solve(ode.OdeInput(equation=equation))
+
+
+def test_ode_condition_must_fit_the_order() -> None:
+    with pytest.raises(ToolError, match="does not fit"):
+        ode.solve(ode.OdeInput(equation="y' = y", conditions=["y'(0) = 1"]))
+
+
 # ------------------------------------------------------------------ kinetics
 
 
@@ -582,6 +658,7 @@ MODELS = {
     "measurement-uncertainty": (measure.MeasureInput, measure.MeasureResult),
     "probability": (prob.ProbInput, prob.ProbResult),
     "enzyme-kinetics": (kinetics.KineticsInput, kinetics.KineticsResult),
+    "differential-equations": (ode.OdeInput, ode.OdeResult),
 }
 
 
@@ -620,6 +697,9 @@ SCIENCE_SKILLS = set(MODELS)
         "Moyenne et médiane des ventes : 120, 135, 128, 140 ?",
         "Wie hoch ist die Kinderzulage für 2 Kinder im Kanton Bern?",
         "Taux d'intérêt de 2 % sur un placement de CHF 10'000 pendant 5 ans ?",
+        "Allocations familiales à Bâle-Ville pour mon fils étudiant de 18 ans ?",
+        "Assegni familiari per i miei figli di 18 anni (studente), Basilea Città?",
+        "Quelle est la dérivée de x^3 - 2x + 5 ?",
     ],
 )
 def test_science_skills_are_not_offered_for_other_subjects(query: str) -> None:

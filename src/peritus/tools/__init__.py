@@ -30,6 +30,7 @@ def default_registry() -> ToolRegistry:
         ledger,
         linalg,
         measure,
+        ode,
         orders,
         payments,
         payroll,
@@ -62,6 +63,7 @@ def default_registry() -> ToolRegistry:
     measure.register(registry)
     prob.register(registry)
     kinetics.register(registry)
+    ode.register(registry)
     formula.register(registry)
     finance.register(registry)
     stats.register(registry)

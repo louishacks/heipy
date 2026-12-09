@@ -94,6 +94,11 @@ of each phase is in the git log and in the linked docs.
   fit, growth curves; checked by a refit from another start and a fraction regression);
   skills `probability` and `enzyme-kinetics`; 11 more physics formulas with exact SI 2019
   constants filled in and named.
+- **Sciences, lot 3**: Student t and chi-square in `prob.compute` (critical values, two-sided
+  p-values; checked with the incomplete beta and gamma functions in mpmath); primitive
+  `ode.solve` and skill `differential-equations` (SymPy `dsolve` behind the `symbolic`
+  parser, derivatives rewritten to reserved names first; each solution differentiated
+  numerically and put back into the equation and the initial conditions).
 
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official

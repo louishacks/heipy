@@ -1,0 +1,27 @@
+fr:
+  title: Équations différentielles
+  description: Équations différentielles d'ordre 1 à 3 résolues exactement avec SymPy, avec conditions initiales, équation caractéristique et valeur en un point, et vérifiées numériquement.
+  fields:
+    equation: {label: Équation, description: "Par ex. y'' + 3y' + 2y = 0 ou dy/dt = -0.5y. Chaque paramètre en nombre."}
+    function: {label: Fonction inconnue, description: "Une lettre, par défaut y."}
+    variable: {label: Variable, description: "Une lettre, par défaut x (t pour le temps)."}
+    conditions: {label: Conditions initiales, description: "Par ex. y(0) = 1 et y'(0) = 0."}
+    at: {label: Valeur en un point, description: "Valeur de la variable où la solution est demandée."}
+de:
+  title: Differentialgleichungen
+  description: Gewöhnliche Differentialgleichungen 1. bis 3. Ordnung, exakt mit SymPy gelöst, mit Anfangsbedingungen, charakteristischer Gleichung und Wert an einer Stelle, numerisch geprüft.
+  fields:
+    equation: {label: Gleichung, description: "Z. B. y'' + 3y' + 2y = 0 oder dy/dt = -0.5y. Jeder Parameter als Zahl."}
+    function: {label: Gesuchte Funktion, description: "Ein Buchstabe, Standard y."}
+    variable: {label: Variable, description: "Ein Buchstabe, Standard x (t für die Zeit)."}
+    conditions: {label: Anfangsbedingungen, description: "Z. B. y(0) = 1 und y'(0) = 0."}
+    at: {label: Wert an einer Stelle, description: "Wert der Variable, an dem die Lösung gesucht ist."}
+it:
+  title: Equazioni differenziali
+  description: Equazioni differenziali ordinarie di ordine 1-3 risolte esattamente con SymPy, con condizioni iniziali, equazione caratteristica e valore in un punto, verificate numericamente.
+  fields:
+    equation: {label: Equazione, description: "Ad es. y'' + 3y' + 2y = 0 o dy/dt = -0.5y. Ogni parametro come numero."}
+    function: {label: Funzione incognita, description: "Una lettera, predefinita y."}
+    variable: {label: Variabile, description: "Una lettera, predefinita x (t per il tempo)."}
+    conditions: {label: Condizioni iniziali, description: "Ad es. y(0) = 1 e y'(0) = 0."}
+    at: {label: Valore in un punto, description: "Valore della variabile in cui si cerca la soluzione."}
