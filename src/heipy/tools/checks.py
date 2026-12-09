@@ -17,14 +17,14 @@ import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from stdnum import iban as iban_check
 from stdnum.ch import uid as uid_check
 
 from heipy.errors import ToolError
 from heipy.result import Source
 from heipy.rules import Rule
-from heipy.tools import payroll, vat
+from heipy.tools import payments, payroll, vat
 from heipy.tools.money import dec, display, percent
 from heipy.tools.registry import ToolRegistry
 from heipy.units import RATIO
@@ -114,6 +114,10 @@ class InvoiceInput(BaseModel):
         default=None, description="Supplier's UID / VAT number, e.g. CHE-123.456.789 MWST."
     )
     iban: Annotated[str, Field(max_length=42)] | None = None
+    qr_payload: Annotated[str, Field(max_length=1000)] | None = Field(
+        default=None,
+        description="Text of the Swiss QR Code of the payment part, read from the PDF by Python.",
+    )
 
 
 class InvoiceResult(_Report):
@@ -122,6 +126,9 @@ class InvoiceResult(_Report):
     expected_vat: float | None = Field(description="VAT recomputed from the taxable amounts.")
     expected_total: float | None = Field(description="Subtotal plus VAT, recomputed.")
     qr_iban: bool | None = Field(default=None, description="The IBAN is a QR-IBAN.")
+    qr_bill: payments.ReadQrBill | None = Field(
+        default=None, description="What the Swiss QR Code says: payee, account, amount, reference."
+    )
 
 
 def check_invoice(p: InvoiceInput) -> InvoiceResult:
@@ -216,6 +223,10 @@ def check_invoice(p: InvoiceInput) -> InvoiceResult:
     if p.iban is not None:
         iban_result, qr = _iban(p.iban)
         checks.append(iban_result)
+    bill = None
+    if p.qr_payload is not None:
+        bill = payments.read_payload(p.qr_payload)
+        checks += _qr_checks(bill, p)
     return InvoiceResult(
         **_report(checks, rule),
         date=p.date,
@@ -223,7 +234,42 @@ def check_invoice(p: InvoiceInput) -> InvoiceResult:
         expected_vat=float(_round(expected_vat)) if vat_known else None,
         expected_total=float(_round(expected_total)) if expected_total is not None else None,
         qr_iban=qr,
+        qr_bill=bill,
     )
+
+
+def _qr_checks(bill: payments.ReadQrBill, p: InvoiceInput) -> list[Check]:
+    """The payment part against the QR-bill rules and against the invoice itself."""
+    result = payments.check(payments.as_check_input(bill))
+    failed = [c.message for c in result.checks if not c.ok]
+    out = [
+        Check(
+            name="qr_bill",
+            status="ok" if result.valid else "invalid",
+            message="The Swiss QR Code follows the QR-bill rules (IBAN, reference, addresses)"
+            if result.valid
+            else "The Swiss QR Code breaks QR-bill rules: " + "; ".join(failed),
+        )
+    ]
+    if bill.amount is None:
+        out.append(
+            Check(name="qr_amount", status="info", message="The QR-bill leaves the amount open")
+        )
+    else:
+        out.append(_compare("qr_amount", dec(p.total), bill.amount, "Amount in the QR code"))
+    if p.iban is not None and iban_check.is_valid(iban_check.compact(p.iban)):
+        same = iban_check.compact(p.iban) == iban_check.compact(bill.account)
+        out.append(
+            Check(
+                name="qr_account",
+                status="ok" if same else "mismatch",
+                message="The QR code pays the account shown on the invoice"
+                if same
+                else f"The QR code pays {iban_check.format(bill.account)}, the invoice shows "
+                f"{iban_check.format(iban_check.compact(p.iban))}",
+            )
+        )
+    return out
 
 
 def _uid(text: str | None, charges_vat: bool) -> Check:
@@ -288,7 +334,26 @@ class PayslipInput(BaseModel):
         default=0, description="Family allowances and other amounts added, not subject to AHV."
     )
     expenses: Amount = Field(default=0, description="Expense reimbursements added.")
-    net: Amount = Field(description="Net salary paid.")
+    net: Amount | None = Field(
+        default=None,
+        description="Net salary paid. Leave empty when the person asks what the net should be.",
+    )
+
+    @model_validator(mode="after")
+    def _deductions_positive(self) -> PayslipInput:
+        # Payslips print deductions with a minus sign ("AHV/IV/EO -339.20"): a deduction
+        # is subtracted whatever its sign.
+        if self.ahv_iv_eo is not None:
+            self.ahv_iv_eo = abs(self.ahv_iv_eo)
+        if self.alv is not None:
+            self.alv = abs(self.alv)
+        for d in self.other_deductions:
+            d.amount = abs(d.amount)
+        if self.ahv_iv_eo is None and self.alv is None and not self.other_deductions:
+            # Without a single deduction there is nothing to check, and the net would be
+            # the gross: ask for the payslip's lines instead.
+            raise ValueError("give the deductions of the payslip (AHV/IV/EO, ALV, BVG...)")
+        return self
 
 
 class PayslipResult(_Report):
@@ -336,9 +401,19 @@ def check_payslip(p: PayslipInput) -> PayslipResult:
     found = [dec(x) for x in (p.ahv_iv_eo, p.alv) if x is not None]
     deductions = sum(found + [dec(d.amount) for d in p.other_deductions], Decimal(0))
     expected_net = gross - deductions + dec(p.allowances) + dec(p.expenses)
-    checks.append(
-        _compare("net", expected_net, p.net, "Net salary (gross - deductions + additions)")
-    )
+    if p.net is not None:
+        checks.append(
+            _compare("net", expected_net, p.net, "Net salary (gross - deductions + additions)")
+        )
+    else:
+        checks.append(
+            Check(
+                name="net",
+                status="info",
+                message=f"Net salary expected: {display(_round(expected_net))} "
+                "(gross - deductions + additions)",
+            )
+        )
     if p.other_deductions:
         listed = ", ".join(f"{d.label} {display(d.amount)}" for d in p.other_deductions)
         checks.append(

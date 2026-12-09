@@ -78,10 +78,32 @@ class Expected(BaseModel):
     rel_tol: float | None = None
 
 
+class Alternative(BaseModel):
+    """Another skill that answers the task as well, with the path of its value."""
+
+    skill: str
+    path: list[str | int | dict[str, Any]]
+    scale: float = 1.0
+
+
 class HeipyTarget(BaseModel):
     skill: str | None = None
     path: list[str | int | dict[str, Any]] | None = None
     scale: float = 1.0
+    # Other ways to answer the task: another skill (a 3x3 system with equation-solver as
+    # well as with linear-algebra), or the same skill through another operation (a total
+    # with a filter rather than by group). Routing to one of them is correct; the first
+    # path that the result holds reads the value.
+    alternatives: list[Alternative] = Field(default_factory=list)
+
+    def targets(self, skill: str | None) -> list[tuple[list[Any], float]]:
+        """Paths and scales of the value for the skill Heipy chose, in order."""
+        out = [(list(self.path), self.scale)] if self.path and skill == self.skill else []
+        out += [(list(a.path), a.scale) for a in self.alternatives if a.skill == skill]
+        return out or ([(list(self.path), self.scale)] if self.path else [])
+
+    def accepts(self, skill: str | None) -> bool:
+        return skill == self.skill or any(a.skill == skill for a in self.alternatives)
 
 
 Expect = Literal["value", "clarify", "decline"]
@@ -100,6 +122,11 @@ class Task(BaseModel):
     expect: Expect | None = None  # default: `value`, or `decline` when there is no value
     tags: list[str] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list)
+    # A file sent with the request (CSV, Excel, PDF), relative to the task file. Heipy
+    # modes read it as the Playground does: `prefill_document`, then the confirmed values
+    # run unchanged. Bare mode gets the file's text after the question.
+    document: str | None = None
+    document_path: Path | None = Field(default=None, exclude=True)
 
     @property
     def expected_outcome(self) -> Expect:
@@ -114,6 +141,11 @@ def load_tasks(path: Path) -> list[Task]:
         for line in Path(path).read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    for t in tasks:
+        if t.document:
+            t.document_path = (Path(path).parent / t.document).resolve()
+            if not t.document_path.is_file():
+                raise ValueError(f"{t.id}: document {t.document} not found")
     ids = [t.id for t in tasks]
     if len(ids) != len(set(ids)):
         raise ValueError("Task ids must be unique")
@@ -163,6 +195,18 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
+def _result_number(value: Any) -> float | None:
+    """A value read from a skill result: a yes/no answer counts as 1 or 0."""
+    return float(value) if isinstance(value, bool) else _number(value)
+
+
+def _document(task: Task) -> Any:
+    from heipy import documents
+
+    assert task.document_path is not None
+    return documents.read_document(task.document_path.name, task.document_path.read_bytes())
+
+
 @dataclass
 class BenchConfig:
     name: str
@@ -207,10 +251,14 @@ def config_from_file(
 
 
 async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
+    query = task.query
+    if task.document_path is not None:
+        doc = _document(task)
+        query = f"{query}\n\nFile '{doc.name}':\n{doc.text}"
     request = ModelRequest(
         messages=[
             Message(role="system", content=BARE_SYSTEM),
-            Message(role="user", content=task.query),
+            Message(role="user", content=query),
         ]
     )
     reply = await config.model.generate_structured(request, BARE_SCHEMA)
@@ -225,8 +273,48 @@ async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
     }
 
 
+async def _run_document(config: BenchConfig, task: Task, *, explain: bool) -> Any:
+    """The Playground's file path: Python or the model fills the form from the file, the
+    person confirms it unchanged, the skill runs. A draft that needs a column choice or
+    has no skill is an abstention."""
+    from heipy.result import RunResult, RunStatus
+    from heipy.trace import RunTrace
+
+    draft = await config.runtime.prefill_document(_document(task), instruction=task.query)
+    route = {"skill": draft.skill, "inputs": draft.values, "reason": draft.reason}
+    if draft.status in ("ready", "review") and draft.skill:
+        try:
+            result = await config.runtime.run_skill(
+                draft.skill, draft.values, explain=explain, request=task.query
+            )
+        except HeipyError as exc:  # the form as filled does not validate
+            result = RunResult(
+                run_id="",
+                skill=draft.skill,
+                status="needs_clarification",
+                error=str(exc),
+                trace=RunTrace(run_id="", skill=draft.skill),
+            )
+        result.trace.steps = draft.steps + result.trace.steps
+        result.trace.usage = draft.usage.add(result.trace.usage)
+        result.route = route
+        return result
+    status: RunStatus = "no_match" if draft.status == "no_match" else "needs_clarification"
+    return RunResult(
+        run_id="",
+        skill=draft.skill or "",
+        status=status,
+        error=draft.reason,
+        route=route,
+        trace=RunTrace(run_id="", skill=draft.skill or "", steps=draft.steps, usage=draft.usage),
+    )
+
+
 async def run_heipy(config: BenchConfig, task: Task, *, explain: bool = False) -> dict[str, Any]:
-    result = await config.runtime.run(task.query, explain=explain)
+    if task.document_path is not None:
+        result = await _run_document(config, task, explain=explain)
+    else:
+        result = await config.runtime.run(task.query, explain=explain)
     # Provider failures (HTTP errors, timeouts, budget). A reply that is not valid JSON is
     # model behaviour: the runtime turns it into a clarification request, graded as such.
     model_failures = [
@@ -246,11 +334,17 @@ async def run_heipy(config: BenchConfig, task: Task, *, explain: bool = False) -
         # The router swallows model errors; they must not count as a deliberate abstention.
         status, error = "error", "; ".join(model_failures)[:500]
     elif status in ("success", "partial") and task.heipy.path:
-        try:
-            raw = _number(resolve(result.data, task.heipy.path))
-            value = None if raw is None else raw * task.heipy.scale
-        except (KeyError, IndexError, TypeError) as exc:
-            error = f"value not found in result: {exc}"
+        for i, (path, scale) in enumerate(task.heipy.targets(skill)):
+            try:
+                raw = _result_number(resolve(result.data, path))
+            except (KeyError, IndexError, TypeError) as exc:
+                if i == 0:
+                    error = f"value not found in result: {exc}"
+                continue
+            if raw is None:
+                continue
+            value, error = raw * scale, result.error
+            break
     extra: dict[str, Any] = {}
     if explain:
         llm = [st for st in result.trace.steps if st.type == "llm" and st.id != "answer"]
@@ -266,7 +360,7 @@ async def run_heipy(config: BenchConfig, task: Task, *, explain: bool = False) -
         "value": value,
         "status": status,
         "skill": skill,
-        "routing_ok": skill == task.heipy.skill if task.heipy.skill else None,
+        "routing_ok": task.heipy.accepts(skill) if task.heipy.skill else None,
         "inputs": (result.route or {}).get("inputs"),
         "error": error,
         # Why routing stopped (extraction errors, ungrounded or unused values), kept so a
@@ -429,6 +523,7 @@ async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]
         "mode": mode,
         "expected": task.expected.value,
         "unit": task.expected.unit,
+        "expected_skill": task.heipy.skill,
         **outcome,
         "correct": correct,
         "input_tokens": usage.input_tokens,
@@ -474,6 +569,7 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
                 "correct": 0,
                 "errors": 0,
                 "by_category": {},
+                "by_skill": {},
                 "by_lang": {},
                 "by_expect": {},
                 "outcomes": {"correct": 0, "silent_error": 0, "abstained": 0, "error": 0},
@@ -491,6 +587,7 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
         g["errors"] += int(row["status"] == "error")
         for key, name in (
             ("by_category", row["category"]),
+            ("by_skill", row.get("expected_skill") or "(none: trap)"),
             ("by_lang", row.get("lang")),
             ("by_expect", row.get("expect")),
         ):
@@ -500,6 +597,13 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             cell["tasks"] += 1
             cell["correct"] += int(row["correct"])
             cell["silent_errors"] += int(row.get("outcome") == "silent_error")
+            if key == "by_skill":
+                cell["tokens"] = (
+                    cell.get("tokens", 0)
+                    + (row.get("input_tokens") or 0)
+                    + (row.get("output_tokens") or 0)
+                )
+                cell["routing_ok"] = cell.get("routing_ok", 0) + int(bool(row.get("routing_ok")))
         if row.get("outcome") in g["outcomes"]:
             g["outcomes"][row["outcome"]] += 1
         if row.get("outcome_exact") is not None:
@@ -536,6 +640,12 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             round((g["input_tokens"] + g["output_tokens"]) / ok) if ok else None
         )
         g["cost_per_correct"] = round(g["cost"] / ok, 6) if ok else None
+        for cell in g["by_skill"].values():
+            cell["tokens_per_correct"] = (
+                round(cell["tokens"] / cell["correct"]) if cell["correct"] else None
+            )
+        if not g["by_skill"] or set(g["by_skill"]) == {"(none: trap)"}:
+            g.pop("by_skill")
         if not g["routing"]["checked"]:
             g["routing"] = None
     return {**meta, "results": list(groups.values())}
@@ -618,6 +728,26 @@ def summary_markdown(summary: dict[str, Any]) -> str:
             f"{g['abstention_kind']['checked']}"
             for g in kinds
         )
+    skilled = [g for g in results if g.get("by_skill")]
+    if skilled:
+        lines += ["", "## By expected skill (correct / tasks, silent errors, tokens / correct)", ""]
+        names = sorted({n for g in skilled for n in g["by_skill"]})
+        lines.append(
+            "| Skill | " + " | ".join(f"{g['config']}/{g['mode']}" for g in skilled) + " |"
+        )
+        lines.append("|---|" + "---|" * len(skilled))
+        for n in names:
+            cells = []
+            for g in skilled:
+                c = g["by_skill"].get(n)
+                per = c.get("tokens_per_correct") if c else None
+                cells.append(
+                    f"{c['correct']}/{c['tasks']}, {c['silent_errors']}, "
+                    f"{per if per is not None else 'n/a'}"
+                    if c
+                    else "-"
+                )
+            lines.append(f"| {n} | " + " | ".join(cells) + " |")
     lines += ["", "## By category", ""]
     lines.append("| Config | Mode | " + " | ".join(categories) + " |")
     lines.append("|---|---|" + "---|" * len(categories))

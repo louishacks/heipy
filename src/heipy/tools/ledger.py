@@ -125,6 +125,10 @@ def _bookings(req: LedgerRequest) -> tuple[dict[str, str], list[tuple[str, Decim
     dr = _find(header, "debit", req.debit_column)
     cr = _find(header, "credit", req.credit_column)
     c = _find(header, "category", req.category_column)
+    if a is not None and dr is not None and cr is not None and a in (dr, cr):
+        # The amount column named is the debit or the credit column: with both columns
+        # there, the movement is credit - debit (one column alone would count one side).
+        a = None
     if d is None:
         raise ToolError(f"No date column found; give date_column ({', '.join(header)})")
     if a is None and (dr is None or cr is None):

@@ -168,12 +168,136 @@ def prose(query: str) -> str:
     )
 
 
+# --------------------------------------------------------------------------- pasted data
+
+_XML_START = re.compile(r"<\?xml|<Document[\s>]")
+_YEAR = re.compile(r"(?<!\d)(19\d\d|20\d\d|21\d\d)(?!\d)")
+
+
+def _cells(line: str) -> tuple[str, int] | None:
+    # A question or a sentence with commas ("Mean of the column, then the total?") is
+    # prose, not a row: rows do not end with "?" or ":" and their cells are short.
+    if line.rstrip().endswith(("?", ":", "!")):
+        return None
+    for sep in (";", "\t", ","):
+        if line.count(sep) >= 1 and any(len(cell.split()) > 10 for cell in line.split(sep)):
+            return None
+        if line.count(sep) >= 1:
+            return sep, line.count(sep)
+    return None
+
+
+def pasted_blocks(query: str) -> list[tuple[str, str]]:
+    """Data pasted into a request, in order: ("xml", text) for an XML document (camt.053)
+    and ("table", text) for a run of at least three lines with the same separator (`;`,
+    tab or `,`) and, for commas, the same number of them on every line."""
+    blocks: list[tuple[str, str]] = []
+    rest = query
+    m = _XML_START.search(rest)
+    xml = ""
+    if m is not None:
+        end = rest.rfind(">")
+        if end > m.start():
+            xml = rest[m.start() : end + 1]
+            rest = rest[: m.start()] + "\n" + rest[end + 1 :]
+    lines = rest.splitlines()
+    i = 0
+    tables: list[str] = []
+    while i < len(lines):
+        head = _cells(lines[i])
+        j = i + 1
+        if head is not None:
+            sep, count = head
+            while j < len(lines):
+                c = _cells(lines[j])
+                if c is None or c[0] != sep or (sep == "," and c[1] != count):
+                    break
+                j += 1
+            if j - i >= 3:
+                tables.append("\n".join(lines[i:j]).strip())
+                i = j
+                continue
+        i += 1
+    blocks = [("table", t) for t in tables]
+    if xml:
+        # The XML comes where it was pasted: after the tables that precede it.
+        before = len([t for t in tables if query.find(t) < query.find(xml)])
+        blocks.insert(before, ("xml", xml))
+    return blocks
+
+
+def without_pasted(query: str) -> str:
+    """The request with pasted tables and XML (`pasted_blocks`) taken out."""
+    for _, text in pasted_blocks(query):
+        query = query.replace(text, " ", 1)
+    return query
+
+
+def _schema_fields(schema: dict[str, Any] | None, root: dict[str, Any] | None = None) -> set[str]:
+    """Top-level input names of a schema, through `anyOf`/`oneOf` variants and `$ref`."""
+    out: set[str] = set()
+    if not isinstance(schema, dict):
+        return out
+    root = root or schema
+    ref = schema.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/"):
+        target: Any = root
+        for part in ref[2:].split("/"):
+            target = target.get(part, {}) if isinstance(target, dict) else {}
+        return _schema_fields(target, root)
+    out |= set((schema.get("properties") or {}).keys())
+    for key in ("anyOf", "oneOf", "allOf"):
+        for sub in schema.get(key) or []:
+            out |= _schema_fields(sub, root)
+    return out
+
+
+def pasted_inputs(query: str, skill: Skill) -> tuple[str, dict[str, str]]:
+    """Pasted tables and XML that Python hands to the skill's document inputs
+    (skill.yaml `documents`: csv -> first table, xml -> the statement; a second table goes
+    to `other_text` when the skill has it). The model then reads the request with each
+    block replaced by a short placeholder and a preview, instead of copying a whole trial
+    balance into its JSON (a long copy ran out of tokens or broke the JSON)."""
+    targets = skill.spec.documents
+    fields = _schema_fields(skill.input_schema)
+    blocks = pasted_blocks(query)
+    if not blocks or not targets:
+        return query, {}
+    filled: dict[str, str] = {}
+    shown = query
+    tables = 0
+    for kind, text in blocks:
+        if kind == "xml":
+            field = targets.get("xml")
+        else:
+            tables += 1
+            field = targets.get("csv") if tables == 1 else "other_text" if tables == 2 else None
+        if not field or field not in fields or field in filled:
+            continue
+        filled[field] = text
+        rows = text.splitlines()
+        preview = (
+            "\n".join(rows[:4]) + (f"\n... {len(rows) - 4} more rows" if len(rows) > 4 else "")
+            if kind == "table"
+            else text[:200] + " ..."
+        )
+        shown = shown.replace(
+            text,
+            f"[pasted {kind}: Python passes it whole to the input '{field}'; set '{field}' to "
+            f'"@{field}" and do not copy it. Preview:\n{preview}\n]',
+            1,
+        )
+    return shown, filled
+
+
 def offered(query: str, skill: Skill) -> bool:
     """The skill's `routing` rules: a required term is in the request (when the skill has
-    some) and no excluded term is in its prose ("impôt à la source" is not a payroll
-    question)."""
+    some), no excluded term is in its prose ("impôt à la source" is not a payroll
+    question), and no pasted data for a skill that takes `sentences_only`."""
     rules = skill.spec.routing
     if rules.require and not any(has_term(query, t) for t in rules.require):
+        return False
+    if rules.sentences_only and pasted_blocks(query):
         return False
     words = prose(query)
     return not any(has_term(words, t) for t in rules.exclude)
@@ -300,13 +424,31 @@ OUT_OF_SCOPE: dict[str, tuple[str, ...]] = {
         "unemployment benefit*",
     ),
     "minimum wages": ("salaire minimum", "Mindestlohn", "salario minimo", "minimum wage"),
+    # Designing genome edits is lab work no tool here does (dna-sequence reads sequences).
+    "gene editing design": (
+        "CRISPR",
+        "sgRNA",
+        "guide RNA",
+        "guide RNAs",
+        "ARN guide",
+        "Guide-RNA",
+        "RNA guida",
+        "knock-out",
+        "knockout",
+        "Gen-Knockout",
+    ),
 }
+
+
+# "Journal entry testing" is an audit procedure (skill audit-journal-tests), not a request
+# to post an entry: the phrase is removed before the bookkeeping terms are looked for.
+_AUDIT_TESTS = re.compile(r"journal[- ]entr(?:y|ies)[- ]test\w*", re.IGNORECASE)
 
 
 def out_of_scope(query: str) -> str | None:
     """The subject of `OUT_OF_SCOPE` the request names, if any. Pasted data (table rows,
     XML) is not read: a trial balance has accounts named "Rückstellungen"."""
-    words = prose(query)
+    words = _AUDIT_TESTS.sub(" ", prose(query))
     for subject, terms in OUT_OF_SCOPE.items():
         if any(has_term(words, term) for term in terms):
             return subject
@@ -358,10 +500,29 @@ def shortlist_scores(query: str, skills: list[Skill]) -> dict[str, float]:
     return scores
 
 
+# The line that introduces a document's text in a request ("Document 'a.csv' (csv):").
+_DOCUMENT_HEADER = re.compile(r"Document '[^'\n]*'[^\n]*:")
+
+
 def shortlist(query: str, skills: list[Skill], limit: int) -> list[Skill]:
     if len(skills) <= limit:
         return list(skills)
-    scores = shortlist_scores(query, skills)
+    # Words of pasted data (account labels of a trial balance) say nothing about the
+    # question: only the prose is scored. A document sent without a question has only its
+    # data to go by.
+    prose_only = without_pasted(query)
+    question = _DOCUMENT_HEADER.sub(" ", prose_only)
+    scores = shortlist_scores(prose_only if len(_full_words(question)) >= 3 else query, skills)
+    # A required notation of the skill in the request ("y'", "dy/dx", "A x = b") marks it
+    # even when none of its words are there: it counts as one rare curated word. Plain
+    # words ("facture") are left to the word scores.
+    bonus = math.log((len(skills) + 1) / 1.5) * CURATED_WEIGHT
+    for s in skills:
+        notations = [
+            t for t in s.spec.routing.require if not t.rstrip("*").replace(" ", "").isalpha()
+        ]
+        if any(has_term(query, t) for t in notations):
+            scores[s.name] += bonus
     return sorted(skills, key=lambda s: (-scores[s.name], s.name))[:limit]
 
 
@@ -487,11 +648,35 @@ _MONTH_WORD = re.compile(
 )
 
 
+# Words that state a count of zero ("aucun client", "keine Bestellung", "nessun ordine").
+_ZERO_WORD = re.compile(
+    r"\b(?:aucun|aucune|zéro|zero|kein|keine|keinen|keiner|null|nessun|nessuno|nessuna|"
+    r"none|nothing)\b",
+    re.I,
+)
+
+
+# A duration in hours and minutes: "1 h 30" is 1.5 hours or 90 minutes.
+_HOURS_MINUTES = re.compile(r"(?<![\d.,])(\d{1,3})\s*h\s*([0-5]\d)\b", re.I)
+# Things named in a list count as their number: "gold, silver and bronze" are 3 medals.
+_ENUMERATION = re.compile(
+    r"\b[^\W\d_]{3,}(?:,\s*[^\W\d_]{3,}){1,4}\s+(?:and|et|und|e|ed|or|ou|oder|o)\s+[^\W\d_]{3,}\b"
+)
+
+
 def implied_numbers(text: str) -> list[float]:
     """Numbers a request states in words: periods per year and months between payments of
-    a frequency ("quarterly" -> 4 and 3), and month numbers ("first payment in March" -> 3)."""
+    a frequency ("quarterly" -> 4 and 3), month numbers ("first payment in March" -> 3),
+    zero ("no order" -> 0), hours and minutes ("1 h 30" -> 1.5) and the number of things a
+    list names ("gold, silver and bronze" -> 3)."""
     lower = text.lower()
     out = [float(n) for ns, pattern in _FREQUENCIES if re.search(pattern, lower) for n in ns]
+    if _ZERO_WORD.search(text):
+        out.append(0.0)
+    for m in _HOURS_MINUTES.finditer(text):
+        out += [int(m[1]) + int(m[2]) / 60, int(m[1]) * 60 + int(m[2])]
+    for m in _ENUMERATION.finditer(text):
+        out.append(float(m[0].count(",") + 2))
     for m in _MONTH_WORD.finditer(text):
         out.append(float(normalize.MONTHS[(m[1] or m[2]).lower()]))
     return out
@@ -840,6 +1025,19 @@ def compact_schema(schema: Any) -> str:
     return json.dumps(strip(schema), ensure_ascii=False, separators=(",", ":"))
 
 
+def _with_pasted(inputs: dict[str, Any] | None, pasted: dict[str, str]) -> dict[str, Any] | None:
+    """The pasted blocks put back in place of the model's placeholders. The first document
+    input is always filled; another one only when the model used it (an operation that
+    compares two tables)."""
+    if inputs is None or not pasted:
+        return inputs
+    out = dict(inputs)
+    for n, (field, text) in enumerate(pasted.items()):
+        if n == 0 or field in out:
+            out[field] = text
+    return out
+
+
 class Router:
     def __init__(
         self,
@@ -885,7 +1083,20 @@ class Router:
                 decision.status, decision.inputs = "ready", {}
             return decision
 
-        inputs = await self._step(decision, "route_extract", self._extract(query, skill))
+        inputs, missing, unused = await self._extract_checked(decision, query, skill)
+        if unused and inputs is not None and chosen is None:
+            # The model picked a skill that leaves values of the request unused, below
+            # better-matching candidates (a payslip to check sent to the payroll calculator):
+            # those are tried in shortlist order, and one is kept only if it uses every value
+            # and finds every value in the request. The best-ranked skill never gives way.
+            for other_skill in self._ranked_above(decision, skills, skill):
+                alt, alt_missing, alt_unused = await self._extract_checked(
+                    decision, query, other_skill
+                )
+                if alt is not None and not alt_missing and not alt_unused:
+                    decision.skill, skill = other_skill.name, other_skill
+                    inputs, missing, unused = alt, [], []
+                    break
         if inputs is None:
             decision.status = "needs_clarification"
             decision.clarification = (
@@ -893,36 +1104,6 @@ class Router:
                 "Please state every value the calculation needs."
             )
             return decision
-
-        inputs = self._repair(decision, query, skill, inputs)
-        missing, unused = self._check(decision, query, skill, inputs)
-        if missing or unused:
-            # One guided re-extraction, told what is wrong and which operations exist.
-            retry = await self._step(
-                decision,
-                "route_extract_repair",
-                self._extract(query, skill, inputs, unused, missing),
-            )
-            if retry is not None:
-                retry = self._repair(decision, query, skill, retry)
-                retry_missing, retry_unused = self._check(decision, query, skill, retry)
-                if not retry_missing:
-                    inputs, missing, unused = retry, retry_missing, retry_unused
-            # Still wrong with the same operation: one last extraction that may not use it.
-            failed_op = inputs.get("operation") if isinstance(inputs, dict) else None
-            same = retry is None or retry.get("operation") == failed_op
-            narrowed = repair.without_operation(skill.input_schema, str(failed_op))
-            if (missing or unused) and same and narrowed is not None:
-                other = await self._step(
-                    decision,
-                    "route_extract_other_operation",
-                    self._extract(query, skill, inputs, unused, missing, schema=narrowed),
-                )
-                if other is not None:
-                    other = self._repair(decision, query, skill, other)
-                    other_missing, other_unused = self._check(decision, query, skill, other)
-                    if not other_missing and not other_unused:
-                        inputs, missing, unused = other, [], []
         if missing:
             decision.status = "needs_clarification"
             decision.inputs = inputs
@@ -941,6 +1122,59 @@ class Router:
             return decision
         decision.status, decision.inputs = "ready", inputs
         return decision
+
+    async def _extract_checked(
+        self, decision: RouteDecision, query: str, skill: Skill
+    ) -> tuple[dict[str, Any] | None, list[str], list[float]]:
+        """Inputs for `skill` with values not found and values left unused, after one
+        guided re-extraction and one with another operation. None when no valid inputs."""
+        shown, pasted = pasted_inputs(query, skill)
+        inputs = await self._step(decision, "route_extract", self._extract(shown, skill))
+        inputs = _with_pasted(inputs, pasted)
+        if inputs is None:
+            return None, [], []
+
+        inputs = self._repair(decision, query, skill, inputs)
+        missing, unused = self._check(decision, query, skill, inputs)
+        if missing or unused:
+            # One guided re-extraction, told what is wrong and which operations exist.
+            retry = await self._step(
+                decision,
+                "route_extract_repair",
+                self._extract(shown, skill, inputs, unused, missing),
+            )
+            retry = _with_pasted(retry, pasted)
+            if retry is not None:
+                retry = self._repair(decision, query, skill, retry)
+                retry_missing, retry_unused = self._check(decision, query, skill, retry)
+                if not retry_missing:
+                    inputs, missing, unused = retry, retry_missing, retry_unused
+            # Still wrong with the same operation: one last extraction that may not use it.
+            failed_op = inputs.get("operation") if isinstance(inputs, dict) else None
+            same = retry is None or retry.get("operation") == failed_op
+            narrowed = repair.without_operation(skill.input_schema, str(failed_op))
+            if (missing or unused) and same and narrowed is not None:
+                other = await self._step(
+                    decision,
+                    "route_extract_other_operation",
+                    self._extract(shown, skill, inputs, unused, missing, schema=narrowed),
+                )
+                other = _with_pasted(other, pasted)
+                if other is not None:
+                    other = self._repair(decision, query, skill, other)
+                    other_missing, other_unused = self._check(decision, query, skill, other)
+                    if not other_missing and not other_unused:
+                        inputs, missing, unused = other, [], []
+        return inputs, missing, unused
+
+    @staticmethod
+    def _ranked_above(decision: RouteDecision, skills: list[Skill], failed: Skill) -> list[Skill]:
+        """Candidates the shortlist ranked above `failed`, best first (at most two)."""
+        if failed.name not in decision.candidates:
+            return []
+        names = decision.candidates[: decision.candidates.index(failed.name)][:2]
+        by_name = {s.name: s for s in skills if s.input_schema is not None}
+        return [by_name[n] for n in names if n in by_name]
 
     def _checked(self, query: str) -> str:
         query = query.strip()
@@ -985,7 +1219,10 @@ class Router:
         inputs, notes = repair.apply_lexicon(
             skill.spec.lexicon_for(query), skill.input_schema, inputs, query
         )
-        inputs, dated = repair.fill_date(skill.input_schema, inputs, query, self.today)
+        # Dates of pasted rows are data, not the date the request names.
+        inputs, dated = repair.fill_date(
+            skill.input_schema, inputs, without_pasted(query), self.today
+        )
         notes = [f"{p}: identifier copied from the request" for p in changed] + notes + dated
         if notes:
             decision.steps.append(
@@ -1025,6 +1262,10 @@ class Router:
             **defaults,
         }
         unused = unused_numbers(inputs, query, self.today, assumed) if self.check_unused else []
+        if unused and pasted_inputs(query, skill)[1]:
+            # "Saldenliste 2026", "balance 2026 de Muster AG": the year labels the data.
+            years = {float(y) for y in _YEAR.findall(prose(query))}
+            unused = [n for n in unused if n not in years]
         problems = []
         if missing:
             problems.append(f"values not found in the request: {', '.join(missing)}")
@@ -1185,7 +1426,7 @@ class Router:
         request = ModelRequest(
             messages=messages,
             temperature=0,
-            max_tokens=500,
+            max_tokens=1000,
         )
         out = await self.model.generate_structured(request, schema or {})
         return out.data, out.usage, out.attempts, out.rejected

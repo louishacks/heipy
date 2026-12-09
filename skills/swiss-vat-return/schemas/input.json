@@ -145,6 +145,24 @@
       "minimum": 0,
       "title": "Input Reductions",
       "type": "number"
+    },
+    "rest_at": {
+      "anyOf": [
+        {
+          "enum": [
+            "normal",
+            "reduced",
+            "accommodation"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rate of the taxable turnover not split by rate (\"the rest at the normal rate\"): Python puts figure 299 minus the amounts given at the other rates there. Leave that rate's amount empty.",
+      "title": "Rest At"
     }
   },
   "required": [

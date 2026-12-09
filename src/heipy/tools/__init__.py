@@ -22,6 +22,7 @@ def default_registry() -> ToolRegistry:
         family,
         finance,
         formula,
+        fx,
         household,
         iban,
         kinetics,
@@ -71,6 +72,7 @@ def default_registry() -> ToolRegistry:
     tables.register(registry)
     checks.register(registry)
     swiss.register(registry)
+    fx.register(registry)
     vat.register(registry)
     vatreturn.register(registry)
     company.register(registry)

@@ -358,7 +358,23 @@ class Runtime:
                 steps=steps,
                 usage=usage,
             )
+        qr = documents.qr_fill(chosen, doc, operation)
         if router is None:
+            if qr is not None:  # the Swiss QR Code alone; the person adds the rest
+                return prefill.Draft(
+                    status="review",
+                    query=instruction or "",
+                    skill=chosen.name,
+                    operation=qr.form.operation,
+                    values=qr.values,
+                    display=catalog.to_display(qr.form, qr.values),
+                    fields=qr.fields,
+                    doubts=prefill.doubts_of(qr.form, qr.values, qr.fields),
+                    form=qr.form,
+                    document=info,
+                    steps=steps,
+                    usage=usage,
+                )
             raise HeipyError(
                 f"Python cannot read this document into '{chosen.name}' and no model is set"
             )
@@ -374,6 +390,22 @@ class Runtime:
                 f.location = documents.locate(doc, f.evidence)
                 if f.location is None and f.evidence.lower() in own:
                     f.origin = "request"
+        if qr is not None and draft.form is not None and draft.skill == chosen.name:
+            # Python's reading of the QR code fills what the model left empty; a value the
+            # model read from the text stays, so the check can compare the two.
+            added = [f for f in qr.fields if draft.values.get(f.path) in (None, "", [])]
+            for f in added:
+                draft.values[f.path] = f.value
+            draft.fields = [f for f in draft.fields if f.path not in {a.path for a in added}]
+            draft.fields += added
+            draft.display = catalog.to_display(draft.form, draft.values)
+            draft.doubts = [d for d in draft.doubts if d.kind != "missing"] + [
+                d
+                for d in prefill.doubts_of(draft.form, draft.values, draft.fields)
+                if d.kind == "missing"
+            ]
+            if not draft.doubts and draft.status == "review":
+                draft.status = "ready"
         return draft
 
     async def _prefill_with_file(

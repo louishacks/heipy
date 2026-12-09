@@ -56,5 +56,8 @@ routing:
             Student t, Studentverteilung, Student-Verteilung, t di Student, khi-deux, khi2, chi-square*,
             Chi-Quadrat, chi quadrato, chi2, degrés de liberté, degré de liberté,
             Freiheitsgrad*, gradi di libertà, degrees of freedom, valeur critique,
-            kritische* Wert, valore critico, critical value]
+            kritische* Wert, valore critico, critical value, how many ways,
+            in how many ways, combien de façons, de combien de manières, wie viele Arten,
+            wie viele Möglichkeiten, in quanti modi, dénombrement, Kombinatorik,
+            calcolo combinatorio, combinatorics]
   exclude: [CHF, franc*, Franken, franchi, Prämie*, prime*, premio, premium*]

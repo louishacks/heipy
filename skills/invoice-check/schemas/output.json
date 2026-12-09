@@ -1,5 +1,117 @@
 {
   "$defs": {
+    "Address": {
+      "additionalProperties": false,
+      "description": "Structured address (type S), the only type allowed since 2025-11-21.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "street": {
+          "default": "",
+          "title": "Street",
+          "type": "string"
+        },
+        "building_number": {
+          "default": "",
+          "title": "Building Number",
+          "type": "string"
+        },
+        "postal_code": {
+          "title": "Postal Code",
+          "type": "string"
+        },
+        "town": {
+          "title": "Town",
+          "type": "string"
+        },
+        "country": {
+          "default": "CH",
+          "description": "ISO 3166 alpha-2 code.",
+          "title": "Country",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "postal_code",
+        "town"
+      ],
+      "title": "Address",
+      "type": "object"
+    },
+    "BillingInfo": {
+      "description": "Swico S1 billing information of a QR-bill (`//S1/10/...`), the tags Heipy reads.",
+      "properties": {
+        "invoice_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Number"
+        },
+        "invoice_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Date"
+        },
+        "uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CHE-123.456.789, from tag 30.",
+          "title": "Uid"
+        },
+        "vat_rates": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag 32 as written: rate[:net];...",
+          "title": "Vat Rates"
+        },
+        "conditions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag 40 as written.",
+          "title": "Conditions"
+        }
+      },
+      "title": "BillingInfo",
+      "type": "object"
+    },
     "Check": {
       "properties": {
         "name": {
@@ -64,6 +176,84 @@
         "message"
       ],
       "title": "Check",
+      "type": "object"
+    },
+    "ReadQrBill": {
+      "description": "What the Swiss QR Code of a bill says, field by field.",
+      "properties": {
+        "account": {
+          "title": "Account",
+          "type": "string"
+        },
+        "creditor": {
+          "$ref": "#/$defs/Address"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "debtor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference_type": {
+          "title": "Reference Type",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "billing": {
+          "description": "Billing information as written (e.g. //S1/10/...).",
+          "title": "Billing",
+          "type": "string"
+        },
+        "billing_info": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BillingInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "account",
+        "creditor",
+        "amount",
+        "currency",
+        "debtor",
+        "reference_type",
+        "reference",
+        "message",
+        "billing"
+      ],
+      "title": "ReadQrBill",
       "type": "object"
     },
     "Source": {
@@ -252,6 +442,18 @@
       "default": null,
       "description": "The IBAN is a QR-IBAN.",
       "title": "Qr Iban"
+    },
+    "qr_bill": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReadQrBill"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What the Swiss QR Code says: payee, account, amount, reference."
     }
   },
   "required": [

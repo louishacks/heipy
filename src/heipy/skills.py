@@ -75,6 +75,9 @@ class RoutingRules(BaseModel):
     # Numbers the skill always uses without an input ("12" of a 12-month plan): a request
     # stating them is not asking for something the skill ignores.
     fixed: list[float] = Field(default_factory=list)
+    # The skill is not offered when the request holds pasted data (a table or XML): it
+    # takes figures written in a sentence, and another skill reads the whole export.
+    sentences_only: bool = False
 
 
 class SkillSpec(BaseModel):

@@ -76,35 +76,48 @@ sudo. Docker access is equivalent to root on that machine, so treat the private 
 production secret: it only ever goes into GitHub's encrypted secrets.
 
 Create an application credential limited to this project, so automation never uses your
-password. With the OpenStack client (`pip install python-openstackclient`, then
-`source` the OpenRC file):
+password: in Horizon, Identity, Application Credentials, create one with the role `member`
+and an expiry date (or `openstack application credential create --role member
+--expires-at 2027-12-31T23:59:59 heipy-tofu` with the OpenStack client). Save its id and
+secret in your password manager: the secret is shown once.
 
-```sh
-openstack application credential create --role member \
-  --expires-at 2027-12-31T23:59:59 --description "Heipy OpenTofu" heipy-tofu
-```
-
-Save the id and secret in your password manager: the secret is shown once.
+In the Manager, create Object Storage (S3) credentials too. OpenTofu keeps its state in a
+bucket there, and the servers' backups go to another one (step 9).
 
 ### 4. Create the production instance with OpenTofu
 
-Install [OpenTofu](https://opentofu.org/docs/intro/install/), then:
+The workflow **Infra apply** (`.github/workflows/infra-apply.yml`) runs OpenTofu on a GitHub
+runner, so nothing needs installing on your computer. Its state is stored in your Object
+Storage, encrypted by OpenTofu (AES-GCM, key derived from `TOFU_STATE_PASSPHRASE`) before it
+leaves the runner; the saved plan is encrypted the same way.
 
-```sh
-cd deploy/tofu
-cp terraform.tfvars.example terraform.tfvars     # paste the two public keys (.pub files)
-export OS_AUTH_TYPE=v3applicationcredential
-export OS_AUTH_URL=https://api.pub1.infomaniak.cloud/identity/v3
-export OS_APPLICATION_CREDENTIAL_ID=...  OS_APPLICATION_CREDENTIAL_SECRET=...
-openstack image list | grep -i debian           # check the image name in variables.tf
-tofu init
-tofu plan                                         # read what will be created
-tofu apply
-```
+1. In the repository settings, Environments, create `infra` and add yourself as a required
+   reviewer. Add to it:
 
-`tofu apply` creates a key pair, a security group (80 and 443 open, 22 for SSH, ICMP) and
-the instance, and prints its IPv4 and IPv6. Keep `terraform.tfstate` on your computer (it is
-git-ignored); losing it only means importing the resources again.
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `OS_APPLICATION_CREDENTIAL_ID` | the application credential's id |
+   | Secret | `OS_APPLICATION_CREDENTIAL_SECRET` | its secret |
+   | Secret | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | the Object Storage keys |
+   | Secret | `TOFU_STATE_PASSPHRASE` | a random passphrase of 16+ characters without `"`, `\` or `$`; keep a copy in your password manager, the state cannot be read without it |
+   | Variable | `OS_REGION_NAME` | the region of the OpenRC file, e.g. `dc3-a` |
+   | Variable | `S3_ENDPOINT` | the Object Storage address, e.g. `https://s3.gva2.infomaniak.cloud` |
+   | Variable | `TOFU_STATE_BUCKET` | e.g. `heipy-tofu-state` (created on the first run if missing) |
+   | Variable | `DEPLOY_SSH_PUBLIC_KEY` | the content of `heipy-deploy.pub` |
+   | Variable | `ADMIN_SSH_PUBLIC_KEY` | the content of `heipy-admin.pub` |
+   | Variable | `TOFU_IMAGE` | optional: the Debian image name, if `Debian 13 trixie` is not offered |
+
+2. Actions, Infra apply, Run workflow, with "Apply" left off. Approve the run: the job
+   summary shows the plan (a key pair, a security group with 80 and 443 open, 22 for SSH and
+   ICMP, and the instance).
+3. Run it again with "Apply" ticked. Approve the plan job, read the plan, then approve the
+   apply job. The summary ends with the instance's IPv4 and IPv6 for the DNS (step 6).
+
+To run OpenTofu from your own computer instead, export the same values (`OS_*`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`), load the encryption
+settings with `export TF_ENCRYPTION="$(bash ../tofu-encryption.sh | sed '1d;$d')"`, then
+`tofu init -backend-config=bucket=heipy-tofu-state`, `tofu plan` and `tofu apply` in
+`deploy/tofu`, with the two public keys in `terraform.tfvars`.
 
 Cloud-init then runs `bootstrap.sh` (a few minutes). Check it finished:
 
@@ -130,7 +143,7 @@ default `A` records that point to a parking page):
 
 | Name | Type | Value | Why |
 | --- | --- | --- | --- |
-| `heipy.ch` | A, AAAA | the instance's IPv4 and IPv6 (`tofu output`) | production |
+| `heipy.ch` | A, AAAA | the IPv4 and IPv6 shown at the end of Infra apply | production |
 | `www.heipy.ch` | A, AAAA | the same addresses | redirect to `heipy.ch` |
 | `staging.heipy.ch` | A, AAAA | the VPS Lite's addresses | staging |
 | `heipy.ch` | CAA | `0 issue "letsencrypt.org"` | only Let's Encrypt may issue certificates for the domain |

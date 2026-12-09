@@ -1342,6 +1342,7 @@ function renderResult(res) {
       h("button", { type: "button", onclick: () => downloadJson(res) }, t("result.json")),
       res.form ? h("button", { type: "button", onclick: (e) => shareResult(e, res) }, t("share.button")) : null,
       ok && deadlineOf(data) ? h("button", { type: "button", onclick: (e) => addToCalendar(e, res) }, t("calendar.button")) : null,
+      ok && qrBillOf(res) ? h("button", { type: "button", onclick: (e) => downloadQrBill(e, res) }, t("qrbill.pdf")) : null,
       ok && res.body && state.health && state.health.model ? h("button", { type: "button", onclick: (e) => explainSimply(e, res) }, t("result.simple")) : null,
     ),
     h("div", { class: "share-out no-print", "aria-live": "polite" }),
@@ -1368,6 +1369,20 @@ async function addToCalendar(event, res) {
     const blob = await apiBlob("/calendar", { calendar: "Heipy", deadlines: [{ title, date, description: description || null, source_url: source ? source.url : null }] });
     saveBlob(blob, `heipy-${date}.ics`);
     showShareMessage(h("p", { class: "notice" }, t("calendar.done")));
+  }, (err) => showShareMessage(h("p", { class: "notice error" }, err.message)));
+}
+
+// A valid QR-bill check can be printed as an A4 PDF with its payment part (POST /qr-bill/pdf).
+function qrBillOf(res) {
+  const data = res.result.data;
+  return state.skill && state.skill.card.name === "swiss-qr-bill" && data && data.operation === "check" && data.valid && res.inputs ? res.inputs : null;
+}
+
+async function downloadQrBill(event, res) {
+  const bill = { ...qrBillOf(res), operation: "check" };
+  await withBusy(event.currentTarget, async () => {
+    const blob = await apiBlob("/qr-bill/pdf", { bill, language: state.lang });
+    saveBlob(blob, "qr-bill.pdf");
   }, (err) => showShareMessage(h("p", { class: "notice error" }, err.message)));
 }
 

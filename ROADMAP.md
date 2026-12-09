@@ -76,10 +76,20 @@ of each phase is in the git log and in the linked docs.
   ALV, net); Excel and PDF parsed in a time- and memory-limited worker (openpyxl,
   pdfplumber), which also gives PDF parsing its CPU time limit.
 
+- **QR-bills and daily rates**: `invoice-check` 0.2 decodes the Swiss QR Code of an invoice
+  PDF and compares it with the invoice; `POST /qr-bill/pdf` and a Playground button produce
+  the QR-bill as an A4 PDF; `chf-daily-rate` gives the CHF rate of a day as a cross rate of
+  the ECB euro reference rates, recomputed in Decimal.
+
 - **Routing after benchmark v2, round 2** ([docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md#round-2-routing-scope-and-data-cache)):
   the model picks among 5 skills chosen by a weighted word shortlist (reference skill
   shortlisted for all 653 benchmark requests, 7 missed before with 12 candidates); subjects
   no skill covers are declined before any model call; `HEIPY_MCP_MODE=cache` for data.
+
+- **Benchmark of the new skills** ([docs/benchmark-newskills.md](docs/benchmark-newskills.md)):
+  114 tasks on 24 skills (6 with files) and the frozen accounting set; free offline checks
+  (expected values, shortlist, scripted routing); fixes after the first run, including
+  pasted tables filled by Python and the new skill `swiss-capital-loss`.
 
 - **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries

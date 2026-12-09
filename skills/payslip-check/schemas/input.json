@@ -95,17 +95,24 @@
       "type": "number"
     },
     "net": {
-      "description": "Net salary paid.",
-      "maximum": 1000000000.0,
-      "minimum": -1000000000.0,
-      "title": "Net",
-      "type": "number"
+      "anyOf": [
+        {
+          "maximum": 1000000000.0,
+          "minimum": -1000000000.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Net salary paid. Leave empty when the person asks what the net should be.",
+      "title": "Net"
     }
   },
   "required": [
     "year",
-    "gross",
-    "net"
+    "gross"
   ],
   "title": "PayslipInput",
   "type": "object"

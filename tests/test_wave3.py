@@ -117,8 +117,11 @@ def test_residential_building_with_land_is_one_and_a_half_percent() -> None:
 def test_depreciation_needs_one_rate() -> None:
     with pytest.raises(ValueError):
         business.DepreciationRequest(cost=1, years=1)
-    with pytest.raises(ValueError):
-        business.DepreciationRequest(cost=1, years=1, rate=0.1, category="motor_vehicles")
+    # The person's own rate wins over the category's normal rate, a useful life over both.
+    both = business.DepreciationRequest(cost=1, years=1, rate=0.1, category="motor_vehicles")
+    assert both.rate == 0.1 and both.category is None
+    life = business.DepreciationRequest(cost=1, years=1, rate=0.1, useful_life=5)
+    assert life.rate is None and life.method == "straight_line"
 
 
 # --------------------------------------------------------------------------- break-even

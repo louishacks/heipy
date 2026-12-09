@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, WithJsonSchema
 
 from heipy.errors import ToolError
 from heipy.sandbox import Worker
@@ -344,6 +344,10 @@ def _solve(req: dict[str, Any]) -> dict[str, Any]:
     exprs = [_sympy(lhs, sp) - _sympy(rhs, sp) for lhs, rhs in pairs]
     names = sorted(set().union(*(variables_of(lhs) | variables_of(rhs) for lhs, rhs in pairs)))
     unknowns: list[str] = req.get("unknowns") or names
+    if len(unknowns) < len(exprs) == len(names):
+        # "Solve the system ... What is z?": as many equations as letters, so every letter
+        # is an unknown; the one asked is among the solutions.
+        unknowns = names
     if not unknowns:
         raise ToolError("The equation has no unknown")
     if len(unknowns) > len(exprs):
@@ -610,12 +614,21 @@ def _calculus(req: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Ways to write infinity in a bound: "oo", "inf", "∞", LaTeX "\\infty", and the word in
+# French, German, Italian and English.
+_INFINITY = {"oo", "inf", "infty", "infinity", "∞", "infini", "unendlich", "infinito"}
+
+
+def _infinite(text: str) -> int:
+    """1 or -1 when `text` is plus or minus infinity, else 0."""
+    t = text.strip().lower().replace("\\", "").replace(" ", "")
+    sign = -1 if t.startswith("-") else 1
+    return sign if t.lstrip("+-") in _INFINITY else 0
+
+
 def _bound(text: str, sp: Any) -> Any:
-    t = text.strip().lower()
-    if t in ("oo", "inf", "infinity", "+oo", "+inf", "∞", "+∞"):
-        return sp.oo
-    if t in ("-oo", "-inf", "-infinity", "-∞"):
-        return -sp.oo
+    if inf := _infinite(text):
+        return inf * sp.oo
     tree = _no_equals(text)
     if variables_of(tree):
         raise ToolError(f"Bound '{text}' must be a number")
@@ -752,11 +765,8 @@ def _verify_calculus(req: dict[str, Any]) -> dict[str, Any]:
 
 
 def _mp_bound(text: str, mpmath: Any) -> Any:
-    t = text.strip().lower()
-    if t in ("oo", "inf", "infinity", "+oo", "+inf", "∞", "+∞"):
-        return mpmath.inf
-    if t in ("-oo", "-inf", "-infinity", "-∞"):
-        return -mpmath.inf
+    if inf := _infinite(text):
+        return inf * mpmath.inf
     return _mp(parse(text), {}, mpmath)
 
 
@@ -964,14 +974,32 @@ class DerivativeInput(BaseModel):
     order: int = Field(default=1, ge=1, le=5)
 
 
+def _bound_text(value: object) -> object:
+    """A bound written as a number (0, 2.5) is read like the same text."""
+    return (
+        format(value, "g")
+        if isinstance(value, int | float) and not isinstance(value, bool)
+        else value
+    )
+
+
+# A bound or a point: text ("oo", "pi/2") or a plain number.
+Bound = Annotated[
+    str,
+    BeforeValidator(_bound_text),
+    Field(max_length=50),
+    WithJsonSchema({"anyOf": [{"type": "string", "maxLength": 50}, {"type": "number"}]}),
+]
+
+
 class IntegralInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     operation: Literal["integral"]
     expression: Expression = Field(description="Integrand, e.g. 3x^2 + 1.")
     variable: Name | None = Field(default=None, description="Default: the only letter, or x.")
-    lower: str | None = Field(default=None, max_length=50, description="Lower bound; oo = ∞.")
-    upper: str | None = Field(default=None, max_length=50, description="Upper bound; oo = ∞.")
+    lower: Bound | None = Field(default=None, description="Lower bound; oo = ∞.")
+    upper: Bound | None = Field(default=None, description="Upper bound; oo = ∞.")
 
 
 class LimitInput(BaseModel):
@@ -980,7 +1008,7 @@ class LimitInput(BaseModel):
     operation: Literal["limit"]
     expression: Expression = Field(description="Function, e.g. sin(x)/x.")
     variable: Name | None = Field(default=None, description="Default: the only letter, or x.")
-    point: str = Field(max_length=50, description="Point approached, e.g. 0, 2 or oo (∞).")
+    point: Bound = Field(description="Point approached, e.g. 0, 2 or oo (∞).")
     direction: Literal["both", "left", "right"] = "both"
 
 

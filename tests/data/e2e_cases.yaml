@@ -344,6 +344,40 @@
   expect: {end_value: 1.06811}
   answer: "In 2015 one euro cost CHF {end_value} on average."
 
+# ----------------------------------------------------------------- chf-daily-rate
+# Expected: ECB reference rates recorded on 2026-12-09. CHF per unit = CHF/EUR / CUR/EUR.
+- skill: chf-daily-rate
+  lang: fr
+  # 2026-12-08: 0.9278 / 1.0846 = 0.8554306; 250 x 0.8554306 = 213.86
+  query: "Combien valent 250 dollars américains en francs au cours du 8 décembre 2026 ?"
+  extract: {currency: USD, date: "2026-12-08", amount: 250, direction: to_chf}
+  expect: {chf_per_unit: 0.855431, converted: 213.86, rate_date: "2026-12-08"}
+  answer: "Au cours du 8 décembre 2026 (1 USD = CHF {chf_per_unit}), 250 dollars valent CHF {converted}."
+
+- skill: chf-daily-rate
+  lang: de
+  # Sunday: no ECB rate, Friday 2026-12-04 is used: 0.9223 CHF per EUR
+  query: "Wie stand der Euro am Sonntag, 6. Dezember 2026, in Franken?"
+  extract: {currency: EUR, date: "2026-12-06"}
+  expect: {chf_per_unit: 0.9223, rate_date: "2026-12-04"}
+  answer: "Am Sonntag gibt es keinen EZB-Kurs; am Freitag davor kostete ein Euro CHF {chf_per_unit}."
+
+- skill: chf-daily-rate
+  lang: it
+  # 2026-12-08: 0.9278 / 0.8349 = 1.1112708; 1000 / 1.1112708 = 899.87 GBP
+  query: "Quante sterline ottengo per 1'000 franchi al cambio dell'8 dicembre 2026?"
+  extract: {currency: GBP, date: "2026-12-08", amount: 1000, direction: from_chf}
+  expect: {chf_per_unit: 1.11127, converted: 899.87}
+  answer: "Con il cambio dell'8 dicembre 2026, 1'000 franchi valgono {converted} sterline."
+
+- skill: chf-daily-rate
+  lang: en
+  # 2026-12-08: 0.9278 / 174.25 = 0.00532453; 10,000 x 0.00532453 = 53.25
+  query: "How many Swiss francs is 10,000 yen at the exchange rate of 8 December 2026?"
+  extract: {currency: JPY, date: "2026-12-08", amount: 10000, direction: to_chf}
+  expect: {chf_per_unit: 0.00532453, converted: 53.25}
+  answer: "At the rate of 8 December 2026, 10,000 yen are CHF {converted}."
+
 # ----------------------------------------------------------------- swiss-law-lookup
 - skill: swiss-law-lookup
   lang: fr
@@ -2752,3 +2786,33 @@
   extract: {equation: "dN/dt = 0.3N(1 - N/1000)", function: N, variable: t, conditions: ["N(0) = 10"], at: "10"}
   expect: {y_at: 168.66478870682}
   answer: "At t = 10, N = {compute.y_at}."
+
+# ----------------------------------------------------------------- swiss-capital-loss
+- skill: swiss-capital-loss
+  lang: fr
+  # equity 500000 - 420000 = 80000 < (200000 + 20000) / 2 = 110000: shortfall 30000
+  query: "Notre SA a un capital-actions de 200'000 francs et une réserve légale issue du bénéfice de 20'000. Les actifs font 500'000 et les dettes 420'000. Avons-nous une perte de capital ?"
+  extract: {legal_form: ag, share_capital: 200000, statutory_retained_earnings: 20000, assets: 500000, liabilities: 420000}
+  expect: {capital_loss: true, capital_loss_shortfall: 30000, over_indebted: false}
+  answer: "Oui, il y a une perte de capital au sens de l'art. 725a CO."
+- skill: swiss-capital-loss
+  lang: de
+  # equity 150000 - 170000 = -20000: over-indebted by 20000
+  query: "Unsere GmbH hat 40'000 Franken Stammkapital, Aktiven von 150'000 und Fremdkapital von 170'000. Sind wir überschuldet?"
+  extract: {legal_form: gmbh, share_capital: 40000, assets: 150000, liabilities: 170000}
+  expect: {over_indebted: true, over_indebtedness: 20000, capital_loss: true}
+  answer: "Ja, die Gesellschaft ist im Sinne von Art. 725b OR überschuldet."
+- skill: swiss-capital-loss
+  lang: it
+  # equity 600000 - 520000 = 80000 >= (100000 + 20000) / 2 = 60000: no capital loss
+  query: "La nostra SA ha un capitale azionario di 100'000 franchi e una riserva legale da capitale di 20'000; attivi 600'000, debiti 520'000. C'è una perdita di capitale?"
+  extract: {legal_form: ag, share_capital: 100000, statutory_capital_reserve: 20000, assets: 600000, liabilities: 520000}
+  expect: {capital_loss: false, capital_loss_shortfall: 0, equity: 80000}
+  answer: "No, non c'è una perdita di capitale."
+- skill: swiss-capital-loss
+  lang: en
+  # equity 2000000 - 1750000 = 250000 < (500000 + 100000) / 2 = 300000: shortfall 50000
+  query: "Our AG has share capital of CHF 500,000 and statutory retained earnings of CHF 100,000. Total assets are CHF 2,000,000 and debts CHF 1,750,000. Do we have a capital loss?"
+  extract: {legal_form: ag, share_capital: 500000, statutory_retained_earnings: 100000, assets: 2000000, liabilities: 1750000}
+  expect: {capital_loss: true, capital_loss_shortfall: 50000}
+  answer: "Yes, the company has a capital loss under art. 725a CO."

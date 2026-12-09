@@ -321,8 +321,14 @@ class DepreciationRequest(BaseModel):
 
     @model_validator(mode="after")
     def _one_rate(self) -> DepreciationRequest:
-        if sum(x is not None for x in (self.category, self.rate, self.useful_life)) != 1:
+        if self.category is None and self.rate is None and self.useful_life is None:
             raise ValueError("give one of category, rate or useful_life")
+        # The person's own figure wins over the ESTV category's normal rate ("machine,
+        # 30 % declining"): a useful life first, then a rate.
+        if self.useful_life is not None:
+            self.category, self.rate = None, None
+        elif self.rate is not None:
+            self.category = None
         if self.useful_life is not None:
             self.method = "straight_line"
         if self.year is not None and self.acquired is None:
