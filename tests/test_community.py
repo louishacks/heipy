@@ -212,7 +212,7 @@ def test_the_example_is_valid_and_its_tests_pass() -> None:
         (lambda d: d["tests"][0]["inputs"].update(monthly_salary=-5), "minimum"),
         (lambda d: d.update(owner="not a handle!"), "owner"),
         (lambda d: d.update(category="crypto"), "category"),
-        (lambda d: d["title"].pop("it"), "title.it"),
+        (lambda d: d.update(title={}), "at least one language"),
         (lambda d: d.update(code="print(1)"), "Extra inputs"),
     ],
 )
