@@ -22,6 +22,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /calendar                     deadlines -> .ics file
     GET  /community/example            a complete community skill draft (Skill Creator)
     POST /community/check              community skill draft -> problems, tests, GitHub links
+    POST /community/preview            draft + values -> result of every step (live preview)
     GET  /  and  /static/*             the Playground (static files in `heipy/web`)
     GET  /{lang}/, /{lang}/skills/{name}, /{lang}/journeys/{id}, /{lang}/create
                                        server-rendered pages (heipy.pages), fr/de/it/en
@@ -120,6 +121,11 @@ class OpenShareBody(BaseModel):
 
 class CommunityBody(BaseModel):
     draft: dict[str, Any]
+
+
+class PreviewBody(BaseModel):
+    draft: dict[str, Any]
+    values: dict[str, Any] = Field(default_factory=dict, max_length=50)
 
 
 class CalendarBody(BaseModel):
@@ -472,6 +478,11 @@ def create_app(
         if draft is not None:
             out["proposal"] = community.proposal(draft, repo=community_repo)
         return out
+
+    @api.post("/community/preview")
+    def community_preview(body: PreviewBody) -> dict[str, Any]:
+        """Run a draft's steps on one set of values (the Skill Creator's live result)."""
+        return community.preview(body.draft, body.values)
 
     @api.post("/calendar")
     def calendar(body: CalendarBody) -> Response:

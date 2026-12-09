@@ -4,7 +4,8 @@
   "description": "Accessibility check of the web app in a real browser (axe-core), run in CI.",
   "type": "module",
   "scripts": {
-    "a11y": "node a11y.mjs"
+    "a11y": "node a11y.mjs",
+    "a11y:creator": "node creator.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

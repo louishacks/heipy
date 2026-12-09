@@ -182,6 +182,7 @@ def _page(
     jsonld: dict[str, Any] | None = None,
     script: bool = False,
     script_src: str = "/static/app.js",
+    stylesheet: str | None = None,
 ) -> str:
     """A whole page: head (title, description, canonical, hreflang), header with the
     language links, `main`, footer. `alternates` maps each language to its path."""
@@ -221,7 +222,7 @@ def _page(
   <meta property="og:url" content="{_e(base + path)}">
   <meta property="og:locale" content="{lang}_CH">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">{head_script}
+  <link rel="stylesheet" href="/static/style.css">{f'<link rel="stylesheet" href="{stylesheet}">' if stylesheet else ""}{head_script}
   {_jsonld(jsonld) if jsonld else ""}
 </head>
 <body>
@@ -600,18 +601,17 @@ def creator_page(lang: str, base: str) -> str:
     """The Skill Creator: a form that writes a community skill file (`heipy.community`),
     checks it on the server, runs its tests and opens a GitHub pull request."""
     title = t(lang, "creator.title")
-    steps = "".join(f"<li>{_e(t(lang, f'creator.how{i}'))}</li>" for i in range(1, 5))
-    main = f"""<header class="skill-head">
+    promises = "".join(f"<li>{_e(t(lang, f'creator.promise{i}'))}</li>" for i in range(1, 4))
+    main = f"""<div class="cr-page">
+<header class="skill-head cr-hero">
   <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "creator.lead"))}</p>
+  <ul class="cr-promises">{promises}</ul>
 </header>
-<section class="panel" aria-labelledby="creator-how">
-  <h2 id="creator-how">{_e(t(lang, "creator.how"))}</h2>
-  <ol>{steps}</ol>
-</section>
 <div id="creator" data-lang="{lang}">
   <noscript><p class="notice">{_e(t(lang, "creator.noscript"))}</p></noscript>
+</div>
 </div>"""
     return _page(
         lang,
@@ -623,6 +623,7 @@ def creator_page(lang: str, base: str) -> str:
         alternates=_same_in_every_lang(creator_path),
         script=True,
         script_src="/static/creator.js",
+        stylesheet="/static/creator.css",
     )
 
 
