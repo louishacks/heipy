@@ -1,6 +1,6 @@
 ---
 name: swiss-closing-entries
-description: Year-end closing entries of a Swiss company - accruals and deferrals (actifs et passifs transitoires, aktive und passive Rechnungsabgrenzung, ratei e risconti) by days with 30-day months, the delcredere on receivables at the rates given, and the provision for taxes at a given effective rate - with the booking (debit, credit) in the Swiss SME chart of accounts. Use when an accountant asks how much to accrue, defer or provide at the closing date.
+description: Year-end closing entries of a Swiss company - accruals and deferrals (actifs et passifs transitoires, aktive und passive Rechnungsabgrenzung, ratei e risconti) by days with 30-day months, the delcredere (ducroire, Delkredere) on receivables at the rates given, and the provision for taxes at a given effective rate - with the booking (debit, credit) in the Swiss SME chart of accounts. Use when an accountant asks how much to accrue, defer or provide at the closing date.
 license: Apache-2.0
 metadata:
   title: Closing entries

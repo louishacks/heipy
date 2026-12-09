@@ -101,6 +101,55 @@ def _check(data: Any, schema: dict[str, Any] | type[BaseModel]) -> Any:
     return data
 
 
+def _branches(schema: Any, root: dict[str, Any]) -> list[dict[str, Any]]:
+    """The object variants of a schema: itself, or each branch of a union ($ref resolved)."""
+    if not isinstance(schema, dict):
+        return []
+    ref = schema.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/$defs/"):
+        return _branches(root.get("$defs", {}).get(ref.removeprefix("#/$defs/")), root)
+    out = [schema] if "properties" in schema else []
+    for key in ("oneOf", "anyOf"):
+        for branch in schema.get(key, []):
+            out += _branches(branch, root)
+    return out
+
+
+def shape_hint(data: Any, schema: dict[str, Any] | type[BaseModel]) -> str:
+    """A plain-words note on a reply that has the wrong shape, for the repair message.
+
+    Measured on Apertus 70B: told only "is not valid under any of the given schemas", it
+    sent back the same answer-shaped object ({"valid": true}, {"result": 2000}) three
+    times. Naming the fields that are not inputs, and the fields of the operation it chose,
+    is deterministic and gives it something to correct.
+    """
+    root = _schema_of(schema)
+    if not isinstance(data, dict):
+        return ""
+    variants = _branches(root, root)
+    if not variants:
+        return ""
+    allowed = {k for v in variants for k in v.get("properties", {})}
+    notes = []
+    extra = [k for k in data if k not in allowed]
+    if extra:
+        notes.append(
+            f"Remove {', '.join(extra)}: not inputs of this calculation. Never give a result, "
+            "an answer or a verdict; a program computes it from the inputs."
+        )
+    op = data.get("operation")
+    for v in variants:
+        const = v.get("properties", {}).get("operation", {})
+        if op is not None and isinstance(const, dict) and const.get("const") == op:
+            fields = [k + ("*" if k in v.get("required", []) else "") for k in v["properties"]]
+            notes.append(
+                f"Operation {op} takes only these fields (* = required): {', '.join(fields)}. "
+                "If the request does not give a required one, choose another operation."
+            )
+            break
+    return " ".join(notes)
+
+
 class ModelAdapter(ABC):
     """Base class for providers. Subclasses implement `generate`."""
 
@@ -141,17 +190,21 @@ class ModelAdapter(ABC):
         for attempt in range(1, self.max_repairs + 2):
             response = await self.generate(request.model_copy(update={"messages": messages}))
             usage, model = usage.add(response.usage), response.model
+            parsed: Any = None
             try:
-                data = _check(extract_json(response.text), schema)
+                parsed = extract_json(response.text)
+                data = _check(parsed, schema)
             except (ValueError, ValidationError) as exc:
                 last_error = str(exc)[:300]
                 rejected.append(last_error)
+                hint = shape_hint(parsed, schema)
                 messages += [
                     Message(role="assistant", content=response.text),
                     Message(
                         role="user",
                         content=f"That reply is not valid: {last_error}. "
-                        "Reply again with corrected JSON only.",
+                        + (f"{hint} " if hint else "")
+                        + "Reply again with corrected JSON only.",
                     ),
                 ]
                 continue

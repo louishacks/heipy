@@ -59,6 +59,8 @@ points the server at another directory.
     portal. The value is read from the skill result at the task's `heipy.path`.
     A task may list `heipy.alternatives` (another skill, or another path of the same
     skill) that answer it as well ([new skills benchmark](benchmark-newskills.md)).
+    The prompts the model sees in this mode, and the failure pattern behind each rule,
+    are listed in [prompt-rules.md](prompt-rules.md).
 - **Names from before the rename.** The project was called Peritus until 2026-12-09. Task
   files and results committed before that keep the key `peritus` and the mode `peritus`, so
   that their committed hashes still match; the runner and the scoreboard read them as
