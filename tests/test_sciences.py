@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from peritus import normalize
-from peritus.errors import ToolError
-from peritus.tools import bio, chem, kinetics, lab, linalg, measure, ode, physics, prob
+from heipy import normalize
+from heipy.errors import ToolError
+from heipy.tools import bio, chem, kinetics, lab, linalg, measure, ode, physics, prob
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -703,8 +703,8 @@ SCIENCE_SKILLS = set(MODELS)
     ],
 )
 def test_science_skills_are_not_offered_for_other_subjects(query: str) -> None:
-    from peritus import SkillRegistry
-    from peritus.routing import offered
+    from heipy import SkillRegistry
+    from heipy.routing import offered
 
     skills = SkillRegistry.discover(ROOT / "skills").list()
     assert not {s.name for s in skills if offered(query, s)} & SCIENCE_SKILLS

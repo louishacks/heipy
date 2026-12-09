@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from peritus import Runtime, SkillRegistry, ValueKind
-from peritus.cli import app
-from peritus.errors import InputValidationError
-from peritus.models import MockAdapter
-from peritus.tools import ToolRegistry, default_registry, finance
-from peritus.tools.finance import CalculateInput, FinanceResult
+from heipy import Runtime, SkillRegistry, ValueKind
+from heipy.cli import app
+from heipy.errors import InputValidationError
+from heipy.models import MockAdapter
+from heipy.tools import ToolRegistry, default_registry, finance
+from heipy.tools.finance import CalculateInput, FinanceResult
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
@@ -166,7 +166,7 @@ async def test_bad_inputs() -> None:
 
 def test_cli_end_to_end(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MODEL_PROVIDER", "none")
-    monkeypatch.delenv("PERITUS_TRACES_DIR", raising=False)
+    monkeypatch.delenv("HEIPY_TRACES_DIR", raising=False)
     out = CliRunner().invoke(
         app,
         [

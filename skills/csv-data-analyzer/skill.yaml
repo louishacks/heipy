@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -43,11 +43,11 @@ workflow:
     optional: true
 
 # An uploaded CSV, an Excel sheet or the tables of a PDF go whole into `text`
-# (peritus.documents); the model then only names the operation and the columns.
+# (heipy.documents); the model then only names the operation and the columns.
 documents:
   csv: text
 
-# Routing (peritus.routing): only for a file or a table, not for numbers listed in a
+# Routing (heipy.routing): only for a file or a table, not for numbers listed in a
 # question (statistical-analysis).
 routing:
   require: [csv, tsv, xlsx, fichier*, file*, datei*, tableau*, table*, tabelle*, tabella*,

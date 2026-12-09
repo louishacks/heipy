@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -9,7 +9,7 @@ tools:
   - iban.check
   - iban.verify
 result: check
-# Routing (peritus.routing): an IBAN never says who holds the account. A request for the
+# Routing (heipy.routing): an IBAN never says who holds the account. A request for the
 # holder's name is not offered this skill (a model offered it answered with the bank).
 routing:
   exclude: [titulaire, titulaires, Kontoinhaber*, Inhaber*, intestatari*, titolare,

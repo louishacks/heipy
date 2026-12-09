@@ -5,8 +5,8 @@ import pytest
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
 
-from peritus.errors import ToolError
-from peritus.tools.gateway import DataGateway, McpMode, McpServer, Recording, recording_key
+from heipy.errors import ToolError
+from heipy.tools.gateway import DataGateway, McpMode, McpServer, Recording, recording_key
 
 FAKE = McpServer(name="fake", package="fake-mcp", version="1.0.0", launch="")
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
@@ -101,11 +101,11 @@ def test_key_ignores_argument_order():
 
 
 def test_from_env(monkeypatch, tmp_path):
-    monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
-    monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(tmp_path))
+    monkeypatch.setenv("HEIPY_MCP_MODE", "replay")
+    monkeypatch.setenv("HEIPY_RECORDINGS_DIR", str(tmp_path))
     gw = DataGateway.from_env()
     assert gw.mode is McpMode.REPLAY and gw.recordings_dir == tmp_path
-    monkeypatch.setenv("PERITUS_MCP_MODE", "sometimes")
+    monkeypatch.setenv("HEIPY_MCP_MODE", "sometimes")
     with pytest.raises(ToolError, match="live, record, replay or cache"):
         DataGateway.from_env()
 
@@ -127,7 +127,7 @@ async def test_pinned_version_is_enforced(tmp_path):
 
 import httpx  # noqa: E402
 
-from peritus.tools.gateway import OfficialApi  # noqa: E402
+from heipy.tools.gateway import OfficialApi  # noqa: E402
 
 API = {"snb_api": OfficialApi(name="snb_api", base_url="https://data.snb.ch/api")}
 
@@ -186,7 +186,7 @@ async def test_fetch_json_http_errors(tmp_path):
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from peritus.tools.gateway import ResponseCache, shared_cache  # noqa: E402
+from heipy.tools.gateway import ResponseCache, shared_cache  # noqa: E402
 
 
 def cached_gateway(tmp_path, mode, calls, cache):
@@ -250,12 +250,12 @@ def test_cache_is_bounded():
 
 
 def test_shared_cache_settings():
-    assert shared_cache({"PERITUS_CACHE_TTL_S": "0"}) is None
-    cache = shared_cache({"PERITUS_CACHE_TTL_S": "120"})
+    assert shared_cache({"HEIPY_CACHE_TTL_S": "0"}) is None
+    cache = shared_cache({"HEIPY_CACHE_TTL_S": "120"})
     assert cache is not None and cache.ttl_s == 120
     assert shared_cache({}) is cache
-    with pytest.raises(ToolError, match="PERITUS_CACHE_TTL_S"):
-        shared_cache({"PERITUS_CACHE_TTL_S": "soon"})
+    with pytest.raises(ToolError, match="HEIPY_CACHE_TTL_S"):
+        shared_cache({"HEIPY_CACHE_TTL_S": "soon"})
 
 
 async def test_fetch_json_is_cached_in_live_mode(tmp_path):
@@ -303,8 +303,8 @@ async def test_a_hanging_server_times_out(tmp_path):
 
 
 async def test_calls_are_logged_without_arguments(tmp_path, caplog):
-    caplog.set_level("INFO", logger="peritus")
+    caplog.set_level("INFO", logger="heipy")
     await gateway(tmp_path, McpMode.LIVE).call("fake", "population", ARGS)
     (record,) = [r for r in caplog.records if r.getMessage() == "gateway.call"]
-    assert record.peritus_fields["tool"] == "population"
-    assert "Schweiz" not in str(record.peritus_fields)
+    assert record.heipy_fields["tool"] == "population"
+    assert "Schweiz" not in str(record.heipy_fields)

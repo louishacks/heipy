@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.bench import load_tasks, resolve
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.bench import load_tasks, resolve
+from heipy.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "benchmarks" / "v2"
@@ -53,10 +53,10 @@ def test_tasks_are_well_formed() -> None:
         assert t.truth
         if t.expect == "value":
             assert t.expected.value is not None and t.sources
-            assert t.peritus.skill and t.peritus.path
-            assert (ROOT / "skills" / t.peritus.skill / "SKILL.md").is_file()
+            assert t.heipy.skill and t.heipy.path
+            assert (ROOT / "skills" / t.heipy.skill / "SKILL.md").is_file()
         else:
-            assert t.expected.value is None and t.peritus.skill is None and t.tags
+            assert t.expected.value is None and t.heipy.skill is None and t.tags
 
 
 CHECKED = sorted(

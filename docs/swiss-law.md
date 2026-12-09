@@ -1,6 +1,6 @@
 # Swiss codes: Civil Code, Code of Obligations, Criminal Code
 
-Peritus ships the text of three federal codes as a cited source:
+Heipy ships the text of three federal codes as a cited source:
 
 | Code | SR | Abbreviations | Consolidated version | Article numbers |
 |---|---|---|---|---|
@@ -14,13 +14,13 @@ repealed range (art. 135-149 CC gives 15).
 
 ## What it is for
 
-- **Exact quotes.** `peritus.law.article(code, number, language)` and the tool `law.article`
+- **Exact quotes.** `heipy.law.article(code, number, language)` and the tool `law.article`
   return an article word for word, with its marginal note, the consolidation date and the
   Fedlex link (`…/eli/cc/27/317_321_377/fr#art_335_c`). The value is `retrieved`; its
   `Source` names SR, version and licence. The skill `swiss-law-lookup` wraps the tool.
-- **Citation check.** `peritus.law.citations(text)` finds references such as "art. 335c CO",
+- **Citation check.** `heipy.law.citations(text)` finds references such as "art. 335c CO",
   "Art. 8 ZGB", "Art. 97 Abs. 1 lit. a StGB" or "art. 268a bis CC". The number check of
-  generated text (`peritus.grounding`) no longer reads the article number of an existing
+  generated text (`heipy.grounding`) no longer reads the article number of an existing
   citation as a figure, and it refuses a citation of an article that does not exist or is
   repealed, exactly like an invented figure (one rewrite, then the step fails). Citations of
   other laws (LTVA, LAVS…) are not checked yet: their numbers still need to be in the data.
@@ -36,7 +36,7 @@ out of the deterministic core; the skill's instructions forbid it.
    Louis's PC (the cloud sandbox cannot reach admin.ch).
 2. `scripts/fedlex_extract.py <folder>` checks each file's SHA-256 against the download
    manifest, keeps the main articles, drops footnotes, keeps paragraphs and list items
-   apart, marks repealed articles, and writes `src/peritus/data/law/<sr>_<lang>.json.gz`
+   apart, marks repealed articles, and writes `src/heipy/data/law/<sr>_<lang>.json.gz`
    (about 1.7 MB for the nine files). The output is deterministic (gzip without timestamp).
    Each snapshot records the title, ELI, consolidation date, download URL, SHA-256,
    retrieval time and licence.

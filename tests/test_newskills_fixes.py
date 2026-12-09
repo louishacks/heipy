@@ -5,19 +5,19 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from peritus.routing import implied_numbers, out_of_scope, pasted_blocks
-from peritus.tools.accounts import (
+from heipy.routing import implied_numbers, out_of_scope, pasted_blocks
+from heipy.tools.accounts import (
     CapitalCheckRequest,
     CapitalCheckVerifyInput,
     capital_check,
     verify_capital_check,
 )
-from peritus.tools.closing import ClosingRequest, closing_entry
-from peritus.tools.conversion import find_unit
-from peritus.tools.ledger import LedgerRequest, summary
-from peritus.tools.physics import PhysicsInput
-from peritus.tools.symbolic import _infinite
-from peritus.tools.vatreturn import VatReturnRequest, vat_return
+from heipy.tools.closing import ClosingRequest, closing_entry
+from heipy.tools.conversion import find_unit
+from heipy.tools.ledger import LedgerRequest, summary
+from heipy.tools.physics import PhysicsInput
+from heipy.tools.symbolic import _infinite
+from heipy.tools.vatreturn import VatReturnRequest, vat_return
 
 
 @pytest.mark.parametrize(
@@ -107,9 +107,9 @@ async def test_a_skill_that_leaves_values_unused_gives_way_to_one_that_uses_them
     import json
     from pathlib import Path
 
-    from peritus import SkillRegistry
-    from peritus.models import MockAdapter, ModelRequest
-    from peritus.routing import Router
+    from heipy import SkillRegistry
+    from heipy.models import MockAdapter, ModelRequest
+    from heipy.routing import Router
 
     skills = SkillRegistry.discover(Path(__file__).parents[1] / "skills").list()
     query = (
@@ -140,8 +140,8 @@ async def test_a_skill_that_leaves_values_unused_gives_way_to_one_that_uses_them
 
 def test_more_fixes_after_the_rerun() -> None:
 
-    from peritus.tools import symbolic
-    from peritus.tools.accounts import TrialBalanceRequest, read
+    from heipy.tools import symbolic
+    from heipy.tools.accounts import TrialBalanceRequest, read
 
     # one unknown asked of a fully determined system
     r = symbolic._solve({"equations": ["2x + 3y = 12", "x - y = 1"], "unknowns": ["y"]})

@@ -17,13 +17,13 @@ import yaml
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from peritus import Runtime, SkillRegistry, community, pages
-from peritus.api import WEB_DIR, create_app
-from peritus.cli import app as cli
-from peritus.errors import ToolError
-from peritus.skills import load_skill
-from peritus.tools import default_registry
-from peritus.tools.formula import FormulaInput, VerifyInput, evaluate_on, verify
+from heipy import Runtime, SkillRegistry, community, pages
+from heipy.api import WEB_DIR, create_app
+from heipy.cli import app as cli
+from heipy.errors import ToolError
+from heipy.skills import load_skill
+from heipy.tools import default_registry
+from heipy.tools.formula import FormulaInput, VerifyInput, evaluate_on, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 TODAY = dt.date(2026, 12, 8)
@@ -331,7 +331,7 @@ def test_trust_routing_and_withdrawal(tmp_path: Path) -> None:
 def api_client(tmp_path: Path, text: str = EXAMPLE_TEXT) -> TestClient:
     rt = Runtime(community_registry(tmp_path, text), default_registry(), retry_delay_s=0)
     return TestClient(
-        create_app(rt, public_url="https://peritus.example", community_repo="acme/skills")
+        create_app(rt, public_url="https://heipy.example", community_repo="acme/skills")
     )
 
 

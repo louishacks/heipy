@@ -50,21 +50,21 @@ jobs:
           restic version
           id deploy | grep -q docker
           test "$(stat -c %a /home/deploy/.ssh/authorized_keys)" = 600
-          test -d /opt/peritus
-          grep -q 'Automatic-Reboot "true"' /etc/apt/apt.conf.d/51peritus-upgrades
-          grep -q '^PasswordAuthentication no' /etc/ssh/sshd_config.d/50-peritus.conf
-          /usr/local/sbin/peritus-backup | grep -q 'backup.env missing'
+          test -d /opt/heipy
+          grep -q 'Automatic-Reboot "true"' /etc/apt/apt.conf.d/51heipy-upgrades
+          grep -q '^PasswordAuthentication no' /etc/ssh/sshd_config.d/50-heipy.conf
+          /usr/local/sbin/heipy-backup | grep -q 'backup.env missing'
 
   stack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t peritus:ci .
+      - run: docker build -t heipy:ci .
       - name: Start the stack on localhost
         working-directory: deploy
         run: |
-          printf 'PERITUS_DOMAIN=localhost\nACME_EMAIL=ci@example.org\nPERITUS_IMAGE=peritus:ci\n' > .env
-          printf 'MODEL_PROVIDER=none\nPERITUS_HOSTING_LOCATION=CH\n' > peritus.env
+          printf 'HEIPY_DOMAIN=localhost\nACME_EMAIL=ci@example.org\nHEIPY_IMAGE=heipy:ci\n' > .env
+          printf 'MODEL_PROVIDER=none\nHEIPY_HOSTING_LOCATION=CH\n' > heipy.env
           docker compose up --detach --wait --wait-timeout 180
       - name: Check HTTPS, redirect and settings
         run: |

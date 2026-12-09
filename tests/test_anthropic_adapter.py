@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from peritus.errors import ModelError
-from peritus.models import Message, ModelRequest, Pricing, adapter_from_env
-from peritus.models.anthropic import AnthropicAdapter, anthropic_schema
-from peritus.models.budget import Budget, BudgetExceededError
+from heipy.errors import ModelError
+from heipy.models import Message, ModelRequest, Pricing, adapter_from_env
+from heipy.models.anthropic import AnthropicAdapter, anthropic_schema
+from heipy.models.budget import Budget, BudgetExceededError
 
 
 class FakeMessages:

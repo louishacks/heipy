@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from peritus import cli
-from peritus.runtime import Runtime
+from heipy import cli
+from heipy.runtime import Runtime
 
 from .conftest import make_tools, workflow_skill, write_skill
 
@@ -24,7 +24,7 @@ def test_tools(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(Runtime, "from_env", classmethod(from_env))
     monkeypatch.setenv("MODEL_PROVIDER", "none")
-    monkeypatch.delenv("PERITUS_TRACES_DIR", raising=False)
+    monkeypatch.delenv("HEIPY_TRACES_DIR", raising=False)
 
 
 def test_list(tmp_path: Path) -> None:

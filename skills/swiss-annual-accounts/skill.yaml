@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -44,6 +44,6 @@ workflow:
     retries: 1
     optional: true
 
-# A pasted table or a file goes whole to `text` (peritus.documents, routing.pasted_inputs).
+# A pasted table or a file goes whole to `text` (heipy.documents, routing.pasted_inputs).
 documents:
   csv: text

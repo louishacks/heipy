@@ -15,7 +15,7 @@ constants and the formulas before it; the first formula is the main result.
 
 The workflow is always the same and is generated, not written by the author:
 
-1. `formula.evaluate` (`peritus.tools.formula`): picks the constants valid on the reference
+1. `formula.evaluate` (`heipy.tools.formula`): picks the constants valid on the reference
    date, evaluates with exact fractions, returns each constant used as a source;
 2. output schema check;
 3. `formula.verify`: evaluates again with 50-digit decimals;
@@ -57,14 +57,14 @@ formulas:
 tests:
   - name: CHF 6'000 in June 2026
     inputs: {monthly_salary: 6000, reference_date: "2026-06-30"}
-    expect: {employee_share: 318.00}  # computed by the author, not by Peritus
+    expect: {employee_share: 318.00}  # computed by the author, not by Heipy
 ```
 
-The complete example is [`src/peritus/data/community/ahv-employee-share.yaml`](../src/peritus/data/community/ahv-employee-share.yaml)
+The complete example is [`src/heipy/data/community/ahv-employee-share.yaml`](../src/heipy/data/community/ahv-employee-share.yaml)
 (also served at `GET /community/example`). Units: `CHF`, `ratio`, `number`, `days`, `months`,
 `years`, `hours`, `km`, `kg`. Avoid YAML 1.1 words as names (`on`, `yes`, `no`).
 
-## Checks (`peritus.community.check`)
+## Checks (`heipy.community.check`)
 
 Every problem is listed at once, with its place in the file:
 
@@ -88,9 +88,9 @@ The Skill Creator checks the draft as the person types (`POST /community/check`,
 no network) and shows the test results. When the draft is valid, "Propose on GitHub" opens
 `https://github.com/<repo>/new/main?filename=skills/community/<name>.yaml&value=<file>`:
 GitHub shows its editor with the file filled in; a person without write access gets a fork
-and a pull request. No GitHub token is stored on the Peritus server. When the link would be
+and a pull request. No GitHub token is stored on the Heipy server. When the link would be
 longer than 8,000 characters, the person downloads the file and uploads it on GitHub instead.
-`PERITUS_COMMUNITY_REPO` (default `louishacks/peritus`) sets the repository.
+`HEIPY_COMMUNITY_REPO` (default `louishacks/heipy`) sets the repository.
 
 The repository must be public for people outside it to open pull requests.
 
@@ -101,11 +101,11 @@ On pull requests touching `skills/community/`, with a read-only token and no sec
 
 - warning when the pull request also changes files outside `skills/community/` (review those
   as code);
-- `peritus community check`: the folder holds only `*.yaml` and a README (no links,
+- `heipy community check`: the folder holds only `*.yaml` and a README (no links,
   subfolders or other files), then every file is checked and its tests run, inside a network
   namespace without network when the runner allows it, and always with a Python audit hook
   that blocks sockets and new processes;
-- `peritus community links`: opens each source link; reported for the reviewer, not blocking
+- `heipy community links`: opens each source link; reported for the reviewer, not blocking
   (official sites sometimes refuse robots).
 
 The same workflow runs every Monday, so a skill whose review date has passed fails and is
@@ -119,7 +119,7 @@ noticed. `.github/CODEOWNERS` requires the maintainer's review when branch prote
 |---|---|---|---|
 | `community` | proposed by anyone, checked by CI, merged after a maintainer's look | never chosen automatically; opened on purpose | badge and a warning with the owner and review date |
 | `verified` | reviewed by a maintainer or a domain expert (e.g. a fiduciary) | yes | badge |
-| `official` | maintained by the Peritus team (default when the key is absent) | yes | no badge |
+| `official` | maintained by the Heipy team (default when the key is absent) | yes | no badge |
 
 `metadata.review_by` past: the skill shows "Due for review". A **community** skill past its
 review date is withdrawn: hidden from the catalogue, pages and sitemap, and its runs return
@@ -129,9 +129,9 @@ by level; cards carry `trust`, `owner`, `review_by` and `due_for_review`.
 ## Commands
 
 ```bash
-peritus community check [FILES]          # all of skills/community by default; --json
-peritus community export FILE OUT_DIR    # a regular Agent Skill directory for other agents
-peritus community links [FILES]          # open the source links (network)
+heipy community check [FILES]          # all of skills/community by default; --json
+heipy community export FILE OUT_DIR    # a regular Agent Skill directory for other agents
+heipy community links [FILES]          # open the source links (network)
 ```
 
 The skill registry builds each community file into an Agent Skill directory in a temporary

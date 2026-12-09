@@ -3,9 +3,9 @@ any model, and compare with the independently derived expected value. A disagree
 investigated against the source; the task is fixed only if the task is wrong."""
 import asyncio, json, sys
 from pathlib import Path
-from peritus import Runtime, SkillRegistry
-from peritus.bench import resolve
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.bench import resolve
+from heipy.tools import default_registry
 
 ROOT = Path(sys.argv[2])
 DATA_SKILLS = {"chf-exchange-rates", "swiss-demographics", "swiss-economic-indicators", "swiss-purchasing-power"}
@@ -33,7 +33,7 @@ async def main():
             ok += 1
         else:
             bad += 1
-            print(f"DIFF {t['id']} {t['peritus']['skill']}: expected {exp} got {got} | {t['truth'][:100]}")
+            print(f"DIFF {t['id']} {t['heipy']['skill']}: expected {exp} got {got} | {t['truth'][:100]}")
     print(f"agree {ok}, disagree {bad}, not checked {skipped}")
 
 asyncio.run(main())

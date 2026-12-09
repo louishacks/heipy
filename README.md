@@ -1,17 +1,17 @@
-# Peritus
+# Heipy
 
 **The Capability Layer for Swiss AI.** Skills for Apertus and other open models.
 
-Peritus is a free, open-source (Apache-2.0) toolkit that lets a language model answer everyday
+Heipy is a free, open-source (Apache-2.0) toolkit that lets a language model answer everyday
 Swiss questions for people and small companies with figures it did not make up. The model
 understands the request, picks a skill and explains the answer. Deterministic Python computes
 the result, checks it a second, independent way, and records where every input came from:
 federal law, official statistics, published rates.
 
 It runs with Apertus, the open Swiss model, and with any OpenAI-compatible or Anthropic model.
-Peritus improves the environment the model runs in, not the model itself.
+Heipy improves the environment the model runs in, not the model itself.
 
-> Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI
+> Heipy is an independent project. It is **not** affiliated with or endorsed by the Swiss AI
 > Initiative, Public AI, Infomaniak or the institutions behind Apertus.
 
 ## How it works
@@ -36,22 +36,22 @@ Requirements: Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync
 uv run pytest
-uv run peritus list
-uv run peritus run financial-calculator --input examples/compound-interest.json --no-llm
+uv run heipy list
+uv run heipy run financial-calculator --input examples/compound-interest.json --no-llm
 ```
 
 Playground and API (no account, no build step), then open `http://127.0.0.1:8000/`:
 
 ```bash
 uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app --no-access-log
+uv run uvicorn heipy.api:app --no-access-log
 ```
 
 With a model: copy [.env.example](.env.example) to `.env` and set `MODEL_PROVIDER` and its key,
 then ask in plain language (French, German, Italian or English):
 
 ```bash
-uv run peritus ask "Combien coûte un employé à 6'500 francs par mois en 2027 ?"
+uv run heipy ask "Combien coûte un employé à 6'500 francs par mois en 2027 ?"
 ```
 
 Swiss data skills need `uv sync --extra swissdata` for live calls; tests replay real recorded
@@ -61,9 +61,9 @@ From Python:
 
 ```python
 import asyncio
-from peritus import Runtime
+from heipy import Runtime
 
-runtime = Runtime.from_env()          # reads PERITUS_SKILLS_DIR, MODEL_PROVIDER, ...
+runtime = Runtime.from_env()          # reads HEIPY_SKILLS_DIR, MODEL_PROVIDER, ...
 result = asyncio.run(runtime.run_skill(
     "financial-calculator",
     inputs={"operation": "compound_interest", "principal": 10000, "annual_rate": 0.05, "years": 20},
@@ -73,10 +73,10 @@ print(result.answer)                   # model explanation (None without a model
 print(result.trace.steps)              # every step, duration, tokens, errors
 ```
 
-CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
-`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`, `peritus ask "..."`
-(automatic routing), `peritus form <skill>`, `peritus letter`, `peritus probe` (measure the configured model),
-`peritus bench run` (benchmarks).
+CLI: `heipy list`, `heipy inspect <skill>`, `heipy validate <skill|path>`,
+`heipy run <skill> --input inputs.json [--no-llm] [--trace trace.json]`, `heipy ask "..."`
+(automatic routing), `heipy form <skill>`, `heipy letter`, `heipy probe` (measure the configured model),
+`heipy bench run` (benchmarks).
 
 ## Skill catalogue
 
@@ -188,12 +188,12 @@ reduction, balance confirmations, limited audit report drafts), deadlines as `.i
 
 ## Benchmarks
 
-Each task is answered by the model alone (`bare`) and with Peritus, graded deterministically
-against values derived independently of the Peritus tools. A task is correct with Peritus only
+Each task is answered by the model alone (`bare`) and with Heipy, graded deterministically
+against values derived independently of the Heipy tools. A task is correct with Heipy only
 if the right skill gave the right value; declining a question that cannot be answered counts as
 correct. Full results, misses and costs: [docs/benchmarks.md](docs/benchmarks.md).
 
-| Task set | Apertus v1.5 70B alone | Apertus + Peritus | Claude Opus 5.5 alone | Claude + Peritus |
+| Task set | Apertus v1.5 70B alone | Apertus + Heipy | Claude Opus 5.5 alone | Claude + Heipy |
 |---|---|---|---|---|
 | Main set, 36 tasks (run 2) | 6/36 | 33/36 | 32/36 | 36/36 |
 | German and Italian, 24 tasks (run L) | 7/24 | 23/24 | 19/24 | 24/24 |
@@ -207,17 +207,17 @@ Read these with care:
   the skills. The main and language sets were run after fixes drawn from earlier runs on the
   same tasks. The held-out and third sets were frozen before the fixes they measured, which
   makes them the fairest figures here.
-- **Peritus can lose.** On the accounting set Claude did better alone (19/19) than with Peritus
+- **Heipy can lose.** On the accounting set Claude did better alone (19/19) than with Heipy
   (16/19): the routing checks sent three QR-reference questions back for clarification. Fixed
   since, not re-run.
-- **Narrow scope.** Peritus only answers what its skills cover; the gain on open questions
+- **Narrow scope.** Heipy only answers what its skills cover; the gain on open questions
   outside the catalogue is not measured.
 - **In progress:** a larger set of tasks that no one working on the code has seen, to check
   whether the gains generalise.
 
 ## Documentation
 
-- Using Peritus: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
+- Using Heipy: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
   [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
 - Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
   [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),
@@ -241,8 +241,8 @@ uv run ruff check src tests && uv run ruff format src tests
 uv run mypy
 ```
 
-Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
-prints one JSON line per run on stderr, without the content of requests; `PERITUS_CACHE_TTL_S`
+Settings live in `.env` (template: [.env.example](.env.example)). `HEIPY_LOG_LEVEL=INFO`
+prints one JSON line per run on stderr, without the content of requests; `HEIPY_CACHE_TTL_S`
 sets how long live Swiss data answers are reused (default one hour). Working principles for
 contributors are in [CLAUDE.md](CLAUDE.md).
 

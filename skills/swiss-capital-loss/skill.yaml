@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -9,7 +9,7 @@ tools:
   - accounts.capital_check
   - accounts.verify_capital_check
 result: capital
-# Routing (peritus.routing): offered only for capital loss and over-indebtedness. A whole
+# Routing (heipy.routing): offered only for capital loss and over-indebtedness. A whole
 # trial balance goes to swiss-closing-review, which reads every account.
 routing:
   sentences_only: true

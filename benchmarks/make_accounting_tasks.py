@@ -2,7 +2,7 @@
 QR-bill references) with independently derived expected answers.
 
 Written on 2026-12-07, before any live run of these tasks. Expected values never come from
-Peritus code: they use plain arithmetic on the official rules, typed here from the legal
+Heipy code: they use plain arithmetic on the official rules, typed here from the legal
 texts (LTVA art. 25 and 37, SR 641.202.62, LAVS art. 5, LAI art. 3, LACI art. 3, OLAA
 art. 22, LPP art. 7, 8 and 16), and a separate implementation of the check digits.
 

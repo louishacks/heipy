@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.tools import prices
-from peritus.tools.swiss import Observation
+from heipy.errors import ToolError
+from heipy.tools import prices
+from heipy.tools.swiss import Observation
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from peritus.errors import SkillError, SkillNotFoundError
-from peritus.skills import SkillLevel, SkillRegistry, load_skill, parse_frontmatter
+from heipy.errors import SkillError, SkillNotFoundError
+from heipy.skills import SkillLevel, SkillRegistry, load_skill, parse_frontmatter
 
 from .conftest import workflow_skill, write_skill
 

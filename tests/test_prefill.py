@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, catalog, prefill
-from peritus.errors import PeritusError
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry, catalog, prefill
+from heipy.errors import HeipyError
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
@@ -127,7 +127,7 @@ async def test_no_match() -> None:
 
 async def test_prefill_needs_a_model() -> None:
     rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), None)
-    with pytest.raises(PeritusError):
+    with pytest.raises(HeipyError):
         await rt.prefill("x")
 
 

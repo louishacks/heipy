@@ -5,10 +5,10 @@ figure, and none stores anything on the server.
 
 | Output | Module | API | CLI |
 |---|---|---|---|
-| Letters ready to send (PDF) | `peritus.letters`, `peritus.letter_templates` | `GET /letters`, `POST /letters/{template}`, `POST /letters/render` | `peritus letter` |
-| Deadlines in a calendar (.ics) | `peritus.ics` | `POST /calendar` | — |
-| Share links | `peritus.share` | `POST /share`, `POST /share/open` | — |
-| "Explain simply" | `peritus.workflow` (`style`) | `style: "simple"` on `/skills/{name}/run` and `/share/open` | `peritus run --simple`, `peritus ask --simple` |
+| Letters ready to send (PDF) | `heipy.letters`, `heipy.letter_templates` | `GET /letters`, `POST /letters/{template}`, `POST /letters/render` | `heipy letter` |
+| Deadlines in a calendar (.ics) | `heipy.ics` | `POST /calendar` | — |
+| Share links | `heipy.share` | `POST /share`, `POST /share/open` | — |
+| "Explain simply" | `heipy.workflow` (`style`) | `style: "simple"` on `/skills/{name}/run` and `/share/open` | `heipy run --simple`, `heipy ask --simple` |
 
 ## Letters
 
@@ -20,12 +20,12 @@ marks at 105 and 210 mm) with fpdf2: pure Python, no system libraries, same resu
 Windows, macOS and Linux.
 
 Before rendering, every citation of the CC, CO or CP in the letter is checked against the
-pinned Fedlex snapshot (`peritus.law`). A letter citing an article that the code does not
+pinned Fedlex snapshot (`heipy.law`). A letter citing an article that the code does not
 have is refused, and `check()` returns the Fedlex URL of each cited article. Characters
 outside Windows-1252 (the encoding of the built-in PDF fonts) are refused by name rather
 than printed wrong.
 
-Templates (`peritus.letter_templates`) are fixed sentences filled with confirmed values:
+Templates (`heipy.letter_templates`) are fixed sentences filled with confirmed values:
 
 - `payment-reminder`, levels 1 to 3: reminder; formal notice (art. 102 al. 1 CO) with 5 %
   default interest from a given day (art. 104 al. 1 CO); last notice before debt collection.

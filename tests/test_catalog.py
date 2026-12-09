@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from peritus import catalog
-from peritus.cli import app
-from peritus.runtime import Runtime
-from peritus.skills import SkillRegistry, load_skill
+from heipy import catalog
+from heipy.cli import app
+from heipy.runtime import Runtime
+from heipy.skills import SkillRegistry, load_skill
 from tests.conftest import write_skill
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"

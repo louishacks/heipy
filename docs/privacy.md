@@ -1,6 +1,6 @@
 # Data protection (Swiss nFADP / nLPD)
 
-Notes for anyone operating a Peritus deployment. They describe what the software does
+Notes for anyone operating a Heipy deployment. They describe what the software does
 and what the operator still has to do. They are not legal advice: have the final privacy
 notice reviewed for your situation.
 
@@ -10,15 +10,15 @@ revDSG) applies since 1 September 2023.
 ## Who is responsible
 
 The operator of a deployment is the controller ("responsable du traitement"). The
-Peritus project ships software and processes no one's data. A model provider that
+Heipy project ships software and processes no one's data. A model provider that
 receives text for pre-fill is a processor of the operator (FADP art. 9): the operator
 needs a contract or terms that cover it.
 
-## What Peritus processes
+## What Heipy processes
 
-| Data | When | Kept by Peritus |
+| Data | When | Kept by Heipy |
 |---|---|---|
-| Form values and requests typed by the person | Every computation and pre-fill | No. Only in memory for the request. Traces only if the operator turns on `PERITUS_API_KEEP_TRACES`. |
+| Form values and requests typed by the person | Every computation and pre-fill | No. Only in memory for the request. Traces only if the operator turns on `HEIPY_API_KEEP_TRACES`. |
 | Uploaded CSV/PDF files | Pre-fill from a document | No. Read in memory (Starlette may spool large uploads to a temporary file deleted at the end of the request). |
 | Text sent to the model | Pre-fill (`/prefill`, `/prefill/document`), and the explanation of a result (`/skills/{name}/run` with `explain`, on by default when a model is configured) | No, but the model provider receives it. With `explain: false` a computation calls no model. See "What reaches the model" below. |
 | Client address and API key | Rate limiting | In memory for at most one minute, the key as a hash. Not written to disk. |
@@ -45,7 +45,7 @@ and explains a result. What it receives is kept to that:
 - Never: API keys, the client address, other people's requests, files on the server.
 
 Community skills have no model step, and runs let through without a key
-(`PERITUS_API_PUBLIC_RUNS`) never call the model.
+(`HEIPY_API_PUBLIC_RUNS`) never call the model.
 
 ## Principles and how the software supports them
 
@@ -74,7 +74,7 @@ Community skills have no model step, and runs let through without a key
 
 ## Operator checklist
 
-1. Fill in `PERITUS_OPERATOR`, `PERITUS_PRIVACY_CONTACT`, `PERITUS_HOSTING_LOCATION` and
+1. Fill in `HEIPY_OPERATOR`, `HEIPY_PRIVACY_CONTACT`, `HEIPY_HOSTING_LOCATION` and
    `MODEL_DATA_LOCATION`.
 2. Host the API, its temporary directory, logs and backups in Switzerland if the notice
    says so.

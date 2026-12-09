@@ -2,9 +2,9 @@
 the independently derived expected value. Disagreements are investigated against the source."""
 import asyncio, json, sys
 from pathlib import Path
-from peritus import Runtime, SkillRegistry
-from peritus.bench import resolve, _result_number
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.bench import resolve, _result_number
+from heipy.tools import default_registry
 
 async def main():
     rt = Runtime(SkillRegistry.discover(Path(sys.argv[2]) / "skills"), default_registry(), None)

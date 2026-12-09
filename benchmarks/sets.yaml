@@ -1,10 +1,10 @@
-# Task sets shown on the Benchmark page (/{lang}/benchmarks, peritus.scoreboard).
+# Task sets shown on the Benchmark page (/{lang}/benchmarks, heipy.scoreboard).
 #
 # Every committed `summary.json` under benchmarks/ is matched to a set by the SHA-256 of its
 # task file (`task_file_sha256`, LF line endings). A set names its file (hashed when the page
 # is built), a split of benchmarks/v2/MANIFEST.json, or extra hashes (`sha256`).
 #
-# `changed_after`: Peritus was changed after seeing results on these tasks from this moment on.
+# `changed_after`: Heipy was changed after seeing results on these tasks from this moment on.
 # Runs that start later are shown as "not independent". Omit it while the set is still blind.
 # `order`: the page shows sets in this order; the first set with results is the headline.
 # Text is in fr, de, it and en (tests/test_scoreboard.py checks it).
@@ -27,10 +27,10 @@ sets:
       de: "Benchmark v2, verdeckter Teil (293 Aufgaben)"
       it: "Benchmark v2, parte nascosta (293 compiti)"
     note:
-      en: "The measurement. Written and frozen before any result, kept outside the repository until its first run, so no Peritus change could be tuned on it. 28 skills, French, German, Italian and English, 44 clarification or refusal traps. Published after its first run: later runs on it are no longer blind."
-      fr: "La mesure. Écrite et gelée avant tout résultat, gardée hors du dépôt jusqu'à son premier run : aucune modification de Peritus n'a pu être ajustée dessus. 28 skills, français, allemand, italien et anglais, 44 pièges de clarification ou de refus. Publiée après son premier run : les runs suivants ne sont plus à l'aveugle."
-      de: "Die eigentliche Messung. Vor jedem Ergebnis geschrieben und eingefroren, bis zum ersten Lauf ausserhalb des Repositorys aufbewahrt: Peritus konnte nicht darauf abgestimmt werden. 28 Skills, Französisch, Deutsch, Italienisch und Englisch, 44 Fallen mit Rückfrage oder Ablehnung. Nach dem ersten Lauf veröffentlicht: spätere Läufe sind nicht mehr blind."
-      it: "La misura. Scritta e congelata prima di ogni risultato, tenuta fuori dal repository fino al primo run: nessuna modifica di Peritus ha potuto adattarsi. 28 skill, francese, tedesco, italiano e inglese, 44 trappole di chiarimento o di rifiuto. Pubblicata dopo il primo run: i run successivi non sono più alla cieca."
+      en: "The measurement. Written and frozen before any result, kept outside the repository until its first run, so no Heipy change could be tuned on it. 28 skills, French, German, Italian and English, 44 clarification or refusal traps. Published after its first run: later runs on it are no longer blind."
+      fr: "La mesure. Écrite et gelée avant tout résultat, gardée hors du dépôt jusqu'à son premier run : aucune modification de Heipy n'a pu être ajustée dessus. 28 skills, français, allemand, italien et anglais, 44 pièges de clarification ou de refus. Publiée après son premier run : les runs suivants ne sont plus à l'aveugle."
+      de: "Die eigentliche Messung. Vor jedem Ergebnis geschrieben und eingefroren, bis zum ersten Lauf ausserhalb des Repositorys aufbewahrt: Heipy konnte nicht darauf abgestimmt werden. 28 Skills, Französisch, Deutsch, Italienisch und Englisch, 44 Fallen mit Rückfrage oder Ablehnung. Nach dem ersten Lauf veröffentlicht: spätere Läufe sind nicht mehr blind."
+      it: "La misura. Scritta e congelata prima di ogni risultato, tenuta fuori dal repository fino al primo run: nessuna modifica di Heipy ha potuto adattarsi. 28 skill, francese, tedesco, italiano e inglese, 44 trappole di chiarimento o di rifiuto. Pubblicata dopo il primo run: i run successivi non sono più alla cieca."
 
   - id: v2-dev
     order: 2
@@ -44,10 +44,10 @@ sets:
       de: "Benchmark v2, öffentlicher Teil (98 Aufgaben)"
       it: "Benchmark v2, parte pubblica (98 compiti)"
     note:
-      en: "Same generator as the held-out split, public from the start. No Peritus change was made from it before the held-out run; fixes drawn from it come after."
-      fr: "Même générateur que la partie cachée, publique dès le départ. Aucune modification de Peritus n'en a été tirée avant le run caché ; les corrections viennent après."
-      de: "Gleicher Generator wie der verdeckte Teil, von Anfang an öffentlich. Vor dem verdeckten Lauf wurde Peritus nicht danach geändert; Korrekturen folgen danach."
-      it: "Stesso generatore della parte nascosta, pubblica fin dall'inizio. Nessuna modifica di Peritus ne è stata tratta prima del run nascosto; le correzioni vengono dopo."
+      en: "Same generator as the held-out split, public from the start. No Heipy change was made from it before the held-out run; fixes drawn from it come after."
+      fr: "Même générateur que la partie cachée, publique dès le départ. Aucune modification de Heipy n'en a été tirée avant le run caché ; les corrections viennent après."
+      de: "Gleicher Generator wie der verdeckte Teil, von Anfang an öffentlich. Vor dem verdeckten Lauf wurde Heipy nicht danach geändert; Korrekturen folgen danach."
+      it: "Stesso generatore della parte nascosta, pubblica fin dall'inizio. Nessuna modifica di Heipy ne è stata tratta prima del run nascosto; le correzioni vengono dopo."
 
   - id: languages
     order: 3
@@ -112,10 +112,10 @@ sets:
       de: "Buchhaltungsaufgaben (19)"
       it: "Compiti di contabilità (19)"
     note:
-      en: "VAT, payroll and QR-bill. Peritus was fixed after the first run on these tasks."
-      fr: "TVA, salaires et QR-facture. Peritus a été corrigé après le premier run sur ces tâches."
-      de: "MWST, Lohn und QR-Rechnung. Peritus wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
-      it: "IVA, salari e QR-fattura. Peritus è stato corretto dopo il primo run su questi compiti."
+      en: "VAT, payroll and QR-bill. Heipy was fixed after the first run on these tasks."
+      fr: "TVA, salaires et QR-facture. Heipy a été corrigé après le premier run sur ces tâches."
+      de: "MWST, Lohn und QR-Rechnung. Heipy wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
+      it: "IVA, salari e QR-fattura. Heipy è stato corretto dopo il primo run su questi compiti."
 
   - id: v1
     order: 7
@@ -131,10 +131,10 @@ sets:
       de: "Erster Aufgabensatz (36)"
       it: "Primo insieme di compiti (36)"
     note:
-      en: "Finance, statistics and Swiss data. Peritus was fixed after the first run on these tasks."
-      fr: "Finance, statistiques et données suisses. Peritus a été corrigé après le premier run sur ces tâches."
-      de: "Finanzen, Statistik und Schweizer Daten. Peritus wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
-      it: "Finanza, statistica e dati svizzeri. Peritus è stato corretto dopo il primo run su questi compiti."
+      en: "Finance, statistics and Swiss data. Heipy was fixed after the first run on these tasks."
+      fr: "Finance, statistiques et données suisses. Heipy a été corrigé après le premier run sur ces tâches."
+      de: "Finanzen, Statistik und Schweizer Daten. Heipy wurde nach dem ersten Lauf auf diesen Aufgaben korrigiert."
+      it: "Finanza, statistica e dati svizzeri. Heipy è stato corretto dopo il primo run su questi compiti."
 
 runs:
   # Runs left out of the figures, with the reason (shown in the run history).

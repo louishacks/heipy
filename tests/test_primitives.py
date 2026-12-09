@@ -8,10 +8,10 @@ from fractions import Fraction
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.rules import Period, RuleTable, fedlex
-from peritus.tools import payroll, vat
-from peritus.verify import EXACT, HALF_CENTIME, Tolerance, check, exact, verification
+from heipy.errors import ToolError
+from heipy.rules import Period, RuleTable, fedlex
+from heipy.tools import payroll, vat
+from heipy.verify import EXACT, HALF_CENTIME, Tolerance, check, exact, verification
 
 D = dt.date
 SRC = fedlex("2009/615", "SR 641.20", "LTVA art. 25", D(2026, 12, 7))

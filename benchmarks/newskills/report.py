@@ -4,7 +4,7 @@
 
 Prints, per expected skill and configuration/mode: correct / tasks, silent errors and tokens
 per correct answer (everything spent on the skill's tasks, wrong ones included, divided by the
-correct ones). Then every Peritus-mode miss on one line, with the routed skill and the reason
+correct ones). Then every Heipy-mode miss on one line, with the routed skill and the reason
 routing gave, so a failure can be traced to routing, extraction, a check or the tool.
 """
 
@@ -56,7 +56,7 @@ def main(dirs: list[str]) -> None:
         f"{k} {int(t['ok'])}/{int(t['n'])}, {t['tok'] / max(t['ok'], 1):.0f} tok/correct, "
         f"cost {t['cost']:.3f}" for k, t in sorted(totals.items())
     ))
-    print("\nMisses (Peritus modes): task | config | outcome | status | routed | value / expected | reason")
+    print("\nMisses (Heipy modes): task | config | outcome | status | routed | value / expected | reason")
     for r in rows:
         if r["mode"] == "bare" or r["correct"]:
             continue

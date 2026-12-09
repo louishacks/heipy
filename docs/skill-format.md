@@ -1,13 +1,13 @@
 # Skill format
 
-A Peritus skill is a valid [Agent Skill](https://agentskills.io/specification): a directory
-with a `SKILL.md`. Peritus adds one optional file, `skill.yaml`. Other agents (Claude Code,
+A Heipy skill is a valid [Agent Skill](https://agentskills.io/specification): a directory
+with a `SKILL.md`. Heipy adds one optional file, `skill.yaml`. Other agents (Claude Code,
 Codex, Gemini CLI…) ignore it and can still use the skill as plain instructions.
 
 ```
 skills/my-skill/
 ├── SKILL.md        # required
-├── skill.yaml      # optional Peritus extension
+├── skill.yaml      # optional Heipy extension
 ├── schemas/        # optional JSON Schemas
 ├── prompts or *.md # optional prompt files for `llm` steps
 └── references/     # optional documentation
@@ -96,7 +96,7 @@ territory:
 ```
 
 Each listed input gets lexicon entries from the Swiss territory reference
-(`peritus.territory`, see [territory.md](territory.md)): canton names in German, French,
+(`heipy.territory`, see [territory.md](territory.md)): canton names in German, French,
 Italian and English. For `canton_code`, also French adjectives (`vaudois`), main towns
 (`Lausanne`, `Winterthur`) and any "postal code + locality" written in the request
 (`1950 Sion`, `CH-8001 Zürich`). The usual lexicon rules apply: terms for two cantons
@@ -130,7 +130,7 @@ to the payroll calculator).
 
 ### What the router checks
 
-Before a skill runs, Python checks the model's extraction (`peritus.routing`):
+Before a skill runs, Python checks the model's extraction (`heipy.routing`):
 
 - every number is written in the request (also as a percentage, as a frequency in words,
   "quarterly" giving 4 and 3, or a month name, "first payment in March" giving 3); a number
@@ -149,15 +149,15 @@ fails, the user is asked for the missing value instead of getting a guess.
 
 ## Forms
 
-`peritus.catalog` turns the `inputs` schema into forms for the skill library, with no extra
+`heipy.catalog` turns the `inputs` schema into forms for the skill library, with no extra
 file to write: one form per `operation` when the schema is a `oneOf` of branches that each fix
 `operation` with `const`, otherwise one form. Field types: `number`, `integer`, `string`,
 `boolean`, `date` (`format: date`), `choice` (`enum`), `number_list`, `table` (list of
 objects), `group` (object with properties) and `map` (free-form object). A field declared
 with `"unit": "ratio"` is shown as a percentage; `from_display` converts typed percentages
 back with decimal arithmetic. `title`, `description`, `default` and bounds become the
-label, help text, initial value and limits. `peritus form <skill>` prints the forms and
-`peritus validate` refuses a schema that cannot become one (recursive `$ref`, lists of
+label, help text, initial value and limits. `heipy form <skill>` prints the forms and
+`heipy validate` refuses a schema that cannot become one (recursive `$ref`, lists of
 lists). See [library.md](library.md) for drafts, documents and the HTTP API.
 
 ## translations.yaml (optional)
@@ -236,7 +236,7 @@ Tools are Python functions registered in the runtime, never shipped by skills (M
 
 ```python
 from pydantic import BaseModel
-from peritus import ToolRegistry
+from heipy import ToolRegistry
 
 tools = ToolRegistry()
 
@@ -253,7 +253,7 @@ def add(p: Pair) -> Number:
 ```
 
 Options: `kind="computed" | "retrieved" | "validated"`, `network=True`, `filesystem=True`.
-Built-in tools are registered in `peritus.tools.default_registry()`; `ToolRegistry.list()`
+Built-in tools are registered in `heipy.tools.default_registry()`; `ToolRegistry.list()`
 returns them with their descriptions and schemas.
 A tool whose output model has a `sources: list[Source]` field contributes those sources to
 the result.
@@ -262,13 +262,13 @@ the result.
 
 Two modules hold what computing tools share:
 
-- `peritus.rules`: `RuleTable` holds values that change by law on known dates (rates,
+- `heipy.rules`: `RuleTable` holds values that change by law on known dates (rates,
   thresholds), one `Period` each with its sources. `table.at(day)` returns the value, its
   validity, the sources (with the period filled in) and notes; it refuses dates the table
   does not cover and notes dates after `checked_on`. `table.for_year(year)` refuses a year
   split across two periods. `fedlex(eli, sr, title, retrieved)` builds the `Source` of a
   federal text.
-- `peritus.verify`: `exact(x)` (exact fraction of a number as written), `Tolerance`
+- `heipy.verify`: `exact(x)` (exact fraction of a number as written), `Tolerance`
   (`HALF_CENTIME`, `EXACT`, or absolute/relative), `check(name, expected, actual, tolerance)`
   and `verification(checks, method, conditions=...)`, which builds the common
   `Verification` output of `*.verify` tools.
@@ -276,12 +276,12 @@ Two modules hold what computing tools share:
 Three primitives help the model where it is weakest (understanding the request, not
 computing):
 
-- `peritus.normalize.find(text, reference_date)` reads numbers (Swiss formats, "1,5 Mio"),
+- `heipy.normalize.find(text, reference_date)` reads numbers (Swiss formats, "1,5 Mio"),
   percentages, amounts with a currency, dates, months, quarters, year ranges and relative
   periods ("fin du trimestre", "letztes Jahr") in French, German, Italian and English.
   Routing gives these readings to the extraction prompt and to its grounding checks.
 - `calc.evaluate` / `calc.verify` (skill `exact-calculator`): arithmetic expressions read by
-  a parser written in Peritus (no `eval`), evaluated with fractions and checked with
+  a parser written in Heipy (no `eval`), evaluated with fractions and checked with
   50-digit decimals. It reads Swiss and typographic notation (1'250.40, ×, ÷, −), comma
   thousands (2,875.40), decimal commas outside function calls (17,5) and "x % of/de/von y". An input named `expression` is grounded like numeric inputs: its
   numbers must appear in the request (whole numbers 0-12 and 100 are allowed as structure).
@@ -295,16 +295,16 @@ computing):
   way (atoms recounted, equations with fractions, a codon table per amino acid, cofactor
   expansion, numerical derivatives); `prob.compute`, `kinetics.compute` and `ode.solve` (lots 2 and 3), checked
   with exact fractions, mpmath and a refit from another starting point.
-- `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
+- `heipy.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision
   written and percent/decimal forms. `llm` steps use it by default (`check_numbers`).
 
-- `peritus.facts`: the data of a text `llm` step becomes labelled facts (every number,
+- `heipy.facts`: the data of a text `llm` step becomes labelled facts (every number,
   totals of lists of amounts, percent forms of rates), formatted the Swiss way (42'560.00,
   8.1 %). The model is asked to write each figure as a placeholder such as
   `{calculate.net_annual}`; Python replaces it with the exact text. Unknown placeholders
   and typed figures not found in the data get one rewrite, then the step fails.
-- `peritus.units`: tools declare units on their output fields, `Field(json_schema_extra=RATIO)`
+- `heipy.units`: tools declare units on their output fields, `Field(json_schema_extra=RATIO)`
   for a decimal ratio (0.0284 = 2.84 %), or `{"units": {"cagr": "ratio"}}` for the keys of a
   free-form map; a dict may also state `"unit": "ratio"` for its `result`/`value`. The units
   of each `llm` context entry come from the skill's input schema (`inputs`) and from the
@@ -312,7 +312,7 @@ computing):
   (`{annual.latest_change}` -> `2.84 %`), and the number check refuses a ratio written as a
   plain decimal ("grew by 0.0151") or with a percent sign it does not have ("0.0284 %").
 
-- `peritus.law`: the text of the Civil Code, Code of Obligations and Criminal Code from a
+- `heipy.law`: the text of the Civil Code, Code of Obligations and Criminal Code from a
   pinned Fedlex snapshot (`article(code, number, language)`, tool `law.article`), and the
   citations of a text (`citations`, `unknown_citations`). The number check accepts a
   citation of an existing article and refuses one of an article that does not exist or is
@@ -336,8 +336,8 @@ agreement, then (optionally) explain with the model.
 ## Validate
 
 ```bash
-peritus validate my-skill          # by name, from the skills directory
-peritus validate path/to/my-skill  # any directory
+heipy validate my-skill          # by name, from the skills directory
+heipy validate path/to/my-skill  # any directory
 ```
 
 ## Test in every language

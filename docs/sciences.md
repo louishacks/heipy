@@ -4,7 +4,7 @@ Plan and status of the Sciences category, started 2026-12-08. Audience: pupils,
 apprentices, university students and researchers who need a calculation they can trust
 and show in a lab report, not a chat answer.
 
-The rules are the same as for every Peritus skill: the model picks the skill and copies
+The rules are the same as for every Heipy skill: the model picks the skill and copies
 the values of the request into a form; Python computes; a second, independent
 computation checks the result; the model explains with the numbers it was given. No
 model-generated code runs, and SymPy never reads text (see [symbolic-maths.md](symbolic-maths.md)).
@@ -53,7 +53,7 @@ restriction sites, Beer-Lambert with extinction coefficients.
 ## Out of scope
 
 - Medical or dosing calculations (doses, infusion rates, clinical scores): health risk.
-- Buffer pKa values chosen by Peritus: the user gives the pKa, because it depends on
+- Buffer pKa values chosen by Heipy: the user gives the pKa, because it depends on
   temperature and ionic strength and published values differ.
 - Sequence alignment, BLAST and database lookups (no deterministic local answer, or
   data that needs a network service).
@@ -80,7 +80,7 @@ shortlist, and a science skill entered the five candidates of only two unrelated
 requests before `linear-algebra` excluded income words ("reddito medio determinante").
 A mean or a standard deviation alone stays with `statistical-analysis`.
 
-A fix found on the way: `peritus.normalize` read "0,002" as 2 (comma thousands). A number
+A fix found on the way: `heipy.normalize` read "0,002" as 2 (comma thousands). A number
 starting with "0," is now always a decimal.
 
 ## Cross-checks

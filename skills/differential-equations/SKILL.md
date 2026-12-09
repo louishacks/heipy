@@ -12,7 +12,7 @@ metadata:
 
 # Differential Equations
 
-The equation is read by Peritus's own parser (never evaluated as code) and SymPy's
+The equation is read by Heipy's own parser (never evaluated as code) and SymPy's
 `dsolve` solves it in a time-limited worker. mpmath then checks every solution without
 SymPy: it differentiates the solution numerically and puts it back into the equation at
 several points, and checks the initial conditions. When you explain a result:

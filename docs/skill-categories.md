@@ -1,10 +1,10 @@
-# Skill categories: what is feasible in Peritus with Apertus
+# Skill categories: what is feasible in Heipy with Apertus
 
 Research note, 2026-12-07. No code, no paid model runs. It assesses the categories proposed
 in the project chat (Mathematics, Physics, Biology, Accounting, Finance, Administration,
 Tax, plus Housing, Work, Pensions, Insurance and health, Family, Law and deadlines,
 Mobility and energy, Swiss statistics, Trade and customs, Agriculture) against the way
-Peritus works. It extends [use-cases.md](use-cases.md), which ranked accounting skills.
+Heipy works. It extends [use-cases.md](use-cases.md), which ranked accounting skills.
 
 Figures quoted below were checked online on 2026-12-07 (sources at the end). They are
 here to show what a rule looks like, not as pinned values: every value must still go into
@@ -12,7 +12,7 @@ a dated `RuleTable` with its official source before a skill ships.
 
 ## How a category is judged
 
-A Peritus skill is a small sequential workflow: Apertus picks the skill and fills a form
+A Heipy skill is a small sequential workflow: Apertus picks the skill and fills a form
 (from the sentence, by hand, or from a document); Python computes with dated, sourced
 rules and recomputes independently; Apertus explains with `{fact}` placeholders. So a
 category fits when:
@@ -39,7 +39,7 @@ category fits when:
 7. **Licence.** Laws and official decisions are not protected by copyright (LDA art. 5).
    Open data on opendata.swiss comes under several licences: some federal datasets
    (for example some OFS and BAZG ones) need the owner's permission for commercial use,
-   which matters because companies will use Peritus. Check each dataset.
+   which matters because companies will use Heipy. Check each dataset.
 
 Scale used in the tables: **High / Medium / Low**. "Apertus load" is how hard the
 extraction is, given the findings above.
@@ -216,7 +216,7 @@ Not one category but several useful primitives:
 - commune, postcode and canton resolution (needed by Family, Work, Energy, Tax),
 - working days and holidays per canton.
 Procedures themselves (which form, which office) vary by canton and are text, not
-computation: an LLM explanation over retrieved pages, outside the Peritus core.
+computation: an LLM explanation over retrieved pages, outside the Heipy core.
 
 ### Swiss statistics
 

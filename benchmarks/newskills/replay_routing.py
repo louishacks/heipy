@@ -3,9 +3,9 @@ shortlist and not declined as out of scope, (2) with the hand-written extraction
 the model's reply, does routing accept it (status ready) or ask for clarification?"""
 import asyncio, datetime as dt, json, sys
 from pathlib import Path
-from peritus import SkillRegistry
-from peritus.models import MockAdapter
-from peritus.routing import Router, offered, out_of_scope, shortlist
+from heipy import SkillRegistry
+from heipy.models import MockAdapter
+from heipy.routing import Router, offered, out_of_scope, shortlist
 
 SK = {s.name: s for s in SkillRegistry.discover(Path("skills")).list()}
 ROUTABLE = [s for s in SK.values() if s.name != "community"]

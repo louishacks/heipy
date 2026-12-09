@@ -10,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from peritus import Runtime, SkillRegistry, ics, letter_templates, letters, share
-from peritus.api import create_app
-from peritus.models import MockAdapter
-from peritus.security import SecuritySettings
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry, ics, letter_templates, letters, share
+from heipy.api import create_app
+from heipy.models import MockAdapter
+from heipy.security import SecuritySettings
+from heipy.tools import default_registry
 from tests.test_outputs import REMINDER
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"

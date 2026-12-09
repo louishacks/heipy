@@ -1,6 +1,6 @@
 # Phase 0 — Analyse, architecture minimale, risques et plan
 
-Statut : proposition à valider · 2026-12-06 · **Nom retenu : Peritus** (paquet `peritus`, ex-« Apertus Skills ») · Base factuelle : [ecosystem-review.md](ecosystem-review.md)
+Statut : proposition à valider · 2026-12-06 · **Nom retenu : Heipy** (paquet `heipy`, ex-« Apertus Skills ») · Base factuelle : [ecosystem-review.md](ecosystem-review.md)
 
 ## 1. Analyse en bref
 
@@ -24,14 +24,14 @@ Statut : proposition à valider · 2026-12-06 · **Nom retenu : Peritus** (paque
 
 ### 2.1 Principe directeur
 
-Un seul paquet Python, `peritus`, avec quatre modules réels au départ : `skills` (chargement et
+Un seul paquet Python, `heipy`, avec quatre modules réels au départ : `skills` (chargement et
 validation), `tools` (registre et primitives), `workflow` (exécuteur séquentiel), `models` (adaptateurs).
 Le traçage est un objet passé partout, pas un sous-système. Pas de `routing/` ni d'`api/` avant les phases 3 et 6.
 
 ```
-peritus/
+heipy/
 ├── README.md  LICENSE  CLAUDE.md  ROADMAP.md  pyproject.toml  .env.example
-├── src/peritus/
+├── src/heipy/
 │   ├── runtime.py        # Runtime.from_env(), run_skill(), run()
 │   ├── skills.py         # découverte + parsing SKILL.md + skill.yaml
 │   ├── workflow.py       # exécuteur séquentiel, références ${step.output}
@@ -46,7 +46,7 @@ peritus/
 └── docs/
 ```
 
-Changement par rapport au brief : `src/peritus` à la racine au lieu de `packages/runtime/…`. Un
+Changement par rapport au brief : `src/heipy` à la racine au lieu de `packages/runtime/…`. Un
 monorepo multi-paquets ne se justifie qu'à l'arrivée de l'API et du frontend (Phase 6), où l'on ajoutera
 `apps/api` et `apps/web`.
 
@@ -121,7 +121,7 @@ Trois niveaux, sans configuration superflue :
 - `generate_structured` : essaie `response_format=json_schema` si la capacité est déclarée, sinon JSON en
   prompt → parsing → validation Pydantic → jusqu'à N corrections → erreur explicite.
 - Capacités (`json_schema`, `tools`) déclarées dans la config du modèle et **mesurées** par une commande
-  `peritus probe`, jamais supposées.
+  `heipy probe`, jamais supposées.
 - `MockAdapter` pour les tests, déterministe.
 - Usage, latence et coût estimé (tarifs en config) enregistrés dans la trace.
 
@@ -180,7 +180,7 @@ quelques centaines de lignes.
 
 **Phase 2 — Vertical slice : Financial Calculator**
 Primitives finance (numpy-financial), Skill complète, sortie déterministe sans LLM, étape `explain`
-optionnelle avec le Mock, tests de bout en bout, exemple CLI. Critère de sortie : `peritus run
+optionnelle avec le Mock, tests de bout en bout, exemple CLI. Critère de sortie : `heipy run
 financial-calculator --input examples/compound-interest.json` donne un résultat exact, tracé et testé.
 
 **Phase 3 — Intégration modèle**
@@ -200,11 +200,11 @@ client MCP (serveurs suisses épinglés) en Phase 4.
 4. ✅ **Données suisses : MCP en direct.** Les Skills 4 et 5 appellent `swiss-statistics-mcp` et `swiss-snb-mcp`
    via le client MCP, versions épinglées, réponses enregistrées pour rejouer le benchmark. Adaptateur direct
    seulement si un serveur ne couvre pas une série nécessaire.
-5. ✅ **Structure du repo** simplifiée (`src/peritus`, monorepo seulement en Phase 6).
+5. ✅ **Structure du repo** simplifiée (`src/heipy`, monorepo seulement en Phase 6).
 6. ✅ **Benchmark** : runner maison minimal d'abord, Inspect AI réévalué plus tard.
 7. ⏳ **Accès inférence** : compte Infomaniak (product id + token) et budget ; source pour le 8B. Nécessaire en Phase 3.
 8. ⏳ **Modèle frontier de comparaison** et budget. Nécessaire en Phase 5.
-9. ✅ **Nom du projet : Peritus**. Reste à vérifier GitHub, domaines et Swissreg ; contact éventuel avec Swiss AI / Public AI avant publication.
+9. ✅ **Nom du projet : Heipy**. Reste à vérifier GitHub, domaines et Swissreg ; contact éventuel avec Swiss AI / Public AI avant publication.
 10. ✅ **Repo GitHub** : créé maintenant, privé.
 11. ✅ **Licence** : Apache-2.0.
 12. ✅ **Langue de la documentation du repo** : anglais ; discussion de travail en français.

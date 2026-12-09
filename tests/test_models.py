@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel
 
-from peritus.errors import ModelError, StructuredOutputError
-from peritus.models import MockAdapter, Pricing, adapter_from_env
-from peritus.models.base import Message, ModelRequest, extract_json
-from peritus.trace import Usage
+from heipy.errors import ModelError, StructuredOutputError
+from heipy.models import MockAdapter, Pricing, adapter_from_env
+from heipy.models.base import Message, ModelRequest, extract_json
+from heipy.trace import Usage
 
 REQ = ModelRequest(messages=[Message(role="user", content="one two three")])
 
