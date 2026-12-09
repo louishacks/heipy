@@ -1,4 +1,5 @@
-"""Sciences tools: molar mass, lab solutions, sequences, linear algebra, measurements.
+"""Sciences tools: molar mass, lab solutions, sequences, linear algebra, measurements,
+probabilities, enzyme kinetics and growth curves, and the lot 2 physics formulas.
 
 Expected values are worked out by hand from the cited formulas, or come from an
 independent program where stated (Biopython 1.88 for primer Tm and the genetic code,
@@ -16,7 +17,7 @@ import pytest
 
 from peritus import normalize
 from peritus.errors import ToolError
-from peritus.tools import bio, chem, lab, linalg, measure
+from peritus.tools import bio, chem, kinetics, lab, linalg, measure, physics, prob
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -426,11 +427,161 @@ def test_decimal_comma_with_leading_zero_is_not_thousands() -> None:
     assert normalize.parse_number("10,000") == 10000
 
 
+# ------------------------------------------------------------------ probability
+
+
+def _prob(d: dict[str, Any]) -> prob.ProbResult:
+    r = prob.compute(prob.ProbInput.model_validate(d))
+    v = prob.verify(prob.VerifyInput.model_validate({"request": d, "computed": r}))
+    assert v.consistent, (v.checks, v.failed_conditions)
+    return r
+
+
+def test_binomial_by_hand() -> None:
+    # P(X >= 8), n = 10, p = 1/2: (C(10,8) + C(10,9) + C(10,10)) / 2^10 = 56/1024
+    r = _prob({"operation": "binomial", "n": 10, "p": 0.5, "event": "at_least", "k": 8})
+    assert r.probability == pytest.approx(56 / 1024) and r.event == "X ≥ 8"
+    # P(1 <= X <= 2), n = 5, p = 0.2: 5*0.2*0.8^4 + 10*0.04*0.8^3 = 0.4096 + 0.2048
+    r = _prob({"operation": "binomial", "n": 5, "p": 0.2, "event": "between", "k": 1, "k2": 2})
+    assert r.probability == pytest.approx(0.6144)
+
+
+def test_poisson_and_normal_by_hand() -> None:
+    # P(X <= 1), λ = 2: e^-2 (1 + 2) = 3 e^-2
+    r = _prob({"operation": "poisson", "rate": 2, "event": "at_most", "k": 1})
+    assert r.probability == pytest.approx(3 * math.exp(-2))
+    # IQ 100 ± 15: P(X < 130) = Φ(2); P(85 < X < 115) = erf(1/√2); 97.5 % quantile μ + 1.96σ
+    r = _prob({"operation": "normal", "mean": 100, "sd": 15, "event": "below", "x": 130})
+    assert r.probability == pytest.approx(0.5 * (1 + math.erf(2 / math.sqrt(2)))) and r.z == 2
+    r = _prob(
+        {"operation": "normal", "mean": 100, "sd": 15, "event": "between", "x": 85, "x2": 115}
+    )
+    assert r.probability == pytest.approx(math.erf(1 / math.sqrt(2)))
+    r = _prob(
+        {"operation": "normal", "mean": 100, "sd": 15, "event": "quantile", "probability": 0.975}
+    )
+    assert r.quantile == pytest.approx(100 + 15 * 1.959963985, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("kind", "n", "k", "expected"),
+    [
+        ("combinations", 45, 6, 8_145_060),  # Swiss Lotto 6 out of 45
+        ("factorial", 10, None, 3_628_800),
+        ("permutations", 5, 2, 20),
+        ("combinations_with_repetition", 3, 2, 6),  # C(4, 2)
+        ("arrangements_with_repetition", 2, 10, 1024),
+    ],
+)
+def test_combinatorics(kind: str, n: int, k: int | None, expected: int) -> None:
+    r = _prob({"operation": "combinatorics", "kind": kind, "n": n, "k": k})
+    assert r.exact == str(expected)
+
+
+def test_probability_refusals() -> None:
+    with pytest.raises((ToolError, ValueError)):
+        _prob({"operation": "binomial", "n": 5, "p": 0.2, "event": "between", "k": 1})
+    with pytest.raises((ToolError, ValueError)):
+        _prob({"operation": "combinatorics", "kind": "combinations", "n": 3, "k": 5})
+
+
+# ------------------------------------------------------------------ kinetics
+
+
+def _kin(d: dict[str, Any]) -> kinetics.KineticsResult:
+    r = kinetics.compute(kinetics.KineticsInput.model_validate(d))
+    v = kinetics.verify(kinetics.VerifyInput.model_validate({"request": d, "computed": r}))
+    assert v.consistent, (v.checks, v.failed_conditions)
+    return r
+
+
+def test_michaelis_menten_recovers_exact_data() -> None:
+    # v = 12 S / (2 + S) at S = 0.5, 1, 2, 4, 8: 2.4, 4, 6, 8, 9.6
+    r = _kin({"operation": "michaelis_menten", "substrate": [0.5, 1, 2, 4, 8],
+              "rate": [2.4, 4, 6, 8, 9.6]})  # fmt: skip
+    assert (r.km, r.vmax) == (pytest.approx(2), pytest.approx(12))
+    assert r.km_lineweaver_burk == pytest.approx(2) and r.r_squared == pytest.approx(1)
+
+
+def test_growth_curve_doubling_every_hour() -> None:
+    r = _kin({"operation": "growth", "times": [0, 1, 2, 3], "values": [100, 200, 400, 800]})
+    assert r.growth_rate == pytest.approx(math.log(2)) and r.doubling_time == pytest.approx(1)
+    assert r.generations == pytest.approx(3)
+
+
+def test_kinetics_refusals() -> None:
+    with pytest.raises((ToolError, ValueError)):
+        _kin({"operation": "michaelis_menten", "substrate": [1, 2, 3], "rate": [1, 2]})
+    with pytest.raises((ToolError, ValueError)):
+        _kin({"operation": "growth", "times": [0, 1], "values": [100, -5]})
+
+
+# ------------------------------------------------------------------ physics (lot 2)
+
+
+def _phys(d: dict[str, Any]) -> physics.PhysicsResult:
+    q = physics.PhysicsInput.model_validate(d)
+    r = physics.compute(q)
+    assert physics.verify(physics.VerifyInput(request=q, computed=r)).consistent
+    return r
+
+
+@pytest.mark.parametrize(
+    ("request_", "expected", "unit"),
+    [
+        # p = nRT/V = 8.314462618 * 298.15 / 0.02479 m3
+        ({"formula": "ideal_gas", "unit": "kPa", "known": {"n": {"value": 1, "unit": "mol"},
+          "T": {"value": 25, "unit": "°C"}, "V": {"value": 24.79, "unit": "L"}}},
+         8.314462618 * 298.15 / 0.02479 / 1000, "kPa"),
+        # E = hc/λ for 500 nm, in eV
+        ({"formula": "photon_wavelength", "unit": "eV",
+          "known": {"lambda": {"value": 500, "unit": "nm"}}},
+         6.62607015e-34 * 299_792_458 / 500e-9 / 1.602176634e-19, "eV"),
+        ({"formula": "photon_energy", "known": {"f": {"value": 1e15, "unit": "Hz"}}},
+         6.62607015e-19, "J"),
+        ({"formula": "hooke", "known": {"k": {"value": 200, "unit": "N/m"},
+          "x": {"value": 5, "unit": "cm"}}}, 10, "N"),
+        ({"formula": "coulomb", "known": {"q1": {"value": 1, "unit": "µC"},
+          "q2": {"value": 1, "unit": "µC"}, "r": {"value": 1, "unit": "m"}}},
+         8.9875517923e-3, "N"),
+        ({"formula": "gravitation", "known": {"m1": {"value": 5.972e24, "unit": "kg"},
+          "m2": {"value": 1, "unit": "kg"}, "r": {"value": 6371, "unit": "km"}}},
+         6.6743e-11 * 5.972e24 / 6.371e6**2, "N"),
+        ({"formula": "frequency", "known": {"T": {"value": 0.02, "unit": "s"}}}, 50, "Hz"),
+        # λ = v / f = 343 / 440 m
+        ({"formula": "wave_speed", "unit": "cm", "known": {"f": {"value": 440, "unit": "Hz"},
+          "v": {"value": 343, "unit": "m/s"}}}, 34300 / 440, "cm"),
+        ({"formula": "charge", "unit": "mAh", "known": {"I": {"value": 2, "unit": "A"},
+          "t": {"value": 1, "unit": "h"}}}, 2000, "mAh"),
+        ({"formula": "centripetal", "known": {"v": {"value": 10, "unit": "m/s"},
+          "r": {"value": 5, "unit": "m"}}}, 20, "m/s2"),
+        ({"formula": "momentum", "known": {"m": {"value": 2, "unit": "kg"},
+          "v": {"value": 3, "unit": "m/s"}}}, 6, "kg*m/s"),
+    ],
+)  # fmt: skip
+def test_lot2_physics_formulas(request_: dict[str, Any], expected: float, unit: str) -> None:
+    r = _phys(request_)
+    assert (r.magnitude, r.unit) == (pytest.approx(expected, rel=1e-9), unit)
+
+
+def test_physics_constants_are_named_and_not_unknowns() -> None:
+    r = _phys({"formula": "photon_energy", "known": {"f": {"value": 1e15, "unit": "Hz"}}})
+    assert any("6.62607015e-34" in a for a in r.assumed)
+    with pytest.raises(ToolError, match="constant"):
+        _phys({"formula": "photon_energy", "unknown": "h",
+               "known": {"f": {"value": 1, "unit": "Hz"}, "E": {"value": 1, "unit": "J"}}})  # fmt: skip
+    with pytest.raises(ToolError, match="absolute zero"):
+        _phys({"formula": "ideal_gas", "known": {"n": {"value": 1, "unit": "mol"},
+               "T": {"value": -300, "unit": "°C"}, "V": {"value": 1, "unit": "L"}}})  # fmt: skip
+
+
 MODELS = {
     "lab-solutions": (lab.LabInput, lab.LabResult),
     "dna-sequence": (bio.SequenceInput, bio.SequenceResult),
     "linear-algebra": (linalg.LinalgInput, linalg.LinalgResult),
     "measurement-uncertainty": (measure.MeasureInput, measure.MeasureResult),
+    "probability": (prob.ProbInput, prob.ProbResult),
+    "enzyme-kinetics": (kinetics.KineticsInput, kinetics.KineticsResult),
 }
 
 
@@ -465,6 +616,10 @@ SCIENCE_SKILLS = set(MODELS)
         "Unsere AG hat 100 Vollzeitstellen und 45 Mio. Umsatz: ordentliche Revision?",
         "Reddito annuo medio determinante 55.000 franchi, 30 anni di contribuzione.",
         "Quel est le taux de TVA pour un repas au restaurant de CHF 85 ?",
+        "Une voiture de CHF 20'000, 12'000 km par an : combien coûte-t-elle par km ?",
+        "Moyenne et médiane des ventes : 120, 135, 128, 140 ?",
+        "Wie hoch ist die Kinderzulage für 2 Kinder im Kanton Bern?",
+        "Taux d'intérêt de 2 % sur un placement de CHF 10'000 pendant 5 ans ?",
     ],
 )
 def test_science_skills_are_not_offered_for_other_subjects(query: str) -> None:

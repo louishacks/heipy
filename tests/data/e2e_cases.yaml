@@ -2173,6 +2173,64 @@
   expect: {result: 0, expected_contributions: 32000, contribution_difference: 1000}
   answer: "The contributions difference is CHF {contribution_difference}."
 
+# ----------------------------------------------------------------- probability
+- skill: probability
+  lang: fr
+  query: "Une pièce équilibrée (probabilité 0,5) est lancée 10 fois. Quelle est la probabilité d'obtenir au moins 8 fois pile ?"
+  extract: {operation: binomial, n: 10, p: 0.5, event: at_least, k: 8}
+  expect: {probability: 0.0546875, event: "X ≥ 8"}
+  answer: "La probabilité est de {compute.probability}, soit {compute.percent} %."
+
+- skill: probability
+  lang: de
+  query: "Wie viele Kombinationen gibt es, beim Lotto 6 aus 45 Zahlen zu ziehen?"
+  extract: {operation: combinatorics, kind: combinations, n: 45, k: 6}
+  expect: {exact: "8145060", count: 8145060}
+  answer: "Es gibt {compute.count} Kombinationen."
+
+- skill: probability
+  lang: it
+  query: "I punteggi QI seguono una distribuzione normale con media 100 e deviazione standard 15. Qual è la probabilità di superare 130?"
+  extract: {operation: normal, mean: 100, sd: 15, event: above, x: 130}
+  expect: {probability: 0.022750131948179205, z: 2}
+  answer: "Con z = {compute.z}, la probabilità è {compute.percent} %."
+
+- skill: probability
+  lang: en
+  query: "A call centre receives on average 3 calls per minute (Poisson). What is the probability of at most 2 calls in a minute?"
+  extract: {operation: poisson, rate: 3, event: at_most, k: 2}
+  expect: {probability: 0.42319008112684353, expected: 3}
+  answer: "The probability is {compute.probability}."
+
+# ----------------------------------------------------------------- enzyme-kinetics
+- skill: enzyme-kinetics
+  lang: en
+  query: "Michaelis-Menten: substrate 1, 2, 4 and 10 mM give initial rates of 4, 6, 8 and 10 µmol/min. What are Km and Vmax?"
+  extract: {operation: michaelis_menten, substrate: [1, 2, 4, 10], rate: [4, 6, 8, 10], substrate_unit: mM, rate_unit: µmol/min}
+  expect: {km: 2, vmax: 12, n: 4}
+  answer: "Km is {compute.km} mM and Vmax is {compute.vmax} µmol/min."
+
+- skill: enzyme-kinetics
+  lang: fr
+  query: "Une culture bactérienne a une DO600 de 0,1 à t = 0 h et de 0,8 à t = 3 h. Quel est son temps de doublement ?"
+  extract: {operation: growth, times: [0, 3], values: [0.1, 0.8], time_unit: h}
+  expect: {doubling_time: 1, generations: 3, growth_rate: 0.6931471805599453}
+  answer: "Le temps de doublement est de {compute.doubling_time} h, soit {compute.generations} générations en 3 h."
+
+- skill: enzyme-kinetics
+  lang: de
+  query: "Hefekultur, Zellen pro mL: 0 h: 1000, 2 h: 2000, 4 h: 4000, 6 h: 8000. Wie gross ist die Verdopplungszeit?"
+  extract: {operation: growth, times: [0, 2, 4, 6], values: [1000, 2000, 4000, 8000], time_unit: h}
+  expect: {doubling_time: 2, generations: 3}
+  answer: "Die Verdopplungszeit beträgt {compute.doubling_time} h."
+
+- skill: enzyme-kinetics
+  lang: it
+  query: "Cinetica enzimatica: con substrato 0,5, 1, 2 e 5 mM le velocità iniziali sono 2, 3, 4 e 5 µmol/min. Calcola Km e Vmax."
+  extract: {operation: michaelis_menten, substrate: [0.5, 1, 2, 5], rate: [2, 3, 4, 5], substrate_unit: mM, rate_unit: µmol/min}
+  expect: {km: 1, vmax: 6}
+  answer: "Km = {compute.km} mM e Vmax = {compute.vmax} µmol/min."
+
 # ----------------------------------------------------------------- audit-analytical-review, audit-journal-tests, audit-sample
 # Worked out by hand; journal: 7.3.2026 is a Saturday.
 # changes >= 10,000: 1020 +10,000, 1100 +20,000, 3400 -20,000, 4000 +10,000, 5000 -10,000; current ratio 80,000 / 20,000

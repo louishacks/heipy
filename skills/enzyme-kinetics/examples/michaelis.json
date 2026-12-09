@@ -1,0 +1,1 @@
+{"operation": "michaelis_menten", "substrate": [0.5, 1, 2, 4, 8, 16], "rate": [2.1, 3.2, 5.1, 6.6, 8.1, 8.8], "substrate_unit": "mM", "rate_unit": "µmol/min"}

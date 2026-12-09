@@ -24,6 +24,7 @@ def default_registry() -> ToolRegistry:
         formula,
         household,
         iban,
+        kinetics,
         lab,
         law,
         ledger,
@@ -36,6 +37,7 @@ def default_registry() -> ToolRegistry:
         physics,
         places,
         prices,
+        prob,
         rent,
         sme,
         stats,
@@ -58,6 +60,8 @@ def default_registry() -> ToolRegistry:
     bio.register(registry)
     linalg.register(registry)
     measure.register(registry)
+    prob.register(registry)
+    kinetics.register(registry)
     formula.register(registry)
     finance.register(registry)
     stats.register(registry)

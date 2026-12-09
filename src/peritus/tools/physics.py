@@ -21,10 +21,12 @@ from peritus.errors import ToolError
 from peritus.tools.registry import ToolRegistry
 from peritus.verify import Tolerance, Verification, check, verification
 
+ELEMENTARY_CHARGE = Fraction("1.602176634e-19")  # C, exact since 2019
+
 # dimension -> unit -> factor to the SI unit (first entry)
 UNITS: dict[str, dict[str, Fraction]] = {
     "length": {"m": Fraction(1), "km": Fraction(1000), "cm": Fraction(1, 100),
-               "mm": Fraction(1, 1000)},
+               "mm": Fraction(1, 1000), "µm": Fraction(1, 10**6), "nm": Fraction(1, 10**9)},
     "time": {"s": Fraction(1), "ms": Fraction(1, 1000), "min": Fraction(60), "h": Fraction(3600)},
     "mass": {"kg": Fraction(1), "g": Fraction(1, 1000), "t": Fraction(1000)},
     "speed": {"m/s": Fraction(1), "km/h": Fraction(5, 18)},
@@ -34,7 +36,8 @@ UNITS: dict[str, dict[str, Fraction]] = {
     "resistance": {"ohm": Fraction(1), "kohm": Fraction(1000), "Mohm": Fraction(10**6)},
     "power": {"W": Fraction(1), "kW": Fraction(1000), "MW": Fraction(10**6)},
     "energy": {"J": Fraction(1), "kJ": Fraction(1000), "MJ": Fraction(10**6),
-               "Wh": Fraction(3600), "kWh": Fraction(3_600_000)},
+               "Wh": Fraction(3600), "kWh": Fraction(3_600_000),
+               "eV": ELEMENTARY_CHARGE, "keV": ELEMENTARY_CHARGE * 1000},
     "force": {"N": Fraction(1), "kN": Fraction(1000)},
     "pressure": {"Pa": Fraction(1), "hPa": Fraction(100), "kPa": Fraction(1000),
                  "bar": Fraction(100_000)},
@@ -44,10 +47,39 @@ UNITS: dict[str, dict[str, Fraction]] = {
     "density": {"kg/m3": Fraction(1), "g/cm3": Fraction(1000), "kg/L": Fraction(1000)},
     "specific_heat": {"J/(kg*K)": Fraction(1), "kJ/(kg*K)": Fraction(1000)},
     "temperature_difference": {"K": Fraction(1), "°C": Fraction(1)},
+    "temperature": {"K": Fraction(1), "°C": Fraction(1)},  # °C: + 273.15, see OFFSET
+    "amount": {"mol": Fraction(1), "mmol": Fraction(1, 1000)},
+    "frequency": {"Hz": Fraction(1), "kHz": Fraction(1000), "MHz": Fraction(10**6),
+                  "GHz": Fraction(10**9)},
+    "charge": {"C": Fraction(1), "mC": Fraction(1, 1000), "µC": Fraction(1, 10**6),
+               "nC": Fraction(1, 10**9), "Ah": Fraction(3600), "mAh": Fraction(18, 5)},
+    "momentum": {"kg*m/s": Fraction(1)},
+    "spring_constant": {"N/m": Fraction(1), "N/cm": Fraction(100), "kN/m": Fraction(1000)},
+    # constants: one unit each, filled in by `_prepare` when the request does not give them
+    "gas_constant": {"J/(mol*K)": Fraction(1)},
+    "planck": {"J*s": Fraction(1)},
+    "light_speed": {"m/s": Fraction(1)},
+    "gravitational": {"N*m2/kg2": Fraction(1)},
+    "coulomb": {"N*m2/C2": Fraction(1)},
+}  # fmt: skip
+# °C to K for absolute temperatures (ideal gas); differences need no offset.
+OFFSET = {("temperature", "°C"): Fraction(27315, 100)}
+# Exact SI 2019 values (h, c, e, N_A x k_B) and CODATA 2018 recommended values (G, k_e).
+CONSTANTS: dict[str, tuple[Fraction, str]] = {
+    "gas_constant": (Fraction("6.02214076e23") * Fraction("1.380649e-23"),
+                     "R = 8.314462618 J/(mol K) (N_A x k_B, exact since 2019)"),
+    "planck": (Fraction("6.62607015e-34"), "h = 6.62607015e-34 J s (exact since 2019)"),
+    "light_speed": (Fraction(299_792_458), "c = 299 792 458 m/s (exact)"),
+    "gravitational": (Fraction("6.67430e-11"), "G = 6.67430e-11 N m²/kg² (CODATA 2018)"),
+    "coulomb": (Fraction("8.9875517923e9"), "k = 8.9875517923e9 N m²/C² (CODATA 2018)"),
 }  # fmt: skip
 _ALIASES = {"l": "L", "ml": "mL", "Ω": "ohm", "kΩ": "kohm", "MΩ": "Mohm", "kmh": "km/h",
             "kph": "km/h", "sec": "s", "C": "°C", "degC": "°C", "J/kgK": "J/(kg*K)",
-            "J/(kgK)": "J/(kg*K)", "kJ/kgK": "kJ/(kg*K)", "kJ/(kgK)": "kJ/(kg*K)"}  # fmt: skip
+            "J/(kgK)": "J/(kg*K)", "kJ/kgK": "kJ/(kg*K)", "kJ/(kgK)": "kJ/(kg*K)",
+            "um": "µm", "μm": "µm", "μC": "µC", "uC": "µC", "hz": "Hz", "J/(molK)": "J/(mol*K)",
+            "J/molK": "J/(mol*K)", "Nm2/kg2": "N*m2/kg2", "Nm2/C2": "N*m2/C2", "Js": "J*s",
+            "khz": "kHz", "kgm/s": "kg*m/s", "kg*m*s-1": "kg*m/s", "Ns": "kg*m/s",
+            "N*s": "kg*m/s", "Nm": "N/m"}  # fmt: skip
 
 STANDARD_GRAVITY = Fraction(981, 100)  # m/s², rounded from 9.80665 as in school formula books
 
@@ -120,11 +152,40 @@ FORMULAS: dict[str, Formula] = {
                   {"rho": "density", "m": "mass", "V": "volume"}),
     "heat": _f("Heat (specific heat capacity)", "Q", Fraction(1), {"m": 1, "c": 1, "T": 1},
                {"Q": "energy", "m": "mass", "c": "specific_heat", "T": "temperature_difference"}),
+    "ideal_gas": _f("Ideal gas law", "p", Fraction(1), {"n": 1, "R": 1, "T": 1, "V": -1},
+                    {"p": "pressure", "n": "amount", "R": "gas_constant", "T": "temperature",
+                     "V": "volume"}),
+    "wave_speed": _f("Wave speed", "v", Fraction(1), {"f": 1, "lambda": 1},
+                     {"v": "speed", "f": "frequency", "lambda": "length"}),
+    "frequency": _f("Frequency and period", "f", Fraction(1), {"T": -1},
+                    {"f": "frequency", "T": "time"}),
+    "photon_energy": _f("Photon energy from frequency", "E", Fraction(1), {"h": 1, "f": 1},
+                        {"E": "energy", "h": "planck", "f": "frequency"}),
+    "photon_wavelength": _f("Photon energy from wavelength", "E", Fraction(1),
+                            {"h": 1, "c": 1, "lambda": -1},
+                            {"E": "energy", "h": "planck", "c": "light_speed",
+                             "lambda": "length"}),
+    "momentum": _f("Momentum", "p", Fraction(1), {"m": 1, "v": 1},
+                   {"p": "momentum", "m": "mass", "v": "speed"}),
+    "gravitation": _f("Newton's law of gravitation", "F", Fraction(1),
+                      {"G": 1, "m1": 1, "m2": 1, "r": -2},
+                      {"F": "force", "G": "gravitational", "m1": "mass", "m2": "mass",
+                       "r": "length"}),
+    "coulomb": _f("Coulomb's law", "F", Fraction(1), {"k": 1, "q1": 1, "q2": 1, "r": -2},
+                  {"F": "force", "k": "coulomb", "q1": "charge", "q2": "charge",
+                   "r": "length"}),
+    "centripetal": _f("Centripetal acceleration", "a", Fraction(1), {"v": 2, "r": -1},
+                      {"a": "acceleration", "v": "speed", "r": "length"}),
+    "charge": _f("Electric charge", "Q", Fraction(1), {"I": 1, "t": 1},
+                 {"Q": "charge", "I": "current", "t": "time"}),
+    "hooke": _f("Hooke's law (spring)", "F", Fraction(1), {"k": 1, "x": 1},
+                {"F": "force", "k": "spring_constant", "x": "length"}),
 }  # fmt: skip
 FormulaId = Literal[
     "free_fall_distance", "free_fall_speed", "speed", "acceleration", "newton", "weight",
     "ohm", "electric_power", "kinetic_energy", "potential_energy", "work", "power",
-    "pressure", "density", "heat",
+    "pressure", "density", "heat", "ideal_gas", "wave_speed", "frequency", "photon_energy",
+    "photon_wavelength", "momentum", "gravitation", "coulomb", "centripetal", "charge", "hooke",
 ]  # fmt: skip
 
 
@@ -190,6 +251,13 @@ def _prepare(
     if "g" in f.variables and "g" not in known and params.unknown != "g":
         known["g"] = Quantity(value=float(STANDARD_GRAVITY), unit="m/s2")
         assumed.append("g = 9.81 m/s² (standard gravity 9.80665 m/s², rounded)")
+    for name in f.variables:
+        constant = CONSTANTS.get(f.dimensions[name])
+        if constant and name not in known:
+            if params.unknown == name:
+                raise ToolError(f"{name} is a physical constant, not an unknown")
+            known[name] = Quantity(value=float(constant[0]), unit=None)
+            assumed.append(constant[1])
     missing = [v for v in f.variables if v not in known]
     unknown = params.unknown or (missing[0] if len(missing) == 1 else "")
     if not unknown or unknown not in f.variables:
@@ -202,12 +270,16 @@ def _prepare(
     steps: list[str] = []
     for name, q in known.items():
         unit, factor = _unit(f.dimensions[name], q.unit)
-        value = Fraction(str(q.value))
-        if value <= 0 and f.dimensions[name] != "temperature_difference":
+        constant = CONSTANTS.get(f.dimensions[name])
+        value = constant[0] if constant and q.unit is None else Fraction(str(q.value))
+        offset = OFFSET.get((f.dimensions[name], unit), Fraction(0))
+        if value <= 0 and f.dimensions[name] != "temperature_difference" and not offset:
             raise ToolError(f"{name} must be positive")
-        si[name] = value * factor
+        si[name] = value * factor + offset
+        if si[name] <= 0 and f.dimensions[name] == "temperature":
+            raise ToolError(f"{name} must be above absolute zero")
         si_unit = next(iter(UNITS[f.dimensions[name]]))
-        if factor != 1:
+        if factor != 1 or offset:
             steps.append(f"{name} = {_num(value)} {unit} = {_num(si[name])} {si_unit}")
     return f, unknown, si, assumed, steps
 
@@ -251,7 +323,7 @@ def compute(params: PhysicsInput) -> PhysicsResult:
     dimension = f.dimensions[unknown]
     unit_si = next(iter(UNITS[dimension]))
     unit, factor = _unit(dimension, params.unit)
-    result = value_si / float(factor)
+    result = (value_si - float(OFFSET.get((dimension, unit), 0))) / float(factor)
     solved_text = f"{unknown} = {str(display).replace('**', '^')}"
     shown = ", ".join(f"{k} = {_num(v)}" for k, v in si.items())
     steps = [f"Formula: {f.equation}", f"Solved for {unknown}: {solved_text}", *steps]
@@ -288,7 +360,8 @@ def verify(params: VerifyInput) -> Verification:
     rhs = f.factor
     for v, k in f.rhs.items():
         rhs *= values[v] ** k
-    _, factor = _unit(f.dimensions[unknown], params.request.unit)
+    unit, factor = _unit(f.dimensions[unknown], params.request.unit)
+    offset = OFFSET.get((f.dimensions[unknown], unit), Fraction(0))
     tolerance = Tolerance(relative=1e-9)
     return verification(
         [
@@ -296,7 +369,7 @@ def verify(params: VerifyInput) -> Verification:
             check(
                 f"{unknown} converted back to {params.computed.unit_si}",
                 params.computed.magnitude_si,
-                Fraction(str(params.computed.magnitude)) * factor,
+                Fraction(str(params.computed.magnitude)) * factor + offset,
                 tolerance,
             ),
         ],
