@@ -22,11 +22,11 @@ jobs:
       - run: tofu -chdir=deploy/tofu init -backend=false -input=false
       - run: tofu -chdir=deploy/tofu validate
 
-  # The S3 state backend and the state/plan encryption, against a local MinIO bucket.
+  # The S3 state backend and the state/plan encryption, against a local SeaweedFS S3 bucket.
   state-backend:
     runs-on: ubuntu-latest
     env:
-      AWS_ENDPOINT_URL_S3: http://127.0.0.1:9000
+      AWS_ENDPOINT_URL_S3: http://127.0.0.1:8333
       AWS_DEFAULT_REGION: us-east-1
     steps:
       - uses: actions/checkout@v4
@@ -40,12 +40,10 @@ jobs:
       - uses: opentofu/setup-opentofu@v1
         with:
           tofu_wrapper: false
-      - name: Start MinIO
+      - name: Start an S3 server (SeaweedFS, accepts any key)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" \
-            minio/minio server /data
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:9000/minio/health/live && break; sleep 1; done
+          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:latest server -s3
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8333/ && break; sleep 1; done
           aws s3api create-bucket --bucket heipy-tofu-state
       - run: bash deploy/tofu-encryption.sh >> "$GITHUB_ENV"
       - name: Init against the bucket, write an encrypted state
