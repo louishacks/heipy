@@ -598,15 +598,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .band-lead { color: var(--ink-2); font-size: 1.08rem; max-width: 720px; }
 
 /* examples: a question, then the answer Python computed */
-.ex-grid { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1.25rem; perspective: 1200px; }
+.ex-slider { position: relative; margin-top: 1.5rem; }
+.ex-grid { list-style: none; margin: 0 -.5rem; padding: .75rem .5rem 1.25rem; display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: min(82vw, 320px); gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: .5rem; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--red) transparent; perspective: 1200px; border-radius: 24px; }
+.ex-grid:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ex-grid > li { scroll-snap-align: start; }
+.ex-nav { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .5rem; }
+.ex-nav button { width: 3rem; height: 3rem; padding: 0; border-radius: 50%; font-size: 1.7rem; line-height: 1; color: #fff; background: linear-gradient(135deg, #e8262c, #b30f14); border: 0; box-shadow: 0 10px 22px -8px rgb(215 20 26 / .55); cursor: pointer; transition: transform .25s var(--ease), opacity .25s; }
+.ex-nav button:hover { transform: translateY(-2px) scale(1.05); }
+.ex-nav button:disabled { opacity: .35; cursor: default; transform: none; }
+.ex-tags { display: flex; flex-direction: column; line-height: 1.2; }
+.ex-skill { font-size: .8rem; color: var(--ink-2); }
+.ex-business .ex-ico { background: linear-gradient(135deg, #5b97d8, #2a5f9e); box-shadow: 0 6px 14px rgb(63 127 196 / .3); }
+.ex-sciences .ex-ico { background: linear-gradient(135deg, #f3b73a, #c27c00); box-shadow: 0 6px 14px rgb(232 163 23 / .3); }
 .ex-card { position: relative; display: flex; flex-direction: column; gap: .9rem; height: 100%; padding: 1.25rem; border-radius: 24px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); transform: rotateX(4deg); transform-origin: bottom; transition: transform .4s var(--ease), box-shadow .4s var(--ease); }
 .ex-card:hover { transform: rotateX(0) translateY(-6px); box-shadow: var(--shadow-lift); }
 .ex-head { display: flex; align-items: center; gap: .6rem; }
 .ex-ico { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #ef3a40, #b30f14); box-shadow: 0 6px 14px rgb(215 20 26 / .3); }
-.ex:nth-child(even) .ex-ico { background: linear-gradient(135deg, #5b97d8, #2a5f9e); box-shadow: 0 6px 14px rgb(63 127 196 / .3); }
 .ex-q { position: relative; align-self: flex-start; max-width: 92%; background: var(--accent-soft); padding: .7rem .95rem; border-radius: 18px 18px 18px 4px; font-weight: 700; line-height: 1.35; }
 .ex-answer { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: .1rem; padding: .8rem 1rem; border-radius: 18px 18px 4px 18px; background: linear-gradient(135deg, #1d2330, #24406a); color: #fff; box-shadow: 0 12px 24px -10px rgb(20 40 80 / .55); min-width: 60%; margin-top: auto; }
-.ex-big { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-big { font-size: clamp(1.4rem, 2.6vw, 1.75rem); font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-line { color: #d6dde8; font-size: .92rem; }
 .ex-check { display: inline-flex; align-items: center; gap: .3rem; margin-top: .3rem; font-size: .8rem; font-weight: 700; color: #9ee6b5; }
 
@@ -722,8 +732,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .stair-flag { animation: heipy-bob 3s ease-in-out infinite; }
   .ex-answer { animation: heipy-pop .7s var(--ease) both; }
   @supports (animation-timeline: view()) {
-    .ex-answer, .bar-fill, .donut-seg { animation-timeline: view(); animation-range: entry 10% cover 40%; animation-duration: auto; animation-delay: 0s; }
-    .ex-grid > li, .aud-grid > li, .orbit .commit, .who-grid > li, .join-grid > li, .pipe, .bench-viz {
+    .bar-fill, .donut-seg { animation-timeline: view(); animation-range: entry 10% cover 40%; animation-duration: auto; animation-delay: 0s; }
+    .ex-slider, .aud-grid > li, .orbit .commit, .who-grid > li, .join-grid > li, .pipe, .bench-viz {
       animation: heipy-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
     }
     .orbit-col:first-child .commit { animation-name: heipy-from-left; }

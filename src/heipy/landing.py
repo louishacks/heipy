@@ -104,26 +104,49 @@ def _commitments(lang: str, level: int = 2) -> str:
 
 
 # Inputs of the home page examples: run once by the API, deterministic, no model call.
+# Twelve cases picked for reach and for what only Heipy does, one audience each.
 EXAMPLE_INPUTS: dict[str, dict[str, Any]] = {
+    "swiss-pension-estimate": {"average_income": 60000, "year": 2027},
     "swiss-payroll": {"gross_salary": 6500, "age": 40, "year": 2026},
-    "swiss-vat": {"operation": "add_vat", "amount": 1200, "date": "2026-06-01"},
-    "swiss-notice-period": {"employment_start": "2022-03-01", "notice_received": "2027-01-15"},
-    "swiss-working-days": {
-        "canton": "VD", "operation": "count", "start": "2027-05-01", "end": "2027-05-31",
+    "swiss-rent-adjustment": {"net_rent": 1850, "basis_rate": 0.0175, "date": "2026-12-01"},
+    "swiss-vat-return": {
+        "period_start": "2026-01-01", "period_end": "2026-03-31", "turnover": 400000,
+        "normal": 350000, "reduced": 50000, "input_materials": 14500,
+    },
+    "swiss-lamal-deductible": {
+        "options": [{"deductible": 300, "premium": 5000}, {"deductible": 2500, "premium": 3700}],
+        "expected_costs": 1000,
     },
     "lab-solutions": {
         "operation": "molarity", "formula": "NaCl",
         "concentration": {"value": 0.15, "unit": "M"}, "volume": {"value": 500, "unit": "mL"},
     },
-    "iban-check": {"operation": "iban", "iban": "CH56 0483 5012 3456 7800 9"},
+    "swiss-family-allowances": {
+        "canton": "VD", "year": 2026,
+        "children": [{"age": 17, "in_training": True}, {"age": 9}, {"age": 4}],
+    },
+    "swiss-late-interest": {"amount": 12000, "start": "2026-03-01", "end": "2026-08-31"},
+    "swiss-mortgage-affordability": {"price": 1000000, "equity": 250000, "gross_income": 180000},
+    "swiss-notice-period": {"employment_start": "2022-03-01", "notice_received": "2027-01-15"},
+    "swiss-pillar-3a": {"year": 2027, "has_pension_fund": True, "marginal_tax_rate": 0.25},
+    "swiss-shareholder-loan-interest": {
+        "year": 2026, "loan": "to_shareholder", "amount": 200000, "rate_charged": 0.0025,
+    },
 }  # fmt: skip
-EXAMPLE_ICONS = {
-    "swiss-payroll": "payroll",
-    "swiss-vat": "vat",
-    "swiss-notice-period": "notice",
-    "swiss-working-days": "days",
-    "lab-solutions": "lab",
-    "iban-check": "iban",
+# Per example: icon, audience (colour) and the segment shown on the card.
+EXAMPLE_LOOK = {
+    "swiss-pension-estimate": ("pension", "people", "retirement"),
+    "swiss-payroll": ("payroll", "business", "employers"),
+    "swiss-rent-adjustment": ("rent", "people", "tenants"),
+    "swiss-vat-return": ("vat", "business", "fiduciaries"),
+    "swiss-lamal-deductible": ("health", "people", "health"),
+    "lab-solutions": ("lab", "sciences", "science"),
+    "swiss-family-allowances": ("family", "people", "families"),
+    "swiss-late-interest": ("interest", "business", "smes"),
+    "swiss-mortgage-affordability": ("house", "people", "buyers"),
+    "swiss-notice-period": ("notice", "people", "employees"),
+    "swiss-pillar-3a": ("savings", "people", "savings"),
+    "swiss-shareholder-loan-interest": ("company", "business", "companies"),
 }
 EXAMPLES = tuple(EXAMPLE_INPUTS)
 
@@ -161,23 +184,37 @@ def _date(iso: str) -> str:
 
 def answer_text(lang: str, name: str, answer: Answer) -> tuple[str, str] | None:
     """The big figure and the line under it, in the page's language."""
-    data = answer.data
+    d = answer.data
+    key = f"land.ans.{name}"
+    if name == "swiss-pension-estimate":
+        return f"CHF {_chf(d['ahv_monthly'])}", t(lang, key)
     if name == "swiss-payroll":
-        return f"CHF {_chf(data['net_per_salary'])}", t(lang, "land.ans.swiss-payroll")
-    if name == "swiss-vat":
-        vat = _chf(data["details"]["vat"])
-        return f"CHF {_chf(data['result'])}", t(lang, "land.ans.swiss-vat", vat=vat)
-    if name == "swiss-notice-period":
-        return _date(str(data["result"])), t(lang, "land.ans.swiss-notice-period")
-    if name == "swiss-working-days":
-        return str(data["result"]), t(lang, "land.ans.swiss-working-days")
+        return f"CHF {_chf(d['net_per_salary'])}", t(lang, key)
+    if name == "swiss-rent-adjustment":
+        return f"CHF {_chf(d['new_rent'])}", t(lang, key, less=_chf(abs(d["change_amount"])))
+    if name == "swiss-vat-return":
+        return f"CHF {_chf(d['payable'])}", t(lang, key, date=_date(str(d["due_date"])))
+    if name == "swiss-lamal-deductible":
+        return f"CHF {d['best_deductible']:,}".replace(",", "'"), t(
+            lang, key, total=_chf(d["best_total"])
+        )
     if name == "lab-solutions":
-        return f"{data['magnitude']:.2f} {data['unit']}", t(lang, "land.ans.lab-solutions")
-    if name == "iban-check":
-        if not data.get("valid"):
-            return "✗", t(lang, "land.ans.invalid")
-        bank = (data.get("bank") or {}).get("short_name") or ""
-        return "✓", t(lang, "land.ans.iban-check", bank=bank)
+        return f"{d['magnitude']:.2f} {d['unit']}", t(lang, key)
+    if name == "swiss-family-allowances":
+        return f"CHF {_chf(d['monthly_total'])}", t(lang, key)
+    if name == "swiss-late-interest":
+        return f"CHF {_chf(d['interest'])}", t(lang, key, days=d["days"])
+    if name == "swiss-mortgage-affordability":
+        ok = "ok" if d["affordable"] else "no"
+        return _pct(d["burden_ratio"], 1), t(lang, f"{key}.{ok}")
+    if name == "swiss-notice-period":
+        return _date(str(d["result"])), t(lang, key)
+    if name == "swiss-pillar-3a":
+        return f"CHF {_chf(d['tax_saving'])}", t(lang, key, amount=_chf(d["deductible_amount"]))
+    if name == "swiss-shareholder-loan-interest":
+        return f"CHF {_chf(d['hidden_distribution'])}", t(
+            lang, key, rate=_pct(d["rate"], 2), tax=_chf(d["withholding_tax"])
+        )
     return None
 
 
@@ -212,6 +249,7 @@ def _example_card(site: Site, lang: str, name: str, answer: Answer | None, i: in
     entry = site.entry(lang, name)
     if entry is None:
         return ""
+    ico, audience, segment = EXAMPLE_LOOK[name]
     shown = answer_text(lang, name, answer) if answer else None
     if shown:
         big, line = shown
@@ -230,9 +268,10 @@ def _example_card(site: Site, lang: str, name: str, answer: Answer | None, i: in
     else:
         reply = f'<div class="ex-answer"><span class="ex-line">{_e(t(lang, "land.ans.open"))}</span></div>'
     return (
-        f'<li class="ex ex{i}"><a class="ex-card" href="{skill_path(lang, name)}">'
-        f'<span class="ex-head"><span class="ex-ico">{icon(EXAMPLE_ICONS[name])}</span>'
-        f'<span class="card-cat">{_e(entry.card.title)}</span></span>'
+        f'<li class="ex ex{i} ex-{audience}"><a class="ex-card" href="{skill_path(lang, name)}">'
+        f'<span class="ex-head"><span class="ex-ico">{icon(ico)}</span>'
+        f'<span class="ex-tags"><span class="card-cat">{_e(t(lang, f"land.seg.{segment}"))}</span>'
+        f'<span class="ex-skill">{_e(entry.card.title)}</span></span></span>'
         f'<span class="ex-q">{_e(t(lang, f"land.ex.{name}"))}</span>{reply}</a></li>'
     )
 
@@ -336,7 +375,13 @@ def home_page(
 <section class="band" aria-labelledby="examples-title">
   <h2 id="examples-title">{_e(t(lang, "land.examples.title"))}</h2>
   <p class="band-lead">{_e(t(lang, "land.examples.lead"))}</p>
-  <ul class="ex-grid">{examples}</ul>
+  <div class="ex-slider">
+    <ul class="ex-grid" tabindex="0" aria-label="{_e(t(lang, "land.examples.title"))}">{examples}</ul>
+    <div class="ex-nav" hidden>
+      <button type="button" class="ex-prev" aria-label="{_e(t(lang, "land.examples.prev"))}">‹</button>
+      <button type="button" class="ex-next" aria-label="{_e(t(lang, "land.examples.next"))}">›</button>
+    </div>
+  </div>
 </section>
 <section class="band how" aria-labelledby="how-title">
   <h2 id="how-title">{_e(t(lang, "land.how.title"))}</h2>
@@ -382,6 +427,8 @@ def home_page(
         base=base,
         path=index_path(lang),
         alternates={lang_: index_path(lang_) for lang_ in LANGS},
+        script=True,
+        script_src="/static/slider.js",
         jsonld={
             "@context": "https://schema.org",
             "@type": "WebSite",

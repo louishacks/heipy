@@ -152,6 +152,14 @@ def test_examples_are_computed_by_the_skills() -> None:
         for name, answer in answers.items():
             text = landing.answer_text(lang, name, answer)
             assert text is not None and text[0]
-    assert landing.answer_text("fr", "swiss-vat", answers["swiss-vat"])[0] == "CHF 1'297.20"
+    assert len(answers) == 12
+    shown = {name: landing.answer_text("fr", name, a) for name, a in answers.items()}
+    assert shown["swiss-vat-return"] == (
+        "CHF 15'150.00",
+        "à verser à l'AFC (chiffre 500) d'ici le 30.05.2026",
+    )
+    assert shown["swiss-rent-adjustment"][0] == "CHF 1'745.28"
+    assert shown["swiss-mortgage-affordability"][0] == "29.5\u00a0%"
     html = C.get("/de/").text
-    assert pages._e("CHF 1'297.20") in html and "aria-hidden" in html
+    assert pages._e("CHF 15'150.00") in html and html.count('class="ex ex') == 12
+    assert "/static/slider.js" in html
