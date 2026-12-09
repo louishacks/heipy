@@ -10,13 +10,13 @@ from typing import get_args
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry
-from peritus.api import WEB_DIR, create_app
-from peritus.catalog import FieldType
-from peritus.prefill import DoubtKind, Origin
-from peritus.result import ValueKind
-from peritus.tools import default_registry
-from peritus.trace import StepStatus, StepType
+from heipy import Runtime, SkillRegistry
+from heipy.api import WEB_DIR, create_app
+from heipy.catalog import FieldType
+from heipy.prefill import DoubtKind, Origin
+from heipy.result import ValueKind
+from heipy.tools import default_registry
+from heipy.trace import StepStatus, StepType
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 STATIC = WEB_DIR / "static"

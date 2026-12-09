@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from fpdf import FPDF
 
-from peritus import Runtime, SkillRegistry
-from peritus.documents import deterministic_fill, read_document
-from peritus.errors import ToolError
-from peritus.tools import default_registry
-from peritus.tools.checks import (
+from heipy import Runtime, SkillRegistry
+from heipy.documents import deterministic_fill, read_document
+from heipy.errors import ToolError
+from heipy.tools import default_registry
+from heipy.tools.checks import (
     InvoiceInput,
     InvoiceResult,
     PayslipInput,

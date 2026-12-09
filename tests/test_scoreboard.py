@@ -10,9 +10,9 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry, pages, scoreboard
-from peritus.api import create_app
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry, pages, scoreboard
+from heipy.api import create_app
+from heipy.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "benchmarks"
@@ -24,17 +24,17 @@ def test_committed_runs_all_match_a_set_and_every_text_is_translated() -> None:
 
 
 def test_old_summaries_get_silent_errors_from_their_rows() -> None:
-    # Run 1 of the first set (docs/benchmarks.md): Apertus with Peritus returned one wrong
+    # Run 1 of the first set (docs/benchmarks.md): Apertus with Heipy returned one wrong
     # value (fin-08) and one API error; the summary itself predates outcome counting.
     board = scoreboard.load(BENCH)
     run = board.run("20261207T140950Z-6efced")
     assert run is not None and run.set_id == "v1" and run.independent is True
-    apertus = next(g for g in run.groups if g.config == "apertus" and g.mode == "peritus")
+    apertus = next(g for g in run.groups if g.config == "apertus" and g.mode == "heipy")
     assert apertus.outcomes == {"correct": 30, "silent_error": 1, "abstained": 4, "error": 1}
     assert sum(apertus.outcomes.values()) == apertus.tasks == 36
 
 
-def test_independence_follows_the_date_peritus_was_changed() -> None:
+def test_independence_follows_the_date_heipy_was_changed() -> None:
     board = scoreboard.load(BENCH)
     first, second = board.run("20261207T140950Z-6efced"), board.run("20261207T152910Z-54bb3d")
     assert first is not None and second is not None
@@ -65,11 +65,11 @@ def _summary(run_id: str, sha: str, started: str, groups: list[dict]) -> dict:
         "run_id": run_id,
         "started_at": started,
         "finished_at": started,
-        "peritus_version": "0.1.0",
+        "heipy_version": "0.1.0",
         "task_file": "elsewhere/heldout.jsonl",
         "task_file_sha256": sha,
         "tasks": 10,
-        "modes": ["bare", "peritus"],
+        "modes": ["bare", "heipy"],
         "configs": {"m": {"MODEL_ID": "model-x"}},
         "budget_exhausted": [],
         "data_mode": "live",
@@ -135,9 +135,9 @@ def held_out(tmp_path: Path) -> Path:
         (
             "r1",
             "2026-12-08T10:00:00+00:00",
-            [_group("bare", 10, 2, 6), _group("peritus", 10, 8, 1)],
+            [_group("bare", 10, 2, 6), _group("heipy", 10, 8, 1)],
         ),
-        ("r2", "2026-12-08T12:00:00+00:00", [_group("peritus", 4, 4, 0)]),  # partial
+        ("r2", "2026-12-08T12:00:00+00:00", [_group("heipy", 4, 4, 0)]),  # partial
         ("r3", "2026-12-10T10:00:00+00:00", [_group("bare", 10, 3, 5)]),  # after a change
     ):
         folder = root / "v2" / "results" / run_id
@@ -151,7 +151,7 @@ def held_out(tmp_path: Path) -> Path:
 def test_latest_complete_run_per_model_and_mode(held_out: Path) -> None:
     board = scoreboard.load(held_out)
     latest = {g.mode: g for g in board.latest("v2-heldout")}
-    assert latest["peritus"].run_id == "r1"  # the later run r2 is partial
+    assert latest["heipy"].run_id == "r1"  # the later run r2 is partial
     assert latest["bare"].run_id == "r3"
     assert board.run("r3").independent is False  # type: ignore[union-attr]
     assert board.headline() is not None and board.headline().id == "v2-heldout"  # type: ignore[union-attr]
@@ -195,7 +195,7 @@ def test_a_new_summary_shows_up_without_restart(held_out: Path) -> None:
     assert scoreboard.cached(held_out) is before
     folder = held_out / "v2" / "results" / "r4"
     folder.mkdir()
-    summary = _summary("r4", "a" * 64, "2026-12-11T10:00:00+00:00", [_group("peritus", 10, 9, 0)])
+    summary = _summary("r4", "a" * 64, "2026-12-11T10:00:00+00:00", [_group("heipy", 10, 9, 0)])
     (folder / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
     after = scoreboard.cached(held_out)
     assert after is not before and after.run("r4") is not None
@@ -223,7 +223,7 @@ def test_route_sitemap_and_footer_link() -> None:
 def test_summary_without_outcomes_or_rows_shows_no_silent_error_count(held_out: Path) -> None:
     folder = held_out / "v2" / "results" / "old"
     folder.mkdir()
-    group = _group("peritus", 10, 9, 0)
+    group = _group("heipy", 10, 9, 0)
     for key in ("outcomes",):
         del group[key]
     for cells in (group["by_category"], group["by_lang"], group["by_expect"]):
@@ -240,7 +240,7 @@ def test_summary_without_outcomes_or_rows_shows_no_silent_error_count(held_out: 
 
 
 def test_negative_results_are_listed() -> None:
-    # Accounting run A: Claude alone 19/19, with Peritus 16/19 (QR references sent back).
+    # Accounting run A: Claude alone 19/19, with Heipy 16/19 (QR references sent back).
     html = pages.benchmarks_page(scoreboard.load(BENCH), "en", "https://p.example")
     assert pages.t("en", "bench.worse_title") in html
-    assert "QR-bill: 0/3 correct, against 3/3 without Peritus." in html
+    assert "QR-bill: 0/3 correct, against 3/3 without Heipy." in html

@@ -7,7 +7,7 @@ variable "region" {
 variable "name" {
   description = "Prefix of every resource name."
   type        = string
-  default     = "peritus"
+  default     = "heipy"
 }
 
 variable "flavor" {

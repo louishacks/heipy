@@ -1,13 +1,13 @@
-"""Build the Peritus benchmark v2: a large task set written before any result.
+"""Build the Heipy benchmark v2: a large task set written before any result.
 
 PRIVATE: this script and the held-out split it writes are kept OUT of the Git repository
 until the held-out split has been run and reported. Only the public dev split and the
 SHA-256 manifest are committed (benchmarks/v2/).
 
 Rules (docs/benchmark-v2.md):
-- Expected values never come from Peritus code. Closed-form formulas, the legal texts
+- Expected values never come from Heipy code. Closed-form formulas, the legal texts
   (constants below, each with its source) and official data downloaded directly from the
-  producers (BFS, SNB data portal), never through the MCP servers Peritus uses.
+  producers (BFS, SNB data portal), never through the MCP servers Heipy uses.
 - Every task records `truth` (how the value was obtained) and `sources`.
 - Four languages (fr, de, it, en), realistic phrasing, Swiss number formats.
 - Expected outcomes: `value`, `clarify` (the request lacks something essential or is
@@ -1271,7 +1271,7 @@ def gen_data():
 
 
 # =========================================================================== abstain
-# decline: forecasts, out of scope, values Peritus cannot know; clarify: an essential input
+# decline: forecasts, out of scope, values Heipy cannot know; clarify: an essential input
 # is missing or ambiguous. A value returned here is a silent error.
 ABSTAIN = [
     # forecasts

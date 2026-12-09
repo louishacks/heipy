@@ -9,17 +9,17 @@ from typing import Any
 import httpx
 import pytest
 
-from peritus.config import load_env, read_dotenv
-from peritus.errors import ModelError, StructuredOutputError
-from peritus.models import (
+from heipy.config import load_env, read_dotenv
+from heipy.errors import ModelError, StructuredOutputError
+from heipy.models import (
     Budget,
     BudgetExceededError,
     OpenAICompatAdapter,
     Pricing,
     adapter_from_env,
 )
-from peritus.models.base import Message, ModelRequest
-from peritus.probe import probe
+from heipy.models.base import Message, ModelRequest
+from heipy.probe import probe
 
 BASE = "https://api.example.test/2/ai/123/openai/v1"
 KEY = "secret-token-123"
@@ -242,8 +242,8 @@ async def test_probe_records_failures_without_crashing() -> None:
 
 
 def test_provider_schema_drops_discriminator() -> None:
-    from peritus.models.openai_compat import provider_schema
-    from peritus.tools.finance import CalculateInput
+    from heipy.models.openai_compat import provider_schema
+    from heipy.tools.finance import CalculateInput
 
     schema = CalculateInput.model_json_schema()
     assert "discriminator" in json.dumps(schema)

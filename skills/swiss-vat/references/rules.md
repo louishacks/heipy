@@ -1,6 +1,6 @@
 # Swiss VAT rules used by `swiss-vat`
 
-Pinned in `src/peritus/tools/vat.py`, checked on 2026-12-07 against the texts in force on
+Pinned in `src/heipy/tools/vat.py`, checked on 2026-12-07 against the texts in force on
 Fedlex. Re-check every January and whenever a change is voted.
 
 | Period | Standard | Reduced | Accommodation | Source |

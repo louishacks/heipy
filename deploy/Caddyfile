@@ -4,12 +4,12 @@
 	email {$ACME_EMAIL}
 }
 
-{$PERITUS_DOMAIN} {
+{$HEIPY_DOMAIN} {
 	encode zstd gzip
 	request_body {
 		max_size 12MB
 	}
-	reverse_proxy peritus:8000 {
+	reverse_proxy heipy:8000 {
 		health_uri /health
 	}
 }

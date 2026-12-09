@@ -15,18 +15,18 @@ Write down, before any code:
 - **What is retrieved, and from where.** Here: nothing. A skill that needs Swiss data goes
   through `DataGateway` (pinned MCP servers or an allow-listed official API) and ships
   recordings for its tests ([swiss-data.md](swiss-data.md)). A rate or threshold that the
-  law sets goes in a dated `RuleTable` with its Fedlex source (`peritus.rules`).
+  law sets goes in a dated `RuleTable` with its Fedlex source (`heipy.rules`).
 - **What the model does.** Here: read the offers from a sentence, and explain the result.
   It never computes a figure.
 
-If an existing tool already does the computation (see `peritus.tools.default_registry()`),
+If an existing tool already does the computation (see `heipy.tools.default_registry()`),
 skip step 2 and only write the skill directory.
 
 ## 2. Write the tool, with its independent check
 
-Tools live in the `peritus` package (skills never ship Python). Add a module under
-`src/peritus/tools/`, here `shop.py`, and register it in `default_registry()` in
-`src/peritus/tools/__init__.py`. Inputs and outputs are Pydantic models; their bounds are
+Tools live in the `heipy` package (skills never ship Python). Add a module under
+`src/heipy/tools/`, here `shop.py`, and register it in `default_registry()` in
+`src/heipy/tools/__init__.py`. Inputs and outputs are Pydantic models; their bounds are
 the first line of defence, so set them.
 
 ```python
@@ -34,8 +34,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from pydantic import BaseModel, Field
 
-from peritus.tools.registry import ToolRegistry
-from peritus.verify import Tolerance, Verification, check, exact, verification
+from heipy.tools.registry import ToolRegistry
+from heipy.verify import Tolerance, Verification, check, exact, verification
 
 
 class Offer(BaseModel):
@@ -92,7 +92,7 @@ Rules for tools:
   instead of a loop). Calling the same function twice proves nothing.
 - Raise `ToolError` for a request the tool cannot answer, with a message a person can act
   on. Set `retryable=True` only for transient failures (timeouts, HTTP 5xx).
-- Declare units on ratio outputs (`Field(json_schema_extra=RATIO)` from `peritus.units`),
+- Declare units on ratio outputs (`Field(json_schema_extra=RATIO)` from `heipy.units`),
   so the model can only quote them as percentages.
 - A tool that retrieves data sets `kind=ValueKind.RETRIEVED, network=True` and returns
   `sources: list[Source]`.
@@ -132,7 +132,7 @@ in the language of the request.
 ```
 
 `schemas/input.json` is also the form of the skill library: titles, descriptions,
-defaults and bounds become labels, help texts and limits (`peritus form unit-price`).
+defaults and bounds become labels, help texts and limits (`heipy form unit-price`).
 
 ```json
 {
@@ -235,9 +235,9 @@ with the legal source of the terms instead of hoping the model reads them right.
 ## 4. Check it
 
 ```bash
-uv run peritus validate unit-price      # frontmatter, schemas, tools registered, permissions
-uv run peritus form unit-price          # the generated form
-uv run peritus run unit-price --input in.json --no-llm
+uv run heipy validate unit-price      # frontmatter, schemas, tools registered, permissions
+uv run heipy form unit-price          # the generated form
+uv run heipy run unit-price --input in.json --no-llm
 ```
 
 With the inputs `{"offers": [{"label": "500 g", "price": 3.95, "quantity": 0.5},
@@ -257,7 +257,7 @@ Tests are offline and free: the model is `MockAdapter`, Swiss data is replayed.
   `check_consistency` succeeded.
 - **Routing tests** (if the skill should be reachable from a sentence): a `MockAdapter`
   scripted with the selection and extraction replies, one request per language you claim.
-- **Data skills**: record real replies once (`PERITUS_MCP_MODE=record`), commit them under
+- **Data skills**: record real replies once (`HEIPY_MCP_MODE=record`), commit them under
   `recordings/`, and test in replay.
 
 ## 6. Benchmark tasks (optional, before measuring)

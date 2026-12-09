@@ -1,4 +1,4 @@
-# One production instance for Peritus on the Infomaniak Public Cloud.
+# One production instance for Heipy on the Infomaniak Public Cloud.
 # Creates: a key pair, a security group (HTTP, HTTPS, SSH, ICMP) and the instance with
 # cloud-init (Docker, automatic security updates, encrypted nightly backups).
 # Cost at 2027 prices: about CHF 9.38/month for a2-ram4-disk20-perf1 + its public IPv4.
@@ -11,7 +11,7 @@ resource "openstack_compute_keypair_v2" "admin" {
 
 resource "openstack_networking_secgroup_v2" "web" {
   name        = "${var.name}-web"
-  description = "Peritus: HTTP/HTTPS from anywhere, SSH from allowed addresses"
+  description = "Heipy: HTTP/HTTPS from anywhere, SSH from allowed addresses"
 }
 
 locals {

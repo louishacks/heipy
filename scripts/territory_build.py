@@ -1,4 +1,4 @@
-"""Build the Swiss territory reference read by `peritus.territory` (src/peritus/data/territory/).
+"""Build the Swiss territory reference read by `heipy.territory` (src/heipy/data/territory/).
 
 Usage:
     python scripts/territory_build.py <folder with the downloaded files> <retrieval date>
@@ -30,7 +30,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "src" / "peritus" / "data" / "territory"
+OUT = Path(__file__).resolve().parents[1] / "src" / "heipy" / "data" / "territory"
 
 # code: (de, fr, it, en). Names as used by the Federal Chancellery (TERMDAT) and the
 # cantons' own sites; checked against the canton labels of the skills' translations.

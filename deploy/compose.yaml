@@ -1,10 +1,10 @@
-# Peritus on one server: Caddy (TLS) -> Peritus API -> Redis on a unix socket.
+# Heipy on one server: Caddy (TLS) -> Heipy API -> Redis on a unix socket.
 # Used on the production instance and on the staging VPS. See docs/deploy-infomaniak.md.
 #
-# Files next to this one on the server (/opt/peritus):
-#   .env          PERITUS_DOMAIN, ACME_EMAIL, PERITUS_IMAGE (written by the deploy workflow)
-#   peritus.env   the app settings and secrets (.env.example), mode 600, never in Git
-name: peritus
+# Files next to this one on the server (/opt/heipy):
+#   .env          HEIPY_DOMAIN, ACME_EMAIL, HEIPY_IMAGE (written by the deploy workflow)
+#   heipy.env   the app settings and secrets (.env.example), mode 600, never in Git
+name: heipy
 
 services:
   caddy:
@@ -15,7 +15,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      PERITUS_DOMAIN: ${PERITUS_DOMAIN:?set PERITUS_DOMAIN in .env}
+      HEIPY_DOMAIN: ${HEIPY_DOMAIN:?set HEIPY_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -23,7 +23,7 @@ services:
       - caddy-config:/config
     networks: [edge]
     depends_on:
-      peritus:
+      heipy:
         condition: service_healthy
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
@@ -31,17 +31,17 @@ services:
     read_only: true
     tmpfs: [/tmp]
 
-  peritus:
-    image: ${PERITUS_IMAGE:?set PERITUS_IMAGE in .env}
+  heipy:
+    image: ${HEIPY_IMAGE:?set HEIPY_IMAGE in .env}
     restart: unless-stopped
-    env_file: [peritus.env]
+    env_file: [heipy.env]
     environment:
-      # Fixed here so a typo in peritus.env cannot turn them on.
-      PERITUS_API_KEEP_TRACES: ""
-      PERITUS_TRACES_DIR: ""
-      PERITUS_API_RATE_LIMIT_REDIS_URL: unix:///run/redis/redis.sock
+      # Fixed here so a typo in heipy.env cannot turn them on.
+      HEIPY_API_KEEP_TRACES: ""
+      HEIPY_TRACES_DIR: ""
+      HEIPY_API_RATE_LIMIT_REDIS_URL: unix:///run/redis/redis.sock
     volumes:
-      - peritus-state:/app/state
+      - heipy-state:/app/state
       - redis-socket:/run/redis
     networks: [edge]
     depends_on:
@@ -96,7 +96,7 @@ networks:
 volumes:
   caddy-data:
   caddy-config:
-  peritus-state:
+  heipy-state:
   redis-socket:
     driver_opts:
       type: tmpfs

@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry, ics, letter_templates, letters, share
-from peritus.api import create_app
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
-from peritus.workflow import SIMPLE_STYLE
+from heipy import Runtime, SkillRegistry, ics, letter_templates, letters, share
+from heipy.api import create_app
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
+from heipy.workflow import SIMPLE_STYLE
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
@@ -404,7 +404,7 @@ def test_cli_letter(tmp_path: Path) -> None:
 
     from typer.testing import CliRunner
 
-    from peritus.cli import app
+    from heipy.cli import app
 
     values = tmp_path / "v.json"
     values.write_text(json.dumps({**TERMINATION, "language": "de"}), encoding="utf-8")

@@ -6,12 +6,12 @@ import time
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.sandbox import Worker
+from heipy.errors import ToolError
+from heipy.sandbox import Worker
 
 
 def test_busy_worker_refuses_after_one_request_length() -> None:
-    worker = Worker("peritus.tools.symbolic", time_limit=0.2, memory_limit=1 << 30)
+    worker = Worker("heipy.tools.symbolic", time_limit=0.2, memory_limit=1 << 30)
     worker._lock.acquire()  # another request is running
     try:
         started = time.monotonic()

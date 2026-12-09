@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.models import MockAdapter
-from peritus.routing import (
+from heipy import Runtime, SkillRegistry
+from heipy.models import MockAdapter
+from heipy.routing import (
     implied_numbers,
     numbers_in,
     shortlist,
     ungrounded_values,
     unused_numbers,
 )
-from peritus.tools import default_registry
+from heipy.tools import default_registry
 
 from .conftest import write_skill
 
@@ -286,7 +286,7 @@ async def test_still_unused_number_asks_for_clarification() -> None:
     ],
 )  # fmt: skip
 def test_shortlist_reads_translated_titles(question: str, skill: str) -> None:
-    from peritus.routing import shortlist
+    from heipy.routing import shortlist
 
     skills = SkillRegistry.discover(SKILLS).list()
     assert skill in [s.name for s in shortlist(question, skills, 3)]

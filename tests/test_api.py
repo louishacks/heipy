@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry
-from peritus.api import create_app
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.api import create_app
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 

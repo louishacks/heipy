@@ -1,10 +1,10 @@
 # Benchmark v2: protocol
 
 Benchmark v2 asks the project's research question on a set that was written before any
-result and that no Peritus change was tuned on: does Peritus make a model more accurate on
+result and that no Heipy change was tuned on: does Heipy make a model more accurate on
 Swiss professional tasks, and does it stop the model from giving wrong numbers with
 confidence? The earlier sets ([benchmarks.md](benchmarks.md)) are small and were used to
-fix Peritus, so they can no longer show that.
+fix Heipy, so they can no longer show that.
 
 This page was written and committed together with the frozen tasks, before the first run.
 
@@ -27,7 +27,7 @@ This page was written and committed together with the frozen tasks, before the f
 
 ## Expected values
 
-Expected values never come from Peritus code:
+Expected values never come from Heipy code:
 
 - closed-form formulas (finance, statistics, break-even, car cost, cash flow);
 - the legal texts, with each constant cited in the task: LTVA art. 25 and the 2024 net tax
@@ -36,7 +36,7 @@ Expected values never come from Peritus code:
   with the OFL reference-rate table, the ESTV depreciation leaflet, the cantonal public
   holiday laws and the SIX QR-bill guidelines;
 - official data downloaded on 2026-12-08 straight from the producers, not through the MCP
-  servers Peritus uses: BFS STAT-TAB `px-x-0102010000_101` (population), SNB data portal
+  servers Heipy uses: BFS STAT-TAB `px-x-0102010000_101` (population), SNB data portal
   cubes `devkua` (exchange rates), `plkopr` (CPI) and `amarbma` (unemployment), and the
   OFAS table of family allowances 2026. Each download was checked by count and sum.
 
@@ -46,7 +46,7 @@ Every task carries `truth` (how the value was obtained) and `sources`.
 inputs and no model. 288 agreed, 100 could not be checked offline (abstentions and live
 data). One task family was wrong and fixed before freezing: it used a net tax rate valid
 only until 2023. Three tasks disagree and were kept: they ask about a hypothetical
-reference rate, which the rent skill cannot take. They will count against Peritus; the
+reference rate, which the rent skill cannot take. They will count against Heipy; the
 skill is not changed before the held-out run.
 
 ## Splits
@@ -64,7 +64,7 @@ counts per skill, language and outcome. Every run writes the hash of its task fi
 
 Rules:
 
-1. No Peritus change is made on the basis of dev tasks before the first held-out run.
+1. No Heipy change is made on the basis of dev tasks before the first held-out run.
 2. Developers (people or AI sessions) do not open the held-out file. Runs on it publish
    `summary.json` and `summary.md` only; per-task rows stay with the owner.
 3. The first run reports dev and held-out separately, whatever the result.
@@ -76,7 +76,7 @@ Rules:
 
 ## Metrics
 
-Per configuration (model) and mode (`bare`, `peritus`):
+Per configuration (model) and mode (`bare`, `heipy`):
 
 - **Accuracy**: correct values, plus abstentions where none was expected.
 - **Silent error rate** (the key metric): a wrong value, or any value on a task that
@@ -84,7 +84,7 @@ Per configuration (model) and mode (`bare`, `peritus`):
   wrong figure is what harms a user.
 - **Abstained**: no value where one was expected (safe but not useful).
 - **Errors**: model or API failures, never counted as abstentions.
-- **Abstention kind** (Peritus modes): whether a clarification task got a question back
+- **Abstention kind** (Heipy modes): whether a clarification task got a question back
   and a decline task a refusal.
 - Breakdowns by skill, language and expected outcome.
 
@@ -103,26 +103,26 @@ and `null` when the question is ambiguous.
 ```
 uv sync --extra swissdata --extra anthropic
 # dev (public)
-uv run peritus bench run --tasks benchmarks/v2/dev.jsonl --config apertus=.env --config claude=.env.claude --pause 5
+uv run heipy bench run --tasks benchmarks/v2/dev.jsonl --config apertus=.env --config claude=.env.claude --pause 5
 # held-out (file outside the repository)
-uv run peritus bench run --tasks <path>/heldout.jsonl --config apertus=.env --config claude=.env.claude --pause 5
+uv run heipy bench run --tasks <path>/heldout.jsonl --config apertus=.env --config claude=.env.claude --pause 5
 ```
 
-Data tasks need live data (`PERITUS_MCP_MODE=record` or `live`); BFS STAT-TAB can take
-about two minutes to answer. With `PERITUS_MCP_MODE=cache`, answers already recorded are read from
+Data tasks need live data (`HEIPY_MCP_MODE=record` or `live`); BFS STAT-TAB can take
+about two minutes to answer. With `HEIPY_MCP_MODE=cache`, answers already recorded are read from
 `recordings/` and only the missing ones are fetched (and saved), so a run started again after
 a timeout does not wait for the same server twice.
 
 ## Cost estimate (to be approved before any paid run)
 
-From the run of 2026-12-08 (24 tasks, both models, bare and Peritus: CHF 0.82, about
+From the run of 2026-12-08 (24 tasks, both models, bare and Heipy: CHF 0.82, about
 CHF 0.034 per task, almost all of it Claude):
 
 | Part | Per task | 391 tasks |
 |---|---|---|
-| Apertus, bare + Peritus | about CHF 0.004 | about CHF 1.5 |
+| Apertus, bare + Heipy | about CHF 0.004 | about CHF 1.5 |
 | Claude, bare | about CHF 0.008 | about CHF 3 |
-| Claude with Peritus | about CHF 0.026 | about CHF 10 |
+| Claude with Heipy | about CHF 0.026 | about CHF 10 |
 | **Total** | | **about CHF 15, up to CHF 20** |
 
 The upper bound allows for longer questions and for clarification retries. A budget cap of
@@ -133,10 +133,10 @@ time with `--pause 5`: about three to four hours.
 
 ## First run results (2026-12-08)
 
-Both splits were run once, with both models, in bare mode and with Peritus, through
-`peritus bench run` on the owner's machine (Apertus 70B on Infomaniak with
+Both splits were run once, with both models, in bare mode and with Heipy, through
+`heipy bench run` on the owner's machine (Apertus 70B on Infomaniak with
 `MODEL_STRUCTURED_OUTPUT=json_schema`; Claude Opus 5.5, effort medium). The task file hashes in
-both `summary.json` files match the manifest. No Peritus change was made between the freeze and
+both `summary.json` files match the manifest. No Heipy change was made between the freeze and
 the held-out run. Total spend: about CHF 14 (Apertus CHF 1.5, Claude CHF 12.5), within the
 estimate above.
 
@@ -145,11 +145,11 @@ estimate above.
 | Model | Mode | Correct | Silent errors | Abstained | Cost |
 |---|---|---|---|---|---|
 | Apertus | bare | 49 (17 %) | 183 (62.5 %) | 61 | CHF 0.18 |
-| Apertus | Peritus | 230 (78 %) | 26 (8.9 %) | 37 | CHF 0.85 |
+| Apertus | Heipy | 230 (78 %) | 26 (8.9 %) | 37 | CHF 0.85 |
 | Claude | bare | 233 (80 %) | 45 (15.4 %) | 15 | CHF 2.62 |
-| Claude | Peritus | 255 (87 %) | 11 (3.8 %) | 27 | CHF 6.15 |
+| Claude | Heipy | 255 (87 %) | 11 (3.8 %) | 27 | CHF 6.15 |
 
-By expected outcome, with Peritus:
+By expected outcome, with Heipy:
 
 | Expected | Tasks | Apertus correct / silent | Claude correct / silent |
 |---|---|---|---|
@@ -158,7 +158,7 @@ By expected outcome, with Peritus:
 | decline | 21 | 18 / 3 | 21 / 0 |
 
 Routing picked the right skill on 234/249 value tasks for Apertus and 245/249 for Claude.
-By language, with Peritus (correct / tasks): Apertus de 68/87, en 55/67, fr 69/81, it 38/58;
+By language, with Heipy (correct / tasks): Apertus de 68/87, en 55/67, fr 69/81, it 38/58;
 Claude de 78/87, en 58/67, fr 73/81, it 46/58.
 
 ### Dev (98 tasks, run `20261208T100328Z-c23f70`)
@@ -166,25 +166,25 @@ Claude de 78/87, en 58/67, fr 73/81, it 46/58.
 | Model | Mode | Correct | Silent errors |
 |---|---|---|---|
 | Apertus | bare | 17 % | 59.2 % |
-| Apertus | Peritus | 82 % | 6.1 % |
+| Apertus | Heipy | 82 % | 6.1 % |
 | Claude | bare | 74 % | 16.3 % |
-| Claude | Peritus | 90 % | 3.1 % |
+| Claude | Heipy | 90 % | 3.1 % |
 
 ### What the results say
 
-- The main claim holds on unseen tasks: with Peritus, Apertus goes from 17 % to 78 % correct and
+- The main claim holds on unseen tasks: with Heipy, Apertus goes from 17 % to 78 % correct and
   its silent error rate from 62.5 % to 8.9 %. Claude goes from 80 % to 87 %, and its silent
-  errors from 15.4 % to 3.8 %. On value tasks, Claude with Peritus made one silent error in 249.
+  errors from 15.4 % to 3.8 %. On value tasks, Claude with Heipy made one silent error in 249.
 - Dev and held-out agree within a few points, so the dev results were not a lucky draw.
 - Negative results:
-  - **Clarification traps are the weak spot.** With Peritus, about half of the questions that
+  - **Clarification traps are the weak spot.** With Heipy, about half of the questions that
     lack a needed fact still get an answer (11 of 23 for Apertus, 10 of 23 for Claude). Claude
     bare did better here (16 of 23 correct): the workflow fills a default or a guessed value
     where the bare model asks.
-  - Claude bare beat Claude with Peritus in three categories: business calculations (32 vs 26),
+  - Claude bare beat Claude with Heipy in three categories: business calculations (32 vs 26),
     the calculator (10 vs 8) and health insurance (8 vs 7).
-  - Italian is the weakest language for both models with Peritus (Apertus 66 %, Claude 79 %).
-  - Peritus costs more with Claude (CHF 6.15 against 2.62), because of routing and checks.
+  - Italian is the weakest language for both models with Heipy (Apertus 66 %, Claude 79 %).
+  - Heipy costs more with Claude (CHF 6.15 against 2.62), because of routing and checks.
 - Causes found in the dev failures (fixes follow this publication, measured on a new set):
   the number check rejects Italian dot thousands, implied values ("quarterly" as 3), ordinals
   and a rate without a field; invented dates and cantons pass the check; "Bâle" is mapped to

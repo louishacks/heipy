@@ -1,6 +1,6 @@
 # Accounting plan: from single calculations to a year-end closing
 
-Peritus computes VAT, payroll and simple depreciation well, but it cannot keep or check a set
+Heipy computes VAT, payroll and simple depreciation well, but it cannot keep or check a set
 of books: it has no double entry, no chart of accounts and no closing entries. This plan adds
 them as Python primitives, then skills built on them, in lots that are each measured offline
 before they ship. Written 2026-12-08.
@@ -15,8 +15,8 @@ none was declined, and the model was offered unrelated skills: the physics formu
 provision, the pillar 3a for a Delcredere or a dividend. That is how silent errors happen.
 
 Benchmark v2 held little bookkeeping (VAT, payroll, plain depreciation, audit thresholds).
-On its held-out split, category `biz`: Claude alone 32/33, Claude with Peritus 26/33 with no
-silent error (six more abstentions), Apertus with Peritus 26/33.
+On its held-out split, category `biz`: Claude alone 32/33, Claude with Heipy 26/33 with no
+silent error (six more abstentions), Apertus with Heipy 26/33.
 
 ## Lot 0 (this change)
 
@@ -127,7 +127,7 @@ auditor:
   3.00), systematic selection from a seeded random start, so the sample can be repeated.
 - Already there: `swiss-audit-requirement` (CO 727, 727a), `swiss-closing-review` (CO 725a,
   725b, bank against camt.053).
-- Letters (`peritus.letter_templates`): `balance-confirmation` (a customer or supplier
+- Letters (`heipy.letter_templates`): `balance-confirmation` (a customer or supplier
   confirms its balance directly to the auditor, stated or blank, with a reply form on its
   own page) and `limited-audit-report` (draft of the report to the general meeting with the
   CO 729b elements: nature of the audit, opinion chosen by the auditor, independence and
@@ -137,7 +137,7 @@ auditor:
 
 ## Corrections to the frozen task set (before any run)
 
-- The `peritus.path` of most review and annual-accounts tasks points at `result`; the
+- The `heipy.path` of most review and annual-accounts tasks points at `result`; the
   values they ask for are in `figures`, `capital`, `bank` or `changes`. Paths will be set
   before the first run; queries and expected values stay as frozen.
 - The prior-year column of one fictitious balance (company D) does not balance (difference
@@ -149,7 +149,7 @@ auditor:
 
 An accounting firm starts from a client's trial balance exported from Bexio or Abacus, checks
 it, books the closing entries, reconciles VAT and payroll, then prepares the profit
-allocation. Peritus checks and proposes; the accountant books in their own software.
+allocation. Heipy checks and proposes; the accountant books in their own software.
 
 | Lot | Skills | Primitives |
 | --- | --- | --- |

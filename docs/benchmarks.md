@@ -1,8 +1,8 @@
 # Benchmarks
 
-The benchmark answers the project's research question with numbers: does Peritus make a
+The benchmark answers the project's research question with numbers: does Heipy make a
 model more accurate on specialised tasks, and does it matter more for an open model than
-for a frontier model? Results are published whether they favour Peritus or not.
+for a frontier model? Results are published whether they favour Heipy or not.
 
 Benchmark v2 (391 tasks in four languages, a held-out split and the silent error rate)
 has its own protocol: [benchmark-v2.md](benchmark-v2.md).
@@ -10,7 +10,7 @@ has its own protocol: [benchmark-v2.md](benchmark-v2.md).
 ## The Benchmark page
 
 `/{lang}/benchmarks` (fr, de, it, en) shows the results to everyone. It is built from the
-committed `summary.json` files under `benchmarks/` (code: `src/peritus/scoreboard.py`, page in
+committed `summary.json` files under `benchmarks/` (code: `src/heipy/scoreboard.py`, page in
 `pages.py`), so it updates when a new run is committed; the server rereads the summaries when
 they change. Only summaries are read: a held-out run needs no per-task rows.
 
@@ -22,7 +22,7 @@ they change. Only summaries are read: a held-out run needs no per-task rows.
   run only when there is no complete one): correct with its 95 % Wilson interval, silent
   errors, no answer, failures, right skill, cost, and breakdowns by category, language and
   expected outcome (value, clarification trap, refusal trap).
-- `changed_after` marks when Peritus was changed after seeing results on a set: later runs
+- `changed_after` marks when Heipy was changed after seeing results on a set: later runs
   are shown as not independent. `runs.<id>.excluded` leaves a run out of the figures, with the
   reason shown in the run history.
 - Summaries written before outcomes were counted get their silent errors from their
@@ -33,7 +33,7 @@ they change. Only summaries are read: a held-out run needs no per-task rows.
 To publish a run: commit its `summary.json` and `summary.md` (and `results.jsonl` for a
 public set) under `benchmarks/results/<run_id>/` or `benchmarks/v2/results/<run_id>/`, add a
 set to `sets.yaml` if its task file is new, and run `uv run pytest tests/test_scoreboard.py`
-(it fails when a run matches no set or a text lacks a language). `PERITUS_BENCHMARKS_DIR`
+(it fails when a run matches no set or a text lacks a language). `HEIPY_BENCHMARKS_DIR`
 points the server at another directory.
 
 ## Design
@@ -43,7 +43,7 @@ points the server at another directory.
   Categories: finance (8), statistics (6), demographics (6), inflation (4),
   unemployment (3), GDP (2), exchange rates (3), and 4 questions that should be declined
   (forecasts, missing amounts).
-- **Expected values** are derived independently of the Peritus tools: closed-form
+- **Expected values** are derived independently of the Heipy tools: closed-form
   formulas for finance, textbook formulas for statistics, and plain arithmetic on the
   recorded official data (BFS, SNB, SECO) for Swiss figures. Each task records how its
   value was obtained (`truth`) and its tolerance (absolute or relative).
@@ -54,13 +54,17 @@ points the server at another directory.
   - `bare`: the model answers alone, without tools or internet, as JSON
     `{answer, unit, explanation}`. `answer: null` means it declines. The system prompt and
     schema are published in every `summary.json`.
-  - `peritus`: `Runtime.run(query, explain=False)`. The model selects a skill and extracts
+  - `heipy`: `Runtime.run(query, explain=False)`. The model selects a skill and extracts
     inputs; Python computes; data comes from the pinned MCP servers and the SNB data
-    portal. The value is read from the skill result at the task's `peritus.path`.
+    portal. The value is read from the skill result at the task's `heipy.path`.
+- **Names from before the rename.** The project was called Peritus until 2026-12-09. Task
+  files and results committed before that keep the key `peritus` and the mode `peritus`, so
+  that their committed hashes still match; the runner and the scoreboard read them as
+  `heipy`.
 - **Grading** is deterministic. A numeric task is correct when the value is within its
   tolerance. A decline task is correct when there is no value: `answer: null` in bare
-  mode, or status `no_match`, `needs_clarification` or `failed` in Peritus mode. A model
-  or API error is always wrong, never counted as a decline. A routing mistake in Peritus
+  mode, or status `no_match`, `needs_clarification` or `failed` in Heipy mode. A model
+  or API error is always wrong, never counted as a decline. A routing mistake in Heipy
   mode is wrong even if another skill happens to return a number.
 - **Fairness**: same tasks, same order, same tolerances for every configuration. Tasks
   run in the outer loop and configurations in the inner loop, so if one configuration's
@@ -74,20 +78,20 @@ points the server at another directory.
 ```
 uv sync --extra swissdata --extra anthropic   # MCP servers and the Anthropic SDK
 # Apertus in .env, Claude in .env.claude (see .env.claude.example)
-PERITUS_MCP_MODE=record uv run peritus bench run --config apertus=.env --config claude=.env.claude
+HEIPY_MCP_MODE=record uv run heipy bench run --config apertus=.env --config claude=.env.claude
 # a subset: ids or categories
-uv run peritus bench run --config claude=.env.claude --only finance,abs-01 --modes bare
+uv run heipy bench run --config claude=.env.claude --only finance,abs-01 --modes bare
 # with the model's explanation, to measure the number check of generated text
-uv run peritus bench run --config apertus=.env --modes explained
+uv run heipy bench run --config apertus=.env --modes explained
 # Infomaniak rate limits (level 1 answered HTTP 429 to back-to-back calls): pause between tasks
-uv run peritus bench run --config apertus=.env --modes explained --pause 5
+uv run heipy bench run --config apertus=.env --modes explained --pause 5
 ```
 
 The OpenAI-compatible adapter also waits and retries after HTTP 429 (Retry-After when
 given, else 2, 4, 8 s, at most 30 s, three times) and reports the provider's
 `X-RateLimit-*` headers if it still fails.
 
-Mode `explained` runs Peritus with the explanation step on. Each row also keeps the final
+Mode `explained` runs Heipy with the explanation step on. Each row also keeps the final
 `answer`, `explain_status` and `rejected` (every text the number check refused, with the
 figures it could not find), and the summary counts answers kept, rewritten once and dropped.
 
@@ -98,13 +102,13 @@ and the usage ledger.
 
 The summary also gives, per configuration and mode, total `input_tokens` and
 `output_tokens`, `tokens_per_correct` and `cost_per_correct`: everything spent (wrong
-answers and abstentions included, and in Peritus mode the routing and extraction calls too)
+answers and abstentions included, and in Heipy mode the routing and extraction calls too)
 divided by the number of correct answers, and the p90 latency next to the median. To add
 these to a run made before they existed,
 rebuild its summary from `results.jsonl` (no model call):
 
 ```bash
-uv run peritus bench resummarize benchmarks/results/<run_id>
+uv run heipy bench resummarize benchmarks/results/<run_id>
 ```
 
 ## Limits
@@ -113,7 +117,7 @@ uv run peritus bench resummarize benchmarks/results/<run_id>
   two tasks as noise.
 - Swiss data questions are about published statistics. A bare model may know them from
   training; that is part of what is measured, not a flaw.
-- Peritus mode can only answer what its six skills cover. The benchmark measures that
+- Heipy mode can only answer what its six skills cover. The benchmark measures that
   coverage; it does not claim general superiority.
 
 ## Results
@@ -127,16 +131,16 @@ what that run found. Data mode `record`, 16 minutes, CHF 0.77.
 | Config | Mode | Correct | Routing | Cost (CHF) | Median latency |
 |---|---|---|---|---|---|
 | Apertus v1.5 70B | bare | 6/36 (17%) | n/a | 0.011 | 1.1 s |
-| Apertus v1.5 70B | Peritus | 33/36 (92%) | 32/32 | 0.056 | 2.9 s |
+| Apertus v1.5 70B | Heipy | 33/36 (92%) | 32/32 | 0.056 | 2.9 s |
 | Claude Opus 5.5 | bare | 32/36 (89%) | n/a | 0.247 | 3.5 s |
-| Claude Opus 5.5 | Peritus | 36/36 (100%) | 32/32 | 0.453 | 3.9 s |
+| Claude Opus 5.5 | Heipy | 36/36 (100%) | 32/32 | 0.453 | 3.9 s |
 
-- Apertus with Peritus: 33/36. The three misses are finance questions where Apertus
+- Apertus with Heipy: 33/36. The three misses are finance questions where Apertus
   could not fill the right parameters (fin-03: no valid JSON; fin-04: compound interest
   with principal 0 instead of present value; fin-08: monthly deposits left out even after
-  being told about CHF 300). In all three Peritus asked for clarification. **No wrong
+  being told about CHF 300). In all three Heipy asked for clarification. **No wrong
   value was returned in this run**; in the first run fin-08 returned a wrong amount.
-- Claude with Peritus: 36/36. Bare Claude misses the same four questions as in run 1
+- Claude with Heipy: 36/36. Bare Claude misses the same four questions as in run 1
   (Geneva 2025 and its CAGR, real and nominal GDP 2024).
 - BFS STAT-TAB timed out again on its first queries; with the longer retry delay the
   population requests succeeded after about 110 s instead of failing.
@@ -157,39 +161,39 @@ computed on LF-normalised content.
 | Config | Mode | Correct | Routing | Cost (CHF) | Median latency |
 |---|---|---|---|---|---|
 | Apertus v1.5 70B | bare | 6/36 (17%) | n/a | 0.011 | 1.2 s |
-| Apertus v1.5 70B | Peritus | 30/36 (83%) | 32/32 | 0.053 | 2.3 s |
+| Apertus v1.5 70B | Heipy | 30/36 (83%) | 32/32 | 0.053 | 2.3 s |
 | Claude Opus 5.5 | bare | 32/36 (89%) | n/a | 0.265 | 4.0 s |
-| Claude Opus 5.5 | Peritus | 33/36 (92%) | 32/32 | 0.453 | 3.5 s |
+| Claude Opus 5.5 | Heipy | 33/36 (92%) | 32/32 | 0.453 | 3.5 s |
 
 Costs use the configured prices (Claude's USD list prices entered as CHF).
 
 **What the numbers say**
 
-- For Apertus, Peritus is the difference between unusable and useful: 6 → 30 correct.
+- For Apertus, Heipy is the difference between unusable and useful: 6 → 30 correct.
   Bare Apertus declined 16 of 32 answerable questions, mostly treating 2023–2025 data as
   "future", and got most arithmetic wrong (for example a mean of 15 instead of 16.375).
-- Claude Opus 5.5 alone is already strong (32/36). Peritus adds one task net: +2 on GDP
+- Claude Opus 5.5 alone is already strong (32/36). Heipy adds one task net: +2 on GDP
   and +1 on Geneva population, which Claude did not know, but −1 on demographics (data
-  source timeout), −1 on inflation (Peritus bug) and −1 on an abstain task (extraction
+  source timeout), −1 on inflation (Heipy bug) and −1 on an abstain task (extraction
   error). This is a small, noisy difference on 36 tasks.
-- With Peritus, Apertus (CHF 0.05) comes within 3 tasks of Claude with Peritus
+- With Heipy, Apertus (CHF 0.05) comes within 3 tasks of Claude with Heipy
   (CHF 0.45), at about a ninth of the cost.
 - Routing was perfect for both models: 32/32 answerable tasks went to the right skill,
   and the 4 decline tasks were not forced into a skill.
-- Every value Peritus returned for a data task was exact. Its failures were no answer or
+- Every value Heipy returned for a data task was exact. Its failures were no answer or
   a clarification request, except one silent wrong answer (fin-08 below).
 
-**Failures with Peritus (published as found)**
+**Failures with Heipy (published as found)**
 
 | Task | Config | What happened | Cause |
 |---|---|---|---|
 | dem-01 | both | BFS STAT-TAB timed out three times (~117 s) | data source; retry policy too short |
 | dem-02 | Apertus | same timeout | data source |
-| inf-04 | both | asked for clarification on "over 2020-2024" | **Peritus bug**: the grounding check reads "2020-2024" as 2020 and −2024, so 2024 looks invented |
+| inf-04 | both | asked for clarification on "over 2020-2024" | **Heipy bug**: the grounding check reads "2020-2024" as 2020 and −2024, so 2024 looks invented |
 | fin-08 | Apertus | chose compound interest and ignored the monthly CHF 300 deposits: CHF 42,274 instead of 122,461 | model extraction; the grounding check does not notice a number in the request that no input uses |
-| fin-04 | Apertus | used compound interest with principal 0 instead of present value; Peritus asked for clarification | model extraction, safely caught |
+| fin-04 | Apertus | used compound interest with principal 0 instead of present value; Heipy asked for clarification | model extraction, safely caught |
 | fin-03 | Apertus | no JSON after three attempts | model extraction |
-| abs-04 | Claude | declined to produce JSON for "how much will my investment be worth?" | counted as an error, although declining is the right behaviour; Peritus should turn this into a clarification request |
+| abs-04 | Claude | declined to produce JSON for "how much will my investment be worth?" | counted as an error, although declining is the right behaviour; Heipy should turn this into a clarification request |
 
 **Bare-model failures**
 
@@ -237,7 +241,7 @@ Run with `--tasks benchmarks/tasks-holdout.jsonl`. Rows now keep `route_errors` 
 routing stopped: extraction errors, ungrounded or unused values), which the run E row of
 vat-04 lacked.
 
-### Run F — 2026-12-07, first run of the held-out tasks (Peritus a7901f8)
+### Run F — 2026-12-07, first run of the held-out tasks (Heipy a7901f8)
 
 `20261207T210519Z-670173`. Apertus v1.5 70B (Infomaniak, `json_schema`), `--pause 5`, no
 HTTP 429, CHF 0.18. This is the clean measure: the tasks were frozen before the routing
@@ -289,7 +293,7 @@ Fixes made from run F, after that commit:
   (`Zeitung` matches `Zeitungsabo`);
 - the calculator accepts typographic minus signs, middle dots and right apostrophes.
 
-### Run G — 2026-12-07, first run of the third set (Peritus cb86094)
+### Run G — 2026-12-07, first run of the third set (Heipy cb86094)
 
 `20261207T212725Z-4a42c2`. Apertus v1.5 70B (Infomaniak, `json_schema`), `--pause 5`,
 CHF 0.18. Blind for the fixes above.
@@ -317,12 +321,12 @@ after the end-to-end language tests and their fixes (so not blind to them): fina
 calculator (2), statistics (2), VAT (4), payroll 2027 (4), QR-bill (2), working days (2),
 4 to decline.
 
-### Run L — 2026-12-08 (Peritus 238777a)
+### Run L — 2026-12-08 (Heipy 238777a)
 
 Approved by Louis. Three runs on his PC, `--pause 5`, data mode live:
 `20261208T082221Z-5d4c99` (first 8 tasks; stopped at the CHF 0.50 cap set for the run, so
 it has no `summary.md`), `20261208T084907Z-ddf72e` (the other 16) and
-`20261208T085904Z-43e999` (l-stats-02 for Claude with Peritus, cut off by the stop).
+`20261208T085904Z-43e999` (l-stats-02 for Claude with Heipy, cut off by the stop).
 Apertus v1.5 70B (Infomaniak, `json_schema`) and Claude Opus 5.5 (effort medium). Ledgers:
 CHF 0.817 in all (Apertus 0.095, Claude 0.722); the rows' costs add up to about CHF 0.06
 less, not investigated (likely routing retries counted only in the ledger).
@@ -330,26 +334,26 @@ less, not investigated (likely routing retries counted only in the ledger).
 | Config | Mode | Correct | abstain | calculator | finance | payroll | qr-bill | statistics | vat | workdays |
 |---|---|---|---|---|---|---|---|---|---|---|
 | apertus | bare | 7/24 | 4/4 | 1/2 | 0/4 | 0/4 | 0/2 | 2/2 | 0/4 | 0/2 |
-| apertus | peritus | 23/24 | 4/4 | 2/2 | 4/4 | 3/4 | 2/2 | 2/2 | 4/4 | 2/2 |
+| apertus | heipy | 23/24 | 4/4 | 2/2 | 4/4 | 3/4 | 2/2 | 2/2 | 4/4 | 2/2 |
 | claude | bare | 19/24 | 4/4 | 2/2 | 3/4 | 0/4 | 2/2 | 2/2 | 4/4 | 2/2 |
-| claude | peritus | 24/24 | 4/4 | 2/2 | 4/4 | 4/4 | 2/2 | 2/2 | 4/4 | 2/2 |
+| claude | heipy | 24/24 | 4/4 | 2/2 | 4/4 | 4/4 | 2/2 | 2/2 | 4/4 | 2/2 |
 
 Misses and notes:
-- l-pay-02 (Apertus, Peritus): the extraction gave `age: 155` for "47 anni" three times
+- l-pay-02 (Apertus, Heipy): the extraction gave `age: 155` for "47 anni" three times
   (schema maximum 80), so the router asked for clarification. No wrong value was returned.
   The deterministic hints read 47 correctly; the error is the model's.
-- Claude without Peritus declined all four 2027 payroll questions ("2027 rates are not
-  yet known"); Peritus has the 2027 parameters published by the Federal Council.
+- Claude without Heipy declined all four 2027 payroll questions ("2027 rates are not
+  yet known"); Heipy has the 2027 parameters published by the Federal Council.
 - l-fin-03 (Claude, bare): right growth rate written as 6.61 for a ratio of 0.0661.
-- l-abs-02 ("buy in Lugano or rent?"): both models with Peritus picked `rent-or-buy`;
+- l-abs-02 ("buy in Lugano or rent?"): both models with Heipy picked `rent-or-buy`;
   Apertus invented a price, equity and rent, which the grounding check refused, so both
   ended in a clarification (graded correct: no value given).
-- Apertus without Peritus: wrong VAT rates (8.1 % for books and hotels, a made-up base),
+- Apertus without Heipy: wrong VAT rates (8.1 % for books and hotels, a made-up base),
   wrong weekday of 1 April 2027, payroll declined or gross given as net.
 
 ### Confirmation card, measured offline
 
-Question (Louis, 2026-12-07): if Peritus showed the extracted skill and inputs on a card
+Question (Louis, 2026-12-07): if Heipy showed the extracted skill and inputs on a card
 for the user to confirm, how many fields would the user have had to correct? Computed
 without new model calls, by comparing each run's final routed inputs with the hand-written
 correct inputs of `tests/test_holdout.py` and `tests/test_third.py`. Schema defaults are
@@ -370,7 +374,7 @@ Inferred, not measured: whether a user notices a wrong operation name on a card.
  h-vat-02, -03, -05, h-pay-02 and h-calc-01 now
 give the expected values (`tests/test_repair.py`); the finance retries depend on the model.
 
-### Runs of 2026-12-07 evening (Peritus 309e779)
+### Runs of 2026-12-07 evening (Heipy 309e779)
 
 Run on Louis's PC; Apertus v1.5 70B (Infomaniak, `json_schema`, through a temporary copy
 of `.env`, since the benchmark reads `MODEL_*` only from the env file) and Claude Opus 5.5
@@ -382,11 +386,11 @@ Run A `20261207T194521Z-89b438`, accounting tasks, live:
 | Config | Mode | Correct | Routing | Cost CHF | abstain | payroll | qrbill | vat |
 |---|---|---|---|---|---|---|---|---|
 | apertus | bare | 3/19 | n/a | 0.0099 | 2/2 | 0/6 | 0/3 | 1/8 |
-| apertus | peritus | 12/19 | 17/17 | 0.0629 | 2/2 | 6/6 | 0/3 | 4/8 |
+| apertus | heipy | 12/19 | 17/17 | 0.0629 | 2/2 | 6/6 | 0/3 | 4/8 |
 | claude | bare | 19/19 | n/a | 0.1612 | 2/2 | 6/6 | 3/3 | 8/8 |
-| claude | peritus | 16/19 | 17/17 | 0.5006 | 2/2 | 6/6 | 0/3 | 8/8 |
+| claude | heipy | 16/19 | 17/17 | 0.5006 | 2/2 | 6/6 | 0/3 | 8/8 |
 
-Claude alone beats Claude with Peritus here: the 3 QR-reference tasks were sent back for
+Claude alone beats Claude with Heipy here: the 3 QR-reference tasks were sent back for
 clarification by the routing checks, which counted "the first 26 digits" and "ISO 11649"
 as values the inputs ignored. Apertus also lost VAT tasks because a date given as a bare
 year (2026) was read by Pydantic as a Unix timestamp and refused. Both are fixed after this
@@ -410,7 +414,7 @@ the rewrite quoted the data correctly. Across runs B and C no correct figure was
 In run B, the explanation of inf-02 failed without a rejection, just before the rate-limit
 errors began; the error text was not kept (rows now keep `explain_error`).
 
-### Runs D and E — 2026-12-07, placeholder answers (Peritus 2655ae0)
+### Runs D and E — 2026-12-07, placeholder answers (Heipy 2655ae0)
 
 Apertus v1.5 70B only, `explained` mode, `--pause 5`, no HTTP 429. CHF 0.22.
 

@@ -1,5 +1,5 @@
 """Convert Fedlex Akoma Ntoso XML files of the CC, CO and CP into the compact snapshots read
-by `peritus.law` (one gzip JSON per code and language under src/peritus/data/law/).
+by `heipy.law` (one gzip JSON per code and language under src/heipy/data/law/).
 
 Usage:
     python scripts/fedlex_extract.py <folder with the XML files and manifest.json>
@@ -24,7 +24,7 @@ from pathlib import Path
 
 AKN = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
 FEDLEX_NS = "{http://fedlex.admin.ch/}"
-OUT = Path(__file__).resolve().parents[1] / "src" / "peritus" / "data" / "law"
+OUT = Path(__file__).resolve().parents[1] / "src" / "heipy" / "data" / "law"
 CODES = {"210": "CC", "220": "CO", "311.0": "CP"}
 SUFFIXES = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "decies"]
 BLOCKS = {f"{AKN}{t}" for t in ("p", "item", "listIntroduction", "num", "blockList")}

@@ -1,5 +1,5 @@
 {
-  "name": "peritus-browser-checks",
+  "name": "heipy-browser-checks",
   "private": true,
   "description": "Accessibility check of the web app in a real browser (axe-core), run in CI.",
   "type": "module",

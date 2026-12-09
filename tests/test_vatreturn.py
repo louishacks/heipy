@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import default_registry, vatreturn
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import default_registry, vatreturn
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -139,7 +139,7 @@ def test_schemas_match_the_models() -> None:
 
 
 def test_form_figures_are_names_not_values() -> None:
-    from peritus.routing import unused_numbers
+    from heipy.routing import unused_numbers
 
     assert unused_numbers({"turnover": 500000}, "chiffre 200 = 500 000") == []
     assert unused_numbers({"input_tax": 4000}, "Ziffer 400: 4'000") == []

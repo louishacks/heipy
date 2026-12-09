@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -42,7 +42,7 @@ workflow:
     retries: 1
     optional: true
 
-# Routing (peritus.routing): only questions about a leasing offer; a plain loan instalment
+# Routing (heipy.routing): only questions about a leasing offer; a plain loan instalment
 # is a financial-calculator question.
 routing:
   require: [leasing*, lease*]

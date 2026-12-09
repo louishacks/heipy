@@ -27,10 +27,10 @@ def test_containers_are_locked_down() -> None:
 
 
 def test_api_keeps_nothing_and_shares_limits_over_a_socket() -> None:
-    env = _services()["peritus"]["environment"]
-    assert env["PERITUS_API_KEEP_TRACES"] == ""
-    assert env["PERITUS_TRACES_DIR"] == ""
-    assert env["PERITUS_API_RATE_LIMIT_REDIS_URL"].startswith("unix://")
+    env = _services()["heipy"]["environment"]
+    assert env["HEIPY_API_KEEP_TRACES"] == ""
+    assert env["HEIPY_TRACES_DIR"] == ""
+    assert env["HEIPY_API_RATE_LIMIT_REDIS_URL"].startswith("unix://")
     command = _services()["redis"]["command"]
     assert command[command.index("--save") + 1] == ""
     assert command[command.index("--appendonly") + 1] == "no"
@@ -39,7 +39,7 @@ def test_api_keeps_nothing_and_shares_limits_over_a_socket() -> None:
 def test_image_runs_without_access_log_and_not_as_root() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "--no-access-log" in dockerfile
-    assert "USER peritus" in dockerfile
+    assert "USER heipy" in dockerfile
     caddyfile = (DEPLOY / "Caddyfile").read_text(encoding="utf-8")
     assert "\tlog" not in caddyfile and "\n log" not in caddyfile
 
@@ -49,4 +49,4 @@ def test_no_secrets_or_state_in_git() -> None:
     for entry in ("deploy/tofu/*.tfstate", "deploy/tofu/terraform.tfvars", ".env"):
         assert entry in ignored
     for path in DEPLOY.rglob("*"):
-        assert path.name not in {"peritus.env", "terraform.tfvars", "terraform.tfstate"}
+        assert path.name not in {"heipy.env", "terraform.tfvars", "terraform.tfstate"}

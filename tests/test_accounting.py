@@ -14,10 +14,10 @@ from pathlib import Path
 import pytest
 from stdnum.ch import esr
 
-from peritus import Runtime, SkillRegistry, ValueKind
-from peritus.errors import ToolError
-from peritus.models import MockAdapter
-from peritus.tools import ToolRegistry, default_registry, payments, payroll, vat
+from heipy import Runtime, SkillRegistry, ValueKind
+from heipy.errors import ToolError
+from heipy.models import MockAdapter
+from heipy.tools import ToolRegistry, default_registry, payments, payroll, vat
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
@@ -402,7 +402,7 @@ async def test_explanation_gets_rules_and_result() -> None:
 
 
 async def test_routing_accepts_iban_digits_as_used() -> None:
-    from peritus.routing import unused_numbers
+    from heipy.routing import unused_numbers
 
     query = f"Vérifie la QR-facture: compte {QR_IBAN}, référence {QRR}, montant 1949.75"
     inputs = {
@@ -500,15 +500,15 @@ TASK_INPUTS = {
 
 async def test_benchmark_expectations_match_the_skills() -> None:
     """The independently derived answers agree with the skills given correct inputs."""
-    from peritus.bench import is_correct, load_tasks, resolve
+    from heipy.bench import is_correct, load_tasks, resolve
 
     tasks = load_tasks(ROOT / "benchmarks" / "tasks-accounting.jsonl")
     scored = [t for t in tasks if t.expected.value is not None]
     assert {t.id for t in scored} == set(TASK_INPUTS)
     for t in scored:
         skill, inputs = TASK_INPUTS[t.id]
-        assert t.peritus.skill == skill
+        assert t.heipy.skill == skill
         result = await runtime().run_skill(skill, inputs)
         assert result.status == "success", (t.id, result.error)
-        value = resolve(result.data, t.peritus.path)
+        value = resolve(result.data, t.heipy.path)
         assert is_correct(t.expected, float(value)), (t.id, value, t.expected.value)

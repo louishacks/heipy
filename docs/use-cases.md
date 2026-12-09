@@ -1,6 +1,6 @@
 # Swiss use cases: candidate skills
 
-Research note, 2026-12-07. It proposes the next skills for Peritus, with accounting first.
+Research note, 2026-12-07. It proposes the next skills for Heipy, with accounting first.
 No code. Rates and rules were checked online on 2026-12-07 (sources below each section);
 every rate must still be pinned in a dated table with its official source before a skill
 ships, and re-checked each January.
@@ -11,7 +11,7 @@ values easy to derive by hand, B = needs recorded replies, C = hard to grade).
 
 ## Existing Swiss MCP servers worth reusing
 
-Most are by the same author as the two servers Peritus already pins
+Most are by the same author as the two servers Heipy already pins
 ([`malkreide/swiss-public-data-mcp`](https://github.com/malkreide/swiss-public-data-mcp),
 MIT, on PyPI). Versions as of 2026-12-07.
 
@@ -121,7 +121,7 @@ LLM task, totals are not).
   general cost increase. Cumulative calculation from the date of the last adjustment.
 - **Data:** CPI via `swiss-statistics-mcp` (already pinned and recorded); reference rate
   history in a pinned table (OFL, quarterly). Law (CO 269 ff., OBLF) via `fedlex-mcp`.
-- **Benchmark:** A. Reuses existing Peritus code best of all candidates.
+- **Benchmark:** A. Reuses existing Heipy code best of all candidates.
 
 Also: building facts via `swiss-housing-mcp` + `swisstopo-mcp` (B), mortgage affordability
 (A, rules of thumb of banks, not law: label as such).

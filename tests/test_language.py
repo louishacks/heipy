@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from peritus.normalize import language_of
+from heipy.normalize import language_of
 
 CASES = yaml.safe_load(
     (Path(__file__).resolve().parent / "data/e2e_cases.yaml").read_text(encoding="utf-8")

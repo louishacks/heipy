@@ -4,7 +4,7 @@ operation, payroll lexicon, calculator symbols), and frozen in their own commit 
 that code. Run F's tasks are no longer blind; these are.
 
 Same rules as benchmarks/make_holdout_tasks.py: expected values from closed-form formulas,
-the legal rates and a separate implementation of the check digits, never from Peritus.
+the legal rates and a separate implementation of the check digits, never from Heipy.
 
 Run: python benchmarks/make_third_tasks.py   (rewrites benchmarks/tasks-third.jsonl)
 """

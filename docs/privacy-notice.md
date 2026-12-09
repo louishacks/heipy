@@ -1,6 +1,6 @@
 # Privacy notice (template)
 
-Text for the privacy page of a Peritus deployment, in English, French, German and
+Text for the privacy page of a Heipy deployment, in English, French, German and
 Italian. Replace the `{placeholders}` with the operator's details and the values of
 `GET /privacy`, and remove the sentences that do not apply. Have the final text reviewed
 in each language before publishing. See [privacy.md](privacy.md) for the reasoning.

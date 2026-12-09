@@ -1,12 +1,12 @@
 # Swiss territory reference
 
-`peritus.territory` is a local, versioned copy of the official lists of Swiss cantons,
+`heipy.territory` is a local, versioned copy of the official lists of Swiss cantons,
 communes and postal codes, with the commune mutations since 1960. Skills and tools use it
 instead of keeping their own canton lists. Nothing is fetched at run time.
 
 ## Data
 
-Files in `src/peritus/data/territory/`, built by `scripts/territory_build.py`:
+Files in `src/heipy/data/territory/`, built by `scripts/territory_build.py`:
 
 | File | Rows | Content |
 |---|---|---|

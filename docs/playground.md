@@ -3,13 +3,13 @@
 The Playground is the skill library in a browser. A person describes what they need or picks a
 skill, checks a form that the model may have pre-filled, and gets a result computed and verified
 by Python, with its sources and the trace of the computation. No account, no build step, no
-outside asset: four static files served by the Peritus API.
+outside asset: four static files served by the Heipy API.
 
 ## Run it locally
 
 ```bash
 uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app            # then open http://127.0.0.1:8000/
+uv run uvicorn heipy.api:app            # then open http://127.0.0.1:8000/
 ```
 
 Without a model (`MODEL_PROVIDER=none`, the default) everything works except what needs one:
@@ -50,7 +50,7 @@ Sentences written by Python (assumptions, the result line, table rows, check mes
 sources) stay in English in the result, which is what traces, grounding and the JSON download
 keep; `POST /skills/{name}/run` and `/share/open` add `phrases`, each sentence in French,
 German and Italian, and the page shows them in its language (switching language needs no new
-run). `peritus.phrases` finds them in a catalogue of templates,
+run). `heipy.phrases` finds them in a catalogue of templates,
 `data/phrases/phrases.yaml`: a lookup, not machine translation, so a sentence without a
 template stays in English. `tests/test_e2e_languages.py` fails when a skill's case produces an
 assumption, caveat, result line or source without a template; titles of official documents and
@@ -73,7 +73,7 @@ without one is shown in English.
 ## Files
 
 ```
-src/peritus/web/
+src/heipy/web/
   index.html          shell: header, language menu, key dialog, footer
   static/app.js       the app (ES module, no dependency): routing, library, forms, results
   static/style.css    light and dark themes, print stylesheet

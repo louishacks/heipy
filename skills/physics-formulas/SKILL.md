@@ -57,5 +57,5 @@ set `unit` when the request asks for the answer in a given unit. Letters:
 | hooke | F = k*x (k: spring constant) |
 
 g is 9.81 m/s² unless the request gives another value. The constants R, h, c, G and the
-Coulomb constant k are filled in by Peritus (exact SI 2019 values, CODATA 2018 for G and
+Coulomb constant k are filled in by Heipy (exact SI 2019 values, CODATA 2018 for G and
 k): never put them in `known`.

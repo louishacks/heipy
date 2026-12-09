@@ -1,6 +1,6 @@
 """Build benchmarks/tasks.jsonl: questions with independently derived expected answers.
 
-Expected values never come from Peritus code. Finance and statistics use closed-form
+Expected values never come from Heipy code. Finance and statistics use closed-form
 formulas in plain Python. Swiss data uses plain arithmetic on the raw recorded replies
 under recordings/ (the official figures as retrieved on 2026-12-07); where an official
 rounded figure is published, the tolerance accepts it.

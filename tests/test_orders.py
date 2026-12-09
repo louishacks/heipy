@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 import xmlschema
 
-from peritus import Runtime, SkillRegistry
-from peritus.tools import default_registry, orders
+from heipy import Runtime, SkillRegistry
+from heipy.tools import default_registry, orders
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = xmlschema.XMLSchema(ROOT / "tests" / "data" / "schemas" / "pain.001.001.09.xsd")

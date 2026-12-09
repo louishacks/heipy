@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from peritus import Runtime, SkillRegistry, cli, encryption
-from peritus.config import require_tls
-from peritus.errors import ModelError
-from peritus.models.openai_compat import OpenAICompatAdapter
-from peritus.security import SecuritySettings
-from peritus.tools import ToolRegistry
+from heipy import Runtime, SkillRegistry, cli, encryption
+from heipy.config import require_tls
+from heipy.errors import ModelError
+from heipy.models.openai_compat import OpenAICompatAdapter
+from heipy.security import SecuritySettings
+from heipy.tools import ToolRegistry
 
 from .conftest import workflow_skill
 
@@ -61,7 +61,7 @@ def test_model_base_url_needs_tls() -> None:
     ],
 )
 def test_redis_needs_tls_off_this_machine(url: str, ok: bool) -> None:
-    env = {"PERITUS_API_RATE_LIMIT_REDIS_URL": url}
+    env = {"HEIPY_API_RATE_LIMIT_REDIS_URL": url}
     if ok:
         assert SecuritySettings.from_env(env).redis_url == url
     else:
@@ -76,7 +76,7 @@ def test_round_trip_and_wrong_key() -> None:
     assert encryption.decrypt(token, key) == b"salaire 7500"
     with pytest.raises(ValueError, match="wrong key"):
         encryption.decrypt(token, encryption.new_key())
-    with pytest.raises(ValueError, match="peritus keygen"):
+    with pytest.raises(ValueError, match="heipy keygen"):
         encryption.check_key("not-a-key")
 
 
@@ -97,8 +97,8 @@ async def test_traces_are_encrypted_with_a_key(tmp_path: Path, tools: ToolRegist
 
 
 def test_from_env_refuses_a_bad_key(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="PERITUS_TRACES_KEY"):
-        Runtime.from_env({"PERITUS_SKILLS_DIR": str(tmp_path), "PERITUS_TRACES_KEY": "x"})
+    with pytest.raises(ValueError, match="HEIPY_TRACES_KEY"):
+        Runtime.from_env({"HEIPY_SKILLS_DIR": str(tmp_path), "HEIPY_TRACES_KEY": "x"})
 
 
 def test_cli_keygen_and_decrypt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -107,8 +107,8 @@ def test_cli_keygen_and_decrypt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     path = tmp_path / "t.json.enc"
     path.write_bytes(encryption.encrypt(b'{"ok": 1}', key))
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("PERITUS_TRACES_KEY", key)
+    monkeypatch.setenv("HEIPY_TRACES_KEY", key)
     result = runner.invoke(cli.app, ["decrypt", str(path)])
     assert result.exit_code == 0 and '{"ok": 1}' in result.output
-    monkeypatch.setenv("PERITUS_TRACES_KEY", encryption.new_key())
+    monkeypatch.setenv("HEIPY_TRACES_KEY", encryption.new_key())
     assert runner.invoke(cli.app, ["decrypt", str(path)]).exit_code == 1
