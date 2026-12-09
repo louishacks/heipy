@@ -75,6 +75,8 @@ for (const scheme of ["light", "dark"]) {
       await next(page);
       await page.click(".cr-step .cr-add");
       await audit(page, `${tag} result`);
+      await page.waitForLoadState("networkidle");
+      await page.waitForSelector(".cr-try-big");
       await page.click("#cr-try-body button");
       await page.waitForSelector(".step-examples");
       await page.waitForLoadState("networkidle");

@@ -327,11 +327,16 @@ async function runPreview() {
     renderTry();
     return;
   }
+  // Answers can come back out of order: only the latest request is shown.
+  const seq = (state.previewSeq = (state.previewSeq || 0) + 1);
+  let answer;
   try {
-    state.preview = await post("/community/preview", { draft: cleaned(state.draft), values: tryValues() });
+    answer = await post("/community/preview", { draft: cleaned(state.draft), values: tryValues() });
   } catch (err) {
-    state.preview = { ok: false, errors: [{ where: "", message: String(err) }] };
+    answer = { ok: false, errors: [{ where: "", message: String(err) }] };
   }
+  if (seq !== state.previewSeq) return;
+  state.preview = answer;
   renderTry();
   for (const el of document.querySelectorAll("[data-live]")) el.replaceChildren(liveValue(el.dataset.live));
 }
