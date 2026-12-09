@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fpdf import FPDF
+from pydantic import ValidationError
 
 from heipy import Runtime, SkillRegistry
 from heipy.documents import deterministic_fill, read_document
@@ -115,7 +116,16 @@ def test_payslip_above_the_alv_ceiling() -> None:
     r = payslip(gross=15000, ahv_iv_eo=795, alv=135.85, net=14069.15)
     assert r.all_ok and r.alv_monthly_ceiling == 12350 and by_name(r)["alv_ceiling"] == "info"
     with pytest.raises(ToolError):
-        payslip(year=2024, gross=1, net=1)
+        payslip(year=2024, gross=1, alv=0.01, net=1)
+
+
+def test_payslip_needs_a_deduction_and_computes_the_net_when_none_is_given() -> None:
+    with pytest.raises(ValidationError):
+        payslip(gross=5200, net=5200)
+    r = payslip(
+        gross=7200, ahv_iv_eo=381.6, alv=79.2, other_deductions=[{"label": "LPP", "amount": 300}]
+    )
+    assert r.expected_net == 6439.2 and by_name(r)["net"] == "info"
 
 
 def statement_pdf() -> bytes:

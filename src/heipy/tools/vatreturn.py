@@ -18,7 +18,7 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from fractions import Fraction
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -92,11 +92,33 @@ class VatReturnRequest(BaseModel):
     input_reductions: Amount = Field(
         default=0, description="Figure 420: reductions for subsidies and similar."
     )
+    rest_at: Literal["normal", "reduced", "accommodation"] | None = Field(
+        default=None,
+        description='Rate of the taxable turnover not split by rate ("the rest at the normal '
+        'rate"): Python puts figure 299 minus the amounts given at the other rates there. '
+        "Leave that rate's amount empty.",
+    )
 
     @model_validator(mode="after")
     def _period(self) -> VatReturnRequest:
         if self.period_end < self.period_start:
             raise ValueError("the period ends before it starts")
+        if self.rest_at is not None:
+            deductions = sum(
+                (exact(x) for x in (self.exempt, self.abroad, self.notification, self.excluded,
+                                    self.reductions, self.other_deductions)),
+                Fraction(0),
+            )  # fmt: skip
+            others = sum(
+                (exact(getattr(self, r)) for r in ("normal", "reduced", "accommodation")
+                 if r != self.rest_at),
+                Fraction(0),
+            )  # fmt: skip
+            rest = exact(self.turnover) - deductions - others
+            if rest < 0:
+                raise ValueError("the amounts at the other rates exceed the taxable turnover")
+            setattr(self, self.rest_at, float(rest))
+            self.rest_at = None
         return self
 
 

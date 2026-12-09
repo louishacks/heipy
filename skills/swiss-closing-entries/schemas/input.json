@@ -29,6 +29,37 @@
       "description": "Amount for the whole period.",
       "title": "Amount"
     },
+    "principal": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Loan amount, for interest: with interest_rate it replaces `amount` (interest of the whole period, 30/360).",
+      "title": "Principal"
+    },
+    "interest_rate": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "unit": "ratio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Annual interest rate of the loan.",
+      "title": "Interest Rate"
+    },
     "period_start": {
       "anyOf": [
         {
@@ -40,7 +71,7 @@
         }
       ],
       "default": null,
-      "description": "First day the amount covers.",
+      "description": "First day the amount covers (1 January for an amount of the calendar year).",
       "title": "Period Start"
     },
     "period_end": {

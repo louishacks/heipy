@@ -9,7 +9,7 @@
       "type": "integer"
     },
     "loan": {
-      "description": "to_shareholder: the company lends to a shareholder; the others: a shareholder lends to the company (real estate or operating loan).",
+      "description": "to_shareholder: the company lends to a shareholder; the others: a shareholder lends to the company. real_estate_housing / real_estate_industry: secured on residential or agricultural / industrial property. operating_holding: an operating loan to a holding or asset-management company (Holding, holding, Beteiligungsgesellschaft, società di partecipazione); operating_trading: an operating loan to any other company (trading, manufacturing, services).",
       "enum": [
         "to_shareholder",
         "real_estate_housing",

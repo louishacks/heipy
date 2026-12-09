@@ -1,0 +1,42 @@
+fr:
+  title: Ma société a-t-elle perdu la moitié de son capital ?
+  description: Perte de capital (art. 725a CO) et surendettement (art. 725b CO) d'une SA, Sàrl ou coopérative à partir du capital, des réserves légales, des actifs et des dettes.
+  fields:
+    legal_form: Forme juridique
+    share_capital: Capital-actions ou capital social
+    statutory_capital_reserve: Réserve légale issue du capital
+    statutory_retained_earnings: Réserve légale issue du bénéfice
+    assets: Total des actifs
+    liabilities: {label: Dettes (fonds étrangers), description: "Provisions comprises."}
+  choices:
+    ag: SA
+    gmbh: Sàrl
+    cooperative: Société coopérative
+de:
+  title: Hat meine Gesellschaft die Hälfte des Kapitals verloren?
+  description: Kapitalverlust (Art. 725a OR) und Überschuldung (Art. 725b OR) einer AG, GmbH oder Genossenschaft aus Kapital, gesetzlichen Reserven, Aktiven und Schulden.
+  fields:
+    legal_form: Rechtsform
+    share_capital: Aktien- oder Stammkapital
+    statutory_capital_reserve: Gesetzliche Kapitalreserve
+    statutory_retained_earnings: Gesetzliche Gewinnreserve
+    assets: Total der Aktiven
+    liabilities: {label: Schulden (Fremdkapital), description: "Inklusive Rückstellungen."}
+  choices:
+    ag: AG
+    gmbh: GmbH
+    cooperative: Genossenschaft
+it:
+  title: La mia società ha perso la metà del capitale?
+  description: Perdita di capitale (art. 725a CO) ed eccedenza dei debiti (art. 725b CO) di una SA, Sagl o cooperativa a partire da capitale, riserve legali, attivi e debiti.
+  fields:
+    legal_form: Forma giuridica
+    share_capital: Capitale azionario o sociale
+    statutory_capital_reserve: Riserva legale da capitale
+    statutory_retained_earnings: Riserva legale da utili
+    assets: Totale degli attivi
+    liabilities: {label: Debiti (capitale di terzi), description: "Accantonamenti compresi."}
+  choices:
+    ag: SA
+    gmbh: Sagl
+    cooperative: Società cooperativa

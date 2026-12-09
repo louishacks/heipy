@@ -55,7 +55,11 @@ class _Source(BaseModel):
 
     @model_validator(mode="after")
     def _one_source(self) -> _Source:
-        if (self.path is None) == (self.text is None):
+        if self.path is not None and self.text is not None:
+            # A file sent with the request reaches `text` (skill.yaml `documents`); a path
+            # next to it is the file's name, which a model copied, not a file to open.
+            self.path = None
+        if self.path is None and self.text is None:
             raise ValueError("give either path or text")
         return self
 

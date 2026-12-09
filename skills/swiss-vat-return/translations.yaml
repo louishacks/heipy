@@ -21,6 +21,11 @@ fr:
     relief: Dégrèvement ultérieur (ch. 410)
     input_corrections: Corrections de l'impôt préalable (ch. 415)
     input_reductions: Réductions de l'impôt préalable (ch. 420)
+    rest_at: Taux du reste du chiffre d'affaires imposable
+  choices:
+    normal: Taux normal
+    reduced: Taux réduit
+    accommodation: Taux spécial hébergement
 de:
   title: MWST-Abrechnung (effektive Methode)
   description: MWST-Abrechnung nach den Ziffern des ESTV-Formulars, vom Umsatz (200) bis zum zu bezahlenden Betrag (500) oder Guthaben (510).
@@ -44,6 +49,11 @@ de:
     relief: Einlageentsteuerung (Ziff. 410)
     input_corrections: Vorsteuerkorrekturen (Ziff. 415)
     input_reductions: Vorsteuerkürzungen (Ziff. 420)
+    rest_at: Satz des übrigen steuerbaren Umsatzes
+  choices:
+    normal: Normalsatz
+    reduced: Reduzierter Satz
+    accommodation: Beherbergungssatz
 it:
   title: Rendiconto IVA (metodo effettivo)
   description: Rendiconto IVA secondo le cifre del modulo dell'AFC, dalla cifra d'affari (200) all'importo da pagare (500) o al saldo a favore (510).
@@ -67,3 +77,8 @@ it:
     relief: Sgravio fiscale successivo (cifra 410)
     input_corrections: Correzioni dell'imposta precedente (cifra 415)
     input_reductions: Riduzioni dell'imposta precedente (cifra 420)
+    rest_at: Aliquota della cifra d'affari imponibile restante
+  choices:
+    normal: Aliquota normale
+    reduced: Aliquota ridotta
+    accommodation: Aliquota speciale per l'alloggio

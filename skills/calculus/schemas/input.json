@@ -82,6 +82,9 @@
               "type": "string"
             },
             {
+              "type": "number"
+            },
+            {
               "type": "null"
             }
           ],
@@ -94,6 +97,9 @@
             {
               "maxLength": 50,
               "type": "string"
+            },
+            {
+              "type": "number"
             },
             {
               "type": "null"
@@ -142,10 +148,17 @@
           "title": "Variable"
         },
         "point": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
           "description": "Point approached, e.g. 0, 2 or oo (∞).",
-          "maxLength": 50,
-          "title": "Point",
-          "type": "string"
+          "title": "Point"
         },
         "direction": {
           "default": "both",

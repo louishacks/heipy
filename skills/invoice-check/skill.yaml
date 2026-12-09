@@ -29,9 +29,10 @@ workflow:
     retries: 1
     optional: true
 
-# Routing (heipy.routing): only for a document. An uploaded file is announced to the
-# model as "Document 'x.pdf' (pdf)"; a VAT question without a document is swiss-vat's.
+# Routing (heipy.routing): a file, or a request to check an invoice (a check word: the
+# invoice itself is in the word scores). An uploaded file is announced to the model as
+# "Document 'x.pdf' (pdf)"; computing VAT on an amount is swiss-vat's.
 routing:
-  require: [pdf]
+  require: ['pdf', 'vérif*', 'contrôl*', 'prüf*', 'überprüf*', 'check*', 'controll*', 'verific*', 'stimmt', 'korrekt*', 'corrett*', 'correct*', 'juste', 'erreur*', 'Fehler*', 'errore*', 'error*']
   exclude: [génère*, générer, crée*, créer, erstell*, generier*, genera*, crea, creare,
             create*, generate*, payslip*, salaire*, lohn*, salario*, stipendio*]

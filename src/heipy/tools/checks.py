@@ -17,7 +17,7 @@ import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from stdnum import iban as iban_check
 from stdnum.ch import uid as uid_check
 
@@ -288,7 +288,26 @@ class PayslipInput(BaseModel):
         default=0, description="Family allowances and other amounts added, not subject to AHV."
     )
     expenses: Amount = Field(default=0, description="Expense reimbursements added.")
-    net: Amount = Field(description="Net salary paid.")
+    net: Amount | None = Field(
+        default=None,
+        description="Net salary paid. Leave empty when the person asks what the net should be.",
+    )
+
+    @model_validator(mode="after")
+    def _deductions_positive(self) -> PayslipInput:
+        # Payslips print deductions with a minus sign ("AHV/IV/EO -339.20"): a deduction
+        # is subtracted whatever its sign.
+        if self.ahv_iv_eo is not None:
+            self.ahv_iv_eo = abs(self.ahv_iv_eo)
+        if self.alv is not None:
+            self.alv = abs(self.alv)
+        for d in self.other_deductions:
+            d.amount = abs(d.amount)
+        if self.ahv_iv_eo is None and self.alv is None and not self.other_deductions:
+            # Without a single deduction there is nothing to check, and the net would be
+            # the gross: ask for the payslip's lines instead.
+            raise ValueError("give the deductions of the payslip (AHV/IV/EO, ALV, BVG...)")
+        return self
 
 
 class PayslipResult(_Report):
@@ -336,9 +355,19 @@ def check_payslip(p: PayslipInput) -> PayslipResult:
     found = [dec(x) for x in (p.ahv_iv_eo, p.alv) if x is not None]
     deductions = sum(found + [dec(d.amount) for d in p.other_deductions], Decimal(0))
     expected_net = gross - deductions + dec(p.allowances) + dec(p.expenses)
-    checks.append(
-        _compare("net", expected_net, p.net, "Net salary (gross - deductions + additions)")
-    )
+    if p.net is not None:
+        checks.append(
+            _compare("net", expected_net, p.net, "Net salary (gross - deductions + additions)")
+        )
+    else:
+        checks.append(
+            Check(
+                name="net",
+                status="info",
+                message=f"Net salary expected: {display(_round(expected_net))} "
+                "(gross - deductions + additions)",
+            )
+        )
     if p.other_deductions:
         listed = ", ".join(f"{d.label} {display(d.amount)}" for d in p.other_deductions)
         checks.append(

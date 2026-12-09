@@ -80,7 +80,7 @@ CLI: `heipy list`, `heipy inspect <skill>`, `heipy validate <skill|path>`,
 
 ## Skill catalogue
 
-41 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+63 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -119,12 +119,14 @@ Display text is translated into French, German and Italian.
 |---|---|---|
 | `swiss-vat` | VAT by date, effective and net tax rate methods, registration threshold | LTVA and ESTV ordinance |
 | `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references | Swiss Payment Standards |
+| `iban-check` | Check an IBAN, a BIC or a Swiss clearing number (IID): check digits, country format, bank from the SIX bank master | ISO 13616, SIX bank master |
 | `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV or Excel export, or the tables of a PDF statement | Computed |
 | `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN | LTVA art. 25 and 26 |
 | `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
 | `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
+| `swiss-capital-loss` | Capital loss (CO 725a) and over-indebtedness (CO 725b) from capital, statutory reserves, assets and debts in a sentence | CO |
 | `swiss-closing-entries` | Closing entries: accruals and deferrals (30/360), delcredere at given rates, tax provision | CO |
 | `swiss-profit-allocation` | Legal reserve (CO 672), distributable profit, 35 % withholding tax on dividends | CO, LIA |
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
@@ -164,6 +166,7 @@ Display text is translated into French, German and Italian.
 | Skill | What it does | Source |
 |---|---|---|
 | `exact-calculator` | Arithmetic with exact fractions, so the model never computes in its head | Computed |
+| `unit-converter` | Unit conversion from a fixed catalogue (length, area, volume, mass, energy, fuel consumption, recipes), exact factors with Pint | SI, NIST definitions |
 | `equation-solver` | Equations and systems solved exactly (SymPy), with steps and every solution substituted back | Computed |
 | `calculus` | Derivatives, integrals and limits (SymPy), checked numerically | Computed |
 | `physics-formulas` | 26 school physics formulas (mechanics, electricity, ideal gas, waves, photons, gravitation, Coulomb) solved for any unknown, with unit conversion | Computed |

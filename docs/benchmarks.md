@@ -57,6 +57,8 @@ points the server at another directory.
   - `heipy`: `Runtime.run(query, explain=False)`. The model selects a skill and extracts
     inputs; Python computes; data comes from the pinned MCP servers and the SNB data
     portal. The value is read from the skill result at the task's `heipy.path`.
+    A task may list `heipy.alternatives` (another skill, or another path of the same
+    skill) that answer it as well ([new skills benchmark](benchmark-newskills.md)).
 - **Names from before the rename.** The project was called Peritus until 2026-12-09. Task
   files and results committed before that keep the key `peritus` and the mode `peritus`, so
   that their committed hashes still match; the runner and the scoreboard read them as

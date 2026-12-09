@@ -111,6 +111,7 @@ routing:
   exclude: [impôt à la source, Quellensteuer*]    # never offered if one of these is written
                                                   # outside pasted data (table rows, XML)
   fixed: [12]                                     # numbers the skill always uses (12-month plan)
+  sentences_only: true                            # not offered when a table or XML is pasted
 ```
 
 Terms match whole words, case and accents ignored, with plural endings; a term ending in
@@ -118,7 +119,15 @@ Terms match whole words, case and accents ignored, with plural endings; a term e
 shortlist, so the model never sees a skill they rule out (a plain loan never reaches
 `leasing-or-loan`, a withholding-tax question never reaches `swiss-payroll`). They do not
 apply when the user picks the skill. `fixed` numbers count as used by the number check,
-like schema defaults (defaults of fields inside lists count too).
+like schema defaults (defaults of fields inside lists count too). `sentences_only` keeps a
+skill that takes a few figures from a sentence (`swiss-capital-loss`) away from requests
+with a pasted export, which another skill reads whole (`swiss-closing-review`).
+
+When the chosen skill leaves values of the request unused and the shortlist ranked other
+candidates above it, the router extracts inputs for those (best first, at most two) without
+another selection; one is kept only if it uses every value and finds every value in the
+request (a payslip to check first sent to the payroll calculator). The best-ranked skill
+never gives way: its unused values lead to a clarification.
 
 ### What the router checks
 

@@ -1,0 +1,53 @@
+# Heipy runtime extension (ignored by other Agent Skills clients).
+inputs: schemas/input.json
+outputs: schemas/output.json
+languages: [en, fr, de, it]
+permissions:
+  network: false
+  filesystem: false
+tools:
+  - accounts.capital_check
+  - accounts.verify_capital_check
+result: capital
+# Routing (heipy.routing): offered only for capital loss and over-indebtedness. A whole
+# trial balance goes to swiss-closing-review, which reads every account.
+routing:
+  sentences_only: true
+  require: ["perte de capital", Kapitalverlust, "perdita di capitale", "capital loss",
+            surendett*, Überschuldung, überschuldet, "eccedenza dei debiti", sovraindebitat*,
+            over-indebted*, 725a, 725b, "moitié du capital", "Hälfte des Kapitals",
+            "metà del capitale", "half of the capital", "dettes dépassent", "debts exceed",
+            "liabilities exceed", "Schulden übersteigen", "Fremdkapital übersteigt",
+            "debiti superano"]
+workflow:
+  - id: capital
+    tool: accounts.capital_check
+    input: "${inputs}"
+    timeout_s: 5
+
+  - id: check_output
+    validate:
+      schema: outputs
+      data: "${capital.output}"
+
+  - id: verify
+    tool: accounts.verify_capital_check
+    input:
+      request: "${inputs}"
+      computed: "${capital.output}"
+    timeout_s: 5
+
+  - id: check_consistency
+    validate:
+      schema: verified
+      data: "${verify.output}"
+
+  - id: explain
+    llm:
+      prompt: prompts/explain.md
+      context: [inputs, capital]
+      temperature: 0
+      max_tokens: 400
+    timeout_s: 60
+    retries: 1
+    optional: true
