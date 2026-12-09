@@ -1,0 +1,127 @@
+name: Infra apply
+
+# Creates or changes the production instance on the Infomaniak Public Cloud with OpenTofu.
+# Started by hand only (Actions > Infra apply > Run workflow). Two approvals on the
+# "infra" environment: one to compute the plan, one to apply it after reading it.
+#
+# Environment "infra" (Settings > Environments), with yourself as required reviewer:
+#   secrets    OS_APPLICATION_CREDENTIAL_ID, OS_APPLICATION_CREDENTIAL_SECRET
+#              S3_ACCESS_KEY, S3_SECRET_KEY        (Object Storage keys)
+#              TOFU_STATE_PASSPHRASE               (16+ characters; encrypts state and plan)
+#   variables  OS_REGION_NAME                      (e.g. dc3-a)
+#              S3_ENDPOINT                         (e.g. https://s3.gva2.infomaniak.cloud)
+#              TOFU_STATE_BUCKET                   (e.g. heipy-tofu-state, created if missing)
+#              DEPLOY_SSH_PUBLIC_KEY, ADMIN_SSH_PUBLIC_KEY
+#              TOFU_IMAGE                          (optional: Debian image name)
+# See docs/deploy-infomaniak.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the plan after a second approval (otherwise: plan only)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  OS_AUTH_TYPE: v3applicationcredential
+  OS_AUTH_URL: https://api.pub1.infomaniak.cloud/identity/v3
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: infra
+    defaults:
+      run:
+        working-directory: deploy/tofu
+    env:
+      OS_APPLICATION_CREDENTIAL_ID: ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+      OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+      OS_REGION_NAME: ${{ vars.OS_REGION_NAME }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_KEY }}
+      AWS_ENDPOINT_URL_S3: ${{ vars.S3_ENDPOINT }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_BUCKET: ${{ vars.TOFU_STATE_BUCKET }}
+      TOFU_IMAGE: ${{ vars.TOFU_IMAGE }}
+      TF_VAR_region: ${{ vars.OS_REGION_NAME }}
+      TF_VAR_deploy_ssh_public_key: ${{ vars.DEPLOY_SSH_PUBLIC_KEY }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Encryption settings for state and plan
+        run: bash ../tofu-encryption.sh >> "$GITHUB_ENV"
+      - name: State bucket
+        run: |
+          aws s3api head-bucket --bucket "$TOFU_STATE_BUCKET" 2>/dev/null \
+            || aws s3api create-bucket --bucket "$TOFU_STATE_BUCKET"
+        env:
+          AWS_DEFAULT_REGION: us-east-1
+      - run: tofu init -backend-config="bucket=$TOFU_STATE_BUCKET"
+      - name: Plan
+        run: |
+          image=()
+          if [ -n "$TOFU_IMAGE" ]; then image=(-var "image=$TOFU_IMAGE"); fi
+          tofu plan -out=heipy.tfplan "${image[@]}" -no-color | tee plan.txt
+          {
+            echo '### OpenTofu plan'
+            echo '```'
+            grep -E '^\s*[#~+-]|^Plan:|^No changes' plan.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heipy-tfplan
+          path: deploy/tofu/heipy.tfplan
+          retention-days: 1
+
+  apply:
+    needs: plan
+    if: inputs.apply
+    runs-on: ubuntu-latest
+    environment: infra
+    defaults:
+      run:
+        working-directory: deploy/tofu
+    env:
+      OS_APPLICATION_CREDENTIAL_ID: ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+      OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+      OS_REGION_NAME: ${{ vars.OS_REGION_NAME }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_KEY }}
+      AWS_ENDPOINT_URL_S3: ${{ vars.S3_ENDPOINT }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      TOFU_STATE_BUCKET: ${{ vars.TOFU_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Encryption settings for state and plan
+        run: bash ../tofu-encryption.sh >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: heipy-tfplan
+          path: deploy/tofu
+      - run: tofu init -backend-config="bucket=$TOFU_STATE_BUCKET"
+      - run: tofu apply -no-color heipy.tfplan
+      - name: Addresses for the DNS of heipy.ch
+        run: |
+          {
+            echo '### Addresses'
+            echo "IPv4 (A records): $(tofu output -raw ipv4)"
+            echo
+            echo "IPv6 (AAAA records): $(tofu output -raw ipv6)"
+          } >> "$GITHUB_STEP_SUMMARY"
