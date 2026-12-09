@@ -49,7 +49,9 @@ jobs:
       - name: Start the offline server
         working-directory: .
         run: |
-          uv run python scripts/ui_server.py 8765 > /tmp/ui_server.log 2>&1 &
+          # .venv python, not `uv run`: a running `uv run` keeps the uv cache locked and the
+          # setup-uv post step (cache prune) then times out after 5 minutes.
+          .venv/bin/python scripts/ui_server.py 8765 > /tmp/ui_server.log 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:8765/health > /dev/null && exit 0; sleep 1; done
           cat /tmp/ui_server.log; exit 1
       - run: npm run a11y
