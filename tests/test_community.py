@@ -212,7 +212,7 @@ def test_the_example_is_valid_and_its_tests_pass() -> None:
         (lambda d: d["tests"][0]["inputs"].update(monthly_salary=-5), "minimum"),
         (lambda d: d.update(owner="not a handle!"), "owner"),
         (lambda d: d.update(category="crypto"), "category"),
-        (lambda d: d["title"].pop("it"), "title.it"),
+        (lambda d: d.update(title={}), "at least one language"),
         (lambda d: d.update(code="print(1)"), "Extra inputs"),
     ],
 )
@@ -388,44 +388,74 @@ def test_creator_page(tmp_path: Path, lang: str) -> None:
     assert c.get("/static/creator.js").status_code == 200
 
 
+CREATOR_I18N = json.loads((STATIC / "creator.i18n.json").read_text(encoding="utf-8"))
+
+
+def js_list(name: str) -> list[str]:
+    found = re.search(rf"const {name} = \[(.*?)\];", CREATOR_JS)
+    assert found
+    return re.findall(r'"([^"]+)"', found.group(1))
+
+
 def test_creator_script_uses_known_keys_and_no_html() -> None:
     assert "innerHTML" not in CREATOR_JS and "eval(" not in CREATOR_JS
     assert not re.search(r"""(src|href)=["']https?://""", CREATOR_JS)
     used = set(re.findall(r"""\bt\("([a-z_]+\.[a-z0-9_.]+)"[,)]""", CREATOR_JS))
-    for prefix, values in (
-        ("creator.step", ["identity", "inputs", "rules", "formulas", "tests", "send"]),
-        ("creator.type", ["number", "integer", "choice", "boolean", "date"]),
-        (
-            "creator.unit",
-            ["CHF", "ratio", "number", "days", "months", "years", "hours", "km", "kg"],
-        ),
-        ("trust", list(community.TRUST_LEVELS)),
+    used |= set(re.findall(r'"(cr\.err\.[a-z_]+)"', CREATOR_JS))
+    templates = ["percent", "brackets", "canton", "deadline", "condition", "blank"]
+    families: list[tuple[str, list[str]]] = [
+        ("cr.step", js_list("STEPS")),
+        ("cr.type", js_list("TYPES")),
+        ("cr.type_hint", js_list("TYPES")),
+        ("cr.unit", [*js_list("UNITS"), "date"]),
+        ("cr.kind", js_list("KINDS")),
+        ("cr.kind_desc", js_list("KINDS")),
+        ("cr.kind_icon", js_list("KINDS")),
+        ("cr.step_name_example", js_list("KINDS")),
+        ("cr.kind_of", ["input", "value", "step"]),
+        ("cr.round", js_list("ROUNDING")),
+        ("cr.cmp", ["<", "<=", ">", ">=", "=", "!=", "is", "is_not"]),
+        ("cr.mode", ["progressive", "step"]),
+        ("cr.mode_hint", ["progressive", "step"]),
+        ("cr.date_op", js_list("DATE_OPS")),
+        ("cr.date_amount", ["add_days", "add_months", "add_working_days"]),
+        ("cr.lang", list(community.LANGS)),
+        ("cr.level", ["info", "warning"]),
+        ("cr.tpl_icon", templates),
+        ("cr.where", ["input", "value", "step", "message", "example", "summary"]),
         ("category", list(community.CATEGORIES)),
-    ):
+    ]
+    for prefix, values in families:
         used |= {f"{prefix}.{v}" for v in values}
-    assert len(used) > 80
-    assert sorted(used - set(I18N["en"])) == []
+    used |= {f"cr.tpl.{k}.{part}" for k in templates for part in ("title", "desc")}
+    assert len(used) > 250
+    for lang in community.LANGS:
+        known = set(I18N[lang]) | set(CREATOR_I18N[lang])
+        assert sorted(used - known) == [], lang
+    assert set(CREATOR_I18N["fr"]) == set(CREATOR_I18N["de"]) == set(CREATOR_I18N["it"])
+    assert set(CREATOR_I18N["fr"]) == set(CREATOR_I18N["en"])
 
 
 def test_creator_constants_match_the_server() -> None:
-    def js_list(name: str) -> list[str]:
-        found = re.search(rf"const {name} = \[(.*?)\];", CREATOR_JS)
-        assert found
-        return re.findall(r'"([^"]+)"', found.group(1))
+    from typing import get_args
+
+    from heipy.tools.formula import DateOp, Kind
 
     assert js_list("CATEGORIES") == list(community.CATEGORIES)
-    assert js_list("UNITS") == [
-        "CHF",
-        "ratio",
-        "number",
-        "days",
-        "months",
-        "years",
-        "hours",
-        "km",
-        "kg",
-    ]
-    assert js_list("TYPES") == ["number", "integer", "choice", "boolean", "date"]
+    assert js_list("UNITS") == [u for u in get_args(community.Unit) if u != "date"]
+    assert js_list("TYPES") == list(get_args(community.InputField.model_fields["type"].annotation))
+    assert js_list("KINDS") == list(get_args(Kind))
+    assert js_list("DATE_OPS") == list(get_args(DateOp))
+    assert js_list("CANTONS") == list(community.CANTON_CODES)
+    official = re.search(r"const OFFICIAL = \[(.*?)\.\.\.CANTONS", CREATOR_JS)
+    assert official
+    listed = re.findall(r'"([^"]+)"', official.group(1))
+    server = {
+        d for d in community.OFFICIAL_DOMAINS if d not in {f"{c}.ch" for c in community.CANTONS}
+    }
+    assert set(listed) <= server
+    # subdomains of admin.ch are covered by admin.ch
+    assert server - set(listed) <= {"estv.admin.ch", "fedlex.admin.ch"}
 
 
 # ------------------------------------------------------------------ CLI

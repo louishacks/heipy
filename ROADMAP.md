@@ -115,8 +115,14 @@ of each phase is in the git log and in the linked docs.
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
   request; primitive `formula.evaluate`/`formula.verify`; CI without network for
   `skills/community/`; trust levels (community, verified, official) with badges, owner and
-  review date, automatic withdrawal of stale community skills. Next: Python in a WebAssembly
-  sandbox (V2), ratings and reports on the catalogue.
+  review date, automatic withdrawal of stale community skills.
+  Skill Creator 2: step kinds `condition` (if/then/otherwise), `brackets` (progressive or
+  step scales), `lookup` (value per option, canton or postcode), `date` (days, months,
+  years, working days, adding to a date), rounding to 5 centimes, conditional messages, a
+  result sentence and a chosen main result; one language is enough to propose (translations
+  at review); a guided no-code editor in eight steps with templates, a formula builder and a
+  live "Try it" panel (`POST /community/preview`); accessibility check of the whole flow in
+  CI. Next: Python in a WebAssembly sandbox (V2), ratings and reports on the catalogue.
 
 - **Phase 0, research and architecture**: [ecosystem review](docs/ecosystem-review.md),
   [proposal](docs/phase-0-proposal.md).
