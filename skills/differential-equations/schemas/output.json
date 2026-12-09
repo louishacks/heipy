@@ -1,0 +1,72 @@
+{
+  "properties": {
+    "equation": {
+      "title": "Equation",
+      "type": "string"
+    },
+    "order": {
+      "title": "Order",
+      "type": "integer"
+    },
+    "method": {
+      "description": "SymPy's classification, e.g. separable or 1st_linear.",
+      "title": "Method",
+      "type": "string"
+    },
+    "solutions": {
+      "description": "e.g. y = C1*exp(-x) + C2*exp(-2*x).",
+      "items": {
+        "type": "string"
+      },
+      "title": "Solutions",
+      "type": "array"
+    },
+    "expressions": {
+      "description": "Right-hand sides of the solutions.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Expressions",
+      "type": "array"
+    },
+    "constants": {
+      "description": "Arbitrary constants left (C1, C2).",
+      "items": {
+        "type": "string"
+      },
+      "title": "Constants",
+      "type": "array"
+    },
+    "y_at": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The solution at `at`, when it has no constant.",
+      "title": "Y At"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "equation",
+    "order",
+    "method",
+    "solutions",
+    "expressions",
+    "constants",
+    "y_at",
+    "steps"
+  ],
+  "title": "OdeResult",
+  "type": "object"
+}

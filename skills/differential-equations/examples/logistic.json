@@ -1,0 +1,1 @@
+{"equation": "dN/dt = 0.3N(1 - N/1000)", "function": "N", "variable": "t", "conditions": ["N(0) = 10"], "at": "10"}

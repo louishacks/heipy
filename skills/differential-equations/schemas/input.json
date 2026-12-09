@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "equation": {
+      "description": "The equation, e.g. y'' + 3y' + 2y = 0 or dy/dt = -0.5y. Derivatives y', y'', y''' or dy/dx; every parameter as a number.",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Equation",
+      "type": "string"
+    },
+    "function": {
+      "default": "y",
+      "description": "Letter of the unknown function.",
+      "maxLength": 10,
+      "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+      "title": "Function",
+      "type": "string"
+    },
+    "variable": {
+      "default": "x",
+      "description": "Letter of the variable, e.g. x or t.",
+      "maxLength": 10,
+      "pattern": "^(?:[A-Za-z](?:_?\\d{1,2})?|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|nu|rho|sigma|tau|phi|omega)$",
+      "title": "Variable",
+      "type": "string"
+    },
+    "conditions": {
+      "description": "Initial conditions, e.g. ['y(0) = 1', \"y'(0) = 0\"].",
+      "items": {
+        "maxLength": 80,
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Conditions",
+      "type": "array"
+    },
+    "at": {
+      "anyOf": [
+        {
+          "maxLength": 30,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Value of the variable where y is wanted.",
+      "title": "At"
+    }
+  },
+  "required": [
+    "equation"
+  ],
+  "title": "OdeInput",
+  "type": "object"
+}

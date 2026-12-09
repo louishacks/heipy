@@ -59,6 +59,28 @@ class NormalInput(_Op):
     probability: float | None = Field(default=None, gt=0, lt=1, description="For quantile.")
 
 
+class _SamplingInput(_Op):
+    df: float = Field(gt=0, le=1_000_000, description="Degrees of freedom.")
+    event: Literal["below", "above", "between", "two_sided", "quantile"] = Field(
+        description="P(X < x), P(X > x), P(x < X < x2), P(|T| > |x|) (Student t only), "
+        "or the x with P(X < x) = probability."
+    )
+    x: float | None = Field(default=None, description="Value x (lower bound for between).")
+    x2: float | None = Field(default=None, description="Upper bound for between.")
+    probability: float | None = Field(default=None, gt=0, lt=1, description="For quantile.")
+
+
+class StudentInput(_SamplingInput):
+    operation: Literal["student_t"]
+
+
+class ChiSquareInput(_SamplingInput):
+    operation: Literal["chi_square"]
+
+
+SamplingInput = StudentInput | ChiSquareInput
+
+
 class CombinatoricsInput(_Op):
     operation: Literal["combinatorics"]
     kind: Literal[
@@ -70,7 +92,7 @@ class CombinatoricsInput(_Op):
 
 
 ProbRequest = Annotated[
-    BinomialInput | PoissonInput | NormalInput | CombinatoricsInput,
+    BinomialInput | PoissonInput | NormalInput | StudentInput | ChiSquareInput | CombinatoricsInput,
     Field(discriminator="operation"),
 ]
 
@@ -196,6 +218,46 @@ def _normal(p: NormalInput) -> ProbResult:
     )  # fmt: skip
 
 
+def _sampling(p: SamplingInput) -> ProbResult:
+    from scipy import stats
+
+    t = p.operation == "student_t"
+    dist = stats.t(p.df) if t else stats.chi2(p.df)
+    name = f"Student t ({p.df:g} df)" if t else f"chi-square ({p.df:g} df)"
+    formula = f"{name} distribution"
+    if p.event == "quantile":
+        if p.probability is None:
+            raise ToolError("Give the probability for a quantile")
+        x = float(dist.ppf(p.probability))
+        notes = ["Two-sided critical value at level α: use probability 1 - α/2."] if t else []
+        return ProbResult(
+            operation=p.operation, event=f"P(X < x) = {p.probability:g}", quantile=x,
+            probability=p.probability, percent=p.probability * 100, formula=formula,
+            steps=[f"x with P(X < x) = {p.probability:g} for {name}: x = {x:.6g}"], notes=notes,
+        )  # fmt: skip
+    if p.x is None:
+        raise ToolError("Give the value x")
+    if p.event == "two_sided" and not t:
+        raise ToolError("Two-sided probabilities are for the Student t distribution")
+    if not t and p.x < 0:
+        raise ToolError("A chi-square value is not negative")
+    if p.event == "below":
+        prob, event = float(dist.cdf(p.x)), f"X < {p.x:g}"
+    elif p.event == "above":
+        prob, event = float(dist.sf(p.x)), f"X > {p.x:g}"
+    elif p.event == "two_sided":
+        prob, event = float(2 * dist.sf(abs(p.x))), f"|T| > {abs(p.x):g}"
+    else:
+        if p.x2 is None or p.x2 < p.x:
+            raise ToolError("For between, give x and an upper bound x2 ≥ x")
+        prob, event = float(dist.cdf(p.x2) - dist.cdf(p.x)), f"{p.x:g} < X < {p.x2:g}"
+    return ProbResult(
+        operation=p.operation, event=event, probability=prob, percent=prob * 100,
+        expected=float(dist.mean()) if p.df > (1 if t else 0) else None,
+        formula=formula, steps=[f"P({event}) for {name} = {prob:.6g}"],
+    )  # fmt: skip
+
+
 def count(kind: str, n: int, k: int | None) -> int:
     if kind == "factorial":
         return math.factorial(n)
@@ -238,6 +300,8 @@ def compute(params: ProbInput) -> ProbResult:
         return _discrete(p)
     if isinstance(p, NormalInput):
         return _normal(p)
+    if isinstance(p, StudentInput | ChiSquareInput):
+        return _sampling(p)
     return _combinatorics(p)
 
 
@@ -277,6 +341,32 @@ def verify(params: VerifyInput) -> Verification:
         else:
             value = mpmath.fsum(pmf(j) for j in range(low, high + 1))
         checks.append(check("Poisson sum (mpmath)", float(value), r.probability or 0, tol))
+    elif isinstance(p, StudentInput | ChiSquareInput):
+        df = mpmath.mpf(str(p.df))
+
+        def cdf(x: float) -> Any:
+            v = mpmath.mpf(str(x))
+            if p.operation == "chi_square":
+                return mpmath.gammainc(df / 2, 0, v / 2, regularized=True)
+            tail = mpmath.betainc(df / 2, mpmath.mpf(1) / 2, 0, df / (df + v**2), regularized=True)
+            return 1 - tail / 2 if v >= 0 else tail / 2
+
+        if p.event == "quantile":
+            checks.append(check("CDF(quantile) = probability", float(cdf(r.quantile or 0)),
+                                p.probability or 0, Tolerance(absolute=1e-9)))  # fmt: skip
+        else:
+            x = p.x or 0
+            if p.event == "below":
+                value = cdf(x)
+            elif p.event == "above":
+                value = 1 - cdf(x)
+            elif p.event == "two_sided":
+                value = 2 * (1 - cdf(abs(x)))
+            else:
+                value = cdf(p.x2 or 0) - cdf(x)
+            checks.append(check("CDF from the incomplete beta or gamma function (mpmath)",
+                                float(value), r.probability or 0,
+                                Tolerance(absolute=1e-12, relative=1e-9)))  # fmt: skip
     elif isinstance(p, NormalInput):
 
         def phi(x: float) -> Any:
@@ -313,7 +403,9 @@ def verify(params: VerifyInput) -> Verification:
             conditions={"same integer": str(again) == r.exact},
         )  # fmt: skip
     return verification(
-        checks, "binomial sums with exact fractions; Poisson and normal with mpmath (40 digits)"
+        checks,
+        "binomial sums with exact fractions; Poisson, normal, Student t and chi-square with "
+        "mpmath (40 digits)",
     )
 
 

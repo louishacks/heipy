@@ -285,7 +285,7 @@ computing):
 - Sciences ([sciences.md](sciences.md)): `chem.molar_mass`, `lab.compute`, `bio.sequence`,
   `linalg.compute`, `measure.compute`, each with a `verify` tool that recomputes another
   way (atoms recounted, equations with fractions, a codon table per amino acid, cofactor
-  expansion, numerical derivatives); `prob.compute` and `kinetics.compute` (lot 2), checked
+  expansion, numerical derivatives); `prob.compute`, `kinetics.compute` and `ode.solve` (lots 2 and 3), checked
   with exact fractions, mpmath and a refit from another starting point.
 - `peritus.grounding.unsupported_numbers(text, data, request)`: the figures of a generated
   text that neither the data nor the request supports, allowing rounding to the precision

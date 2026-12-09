@@ -2711,3 +2711,44 @@
     sample_size: 3
   answer: '{result} items are selected.'
 
+
+- skill: probability
+  lang: fr
+  # Student table: t(0.975; 10 df) = 2.228
+  query: "Quel est le quantile 0,975 de la loi de Student à 10 degrés de liberté ?"
+  extract: {operation: student_t, df: 10, event: quantile, probability: 0.975}
+  expect: {quantile: 2.228138851986274}
+  answer: "Le quantile vaut {compute.quantile}."
+
+# ----------------------------------------------------------------- differential-equations
+- skill: differential-equations
+  lang: fr
+  # r^2 + 3r + 2 = 0: r = -1, -2; y = A e^-x + B e^-2x, A + B = 1, -A - 2B = 0: A = 2, B = -1
+  query: "Résous l'équation différentielle y'' + 3y' + 2y = 0 avec y(0) = 1 et y'(0) = 0."
+  extract: {equation: "y'' + 3y' + 2y = 0", conditions: ["y(0) = 1", "y'(0) = 0"]}
+  expect: {solutions: ["y = (2 - exp(-x))*exp(-x)"], order: 2}
+  answer: "La solution est y = 2e^(-x) - e^(-2x)."
+
+- skill: differential-equations
+  lang: de
+  # y = 5 e^(-2t); y(1) = 5 e^-2 = 0.676676...
+  query: "Löse die Differentialgleichung dy/dt = -2y mit y(0) = 5. Wie gross ist y bei t = 1?"
+  extract: {equation: "dy/dt = -2y", variable: t, conditions: ["y(0) = 5"], at: "1"}
+  expect: {solutions: ["y = 5*exp(-2*t)"], y_at: 0.6766764161830635}
+  answer: "Die Lösung ist y = 5e^(-2t); bei t = 1 gilt y = {compute.y_at}."
+
+- skill: differential-equations
+  lang: it
+  # r^2 + 4 = 0: y = A cos 2x + B sin 2x; A = 0, 2B = 2
+  query: "Risolvi l'equazione differenziale y'' + 4y = 0 con y(0) = 0 e y'(0) = 2."
+  extract: {equation: "y'' + 4y = 0", conditions: ["y(0) = 0", "y'(0) = 2"]}
+  expect: {solutions: ["y = sin(2*x)"]}
+  answer: "La soluzione è y = sin(2x)."
+
+- skill: differential-equations
+  lang: en
+  # logistic: N = 1000 / (1 + 99 e^(-0.3t)); N(10) = 1000 e^3 / (e^3 + 99) = 168.6648
+  query: "Solve the logistic equation dN/dt = 0.3N(1 - N/1000) with N(0) = 10 and give N at t = 10."
+  extract: {equation: "dN/dt = 0.3N(1 - N/1000)", function: N, variable: t, conditions: ["N(0) = 10"], at: "10"}
+  expect: {y_at: 168.66478870682}
+  answer: "At t = 10, N = {compute.y_at}."

@@ -170,7 +170,8 @@ Display text is translated into French, German and Italian.
 | `linear-algebra` | Determinant, inverse, rank, row echelon form, A x = b, product and eigenvalues with exact fractions | Computed |
 | `measurement-uncertainty` | Significant figures, mean ± standard error and t interval, propagation of uncertainty through a formula | Computed |
 | `lab-solutions` | Molar mass, molarity, dilutions, buffers (Henderson-Hasselbalch), PCR master mix, DNA/RNA from A260 | IUPAC atomic weights |
-| `probability` | Binomial, Poisson and normal probabilities and quantiles, factorials, combinations and permutations | Computed |
+| `probability` | Binomial, Poisson, normal, Student t and chi-square probabilities and quantiles, factorials, combinations and permutations | Computed |
+| `differential-equations` | Ordinary differential equations of order 1 to 3 with initial conditions (SymPy `dsolve`), characteristic equation, value at a point, checked numerically | Computed |
 | `enzyme-kinetics` | Michaelis-Menten Km and Vmax (non-linear fit, Lineweaver-Burk shown), growth rate and doubling time | Computed |
 | `dna-sequence` | GC content, reverse complement, transcription, translation, ORFs, molecular weight, primer Tm (SantaLucia 1998) | NCBI genetic code, published parameters |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |

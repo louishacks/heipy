@@ -52,5 +52,9 @@ routing:
             combination*, permutation*, Permutation*, permutazion*, factorielle, Fakultät,
             fattoriale, factorial, arrangement*, anagramme*, Anagramm*, anagramm*, loto,
             Lotto, lotteria, lottery, Würfel*, dadi, dice, pile ou face, Münzwurf,
-            testa o croce, coin flip*, chance*, Chance*]
+            testa o croce, coin flip*, chance*, Chance*, loi de Student, t de Student, Student-t*,
+            Student t, Studentverteilung, Student-Verteilung, t di Student, khi-deux, khi2, chi-square*,
+            Chi-Quadrat, chi quadrato, chi2, degrés de liberté, degré de liberté,
+            Freiheitsgrad*, gradi di libertà, degrees of freedom, valeur critique,
+            kritische* Wert, valore critico, critical value]
   exclude: [CHF, franc*, Franken, franchi, Prämie*, prime*, premio, premium*]

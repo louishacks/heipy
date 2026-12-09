@@ -46,8 +46,8 @@ and shortlist keywords so routing stays at 100 %.
 
 ### Later, if the first lots work
 
-Ordinary differential equations (SymPy `dsolve` behind the parser), hypothesis tests
-beyond `statistical-analysis` (chi-square, paired t, ANOVA), open reading frames and
+Done in lot 3: ordinary differential equations, Student t and chi-square
+distributions. Still open: hypothesis tests on raw data beyond `statistical-analysis` (chi-square, paired t, ANOVA), open reading frames and
 restriction sites, Beer-Lambert with extinction coefficients.
 
 ## Out of scope
@@ -100,3 +100,7 @@ Biopython uses other atomic weights.
   shortlist replay of every benchmark and e2e request shows no request ranked lower than
   on main; two keyword changes were needed ("Km" matched kilometres, "quantità" pulled
   physics into a VAT question).
+- 2026-12-09: lot 3: Student t and chi-square distributions in `probability`, and
+  `differential-equations` (order 1 to 3, initial conditions, characteristic equation,
+  logistic growth). "Student" alone matched "studente" in a family-allowance question:
+  the require terms name the distribution ("loi de Student", "t di Student").
