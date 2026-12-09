@@ -2,7 +2,8 @@
 # Used on the production instance and on the staging VPS. See docs/deploy-infomaniak.md.
 #
 # Files next to this one on the server (/opt/heipy):
-#   .env          HEIPY_DOMAIN, ACME_EMAIL, HEIPY_IMAGE (written by the deploy workflow)
+#   .env          HEIPY_DOMAIN, HEIPY_REDIRECT_HOSTS, ACME_EMAIL, HEIPY_IMAGE
+#                 (written by the deploy workflow)
 #   heipy.env   the app settings and secrets (.env.example), mode 600, never in Git
 name: heipy
 
@@ -17,6 +18,8 @@ services:
     environment:
       HEIPY_DOMAIN: ${HEIPY_DOMAIN:?set HEIPY_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      # No redirect: a plain-HTTP placeholder that never asks for a certificate.
+      HEIPY_REDIRECT_HOSTS: ${HEIPY_REDIRECT_HOSTS:-http://unused.invalid}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

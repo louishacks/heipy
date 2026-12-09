@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run on the server by the deploy workflow, from /opt/heipy:
-#   HEIPY_DOMAIN=... ACME_EMAIL=... bash release.sh heipy-image.tar.gz <tag>
+#   HEIPY_DOMAIN=... [HEIPY_REDIRECT_HOSTS=...] ACME_EMAIL=... bash release.sh heipy-image.tar.gz <tag>
 # Loads the image, records the previous release for rollback, restarts the stack and
 # waits until every service is healthy. Keeps the current and the previous image only.
 set -euo pipefail
@@ -23,6 +23,7 @@ if [ -f .env ]; then cp .env .env.previous; fi
 umask 077
 cat > .env <<ENV
 HEIPY_DOMAIN=${HEIPY_DOMAIN}
+HEIPY_REDIRECT_HOSTS=${HEIPY_REDIRECT_HOSTS:-}
 ACME_EMAIL=${ACME_EMAIL}
 HEIPY_IMAGE=heipy:${tag}
 ENV
