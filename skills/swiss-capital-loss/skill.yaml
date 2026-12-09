@@ -12,6 +12,7 @@ result: capital
 # Routing (peritus.routing): offered only for capital loss and over-indebtedness. A whole
 # trial balance goes to swiss-closing-review, which reads every account.
 routing:
+  sentences_only: true
   require: ["perte de capital", Kapitalverlust, "perdita di capitale", "capital loss",
             surendett*, Überschuldung, überschuldet, "eccedenza dei debiti", sovraindebitat*,
             over-indebted*, 725a, 725b, "moitié du capital", "Hälfte des Kapitals",

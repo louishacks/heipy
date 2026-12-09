@@ -292,10 +292,12 @@ def pasted_inputs(query: str, skill: Skill) -> tuple[str, dict[str, str]]:
 
 def offered(query: str, skill: Skill) -> bool:
     """The skill's `routing` rules: a required term is in the request (when the skill has
-    some) and no excluded term is in its prose ("impôt à la source" is not a payroll
-    question)."""
+    some), no excluded term is in its prose ("impôt à la source" is not a payroll
+    question), and no pasted data for a skill that takes `sentences_only`."""
     rules = skill.spec.routing
     if rules.require and not any(has_term(query, t) for t in rules.require):
+        return False
+    if rules.sentences_only and pasted_blocks(query):
         return False
     words = prose(query)
     return not any(has_term(words, t) for t in rules.exclude)
@@ -654,7 +656,7 @@ _ZERO_WORD = re.compile(
 )
 
 
-# A duration in hours and minutes: "1 h 30", "2h15" (1.5 and 2.25 hours).
+# A duration in hours and minutes: "1 h 30" is 1.5 hours or 90 minutes.
 _HOURS_MINUTES = re.compile(r"(?<![\d.,])(\d{1,3})\s*h\s*([0-5]\d)\b", re.I)
 # Things named in a list count as their number: "gold, silver and bronze" are 3 medals.
 _ENUMERATION = re.compile(
@@ -672,7 +674,7 @@ def implied_numbers(text: str) -> list[float]:
     if _ZERO_WORD.search(text):
         out.append(0.0)
     for m in _HOURS_MINUTES.finditer(text):
-        out.append(int(m[1]) + int(m[2]) / 60)
+        out += [int(m[1]) + int(m[2]) / 60, int(m[1]) * 60 + int(m[2])]
     for m in _ENUMERATION.finditer(text):
         out.append(float(m[0].count(",") + 2))
     for m in _MONTH_WORD.finditer(text):
@@ -1081,9 +1083,19 @@ class Router:
                 decision.status, decision.inputs = "ready", {}
             return decision
 
-        shown, pasted = pasted_inputs(query, skill)
-        inputs = await self._step(decision, "route_extract", self._extract(shown, skill))
-        inputs = _with_pasted(inputs, pasted)
+        inputs, missing, unused = await self._extract_checked(decision, query, skill)
+        if unused and not missing and inputs is not None and chosen is None:
+            # The skill left values of the request unused: it may be the wrong one (a payslip
+            # to check sent to the payroll calculator). Another candidate is tried once, and
+            # kept only if it uses every value and finds every value in the request.
+            other_skill = await self._reselect(decision, query, skills, skill, unused)
+            if other_skill is not None:
+                alt, alt_missing, alt_unused = await self._extract_checked(
+                    decision, query, other_skill
+                )
+                if alt is not None and not alt_missing and not alt_unused:
+                    decision.skill, skill = other_skill.name, other_skill
+                    inputs, missing, unused = alt, [], []
         if inputs is None:
             decision.status = "needs_clarification"
             decision.clarification = (
@@ -1091,6 +1103,35 @@ class Router:
                 "Please state every value the calculation needs."
             )
             return decision
+        if missing:
+            decision.status = "needs_clarification"
+            decision.inputs = inputs
+            decision.clarification = (
+                f"To run '{skill.name}' I need values you did not give: {', '.join(missing)}. "
+                "Please provide them."
+            )
+            return decision
+        if unused:
+            shown = ", ".join(f"{n:g}" for n in unused)
+            decision.status, decision.inputs = "needs_clarification", inputs
+            decision.clarification = (
+                f"Your request mentions {shown}, which '{skill.name}' would not use. "
+                "Please rephrase so that every value has a clear role."
+            )
+            return decision
+        decision.status, decision.inputs = "ready", inputs
+        return decision
+
+    async def _extract_checked(
+        self, decision: RouteDecision, query: str, skill: Skill
+    ) -> tuple[dict[str, Any] | None, list[str], list[float]]:
+        """Inputs for `skill` with values not found and values left unused, after one
+        guided re-extraction and one with another operation. None when no valid inputs."""
+        shown, pasted = pasted_inputs(query, skill)
+        inputs = await self._step(decision, "route_extract", self._extract(shown, skill))
+        inputs = _with_pasted(inputs, pasted)
+        if inputs is None:
+            return None, [], []
 
         inputs = self._repair(decision, query, skill, inputs)
         missing, unused = self._check(decision, query, skill, inputs)
@@ -1123,24 +1164,36 @@ class Router:
                     other_missing, other_unused = self._check(decision, query, skill, other)
                     if not other_missing and not other_unused:
                         inputs, missing, unused = other, [], []
-        if missing:
-            decision.status = "needs_clarification"
-            decision.inputs = inputs
-            decision.clarification = (
-                f"To run '{skill.name}' I need values you did not give: {', '.join(missing)}. "
-                "Please provide them."
-            )
-            return decision
-        if unused:
-            shown = ", ".join(f"{n:g}" for n in unused)
-            decision.status, decision.inputs = "needs_clarification", inputs
-            decision.clarification = (
-                f"Your request mentions {shown}, which '{skill.name}' would not use. "
-                "Please rephrase so that every value has a clear role."
-            )
-            return decision
-        decision.status, decision.inputs = "ready", inputs
-        return decision
+        return inputs, missing, unused
+
+    async def _reselect(
+        self,
+        decision: RouteDecision,
+        query: str,
+        skills: list[Skill],
+        failed: Skill,
+        unused: list[float],
+    ) -> Skill | None:
+        """One more selection among the other candidates, told which values the first
+        skill could not use."""
+        others = [
+            s
+            for s in skills
+            if s.name in decision.candidates
+            and s.name != failed.name
+            and s.input_schema is not None
+        ]
+        if not others:
+            return None
+        shown = ", ".join(f"{n:g}" for n in unused)
+        note = (
+            f"{query}\n\n(The skill '{failed.name}' was tried and cannot use these values of "
+            f"the request: {shown}. Choose another skill only if it uses them; otherwise none.)"
+        )
+        selection = await self._step(decision, "route_reselect", self._select(note, others))
+        if selection is None or selection["skill"] == NONE:
+            return None
+        return next((s for s in others if s.name == selection["skill"]), None)
 
     def _checked(self, query: str) -> str:
         query = query.strip()
@@ -1185,7 +1238,10 @@ class Router:
         inputs, notes = repair.apply_lexicon(
             skill.spec.lexicon_for(query), skill.input_schema, inputs, query
         )
-        inputs, dated = repair.fill_date(skill.input_schema, inputs, query, self.today)
+        # Dates of pasted rows are data, not the date the request names.
+        inputs, dated = repair.fill_date(
+            skill.input_schema, inputs, without_pasted(query), self.today
+        )
         notes = [f"{p}: identifier copied from the request" for p in changed] + notes + dated
         if notes:
             decision.steps.append(

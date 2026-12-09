@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, WithJsonSchema
 
 from peritus.errors import ToolError
 from peritus.sandbox import Worker
@@ -344,6 +344,10 @@ def _solve(req: dict[str, Any]) -> dict[str, Any]:
     exprs = [_sympy(lhs, sp) - _sympy(rhs, sp) for lhs, rhs in pairs]
     names = sorted(set().union(*(variables_of(lhs) | variables_of(rhs) for lhs, rhs in pairs)))
     unknowns: list[str] = req.get("unknowns") or names
+    if len(unknowns) < len(exprs) == len(names):
+        # "Solve the system ... What is z?": as many equations as letters, so every letter
+        # is an unknown; the one asked is among the solutions.
+        unknowns = names
     if not unknowns:
         raise ToolError("The equation has no unknown")
     if len(unknowns) > len(exprs):
@@ -970,14 +974,32 @@ class DerivativeInput(BaseModel):
     order: int = Field(default=1, ge=1, le=5)
 
 
+def _bound_text(value: object) -> object:
+    """A bound written as a number (0, 2.5) is read like the same text."""
+    return (
+        format(value, "g")
+        if isinstance(value, int | float) and not isinstance(value, bool)
+        else value
+    )
+
+
+# A bound or a point: text ("oo", "pi/2") or a plain number.
+Bound = Annotated[
+    str,
+    BeforeValidator(_bound_text),
+    Field(max_length=50),
+    WithJsonSchema({"anyOf": [{"type": "string", "maxLength": 50}, {"type": "number"}]}),
+]
+
+
 class IntegralInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     operation: Literal["integral"]
     expression: Expression = Field(description="Integrand, e.g. 3x^2 + 1.")
     variable: Name | None = Field(default=None, description="Default: the only letter, or x.")
-    lower: str | None = Field(default=None, max_length=50, description="Lower bound; oo = ∞.")
-    upper: str | None = Field(default=None, max_length=50, description="Upper bound; oo = ∞.")
+    lower: Bound | None = Field(default=None, description="Lower bound; oo = ∞.")
+    upper: Bound | None = Field(default=None, description="Upper bound; oo = ∞.")
 
 
 class LimitInput(BaseModel):
@@ -986,7 +1008,7 @@ class LimitInput(BaseModel):
     operation: Literal["limit"]
     expression: Expression = Field(description="Function, e.g. sin(x)/x.")
     variable: Name | None = Field(default=None, description="Default: the only letter, or x.")
-    point: str = Field(max_length=50, description="Point approached, e.g. 0, 2 or oo (∞).")
+    point: Bound = Field(description="Point approached, e.g. 0, 2 or oo (∞).")
     direction: Literal["both", "left", "right"] = "both"
 
 

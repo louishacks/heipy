@@ -84,5 +84,29 @@ balance.
 
 After the fixes, the free checks find no problem: every expected value matches the
 hand-written extraction (139 of 139), an accepted skill is shortlisted for every task, no
-answerable task is declined, and every scripted extraction is accepted by routing. Paid
-re-runs of the tasks that failed are reported below when done.
+answerable task is declined, and every scripted extraction is accepted by routing.
+
+## Re-run 1 of the failing tasks (2026-12-09)
+
+Commit 3babbe6, Peritus mode only, each configuration on its own failures, CHF 1.32
+(Apertus 0.28, Claude 1.05). No silent error and no HTTP error.
+
+| Configuration | New skills: fixed / re-run | Accounting: fixed / re-run | Combined with run 1 |
+|---|---:|---:|---|
+| Apertus | 28 / 44 | 18 / 31 | 98/114 (86 %), 36/49 (73 %) |
+| Claude | 13 / 21 | 21 / 21 | 106/114 (93 %), 49/49 (100 %) |
+
+Still failing, and fixed since: payslips and invoices written in a sentence sent to the
+payroll calculator or the VAT calculator, which left their amounts unused (the router now
+tries another candidate once when values are left unused, and keeps it only if it uses
+every value); one unknown asked of a fully determined system; `swiss-capital-loss` chosen
+for whole trial balances (`routing.sentences_only`) and capital amounts with a minus sign;
+physics letters of another formula ("P" and "U" for Ohm's law), "1 h 30" as 90 minutes or
+as a unit "h 30 min"; integral bounds written as numbers; a balance column named after the
+debit side next to a credit column; the date the request names filled when pasted rows
+have dates too; a file name copied as a path next to the file's text; `csv-data-analyzer`
+not offered for a trial balance.
+
+Left to the model (no Peritus defect found): outputs given instead of inputs (Apertus,
+`iban-check`, `lab-solutions`), a wrong operation or a missing value (`probability`,
+closing entries without their period), an extra `answer` property.

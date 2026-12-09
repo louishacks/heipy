@@ -100,3 +100,71 @@ def test_capital_loss_from_figures() -> None:
     assert over.over_indebted and over.over_indebtedness == 30000
     with pytest.raises(ValidationError):
         CapitalCheckRequest(share_capital=0, assets=1, liabilities=1)
+
+
+async def test_a_skill_that_leaves_values_unused_gives_way_to_one_that_uses_them() -> None:
+    import datetime as dt
+    import json
+    from pathlib import Path
+
+    from peritus import SkillRegistry
+    from peritus.models import MockAdapter, ModelRequest
+    from peritus.routing import Router
+
+    skills = SkillRegistry.discover(Path(__file__).parents[1] / "skills").list()
+    query = (
+        "Ma fiche de salaire 2026 : brut 7'200.00, AVS/AI/APG 381.60, AC 79.20, "
+        "LPP 300.00. Quel salaire net devrais-je recevoir ?"
+    )
+    payslip = {
+        "year": 2026,
+        "gross": 7200,
+        "ahv_iv_eo": 381.6,
+        "alv": 79.2,
+        "other_deductions": [{"label": "LPP", "amount": 300}],
+    }
+    picks = iter(["swiss-payroll", "payslip-check"])
+    payroll = {"gross_salary": 7200, "period": "month", "year": 2026}
+
+    def reply(request: ModelRequest) -> str:
+        text = request.messages[-1].content
+        if "name of the skill" in text:
+            return next(picks)
+        return json.dumps(payslip if "ahv_iv_eo" in str(request) else payroll)
+
+    model = MockAdapter(reply)
+    d = await Router(model, today=dt.date(2026, 12, 9)).route(query, skills)
+    assert d.status == "ready" and d.skill == "payslip-check", d.steps
+    assert d.inputs is not None and d.inputs["gross"] == 7200
+
+
+def test_more_fixes_after_the_rerun() -> None:
+
+    from peritus.tools import symbolic
+    from peritus.tools.accounts import TrialBalanceRequest, read
+
+    # one unknown asked of a fully determined system
+    r = symbolic._solve({"equations": ["2x + 3y = 12", "x - y = 1"], "unknowns": ["y"]})
+    assert {s["variable"]: s["decimal"] for s in r["solutions"]} == {"x": 3.0, "y": 2.0}
+    # P and U given to Ohm's law: electric power is the formula with those letters
+    p = PhysicsInput.model_validate(
+        {"formula": "ohm", "known": {"P": {"value": 60}, "V": {"value": 230}}, "unknown": "I"}
+    )
+    assert p.formula == "electric_power"
+    t = PhysicsInput.model_validate(
+        {"formula": "speed", "known": {"d": {"value": 150}, "t": {"value": 1, "unit": "h 30 min"}}}
+    )
+    assert t.known["t"].value == 1.5 and t.known["t"].unit == "h"
+    assert 90 in implied_numbers("150 km en 1 h 30")
+    # bounds written as numbers
+    assert (
+        symbolic.IntegralInput(operation="integral", expression="x", lower=0, upper=2.5).upper
+        == "2.5"
+    )
+    # capital amounts read without their sign
+    c = CapitalCheckRequest(share_capital=-100000, assets=300000, liabilities=-260000)
+    assert c.share_capital == 100000 and c.liabilities == 260000
+    # a balance column named after the debit side, with a credit column: debit - credit
+    tb = "Konto;Bezeichnung;Soll;Haben\n1020;Bank;1000;0\n2800;Kapital;0;1000\n"
+    rows = read(TrialBalanceRequest(text=tb, balance_column="Soll")).accounts
+    assert [a.balance for a in rows] == [1000, -1000]

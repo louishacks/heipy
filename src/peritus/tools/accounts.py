@@ -23,7 +23,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from peritus.errors import ToolError
 from peritus.result import Source, ValueKind
@@ -204,6 +204,15 @@ def _columns(header: list[str], req: TrialBalanceRequest) -> dict[str, int]:
                 raise ToolError(f"Column '{name}' not found; columns: {', '.join(header)}")
             found[role] = header.index(name)
     norm = [_norm(h) for h in header]
+    sides = [any(h in NAMES[side] for h in norm) for side in ("debit", "credit")]
+    if (
+        "balance" in found
+        and all(sides)
+        and norm[found["balance"]] in NAMES["debit"] | NAMES["credit"]
+    ):
+        # The balance column named is the debit or the credit column: with both there, the
+        # balance is debit - credit (one of them alone would drop a side).
+        del found["balance"]
     for role in NAMES:
         if role not in found:
             hits = [i for i, h in enumerate(norm) if h in NAMES[role] and i not in found.values()]
@@ -828,7 +837,14 @@ def verify_review(params: ReviewVerifyInput) -> Verification:
 
 # --------------------------------------------------------------------------- capital check
 
-Money = Annotated[float, Field(ge=0, le=1e13)]
+
+def _positive(value: object) -> object:
+    # Equity accounts have credit balances: a trial balance shows capital as -100000.
+    return abs(value) if isinstance(value, int | float) and not isinstance(value, bool) else value
+
+
+# An amount of the balance sheet, read without its sign.
+Money = Annotated[float, BeforeValidator(_positive), Field(le=1e13)]
 
 
 class CapitalCheckRequest(BaseModel):
@@ -838,7 +854,7 @@ class CapitalCheckRequest(BaseModel):
     legal_form: Literal["ag", "gmbh", "cooperative"] = Field(
         default="ag", description="ag (SA/AG/SA), gmbh (Sàrl/GmbH/Sagl) or cooperative."
     )
-    share_capital: Annotated[float, Field(gt=0, le=1e13)] = Field(
+    share_capital: Money = Field(
         description="Share capital (capital-actions, Aktienkapital, Stammkapital, capitale)."
     )
     statutory_capital_reserve: Money = Field(
@@ -852,6 +868,12 @@ class CapitalCheckRequest(BaseModel):
     liabilities: Money = Field(
         description="Debts (fonds étrangers, Fremdkapital, capitale di terzi), provisions included."
     )
+
+    @model_validator(mode="after")
+    def _capital(self) -> CapitalCheckRequest:
+        if self.share_capital <= 0:
+            raise ValueError("give the share capital")
+        return self
 
 
 class CapitalCheckResult(Capital):

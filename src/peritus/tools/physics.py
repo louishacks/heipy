@@ -208,6 +208,17 @@ class Quantity(BaseModel):
     value: float = Field(description="The number as stated.")
     unit: str | None = Field(default=None, max_length=20, description="Unit as stated, e.g. km/h.")
 
+    @model_validator(mode="after")
+    def _hours_and_minutes(self) -> Quantity:
+        # "1 h 30" read as value 1, unit "h 30 min": 1.5 h.
+        m = _H_MIN.fullmatch((self.unit or "").strip())
+        if m is not None:
+            self.value, self.unit = self.value + int(m[1]) / 60, "h"
+        return self
+
+
+_H_MIN = re.compile(r"h\s*([0-5]?\d)\s*(?:min)?", re.I)
+
 
 class PhysicsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -228,15 +239,21 @@ class PhysicsInput(BaseModel):
         """Another usual letter ("V" for the voltage U) or the quantity's name ("voltage")
         becomes the formula's letter."""
         f = FORMULAS[self.formula]
+        if not all(_letter(f, k) in f.variables for k in self.known):
+            # Letters of another formula ("P" and "U" given to Ohm's law for a current): the
+            # one formula that has every letter given and asked is used instead.
+            wanted = [*self.known, *([self.unknown] if self.unknown else [])]
+            fits = [
+                fid
+                for fid, g in FORMULAS.items()
+                if all(_letter(g, k) in g.variables for k in wanted)
+                and len(g.variables) == len(set(_letter(g, k) for k in self.known)) + 1
+            ]
+            if len(fits) == 1:
+                self.formula, f = fits[0], FORMULAS[fits[0]]  # type: ignore[assignment]
 
         def letter(name: str) -> str:
-            if name in f.variables:
-                return name
-            alias = LETTER_ALIASES.get(name)
-            if alias in f.variables:
-                return alias
-            by_name = [v for v, d in f.dimensions.items() if d.lower() == name.strip().lower()]
-            return by_name[0] if len(by_name) == 1 else name
+            return _letter(f, name)
 
         renamed = {letter(k): v for k, v in self.known.items()}
         if len(renamed) == len(self.known):
@@ -244,6 +261,17 @@ class PhysicsInput(BaseModel):
         if self.unknown is not None:
             self.unknown = letter(self.unknown)
         return self
+
+
+def _letter(f: Formula, name: str) -> str:
+    """The formula's letter for `name`: itself, a usual other letter, or a quantity name."""
+    if name in f.variables:
+        return name
+    alias = LETTER_ALIASES.get(name)
+    if alias in f.variables:
+        return alias
+    by_name = [v for v, d in f.dimensions.items() if d.lower() == name.strip().lower()]
+    return by_name[0] if len(by_name) == 1 else name
 
 
 # Letters other textbooks use for the same quantity.

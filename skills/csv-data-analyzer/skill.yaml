@@ -53,3 +53,6 @@ routing:
   require: [csv, tsv, xlsx, fichier*, file*, datei*, tableau*, table*, tabelle*, tabella*,
             spreadsheet*, colonne*, column*, spalte*, colonna*, Excel, classeur*,
             Arbeitsmappe*, foglio*, data, dati, données, Daten]
+  # A trial balance is read by the accounting skills (accounts, sign conventions, classes).
+  exclude: ["trial balance", "balance des comptes", "balance de vérification",
+            "balance comptable", Saldenliste, Saldoliste, Probebilanz, "bilancio di verifica"]
