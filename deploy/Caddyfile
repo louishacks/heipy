@@ -1,5 +1,8 @@
 # TLS certificates from Let's Encrypt, renewed by Caddy. HTTP is redirected to HTTPS.
 # No access log: Caddy writes none unless a `log` directive asks for it.
+#   HEIPY_DOMAIN          the site: heipy.ch (production) or staging.heipy.ch
+#   HEIPY_REDIRECT_HOSTS  other names sent to it with a 301, e.g. www.heipy.ch
+#                         (compose sets a plain-HTTP placeholder when there are none)
 {
 	email {$ACME_EMAIL}
 }
@@ -9,7 +12,14 @@
 	request_body {
 		max_size 12MB
 	}
+	# Keep the staging site out of search engines.
+	@staging expression {host}.startsWith('staging.')
+	header @staging X-Robots-Tag "noindex, nofollow"
 	reverse_proxy heipy:8000 {
 		health_uri /health
 	}
+}
+
+{$HEIPY_REDIRECT_HOSTS} {
+	redir https://{$HEIPY_DOMAIN}{uri} permanent
 }
