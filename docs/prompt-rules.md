@@ -50,8 +50,9 @@ thing to the model.
 1. Only the schema's field names; never a result, an answer, a total or a verdict.
 2. Values copied from the request, nothing computed; a text field holds copied data, never
    an answer or a remark.
-3. Fields the request does not state are left out: no null, 0, empty string or guess; a
-   missing required value is left out too, and the user is asked.
+3. Every field whose value the request states is filled, in any wording or format (a date
+   written 01.03.2027 or 1er mars 2027 goes in its date field); a value the request does
+   not state is left out, never null, 0 or a default.
 4. A value goes only in the field that means the same thing (net is not gross, a closing
    date is not the start of a period).
 5. The operation is the one asked for whose required fields the request gives; of
@@ -64,14 +65,13 @@ thing to the model.
 
 ### Extraction message (`Router._extract`)
 
-After the JSON Schema, the model now also sees:
+After the JSON Schema, the model also sees the operations of a union schema, one line each
+with their fields (`* = required`), the same listing the repair message already used.
 
-- the operations of a union schema, one line each with their fields (`* = required`), the
-  same listing the repair message already used;
-- up to three of the skill's own `examples/*.json`, one per operation, introduced as replies
-  to other requests whose values are not the user's. Examples that carry a document or run
-  past 400 characters are left out (`routing.example_inputs`), and every example shown is
-  checked against the skill's input schema (`tests/test_prompt_rules.py`).
+Up to three of the skill's own `examples/*.json` were shown as well in the first version.
+Run 1 below showed Apertus copying them: the shape (a vacation request without its start
+date, like an example) and even values (the QR reference base `539007547034` of an
+example, in three tasks). They were removed.
 
 ### Repair (`shape_hint`)
 
@@ -91,6 +91,44 @@ schemas" and sent the same answer-shaped object back three times.
   `csv-data-analyzer` points to `accounting-export-summary` for the inflows and outflows of
   an export (ns-ledger-03).
 - `swiss-vat-return`: input tax named in four languages (ns-vatr-03, "imposta precedente").
+
+## Run 1 with these prompts (2026-12-09)
+
+Apertus 70B, Heipy mode, commit 2dd7147 (examples still shown, rule 3 in its first
+wording), CHF 1.31 by task (the spending ledger counted CHF 1.71). MCP data mode `cache`;
+11 `swiss-demographics` tasks failed because the BFS API did not answer within 25 s.
+
+| Set | Correct | Silent errors |
+|---|---:|---:|
+| New skills (114) | 101 | 3 |
+| Accounting v1 (49) | 44 | 2 |
+| v2 dev (98) | 87 | 5 |
+| v2 held-out (293) | 250 | 24 |
+
+- 7 of the 12 tasks Apertus still missed after the new-skills fixes now pass (IBAN twice,
+  Poisson "none", the extra `answer`, two closing entries, the delcredere).
+- Regression: silent errors on v2 tasks that passed before. Rule 3 ("leave out every field
+  the request does not state") and the examples led Apertus to leave out stated dates
+  (vacation days from a start date: 20 days instead of the pro rata, six tasks), to copy an
+  example's QR reference base, and to fill `notice_months: 3` from the digits of
+  "01.03.2019". Python then answered with its defaults, without asking.
+
+Fixes, checked offline on Apertus's own extractions from this run and on the hand-written
+extractions of all 462 value tasks of the four sets (`benchmarks/newskills/replay_routing.py`):
+
+- examples removed; rule 3 reworded to "fill every field the request states";
+- `routing.unused_days`: a day the request names that no date input holds counts as a value
+  left unused (the model is asked again, then the user); a due date and the next day count
+  as the same day;
+- "1° luglio 2027" read as a date;
+- the day and month of a written date no longer ground a number (`notice_months: 3` from
+  "01.03.2019").
+
+Of the run's silent errors replayed, the six vacation tasks, the working-day count and the
+two notice periods are now stopped; the hand-written extractions are all still accepted
+(no new refusal), and invented numbers are still refused (`tests/test_routing_checks.py`).
+The VAT category errors (normal rate for food), the cash plan (`every_months: 12` for a
+quarterly payment) and the depreciation left without its `years` are not caught.
 
 ## What is measured
 

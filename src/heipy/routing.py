@@ -34,6 +34,7 @@ import json
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -73,10 +74,10 @@ EXTRACT_SYSTEM = (
     "verdict (such as valid: true) or any field the schema does not list.\n"
     "2. Copy values from the request. Do not compute anything. A text field holds data "
     "copied from the request, never your answer, a summary or a remark.\n"
-    "3. Leave out every field the request does not state. Do not write null, 0, an empty "
-    "string or a guess for it: no date, year, canton, rate, period or amount the user did "
-    "not give. Leave out a required field too if the request does not give it; the user "
-    "will be asked.\n"
+    "3. Fill every field whose value the request states, in any wording or format: a "
+    "date written 01.03.2027 or 1er mars 2027 goes in its date field as 2027-03-01, a "
+    "start date, an age, a number of days or years. Never invent a value the request does "
+    "not state, and do not write null, 0 or a default in its place: leave that field out.\n"
     "4. Put a value only in the field that means the same thing: a net amount is not a "
     "gross amount, a VAT amount is not a price, a closing date is not the start of a "
     "period.\n"
@@ -720,12 +721,20 @@ def ungrounded_values(
     """Paths of numeric inputs that appear neither in the query (also as a percentage),
     nor among the values the normalizer reads in it ("1,5 Mio" -> 1500000, "2020-2024" ->
     2020 and 2024), nor as a frequency stated in words ("monthly" -> 12)."""
-    present = numbers_in(query)
+    mentions = normalize.find(query, today)
+    # The parts of a written date ("01.03.2019") are not values: a model filled
+    # notice_months 3 and probation_months 1 from it (Apertus 70B, v2-emp-01).
+    blanked = query
+    for m in mentions:
+        if m.kind == "date":
+            blanked = blanked[: m.start] + " " * (m.end - m.start) + blanked[m.end :]
+    present = numbers_in(blanked)
     candidates = (
         present
         + [n / 100 for n in present if abs(n) <= 100]  # "5" as 0.05, not 6200 as 62
         + implied_numbers(query)
-        + normalize.grounding_values(normalize.find(query, today))
+        + normalize.grounding_values([m for m in mentions if m.kind != "date"])
+        + [float(m.date.year) for m in mentions if m.kind == "date" and m.date is not None]
     )
     missing: list[str] = []
 
@@ -941,6 +950,42 @@ def format_spans(query: str) -> list[tuple[int, int]]:
     return spans
 
 
+Unused = float | str  # a number left unused, or a day (ISO) no date input holds
+
+
+def show_unused(values: Sequence[Unused]) -> str:
+    return ", ".join(v if isinstance(v, str) else f"{v:g}" for v in values)
+
+
+def unused_days(skill: Skill, inputs: Any, query: str, today: dt.date) -> list[str]:
+    """Days the request names that no input holds, when the operation has a date input.
+
+    `unused_numbers` counts a date as used when its year is: right for a year input, but
+    a model that keeps "year": 2027 and leaves out "start": "2027-03-01" (vacation days
+    for part of a year, measured on Apertus 70B) then gets a full-year answer in silence.
+    """
+    if not isinstance(inputs, dict) or not repair.date_fields(skill.input_schema, inputs):
+        return []
+    held: set[dt.date] = set()
+    for v in _strings_of(inputs):
+        try:
+            held.add(dt.date.fromisoformat(v[:10]))
+        except ValueError:
+            continue
+    formats = format_spans(query)
+    out: list[str] = []
+    for m in normalize.find(query, today):
+        if m.kind != "date" or m.date is None or m.relative:
+            continue
+        if any(a <= m.start < b for a, b in formats):
+            continue
+        near = {m.date + dt.timedelta(days=d) for d in (-1, 0, 1)}  # due on 24 -> from 25
+        day = m.date.isoformat()
+        if day not in out and not near & held:
+            out.append(day)
+    return out
+
+
 def unused_numbers(
     inputs: Any,
     query: str,
@@ -1070,59 +1115,12 @@ def _with_pasted(inputs: dict[str, Any] | None, pasted: dict[str, str]) -> dict[
     return out
 
 
-EXAMPLE_MAX_CHARS = 400
-EXAMPLES_SHOWN = 3
-
-
-def example_inputs(skill: Skill, schema: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """Up to three of the skill's own example inputs (`examples/*.json`), one per operation,
-    that fit the schema the model is asked to fill. Examples that carry a document (pasted
-    rows, a file's text) or run past a few lines are left out: Python fills document inputs
-    itself, and a copied example document would only be read as the user's data."""
-    folder = skill.path / "examples"
-    if not folder.is_dir():
-        return []
-    ops = repair.operations_of(schema or skill.input_schema)
-    seen: set[str] = set()
-    out: list[dict[str, Any]] = []
-    for file in sorted(folder.glob("*.json")):
-        try:
-            data = json.loads(file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(data, dict):
-            continue
-        shown = data
-        op = str(shown.get("operation", ""))
-        if ops and op not in ops:
-            continue
-        if any(field in shown for field in skill.spec.documents.values()):
-            continue
-        if op in seen or len(json.dumps(shown, ensure_ascii=False)) > EXAMPLE_MAX_CHARS:
-            continue
-        seen.add(op)
-        out.append(shown)
-        if len(out) == EXAMPLES_SHOWN:
-            break
-    return out
-
-
-def _shape_notes(skill: Skill, schema: dict[str, Any] | None) -> str:
-    """A readable list of the operations and a few valid replies to other requests. Apertus
-    put outputs (`valid`, `result`, `answer`) in place of inputs and mixed the fields of two
-    operations when it saw only the JSON Schema of a union."""
-    out = ""
+def _shape_notes(schema: dict[str, Any] | None) -> str:
+    """A readable list of the operations of a union schema. Apertus mixed the fields of
+    two operations when it saw only the JSON Schema. (Example replies were tried too and
+    removed: Apertus copied their shape and values, such as a QR reference base.)"""
     listing = repair.operations_listing(schema)
-    if listing:
-        out += f"\n\nOperations and their fields (* = required):\n{listing}"
-    examples = example_inputs(skill, schema)
-    if examples:
-        out += (
-            "\n\nValid replies to other requests, to show the shape only (their values are "
-            "not the user's; use none of them):\n"
-            + "\n".join(json.dumps(e, ensure_ascii=False) for e in examples)
-        )
-    return out
+    return f"\n\nOperations and their fields (* = required):\n{listing}" if listing else ""
 
 
 class Router:
@@ -1200,7 +1198,7 @@ class Router:
             )
             return decision
         if unused:
-            shown = ", ".join(f"{n:g}" for n in unused)
+            shown = show_unused(unused)
             decision.status, decision.inputs = "needs_clarification", inputs
             decision.clarification = (
                 f"Your request mentions {shown}, which '{skill.name}' would not use. "
@@ -1212,7 +1210,7 @@ class Router:
 
     async def _extract_checked(
         self, decision: RouteDecision, query: str, skill: Skill
-    ) -> tuple[dict[str, Any] | None, list[str], list[float]]:
+    ) -> tuple[dict[str, Any] | None, list[str], list[Unused]]:
         """Inputs for `skill` with values not found and values left unused, after one
         guided re-extraction and one with another operation. None when no valid inputs."""
         shown, pasted = pasted_inputs(query, skill)
@@ -1326,7 +1324,7 @@ class Router:
 
     def _check(
         self, decision: RouteDecision, query: str, skill: Skill, inputs: dict[str, Any]
-    ) -> tuple[list[str], list[float]]:
+    ) -> tuple[list[str], list[Unused]]:
         """Values not found in the request, and values of the request left unused."""
         clock = Stopwatch()
         defaults = _defaults(skill.input_schema or {})
@@ -1348,18 +1346,20 @@ class Router:
             **{f"fixed{n}": v for n, v in enumerate(skill.spec.routing.fixed)},
             **defaults,
         }
-        unused = unused_numbers(inputs, query, self.today, assumed) if self.check_unused else []
+        unused: list[Unused] = []
+        if self.check_unused:
+            unused += unused_numbers(inputs, query, self.today, assumed)
         if unused and pasted_inputs(query, skill)[1]:
             # "Saldenliste 2026", "balance 2026 de Muster AG": the year labels the data.
             years = {float(y) for y in _YEAR.findall(prose(query))}
             unused = [n for n in unused if n not in years]
+        if self.check_unused and not pasted_inputs(query, skill)[1]:
+            unused += unused_days(skill, inputs, query, self.today)
         problems = []
         if missing:
             problems.append(f"values not found in the request: {', '.join(missing)}")
         if unused:
-            problems.append(
-                f"values of the request left unused: {', '.join(f'{n:g}' for n in unused)}"
-            )
+            problems.append(f"values of the request left unused: {show_unused(unused)}")
         decision.steps.append(
             StepTrace(
                 id="route_ground",
@@ -1471,7 +1471,7 @@ class Router:
         query: str,
         skill: Skill,
         previous: dict[str, Any] | None = None,
-        unused: list[float] | None = None,
+        unused: list[Unused] | None = None,
         missing: list[str] | None = None,
         schema: dict[str, Any] | None = None,
     ) -> tuple[dict[str, Any], Usage, int, list[str]]:
@@ -1482,7 +1482,7 @@ class Router:
                 role="user",
                 content=f"Skill: {skill.name}: {skill.description}\n\n"
                 f"Input JSON Schema:\n{compact_schema(schema)}"
-                + _shape_notes(skill, schema)
+                + _shape_notes(schema)
                 + f"\n\n<request>\n{query}\n</request>"
                 + self._hints(query, skill),
             ),
@@ -1495,7 +1495,7 @@ class Router:
                     "value the user did not give, not even 0."
                 )
             if unused:
-                shown = ", ".join(f"{n:g}" for n in unused)
+                shown = show_unused(unused)
                 issues.append(f"The request also states {shown}, which none of these values use.")
             listing = repair.operations_listing(schema)
             if listing:
