@@ -373,7 +373,7 @@ def test_community_skill_page_has_badge_and_warning(tmp_path: Path, lang: str) -
     html = c.get(f"/{lang}/skills/ahv-employee-share").text
     assert "badge trust-community" in html and "trust-notice" in html
     assert "louishacks" in html and "2027-06-30" in html
-    index = c.get(f"/{lang}/").text
+    index = c.get(f"/{lang}/skills/").text
     assert "badge trust-community" in index and f'href="/{lang}/create"' in index
 
 

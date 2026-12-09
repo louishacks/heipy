@@ -10,7 +10,9 @@ skill's `translations.yaml`), the journeys file and the interface strings of the
 
 | URL | Page |
 |---|---|
-| `/{lang}/` | every skill by category, and the journeys |
+| `/{lang}/` | home page: slogan and question box, examples, how it works with the benchmark headline, skill families, mission and vision, six commitments, audiences, how to join (`landing.py`) |
+| `/{lang}/skills/` | every skill by audience and category, the journeys and the letters |
+| `/{lang}/manifesto`, `/business`, `/research`, `/developers`, `/support`, `/roadmap`, `/faq` | pages about the project (`landing.py`); business, research and support carry the contact form |
 | `/{lang}/skills/{name}` | one skill: title, description, the calculator, what you need, how it is computed, journeys, related skills |
 | `/{lang}/journeys/{id}` | one journey and its steps |
 | `/{lang}/benchmarks` | benchmark results by task set, model and mode (see [benchmarks.md](benchmarks.md#the-benchmark-page)) |
@@ -22,6 +24,24 @@ links to its three translations (`x-default`: English), Open Graph tags and JSON
 (`WebApplication`, `HowTo` for journeys, `WebSite` for the index). The calculator itself is the
 Playground's: `app.js` sees `<div id="app" data-skill=...>` and mounts the skill's form and result
 there (no second form renderer). Share links made on a skill page point to that page.
+
+The only figure on the home page, Apertus with and without Heipy, is read from the committed
+benchmark summaries (`landing.bench_line`); with no committed run the line is left out.
+
+### Contact form
+
+`POST /{lang}/contact` checks the fields (`heipy.contact`: topic, name, e-mail, optional
+organisation, message of 10 to 5,000 characters, no line break in single-line fields) and
+forwards the message by e-mail. Nothing is stored. A hidden field catches simple bots: when it is
+filled the page answers as if sent and sends nothing. The form is shown only when the deployment
+sets the variables below; otherwise the pages say the form is not open yet and the route is 404.
+
+| Variable | Meaning |
+|---|---|
+| `HEIPY_CONTACT_TO` | address that receives the messages |
+| `HEIPY_SMTP_HOST`, `HEIPY_SMTP_PORT` | SMTP server; port 465 uses implicit TLS, any other port STARTTLS (default 465) |
+| `HEIPY_SMTP_USER`, `HEIPY_SMTP_PASSWORD` | SMTP login (a secret: environment file on the server only) |
+| `HEIPY_SMTP_FROM` | sender address (default: the user, else the recipient) |
 
 Set `HEIPY_PUBLIC_URL` (e.g. `https://heipy.example`) so canonical links and the sitemap
 use the public address; without it they use the address of the request.

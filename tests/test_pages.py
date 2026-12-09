@@ -90,20 +90,20 @@ def test_unknown_pages_are_404() -> None:
     assert C.get("/fr").headers["location"] == "/fr/"
 
 
-def test_index_lists_every_skill_and_journey() -> None:
-    html = C.get("/it/").text
+def test_catalog_lists_every_skill_and_journey() -> None:
+    assert C.get("/it/skills").headers["location"] == "/it/skills/"
+    html = C.get("/it/skills/").text
     for name in NAMES:
         assert f'href="/it/skills/{name}"' in html, name
     for j in journeys.default():
         assert f'href="/it/journeys/{j.id}"' in html
-    assert ld(html)["@type"] == "WebSite"
+    assert ld(html)["@type"] == "CollectionPage"
+    # Skill pages lead back to the catalogue.
+    assert 'class="crumbs"><a href="/it/skills/"' in C.get("/it/skills/swiss-vat").text
 
 
-def test_index_is_the_home_page() -> None:
-    html = C.get("/fr/").text
-    # The question box sends to the Playground, which asks it in the page's language.
-    assert '<form class="ask" action="/" method="get">' in html
-    assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
+def test_catalog_groups_skills_by_audience() -> None:
+    html = C.get("/fr/skills/").text
     # Journeys first, then calculators by audience, then the letters.
     order = [html.index(x) for x in ('id="journeys-title"', 'id="aud-people"', 'id="aud-business"',
                                       'id="aud-sciences"', 'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
@@ -191,8 +191,9 @@ def test_sitemap_and_robots() -> None:
     root = ET.fromstring(res.text)
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = root.findall("s:url", ns)
-    # index, creator, benchmarks
-    assert len(urls) == len(LANGS) * (3 + len(journeys.default()) + len(NAMES))
+    # home, catalogue, creator, benchmarks, pages about the project
+    fixed = 4 + len(pages.INFO_PAGES)
+    assert len(urls) == len(LANGS) * (fixed + len(journeys.default()) + len(NAMES))
     first = urls[0]
     assert first.find("s:loc", ns).text == "https://heipy.example/fr/"  # type: ignore[union-attr]
     assert len(first.findall("x:link", ns)) == len(LANGS)
