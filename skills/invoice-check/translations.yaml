@@ -14,6 +14,7 @@ fr:
     items_include_vat: Lignes TVA comprise
     uid: {label: Numéro IDE / TVA, description: "Par exemple CHE-123.456.789 TVA."}
     iban: IBAN
+    qr_payload: {label: Code QR suisse, description: "Contenu du Swiss QR Code de la section paiement, lu dans le PDF."}
 de:
   title: Stimmt diese Rechnung?
   description: Prüft eine aus einem PDF gelesene Rechnung - am Rechnungsdatum geltende MWST-Sätze, MWST-Beträge, Positionen und Zwischentotal, Total inkl. MWST, UID/MWST-Nummer des Lieferanten und IBAN.
@@ -30,6 +31,7 @@ de:
     items_include_vat: Positionen inkl. MWST
     uid: {label: UID / MWST-Nummer, description: "Zum Beispiel CHE-123.456.789 MWST."}
     iban: IBAN
+    qr_payload: {label: Swiss QR Code, description: "Inhalt des Swiss QR Codes im Zahlteil, aus dem PDF gelesen."}
 it:
   title: Questa fattura è corretta?
   description: Verifica una fattura letta da un PDF - aliquote IVA in vigore alla sua data, importi IVA, righe e subtotale, totale IVA inclusa, numero IDI/IVA del fornitore e IBAN.
@@ -46,3 +48,4 @@ it:
     items_include_vat: Righe IVA inclusa
     uid: {label: Numero IDI / IVA, description: "Per esempio CHE-123.456.789 IVA."}
     iban: IBAN
+    qr_payload: {label: Codice QR svizzero, description: "Contenuto dello Swiss QR Code della sezione pagamento, letto dal PDF."}
