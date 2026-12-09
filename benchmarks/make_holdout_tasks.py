@@ -4,7 +4,7 @@ format instructions) and frozen in their own commit before that code.
 
 They cover the skills that work without live data (finance, VAT, payroll, QR-bill,
 statistics, calculator) plus questions that should be declined. Expected values never
-come from Peritus code: closed-form formulas, plain arithmetic on the official rules (the
+come from Heipy code: closed-form formulas, plain arithmetic on the official rules (the
 same legal values as benchmarks/make_accounting_tasks.py) and a separate implementation of
 the check digits.
 

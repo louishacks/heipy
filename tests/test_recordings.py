@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.tools import ToolRegistry, data, finance, prices, stats, swiss
-from peritus.tools.gateway import DataGateway
+from heipy import Runtime, SkillRegistry
+from heipy.tools import ToolRegistry, data, finance, prices, stats, swiss
+from heipy.tools.gateway import DataGateway
 
 ROOT = Path(__file__).resolve().parents[1]
 

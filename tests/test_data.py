@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import default_registry
-from peritus.tools.data import CsvProfile, ProfileInput, csv_profile
-from peritus.tools.tables import AnalyzeInput, TableResult
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import default_registry
+from heipy.tools.data import CsvProfile, ProfileInput, csv_profile
+from heipy.tools.tables import AnalyzeInput, TableResult
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "csv-data-analyzer"
@@ -38,7 +38,7 @@ def test_swiss_format() -> None:
 
 
 def test_file_profile_with_warnings(monkeypatch) -> None:
-    monkeypatch.setenv("PERITUS_DATA_DIR", str(DATA))
+    monkeypatch.setenv("HEIPY_DATA_DIR", str(DATA))
     p = profile(path="sales.csv")
     assert p.rows == 5 and p.delimiter == ","
     assert col(p, "date").type == "date"
@@ -59,7 +59,7 @@ def test_file_profile_with_warnings(monkeypatch) -> None:
     ],
 )
 def test_file_access_is_restricted(monkeypatch, path: str, message: str) -> None:
-    monkeypatch.setenv("PERITUS_DATA_DIR", str(DATA))
+    monkeypatch.setenv("HEIPY_DATA_DIR", str(DATA))
     with pytest.raises(ToolError, match=message):
         profile(path=path)
 

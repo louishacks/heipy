@@ -1,11 +1,11 @@
 [project]
-name = "peritus"
+name = "heipy"
 version = "0.1.0.dev0"
 description = "The Capability Layer for Swiss AI: skills, deterministic tools and reproducible workflows for open models such as Apertus."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-authors = [{ name = "Peritus contributors" }]
+authors = [{ name = "Heipy contributors" }]
 dependencies = [
     "pydantic>=2.7,<3",
     "pyyaml>=6.0,<7",
@@ -19,14 +19,14 @@ dependencies = [
     "iso3166>=2.1",
     "holidays>=0.110",
     "fpdf2>=2.8",
-    "cryptography>=44",  # encryption at rest of run traces (peritus.encryption)
-    "sympy>=1.14,<2",  # symbolic maths (peritus.tools.symbolic); never given raw text
+    "cryptography>=44",  # encryption at rest of run traces (heipy.encryption)
+    "sympy>=1.14,<2",  # symbolic maths (heipy.tools.symbolic); never given raw text
     "pint>=0.24,<1",
     "schwifty>=2025.1",
 ]
 
 [project.scripts]
-peritus = "peritus.cli:app"
+heipy = "heipy.cli:app"
 
 [project.optional-dependencies]
 swissdata = [
@@ -38,10 +38,10 @@ anthropic = [
     "anthropic>=2.17,<3",
 ]
 documents = [
-    "pdfplumber>=0.11,<0.12",  # PDF text and tables, read in a worker (peritus.readers)
+    "pdfplumber>=0.11,<0.12",  # PDF text and tables, read in a worker (heipy.readers)
 ]
 redis = [
-    "redis>=5.0,<9",  # shared API rate limits across workers (PERITUS_API_RATE_LIMIT_REDIS_URL)
+    "redis>=5.0,<9",  # shared API rate limits across workers (HEIPY_API_RATE_LIMIT_REDIS_URL)
 ]
 api = [
     "fastapi>=0.165,<1",
@@ -49,8 +49,8 @@ api = [
     "uvicorn>=0.30",
 ]
 tables = [
-    "duckdb>=2.0,<3",  # questions about tables, in a worker (peritus.tools.tables)
-    "openpyxl>=3.1,<4",  # Excel sheets, read in a worker (peritus.readers)
+    "duckdb>=2.0,<3",  # questions about tables, in a worker (heipy.tools.tables)
+    "openpyxl>=3.1,<4",  # Excel sheets, read in a worker (heipy.readers)
 ]
 
 [dependency-groups]
@@ -79,7 +79,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/peritus"]
+packages = ["src/heipy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -88,7 +88,7 @@ asyncio_mode = "auto"
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src/peritus"]
+files = ["src/heipy"]
 
 [[tool.mypy.overrides]]
 module = ["qrbill", "qrbill.*", "numpy_financial", "pypdf", "sympy", "sympy.*", "mpmath", "mpmath.*", "openpyxl", "openpyxl.*", "pdfplumber", "pdfplumber.*"]

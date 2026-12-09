@@ -2,7 +2,7 @@
 skills (working days, notice periods, holidays, mortgage, LAMal deductible, pillar 3a, car).
 
 Written on 2026-12-07, before the code of these skills and before any live run. Expected
-values never come from Peritus code or its libraries: public holidays are typed here from
+values never come from Heipy code or its libraries: public holidays are typed here from
 the cantonal lists, the other rules from the legal texts or the stated bank practice:
 
 - CO art. 335b (7 days in the probation period), 335c (1 / 2 / 3 months to the end of a

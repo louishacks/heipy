@@ -4,9 +4,9 @@ name: Deploy
 # Public Cloud instance). Nothing runs until the repository variables DEPLOY_STAGING and
 # DEPLOY_PRODUCTION are set to "true" (Settings > Secrets and variables > Actions >
 # Variables). Each environment (Settings > Environments: staging, production) holds:
-#   variables  DEPLOY_HOST, PERITUS_DOMAIN, ACME_EMAIL
+#   variables  DEPLOY_HOST, HEIPY_DOMAIN, ACME_EMAIL
 #   secrets    DEPLOY_SSH_KEY (private deploy key), DEPLOY_KNOWN_HOSTS (ssh-keyscan line),
-#              PERITUS_ENV (the whole peritus.env file: model key, API keys, operator)
+#              HEIPY_ENV (the whole heipy.env file: model key, API keys, operator)
 # Add yourself as a required reviewer on "production" to approve each release.
 # See docs/deploy-infomaniak.md.
 
@@ -32,12 +32,12 @@ jobs:
       - uses: actions/checkout@v4
       - id: tag
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-      - run: docker build -t "peritus:${{ steps.tag.outputs.tag }}" .
-      - run: docker save "peritus:${{ steps.tag.outputs.tag }}" | gzip -1 > peritus-image.tar.gz
+      - run: docker build -t "heipy:${{ steps.tag.outputs.tag }}" .
+      - run: docker save "heipy:${{ steps.tag.outputs.tag }}" | gzip -1 > heipy-image.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: peritus-image
-          path: peritus-image.tar.gz
+          name: heipy-image
+          path: heipy-image.tar.gz
           retention-days: 3
 
   staging:
@@ -46,20 +46,20 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: staging
-      url: https://${{ vars.PERITUS_DOMAIN }}
+      url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: peritus-image
+          name: heipy-image
       - name: Release
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          PERITUS_DOMAIN: ${{ vars.PERITUS_DOMAIN }}
+          HEIPY_DOMAIN: ${{ vars.HEIPY_DOMAIN }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          PERITUS_ENV: ${{ secrets.PERITUS_ENV }}
+          HEIPY_ENV: ${{ secrets.HEIPY_ENV }}
           TAG: ${{ needs.build.outputs.tag }}
         run: bash deploy/ship.sh
 
@@ -71,19 +71,19 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://${{ vars.PERITUS_DOMAIN }}
+      url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: peritus-image
+          name: heipy-image
       - name: Release
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          PERITUS_DOMAIN: ${{ vars.PERITUS_DOMAIN }}
+          HEIPY_DOMAIN: ${{ vars.HEIPY_DOMAIN }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          PERITUS_ENV: ${{ secrets.PERITUS_ENV }}
+          HEIPY_ENV: ${{ secrets.HEIPY_ENV }}
           TAG: ${{ needs.build.outputs.tag }}
         run: bash deploy/ship.sh

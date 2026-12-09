@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import company, default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import company, default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 

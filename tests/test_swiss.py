@@ -14,11 +14,11 @@ import pytest
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import ToolRegistry, data, finance, stats, swiss
-from peritus.tools.gateway import SERVERS, DataGateway
-from peritus.tools.stats import SeriesInput, series_change
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import ToolRegistry, data, finance, stats, swiss
+from heipy.tools.gateway import SERVERS, DataGateway
+from heipy.tools.stats import SeriesInput, series_change
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "swiss-demographics"
@@ -261,7 +261,7 @@ async def test_exchange_rate_change(tmp_path: Path) -> None:
 
 
 def test_annual_average_change_needs_complete_years() -> None:
-    from peritus.tools.stats import AnnualAggregateInput, annual_aggregate
+    from heipy.tools.stats import AnnualAggregateInput, annual_aggregate
 
     obs = [{"period": f"2024-{m:02d}", "value": 100} for m in range(1, 12)]
     obs += [{"period": "2025-01", "value": 101}]

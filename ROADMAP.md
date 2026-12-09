@@ -1,6 +1,6 @@
 # Roadmap
 
-Peritus is a free, open-source toolkit: the model understands, deterministic and sourced Python
+Heipy is a free, open-source toolkit: the model understands, deterministic and sourced Python
 skills compute. It grows by adding skills and the shared primitives they need. Detailed history
 of each phase is in the git log and in the linked docs.
 
@@ -21,7 +21,7 @@ of each phase is in the git log and in the linked docs.
   letters `balance-confirmation` (reply goes to the auditor) and `limited-audit-report`
   (draft, CO 729b).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
-  correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
+  correct with Heipy (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
   for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
   were measured offline only. Next: a new held-out set written before any result; the goal is a
@@ -43,7 +43,7 @@ of each phase is in the git log and in the linked docs.
   (calendar deadlines, commune in figures). Done 2026-12-08: `unit-converter` (Pint) and
   `iban-check` (schwifty, SIX bank master).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
-  (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
+  (pro rata, day counts), `heipy new` and `heipy test` for skill authors; move finance,
   statistics and payments onto the verification kit.
 - Playground: CSV column mapping by the person, browser tests in CI, a second upload for the
   file comparison.
@@ -56,7 +56,7 @@ of each phase is in the git log and in the linked docs.
 ## Done
 
 - **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
-  Docker image, Compose stack (Caddy TLS, Peritus, Redis on a unix socket, no ports but 80/443,
+  Docker image, Compose stack (Caddy TLS, Heipy, Redis on a unix socket, no ports but 80/443,
   read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script
   (automatic security updates, SSH by key, fail2ban, restic backups encrypted before upload),
   and a GitHub Actions release to staging then production with approval. Infrastructure not
@@ -73,7 +73,7 @@ of each phase is in the git log and in the linked docs.
 - **Routing after benchmark v2, round 2** ([docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md#round-2-routing-scope-and-data-cache)):
   the model picks among 5 skills chosen by a weighted word shortlist (reference skill
   shortlisted for all 653 benchmark requests, 7 missed before with 12 candidates); subjects
-  no skill covers are declined before any model call; `PERITUS_MCP_MODE=cache` for data.
+  no skill covers are declined before any model call; `HEIPY_MCP_MODE=cache` for data.
 
 - **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
@@ -115,23 +115,23 @@ of each phase is in the git log and in the linked docs.
   computed and generated values with sources, redacted traces, model adapter, CLI, CI.
 - **Phase 2, first skill end to end**: `financial-calculator` with independent recomputation.
 - **Phase 3, models**: OpenAI-compatible adapter (Infomaniak preset for Apertus), Anthropic
-  adapter, budget ledger, `peritus probe`, automatic routing with grounding and clarification
+  adapter, budget ledger, `heipy probe`, automatic routing with grounding and clarification
   ([docs/models.md](docs/models.md)).
 - **Phase 4, Swiss data**: pinned `swiss-statistics-mcp` and `swiss-snb-mcp` with recorded replies,
   SNB data portal for GDP and unemployment ([docs/swiss-data.md](docs/swiss-data.md)).
-- **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
+- **Phase 5, benchmark engine**: `heipy bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
 - **Skills**: 41 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
-- **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
+- **Swiss territory reference** (`heipy.territory`): 26 cantons, 2,110 communes with BFS
   numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS
   commune register and swisstopo (2026-12-08); the `territory` key of `skill.yaml` fills canton
   inputs from names, towns and postal codes and translates canton choices; skill
   `swiss-commune-lookup` ([docs/territory.md](docs/territory.md)).
 - **Swiss law**: CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot, with
   citations checked in generated text ([docs/swiss-law.md](docs/swiss-law.md)).
-- **Primitives**: dated rule tables (`peritus.rules`), verification kit (`peritus.verify`),
+- **Primitives**: dated rule tables (`heipy.rules`), verification kit (`heipy.verify`),
   normalisation of numbers, dates and periods in four languages, grounding of every figure in
   generated text, placeholder answers, units on tool outputs, routing repairs and lexicons.
 - **Phase 6, Playground and library API**: skill cards and forms generated from schemas, pre-fill
@@ -168,7 +168,7 @@ of each phase is in the git log and in the linked docs.
   categories physics, chemistry and biology for community skills.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
-  templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
+  templates (`heipy.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
   the English text.
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).

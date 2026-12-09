@@ -10,20 +10,20 @@ All optional, read from the environment or `.env` (see `.env.example`).
 
 | Variable | Default | Effect |
 |---|---|---|
-| `PERITUS_API_KEYS` | empty (no auth) | Comma-separated keys, 24 characters or more. When set, every route except `/`, `/static/*`, `/health`, `/privacy`, the server-rendered pages (`/{lang}/*`, `/embed/*`, `/sitemap.xml`, `/robots.txt`) and the API docs needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
-| `PERITUS_API_RATE_LIMIT` | 120 | Requests per minute per client on API routes. 0 disables. |
-| `PERITUS_API_MODEL_RATE_LIMIT` | 10 | Requests per minute per client on `/prefill*` (model calls). 0 disables. |
-| `PERITUS_API_RUN_RATE_LIMIT` | 30 | When a model is configured: requests per minute per client on `/skills/{name}/run` and `/share/open`, which call it for explanations. |
-| `PERITUS_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
-| `PERITUS_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
-| `PERITUS_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL must be `rediss://` (TLS) unless Redis is on this machine; it may hold a password and is never shown. |
-| `PERITUS_API_KEEP_TRACES` | off | When on, run traces (with the person's values) are written to `PERITUS_TRACES_DIR`. Leave off in production. |
-| `PERITUS_API_CORS_ORIGINS` | empty | Browser origins allowed to call the API from another origin. Not needed when the Playground is served by the API itself. |
-| `PERITUS_EMBED_ORIGINS` | empty | Sites allowed to frame `/embed/*` (the widget). See [web-pages.md](web-pages.md). |
-| `PERITUS_API_PUBLIC_RUNS` | off | With keys set, the catalogue, runs, share links and calendar files work without a key (for public pages and widgets); such runs never call the model. |
-| `PERITUS_PUBLIC_URL` | empty | Public address used in canonical links and the sitemap. |
+| `HEIPY_API_KEYS` | empty (no auth) | Comma-separated keys, 24 characters or more. When set, every route except `/`, `/static/*`, `/health`, `/privacy`, the server-rendered pages (`/{lang}/*`, `/embed/*`, `/sitemap.xml`, `/robots.txt`) and the API docs needs `Authorization: Bearer <key>` or `X-API-Key: <key>`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
+| `HEIPY_API_RATE_LIMIT` | 120 | Requests per minute per client on API routes. 0 disables. |
+| `HEIPY_API_MODEL_RATE_LIMIT` | 10 | Requests per minute per client on `/prefill*` (model calls). 0 disables. |
+| `HEIPY_API_RUN_RATE_LIMIT` | 30 | When a model is configured: requests per minute per client on `/skills/{name}/run` and `/share/open`, which call it for explanations. |
+| `HEIPY_API_PUBLIC_RATE_LIMIT` | 600 | Requests per minute per client on public routes (Playground files, health). |
+| `HEIPY_API_MAX_BODY_BYTES` | 11534336 (11 MB) | Larger requests get 413. |
+| `HEIPY_API_RATE_LIMIT_REDIS_URL` | empty (in memory) | Share rate limits between workers and instances through Redis (`uv sync --extra redis`). Fixed one-minute windows; if Redis cannot be reached, requests are let through and a `rate_limit.backend_error` event is logged. The URL must be `rediss://` (TLS) unless Redis is on this machine; it may hold a password and is never shown. |
+| `HEIPY_API_KEEP_TRACES` | off | When on, run traces (with the person's values) are written to `HEIPY_TRACES_DIR`. Leave off in production. |
+| `HEIPY_API_CORS_ORIGINS` | empty | Browser origins allowed to call the API from another origin. Not needed when the Playground is served by the API itself. |
+| `HEIPY_EMBED_ORIGINS` | empty | Sites allowed to frame `/embed/*` (the widget). See [web-pages.md](web-pages.md). |
+| `HEIPY_API_PUBLIC_RUNS` | off | With keys set, the catalogue, runs, share links and calendar files work without a key (for public pages and widgets); such runs never call the model. |
+| `HEIPY_PUBLIC_URL` | empty | Public address used in canonical links and the sitemap. |
 | `MODEL_BUDGET` | empty | Spending cap for model calls. Set it on any public deployment with a paid model. |
-| `PERITUS_OPERATOR`, `PERITUS_PRIVACY_CONTACT`, `PERITUS_HOSTING_LOCATION`, `MODEL_DATA_LOCATION` | empty | Declared by the operator and shown by `GET /privacy` (see [privacy.md](privacy.md)). |
+| `HEIPY_OPERATOR`, `HEIPY_PRIVACY_CONTACT`, `HEIPY_HOSTING_LOCATION`, `MODEL_DATA_LOCATION` | empty | Declared by the operator and shown by `GET /privacy` (see [privacy.md](privacy.md)). |
 
 A client is identified by its API key when keys are configured, otherwise by its address.
 
@@ -39,7 +39,7 @@ A client is identified by its API key when keys are configured, otherwise by its
    clients:
 
    ```sh
-   uv run --extra api --extra documents uvicorn peritus.api:app \
+   uv run --extra api --extra documents uvicorn heipy.api:app \
      --host 127.0.0.1 --port 8000 --no-access-log \
      --proxy-headers --forwarded-allow-ips=127.0.0.1
    ```
@@ -48,16 +48,16 @@ A client is identified by its API key when keys are configured, otherwise by its
    searched) and client addresses. If the reverse proxy logs requests, configure it to
    log neither query strings nor bodies, and keep its logs only as long as needed for
    operations.
-4. Run one worker, or set `PERITUS_API_RATE_LIMIT_REDIS_URL` (a Redis reachable only by
+4. Run one worker, or set `HEIPY_API_RATE_LIMIT_REDIS_URL` (a Redis reachable only by
    the API, ideally in the same Swiss host), or limit at the reverse proxy: the default
    limits count per process.
 5. Set `MODEL_BUDGET` and prices for any paid model. Choose a model provider whose
    processing location and retention match your privacy notice, and set
    `MODEL_DATA_LOCATION` accordingly.
-6. Set `PERITUS_API_KEYS` for a private deployment. For an open, free service without
+6. Set `HEIPY_API_KEYS` for a private deployment. For an open, free service without
    accounts, leave it empty and rely on the rate limits and the budget cap.
-7. Never set `PERITUS_API_KEEP_TRACES` in production; leave `PERITUS_TRACES_DIR` empty.
-   If you must keep traces, the API requires `PERITUS_TRACES_KEY` and writes them encrypted.
+7. Never set `HEIPY_API_KEEP_TRACES` in production; leave `HEIPY_TRACES_DIR` empty.
+   If you must keep traces, the API requires `HEIPY_TRACES_KEY` and writes them encrypted.
 8. Keep secrets in the host's secret store or a `.env` readable only by the service user,
    never in Git or in the frontend.
 9. Publish the privacy notice ([privacy-notice.md](privacy-notice.md)) with the operator's

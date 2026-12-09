@@ -18,16 +18,16 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ.setdefault("PERITUS_MCP_MODE", "replay")
-os.environ.setdefault("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
+os.environ.setdefault("HEIPY_MCP_MODE", "replay")
+os.environ.setdefault("HEIPY_RECORDINGS_DIR", str(ROOT / "recordings"))
 
-from peritus import Runtime, SkillRegistry  # noqa: E402
-from peritus.api import create_app  # noqa: E402
-from peritus.models import MockAdapter  # noqa: E402
-from peritus.models.base import ModelRequest  # noqa: E402
-from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM  # noqa: E402
-from peritus.security import SecuritySettings  # noqa: E402
-from peritus.tools import default_registry  # noqa: E402
+from heipy import Runtime, SkillRegistry  # noqa: E402
+from heipy.api import create_app  # noqa: E402
+from heipy.models import MockAdapter  # noqa: E402
+from heipy.models.base import ModelRequest  # noqa: E402
+from heipy.routing import EXTRACT_SYSTEM, SELECT_SYSTEM  # noqa: E402
+from heipy.security import SecuritySettings  # noqa: E402
+from heipy.tools import default_registry  # noqa: E402
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
     (ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8")

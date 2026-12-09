@@ -13,7 +13,7 @@ metadata:
 # CSV and Excel Analyzer
 
 The table is read and computed by Python; you never write a query or code. Only files
-inside the data directory (`PERITUS_DATA_DIR`, default: the working directory) with a .csv,
+inside the data directory (`HEIPY_DATA_DIR`, default: the working directory) with a .csv,
 .tsv, .txt, .xlsx or .xlsm suffix are read. An Excel sheet is read from the values Excel
 saved: formulas are not computed again and macros are never run.
 

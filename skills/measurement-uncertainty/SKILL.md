@@ -14,7 +14,7 @@ metadata:
 
 Python counts and rounds significant figures with decimal arithmetic, computes the
 statistics of repeated measurements (SciPy gives the t quantile), and propagates
-uncertainty with partial derivatives computed by SymPy from Peritus's own formula parser.
+uncertainty with partial derivatives computed by SymPy from Heipy's own formula parser.
 A second computation checks every result (exact fractions, numerical derivatives). When
 you explain a result:
 

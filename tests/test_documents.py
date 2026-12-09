@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.documents import MAX_MODEL_CHARS, deterministic_fill, locate, read_document
-from peritus.errors import InputValidationError
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.documents import MAX_MODEL_CHARS, deterministic_fill, locate, read_document
+from heipy.errors import InputValidationError
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
@@ -117,7 +117,7 @@ def test_ambiguous_number_is_kept_as_typed_and_flagged() -> None:
     fill = deterministic_fill(rt.get_skill("swiss-vat"), doc)
     assert fill is not None
     assert [r["amount"] for r in fill.values["sales"]] == [1080.0, "540,50"]
-    from peritus.prefill import doubts_of
+    from heipy.prefill import doubts_of
 
     invalid = [d for d in doubts_of(fill.form, fill.values, fill.fields) if d.kind == "invalid"]
     assert invalid and invalid[0].fields == ["sales/1/amount"]

@@ -15,7 +15,7 @@ metadata:
 Python computes the entry with exact fractions: the share of the period that belongs to the
 other financial year by days with 30-day months (30/360), the delcredere at the rates the
 person gives (they differ by canton and are never assumed), the tax provision at the
-effective rate the person gives (Peritus does not compute profit tax). An independent
+effective rate the person gives (Heipy does not compute profit tax). An independent
 recount checks the amount. When you answer:
 
 1. Lead with the result (`display`) and quote every amount exactly as given; never

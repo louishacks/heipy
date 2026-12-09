@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from peritus import Runtime, SkillRegistry
-from peritus.facts import facts, render
-from peritus.grounding import unsupported_numbers
-from peritus.models import MockAdapter
-from peritus.tools import default_registry, finance, stats, vat
-from peritus.units import units_of
+from heipy import Runtime, SkillRegistry
+from heipy.facts import facts, render
+from heipy.grounding import unsupported_numbers
+from heipy.models import MockAdapter
+from heipy.tools import default_registry, finance, stats, vat
+from heipy.units import units_of
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 

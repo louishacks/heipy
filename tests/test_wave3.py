@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, documents
-from peritus.errors import ToolError
-from peritus.tools import business, default_registry, ledger, payroll, sme
+from heipy import Runtime, SkillRegistry, documents
+from heipy.errors import ToolError
+from heipy.tools import business, default_registry, ledger, payroll, sme
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -226,7 +226,7 @@ def test_legal_forms(
 
 
 def test_legal_form_articles_exist_in_the_code_snapshot() -> None:
-    from peritus.law import article
+    from heipy.law import article
 
     req = sme.LegalFormRequest(founders=2)
     for form in sme.legal_forms(req).forms:

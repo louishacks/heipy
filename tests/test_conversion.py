@@ -1,4 +1,4 @@
-"""Unit conversion (`peritus.tools.conversion`): Pint against the catalog's exact factors."""
+"""Unit conversion (`heipy.tools.conversion`): Pint against the catalog's exact factors."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.tools.conversion import (
+from heipy.errors import ToolError
+from heipy.tools.conversion import (
     CATALOG,
     ConvertInput,
     ConvertResult,
@@ -150,8 +150,8 @@ def test_schemas_are_up_to_date() -> None:
 
 
 def test_currencies_are_not_offered_to_the_unit_converter() -> None:
-    from peritus import SkillRegistry
-    from peritus.routing import offered
+    from heipy import SkillRegistry
+    from heipy.routing import offered
 
     skill = SkillRegistry.discover(SKILL.parent).get("unit-converter")
     assert not offered("Convertis 100 euros en francs suisses", skill)

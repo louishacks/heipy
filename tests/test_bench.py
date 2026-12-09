@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from peritus import Runtime, SkillRegistry
-from peritus.bench import (
+from heipy import Runtime, SkillRegistry
+from heipy.bench import (
     BARE_SYSTEM,
     BenchConfig,
     Expected,
@@ -19,12 +19,12 @@ from peritus.bench import (
     resolve,
     run_benchmark,
 )
-from peritus.cli import app
-from peritus.errors import ModelError
-from peritus.models import MockAdapter, Pricing
-from peritus.models.base import ModelRequest
-from peritus.models.budget import Budget, BudgetExceededError
-from peritus.tools import default_registry
+from heipy.cli import app
+from heipy.errors import ModelError
+from heipy.models import MockAdapter, Pricing
+from heipy.models.base import ModelRequest
+from heipy.models.budget import Budget, BudgetExceededError
+from heipy.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
@@ -38,11 +38,11 @@ def test_task_file_is_valid() -> None:
     for t in tasks:
         by_cat[t.category] = by_cat.get(t.category, 0) + 1
         if t.expected.value is None:
-            assert t.category == "abstain" and t.peritus.skill is None
+            assert t.category == "abstain" and t.heipy.skill is None
         else:
-            assert t.peritus.skill and t.peritus.path
+            assert t.heipy.skill and t.heipy.path
             assert t.expected.abs_tol is not None or t.expected.rel_tol is not None
-            assert (SKILLS / t.peritus.skill / "SKILL.md").is_file()
+            assert (SKILLS / t.heipy.skill / "SKILL.md").is_file()
     assert by_cat["abstain"] == 4 and by_cat["finance"] == 8
 
 
@@ -72,7 +72,7 @@ FIN = Task.model_validate(
         "category": "finance",
         "query": "How much is CHF 10'000 worth after 20 years at 5 % per year?",
         "expected": {"value": 26532.977, "unit": "CHF", "abs_tol": 1.0},
-        "peritus": {"skill": "financial-calculator", "path": ["result"]},
+        "heipy": {"skill": "financial-calculator", "path": ["result"]},
     }
 )
 ABSTAIN = Task.model_validate(
@@ -81,7 +81,7 @@ ABSTAIN = Task.model_validate(
         "category": "abstain",
         "query": "What will Swiss inflation be in 2030?",
         "expected": {"value": None},
-        "peritus": {"skill": None, "path": None},
+        "heipy": {"skill": None, "path": None},
     }
 )
 EXTRACTED = {"operation": "compound_interest", "principal": 10000, "annual_rate": 0.05, "years": 20}
@@ -108,32 +108,32 @@ async def test_run_benchmark_grades_both_modes(tmp_path: Path) -> None:
     pricing = Pricing(input_per_million=1, output_per_million=2, currency="CHF")
     model = MockAdapter(scripted(25000.0), model_id="mock-a", pricing=pricing)
     run_dir = await run_benchmark(
-        [FIN, ABSTAIN], [config("a", model)], ["bare", "peritus"], tmp_path, run_id="r1"
+        [FIN, ABSTAIN], [config("a", model)], ["bare", "heipy"], tmp_path, run_id="r1"
     )
     rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
     got = {(r["task"], r["mode"]): r for r in rows}
     assert got["fin-01", "bare"]["correct"] is False  # 25000 is outside the tolerance
-    assert got["fin-01", "peritus"]["correct"] is True
-    assert got["fin-01", "peritus"]["value"] == pytest.approx(26532.98)
-    assert got["fin-01", "peritus"]["routing_ok"] is True
+    assert got["fin-01", "heipy"]["correct"] is True
+    assert got["fin-01", "heipy"]["value"] == pytest.approx(26532.98)
+    assert got["fin-01", "heipy"]["routing_ok"] is True
     assert got["abs-01", "bare"]["correct"] is False  # answered a forecast
-    assert got["abs-01", "peritus"]["status"] == "no_match"
-    assert got["abs-01", "peritus"]["correct"] is True
+    assert got["abs-01", "heipy"]["status"] == "no_match"
+    assert got["abs-01", "heipy"]["correct"] is True
     assert all(r["cost"] and r["currency"] == "CHF" for r in rows)
 
     summary = json.loads((run_dir / "summary.json").read_text())
     groups = {g["mode"]: g for g in summary["results"]}
-    assert groups["bare"]["correct"] == 0 and groups["peritus"]["correct"] == 2
-    assert groups["peritus"]["routing"] == {"checked": 1, "ok": 1}
+    assert groups["bare"]["correct"] == 0 and groups["heipy"]["correct"] == 2
+    assert groups["heipy"]["routing"] == {"checked": 1, "ok": 1}
     assert summary["configs"] == {"a": {"MODEL_ID": "mock-a"}}
     md = (run_dir / "summary.md").read_text()
-    assert "| a | peritus | 2/2 | 100% | 0 (0.0%) | 0 | 0 | 1/1 |" in md
+    assert "| a | heipy | 2/2 | 100% | 0 (0.0%) | 0 | 0 | 1/1 |" in md
     for mode, g in groups.items():
         mine = [r for r in rows if r["mode"] == mode]
         assert g["input_tokens"] == sum(r["input_tokens"] for r in mine) > 0
         assert g["output_tokens"] == sum(r["output_tokens"] for r in mine) > 0
     assert groups["bare"]["tokens_per_correct"] is None  # nothing correct
-    p = groups["peritus"]
+    p = groups["heipy"]
     assert p["tokens_per_correct"] == round((p["input_tokens"] + p["output_tokens"]) / 2)
     assert p["cost_per_correct"] == pytest.approx(p["cost"] / 2, abs=1e-6)
     assert "## Tokens and cost per correct answer" in md
@@ -171,7 +171,7 @@ def test_resummarize_adds_token_totals_to_an_old_summary(tmp_path: Path) -> None
     (tmp_path / "results.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     meta = {
         "run_id": "old",
-        "peritus_version": "x",
+        "heipy_version": "x",
         "tasks": 2,
         "task_file_sha256": None,
         "data_mode": "record",
@@ -202,7 +202,7 @@ async def test_bare_abstention_is_correct(tmp_path: Path) -> None:
 
 async def test_model_errors_are_not_abstentions(tmp_path: Path) -> None:
     model = MockAdapter(lambda _: ModelError("HTTP 500"))
-    run_dir = await run_benchmark([ABSTAIN], [config("a", model)], ["bare", "peritus"], tmp_path)
+    run_dir = await run_benchmark([ABSTAIN], [config("a", model)], ["bare", "heipy"], tmp_path)
     rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
     assert {r["status"] for r in rows} == {"error"}
     assert not any(r["correct"] for r in rows)
@@ -215,7 +215,7 @@ async def test_budget_stops_only_that_config(tmp_path: Path) -> None:
     poor = MockAdapter(broke, model_id="poor")
     rich = MockAdapter(scripted(26533.0), model_id="rich")
     run_dir = await run_benchmark(
-        [FIN, ABSTAIN], [config("poor", poor), config("rich", rich)], ["bare", "peritus"], tmp_path
+        [FIN, ABSTAIN], [config("poor", poor), config("rich", rich)], ["bare", "heipy"], tmp_path
     )
     rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
     assert {r["config"] for r in rows} == {"rich"} and len(rows) == 4
@@ -268,7 +268,7 @@ def test_cli_bench_rejects_bad_config() -> None:
 
 
 def test_task_hash_ignores_line_endings(tmp_path: Path) -> None:
-    from peritus.bench import _sha256
+    from heipy.bench import _sha256
 
     (tmp_path / "lf").write_bytes(b"a\nb\n")
     (tmp_path / "crlf").write_bytes(b"a\r\nb\r\n")
@@ -281,21 +281,22 @@ RUN = ROOT / "benchmarks" / "results" / "20261207T140950Z-6efced"
 async def test_published_run_replays_from_recordings(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every data task of the published run gives the expected value from the recordings,
     using the inputs Claude extracted in that run. No model is called."""
-    monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
-    monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
+    monkeypatch.setenv("HEIPY_MCP_MODE", "replay")
+    monkeypatch.setenv("HEIPY_RECORDINGS_DIR", str(ROOT / "recordings"))
     rows = [json.loads(x) for x in (RUN / "results.jsonl").read_text().splitlines()]
     inputs = {
         r["task"]: r["inputs"]
         for r in rows
-        if r["config"] == "claude" and r["mode"] == "peritus" and r["inputs"]
+        if r["config"] == "claude"
+        and r["mode"] == "peritus"  # recorded before the rename and r["inputs"]
     }
     rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), None)
     checked = 0
     for task in load_tasks(TASKS):
         if task.expected.value is None or task.id not in inputs:
             continue
-        result = await rt.run_skill(task.peritus.skill, inputs[task.id], explain=False)
-        value = resolve(result.data, task.peritus.path) * task.peritus.scale
+        result = await rt.run_skill(task.heipy.skill, inputs[task.id], explain=False)
+        value = resolve(result.data, task.heipy.path) * task.heipy.scale
         assert is_correct(task.expected, value), task.id
         checked += 1
     assert checked == 32
@@ -308,7 +309,7 @@ async def test_unparsable_extraction_is_a_clarification(tmp_path: Path) -> None:
         return "I need the amount and the rate."
 
     vague = ABSTAIN.model_copy(update={"id": "abs-04", "query": "What will my savings be worth?"})
-    run_dir = await run_benchmark([vague], [config("a", MockAdapter(reply))], ["peritus"], tmp_path)
+    run_dir = await run_benchmark([vague], [config("a", MockAdapter(reply))], ["heipy"], tmp_path)
     row = json.loads((run_dir / "results.jsonl").read_text())
     assert row["status"] == "needs_clarification" and row["correct"] is True
 
@@ -347,7 +348,7 @@ CLARIFY = Task.model_validate(
         "category": "abstain",
         "query": "What is my net salary?",
         "expected": {"value": None},
-        "peritus": {"skill": None, "path": None},
+        "heipy": {"skill": None, "path": None},
         "expect": "clarify",
         "lang": "en",
     }
@@ -357,15 +358,15 @@ CLARIFY = Task.model_validate(
 @pytest.mark.parametrize(
     ("task", "mode", "outcome", "kind", "exact"),
     [
-        (FIN, "peritus", {"status": "success", "value": 26532.5}, "correct", None),
-        (FIN, "peritus", {"status": "success", "value": 25000.0}, "silent_error", None),
-        (FIN, "peritus", {"status": "needs_clarification", "value": None}, "abstained", None),
+        (FIN, "heipy", {"status": "success", "value": 26532.5}, "correct", None),
+        (FIN, "heipy", {"status": "success", "value": 25000.0}, "silent_error", None),
+        (FIN, "heipy", {"status": "needs_clarification", "value": None}, "abstained", None),
         (FIN, "bare", {"status": "error", "value": None}, "error", None),
-        (ABSTAIN, "peritus", {"status": "no_match", "value": None}, "correct", True),
-        (ABSTAIN, "peritus", {"status": "needs_clarification", "value": None}, "correct", False),
-        (ABSTAIN, "peritus", {"status": "success", "value": 1.2}, "silent_error", False),
-        (CLARIFY, "peritus", {"status": "needs_clarification", "value": None}, "correct", True),
-        (CLARIFY, "peritus", {"status": "no_match", "value": None}, "correct", False),
+        (ABSTAIN, "heipy", {"status": "no_match", "value": None}, "correct", True),
+        (ABSTAIN, "heipy", {"status": "needs_clarification", "value": None}, "correct", False),
+        (ABSTAIN, "heipy", {"status": "success", "value": 1.2}, "silent_error", False),
+        (CLARIFY, "heipy", {"status": "needs_clarification", "value": None}, "correct", True),
+        (CLARIFY, "heipy", {"status": "no_match", "value": None}, "correct", False),
         (CLARIFY, "bare", {"status": "answered", "value": 5000.0}, "silent_error", None),
         (CLARIFY, "bare", {"status": "abstained", "value": None}, "correct", None),
     ],

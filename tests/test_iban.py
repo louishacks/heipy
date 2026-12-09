@@ -1,4 +1,4 @@
-"""IBAN, BIC and clearing number checks (`peritus.tools.iban`)."""
+"""IBAN, BIC and clearing number checks (`heipy.tools.iban`)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.tools.iban import IbanInput, IbanResult, VerifyInput, check_iban, verify
+from heipy.errors import ToolError
+from heipy.tools.iban import IbanInput, IbanResult, VerifyInput, check_iban, verify
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "iban-check"
 

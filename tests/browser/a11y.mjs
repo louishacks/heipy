@@ -10,7 +10,7 @@ import { chromium } from "playwright";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const BASE = process.env.PERITUS_URL || "http://127.0.0.1:8765";
+const BASE = process.env.HEIPY_URL || "http://127.0.0.1:8765";
 const SALES = fileURLToPath(new URL("../data/sales.csv", import.meta.url));
 const TEAM = fileURLToPath(new URL("../data/team.csv", import.meta.url)); // headers name no field
 const LANGS = ["fr", "de", "it", "en"];

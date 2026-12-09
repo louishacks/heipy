@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -42,7 +42,7 @@ workflow:
     retries: 1
     optional: true
 
-# Routing (peritus.routing): offered only when the request is about a solution, a dilution,
+# Routing (heipy.routing): offered only when the request is about a solution, a dilution,
 # a buffer, a mix or a nucleic acid measurement, so that "prime", "stock" or "calcule"
 # alone never bring it in.
 routing:

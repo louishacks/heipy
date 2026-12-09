@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Prepare a fresh Debian server for Peritus. Idempotent: safe to run again.
+# Prepare a fresh Debian server for Heipy. Idempotent: safe to run again.
 # Used by cloud-init on the Public Cloud instance, and by hand on the staging VPS Lite:
 #
-#   sudo DEPLOY_SSH_PUBLIC_KEY="ssh-ed25519 AAAA... peritus-deploy" bash bootstrap.sh
+#   sudo DEPLOY_SSH_PUBLIC_KEY="ssh-ed25519 AAAA... heipy-deploy" bash bootstrap.sh
 #
 # What it does: Docker from Docker's Debian repository, automatic security updates with a
 # nightly reboot when needed, SSH by key only, fail2ban, a `deploy` user for GitHub
-# Actions (Docker group, no sudo), /opt/peritus, and an encrypted nightly backup (restic)
-# that starts working once /etc/peritus/backup.env exists.
+# Actions (Docker group, no sudo), /opt/heipy, and an encrypted nightly backup (restic)
+# that starts working once /etc/heipy/backup.env exists.
 set -euo pipefail
 
 : "${DEPLOY_SSH_PUBLIC_KEY:?set DEPLOY_SSH_PUBLIC_KEY to the public half of the deploy key}"
@@ -48,7 +48,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 APT
-cat > /etc/apt/apt.conf.d/51peritus-upgrades <<'APT'
+cat > /etc/apt/apt.conf.d/51heipy-upgrades <<'APT'
 Unattended-Upgrade::Origins-Pattern {
   "origin=Debian,codename=${distro_codename},label=Debian-Security";
   "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
@@ -62,7 +62,7 @@ APT
 systemctl enable --now unattended-upgrades
 
 # SSH: keys only, no root login.
-cat > /etc/ssh/sshd_config.d/50-peritus.conf <<'SSHD'
+cat > /etc/ssh/sshd_config.d/50-heipy.conf <<'SSHD'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
@@ -89,46 +89,46 @@ install -d -m 0700 -o deploy -g deploy /home/deploy/.ssh
 printf '%s\n' "$DEPLOY_SSH_PUBLIC_KEY" > /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 0600 /home/deploy/.ssh/authorized_keys
-install -d -m 0750 -o deploy -g deploy /opt/peritus
+install -d -m 0750 -o deploy -g deploy /opt/heipy
 
 # Nightly encrypted backup with restic (client-side encryption) to Object Storage.
-# Backed up: settings in /opt/peritus and the state volumes (usage ledger, TLS certificates).
-# Inactive until /etc/peritus/backup.env exists (see docs/deploy-infomaniak.md).
-install -d -m 0700 /etc/peritus
-cat > /usr/local/sbin/peritus-backup <<'SH'
+# Backed up: settings in /opt/heipy and the state volumes (usage ledger, TLS certificates).
+# Inactive until /etc/heipy/backup.env exists (see docs/deploy-infomaniak.md).
+install -d -m 0700 /etc/heipy
+cat > /usr/local/sbin/heipy-backup <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-ENV_FILE=/etc/peritus/backup.env
+ENV_FILE=/etc/heipy/backup.env
 if [ ! -r "$ENV_FILE" ]; then
-  echo "peritus-backup: $ENV_FILE missing, nothing done"
+  echo "heipy-backup: $ENV_FILE missing, nothing done"
   exit 0
 fi
 set -a; . "$ENV_FILE"; set +a
 restic cat config >/dev/null 2>&1 || restic init
-paths=(/opt/peritus)
-for vol in peritus_peritus-state peritus_caddy-data; do
+paths=(/opt/heipy)
+for vol in heipy_heipy-state heipy_caddy-data; do
   dir=$(docker volume inspect -f '{{ .Mountpoint }}' "$vol" 2>/dev/null || true)
   if [ -n "$dir" ]; then paths+=("$dir"); fi
 done
-restic backup --host "$(hostname)" --tag peritus "${paths[@]}"
-restic forget --host "$(hostname)" --tag peritus --prune \
+restic backup --host "$(hostname)" --tag heipy "${paths[@]}"
+restic forget --host "$(hostname)" --tag heipy --prune \
   --keep-daily 7 --keep-weekly 4 --keep-monthly 6
 SH
-chmod 0750 /usr/local/sbin/peritus-backup
+chmod 0750 /usr/local/sbin/heipy-backup
 
-cat > /etc/systemd/system/peritus-backup.service <<'UNIT'
+cat > /etc/systemd/system/heipy-backup.service <<'UNIT'
 [Unit]
-Description=Encrypted backup of Peritus settings and state (restic)
+Description=Encrypted backup of Heipy settings and state (restic)
 After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/peritus-backup
+ExecStart=/usr/local/sbin/heipy-backup
 UNIT
-cat > /etc/systemd/system/peritus-backup.timer <<'UNIT'
+cat > /etc/systemd/system/heipy-backup.timer <<'UNIT'
 [Unit]
-Description=Nightly Peritus backup
+Description=Nightly Heipy backup
 
 [Timer]
 OnCalendar=*-*-* 02:15
@@ -139,6 +139,6 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now peritus-backup.timer
+systemctl enable --now heipy-backup.timer
 
-echo "bootstrap done: Docker $(docker --version | cut -d' ' -f3 | tr -d ,), deploy user ready, /opt/peritus created"
+echo "bootstrap done: Docker $(docker --version | cut -d' ' -f3 | tr -d ,), deploy user ready, /opt/heipy created"

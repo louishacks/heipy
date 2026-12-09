@@ -6,11 +6,11 @@ import datetime as dt
 
 import pytest
 
-from peritus import normalize
-from peritus.errors import ToolError
-from peritus.grounding import unsupported_numbers
-from peritus.routing import ungrounded_values, unused_numbers
-from peritus.tools import calc
+from heipy import normalize
+from heipy.errors import ToolError
+from heipy.grounding import unsupported_numbers
+from heipy.routing import ungrounded_values, unused_numbers
+from heipy.tools import calc
 
 REF = dt.date(2026, 5, 14)
 
@@ -224,7 +224,7 @@ def test_names_lengths_and_defaults_are_not_unused_values() -> None:
 )
 def test_lenient_dates(value: object, expected: dt.date) -> None:
     # Found live: a year alone was read by Pydantic as a Unix timestamp and refused.
-    from peritus.tools import vat
+    from heipy.tools import vat
 
     assert vat.rules(vat.RulesInput(date=value)).date == expected
 

@@ -1,4 +1,4 @@
-"""Trial balance, annual accounts and closing review (peritus.tools.accounts).
+"""Trial balance, annual accounts and closing review (heipy.tools.accounts).
 
 Expected values are summed by hand from the rows (debit positive, credit negative)."""
 
@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from peritus.errors import ToolError
-from peritus.tools import accounts as A
+from heipy.errors import ToolError
+from heipy.tools import accounts as A
 
 # Assets 1'200 + 55'300 + 30'000 - 1'500 + 50'000 - 20'000 = 115'000; debts 18'000;
 # equity before the result 100'000 + 5'000 - 12'000 = 93'000; revenue 210'000, expenses

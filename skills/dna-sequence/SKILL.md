@@ -31,4 +31,4 @@ Pick `operation`: `gc_content`, `reverse_complement`, `transcribe`, `translate` 
 `min_protein_length` in amino acids), `molecular_weight` (`double_stranded` for a duplex)
 or `tm` (with `sodium_mm` and `oligo_nm` only if the request gives them). Copy the
 sequence into `sequence` exactly as given. Set `kind` (dna, rna, protein) only when the
-request says it; Peritus guesses otherwise.
+request says it; Heipy guesses otherwise.

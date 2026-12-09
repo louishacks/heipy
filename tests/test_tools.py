@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel
 
-from peritus.errors import InputValidationError, OutputValidationError, ToolError
-from peritus.result import ValueKind
-from peritus.skills import Permissions
-from peritus.tools import ToolRegistry
+from heipy.errors import InputValidationError, OutputValidationError, ToolError
+from heipy.result import ValueKind
+from heipy.skills import Permissions
+from heipy.tools import ToolRegistry
 
 from .conftest import Number, Pair
 

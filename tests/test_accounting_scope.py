@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from peritus import SkillRegistry
-from peritus.routing import offered, out_of_scope, shortlist
+from heipy import SkillRegistry
+from heipy.routing import offered, out_of_scope, shortlist
 
 SKILLS = SkillRegistry.discover(Path(__file__).resolve().parents[1] / "skills").list()
 

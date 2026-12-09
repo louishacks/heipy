@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from peritus.errors import PeritusError, ToolError, WorkflowError
-from peritus.workflow import find_references, resolve, run_with_policy
+from heipy.errors import HeipyError, ToolError, WorkflowError
+from heipy.workflow import find_references, resolve, run_with_policy
 
 SCOPE = {
     "inputs": {"name": "Geneva", "years": [2016, 2024], "rate": 0.05},
@@ -83,13 +83,13 @@ async def test_policy_timeout() -> None:
     async def slow() -> None:
         await asyncio.sleep(1)
 
-    with pytest.raises(PeritusError, match="timed out"):
+    with pytest.raises(HeipyError, match="timed out"):
         await run_with_policy(slow, timeout_s=0.05, retries=0, retry_delay_s=0)
 
 
 def test_step_retry_delay() -> None:
-    from peritus.trace import Redactor
-    from peritus.workflow import Step, WorkflowExecutor
+    from heipy.trace import Redactor
+    from heipy.workflow import Step, WorkflowExecutor
 
     step = Step(id="s", tool="x", retries=2, retry_delay_s=15)
     plain = Step(id="p", tool="x")

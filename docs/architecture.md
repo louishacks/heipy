@@ -1,6 +1,6 @@
 # Architecture
 
-Peritus is a Python library with a CLI and an HTTP API on top. A request goes through
+Heipy is a Python library with a CLI and an HTTP API on top. A request goes through
 three layers, each doing only what it does reliably:
 
 | Layer | Does | Never does |
@@ -16,7 +16,7 @@ request ──► routing ──► inputs (validated) ──► workflow ──
             (model)      (JSON Schema)          tool → validate → verify → llm
 ```
 
-1. **Routing** (`routing.py`, only for `Runtime.run` / `peritus ask`). Requests on a
+1. **Routing** (`routing.py`, only for `Runtime.run` / `heipy ask`). Requests on a
    subject no skill covers (income tax, customs, weather, ...) are declined by Python. A
    weighted word shortlist of 5 skills, then one model call to pick a skill (or none), then a schema-constrained
    extraction of its inputs. Python checks every extracted value against the request
@@ -54,7 +54,7 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 | `api.py`, `cli.py`, `web/` | FastAPI app, Typer CLI and the static Playground on top of `Runtime` |
 | `pages.py`, `journeys.py`, `web/static/widget.js` | Server-rendered page per skill and language, life journeys, embeddable widget ([web-pages.md](web-pages.md)) |
 | `letters.py`, `letter_templates.py`, `ics.py`, `share.py` | Outputs of a result: PDF letters, calendar files, share links |
-| `bench.py`, `probe.py` | Benchmark runner (bare model vs Peritus), model capability probe |
+| `bench.py`, `probe.py` | Benchmark runner (bare model vs Heipy), model capability probe |
 | `log.py` | Structured log events |
 | `security.py`, `encryption.py`, `config.py` | API protection and headers; encrypted traces at rest; TLS-only URLs ([encryption.md](encryption.md)) |
 
@@ -62,12 +62,12 @@ request ──► routing ──► inputs (validated) ──► workflow ──
 
 `DataGateway` is the only way a tool reaches the network. It starts the pinned MCP servers
 (`swiss-statistics-mcp`, `swiss-snb-mcp`) as stdio subprocesses with the current Python,
-or GETs an allow-listed official API (`data.snb.ch`). Three modes (`PERITUS_MCP_MODE`):
+or GETs an allow-listed official API (`data.snb.ch`). Three modes (`HEIPY_MCP_MODE`):
 `live`, `record` (live + save each reply under `recordings/`) and `replay` (answer only
 from recordings; tests and benchmarks use it). See [swiss-data.md](swiss-data.md).
 
 In `live` mode, answers are kept in an in-memory cache shared by the process
-(`PERITUS_CACHE_TTL_S`, default 3600 s, `0` turns it off; at most 512 entries). Error
+(`HEIPY_CACHE_TTL_S`, default 3600 s, `0` turns it off; at most 512 entries). Error
 replies are never cached. A cached answer keeps its original `recorded_at`, so sources
 still say when the data was retrieved.
 
@@ -86,21 +86,21 @@ within the step's budget; other errors fail the step at once.
 
 ## Logs
 
-`peritus.log` emits one event per run (`run`), per routed request (`route`) and per data
+`heipy.log` emits one event per run (`run`), per routed request (`route`) and per data
 call (`gateway.call`, `gateway.fetch`). Events carry ids, skill, status, durations, token
 counts and cost, never inputs, outputs, prompts or documents. The library only writes to
-the `peritus` logger; the CLI and the API print it on stderr:
+the `heipy` logger; the CLI and the API print it on stderr:
 
 ```bash
-PERITUS_LOG_LEVEL=INFO uv run peritus run exact-calculator \
+HEIPY_LOG_LEVEL=INFO uv run heipy run exact-calculator \
   --input skills/exact-calculator/examples/margin.json --no-llm
 {"ts": "2026-12-07T23:03:51.854+00:00", "level": "info", "event": "run", "run_id": "97b7016d…", "skill": "exact-calculator", "status": "success", "route": null, "ms": 2.0, "steps": 6, "failed_step": null, "input_tokens": null, "output_tokens": null, "cost": null}
 ```
 
 The default level is WARNING, so nothing is printed unless asked. Full step-by-step
-traces (with redacted inputs) are written only when `PERITUS_TRACES_DIR` is set.
+traces (with redacted inputs) are written only when `HEIPY_TRACES_DIR` is set.
 
 ## Quality gates
 
 CI runs on Python 3.11 and 3.13: `ruff check`, `ruff format --check`, `mypy` (strict, on
-`src/peritus`) and `pytest`. Tests are offline: models are mocked, Swiss data is replayed.
+`src/heipy`) and `pytest`. Tests are offline: models are mocked, Swiss data is replayed.

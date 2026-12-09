@@ -9,12 +9,12 @@ __pycache__/
 .ruff_cache/
 dist/
 traces/
-.peritus/
+.heipy/
 # OpenTofu: state and variables hold addresses and keys
 deploy/tofu/.terraform/
 deploy/tofu/*.tfstate
 deploy/tofu/*.tfstate.*
 deploy/tofu/terraform.tfvars
 deploy/tofu/.terraform.lock.hcl
-deploy/peritus.env
+deploy/heipy.env
 node_modules/

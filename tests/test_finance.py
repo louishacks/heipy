@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from peritus.errors import InputValidationError
-from peritus.tools import default_registry
-from peritus.tools.finance import CalculateInput, VerifyInput, calculate, verify
+from heipy.errors import InputValidationError
+from heipy.tools import default_registry
+from heipy.tools.finance import CalculateInput, VerifyInput, calculate, verify
 
 
 def calc(**payload):
@@ -240,7 +240,7 @@ def test_future_value_starts_from_zero_by_default() -> None:
 
 
 def test_payment_for_a_savings_goal_and_a_loan() -> None:
-    from peritus.tools.finance import CalculateInput, VerifyInput, calculate, verify
+    from heipy.tools.finance import CalculateInput, VerifyInput, calculate, verify
 
     cases = [
         ({"target_amount": 50000, "present_value": 5000, "annual_rate": 0.02, "years": 5}, 705.42),
@@ -262,7 +262,7 @@ def test_payment_needs_a_goal_or_a_principal() -> None:
     import pytest
     from pydantic import ValidationError
 
-    from peritus.tools.finance import CalculateInput
+    from heipy.tools.finance import CalculateInput
 
     with pytest.raises(ValidationError):
         CalculateInput.model_validate({"operation": "payment", "annual_rate": 0.01, "years": 2})

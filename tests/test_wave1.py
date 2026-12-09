@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.bench import resolve
-from peritus.errors import ToolError
-from peritus.tools import default_registry, pension, rent
+from heipy import Runtime, SkillRegistry
+from heipy.bench import resolve
+from heipy.errors import ToolError
+from heipy.tools import default_registry, pension, rent
 
 ROOT = Path(__file__).resolve().parents[1]
 D = dt.date
@@ -57,7 +57,7 @@ def test_rent_reduction_and_letter() -> None:
 
 @pytest.mark.parametrize("language", ["fr", "de", "it", "en"])
 def test_rent_letter_renders_as_pdf(language: str) -> None:
-    from peritus import letters
+    from heipy import letters
 
     _, out = adjust(
         net_rent=1850,
@@ -260,7 +260,7 @@ async def test_task_agrees_with_the_skill(task_id: str) -> None:
     ],
 )
 def test_shortlist_ignores_function_words(query: str, skill: str) -> None:
-    from peritus.routing import shortlist
+    from heipy.routing import shortlist
 
     skills = SkillRegistry.discover(ROOT / "skills").list()
     assert skill in [s.name for s in shortlist(query, skills, 5)]

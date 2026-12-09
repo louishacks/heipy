@@ -3,7 +3,7 @@
 languages the earlier task sets use least. Not run yet: a live run needs Louis's approval.
 
 Same rules as benchmarks/make_holdout_tasks.py: expected values from closed-form formulas,
-the legal rates and a separate implementation of the check digits, never from Peritus.
+the legal rates and a separate implementation of the check digits, never from Heipy.
 The wording varies on purpose (Swiss number formats, compounds, regional terms).
 
 Run: python benchmarks/make_language_tasks.py   (rewrites benchmarks/tasks-languages.jsonl)

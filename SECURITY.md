@@ -12,12 +12,12 @@ Please give us a reasonable time to fix the issue before publishing.
 
 ## Supported versions
 
-Peritus is pre-1.0. Only the latest commit of `main` receives security fixes.
+Heipy is pre-1.0. Only the latest commit of `main` receives security fixes.
 
 ## Scope
 
-In scope: the `peritus` package (runtime, workflow executor, registered tools, document
-reading, HTTP API in `peritus.api` and `peritus.security`), the CI configuration, and the
+In scope: the `heipy` package (runtime, workflow executor, registered tools, document
+reading, HTTP API in `heipy.api` and `heipy.security`), the CI configuration, and the
 skills in `skills/`.
 
 Out of scope: vulnerabilities in a model provider, in a pinned MCP server, or in a
@@ -29,9 +29,9 @@ deployment that disables the protections described in
 - No execution of model output: no `eval()`, tools are registered Python functions,
   skills reference tools and cannot ship code (see `CLAUDE.md`).
 - Untrusted uploads are parsed in memory with bounded sizes and never stored
-  (`peritus.documents`).
+  (`heipy.documents`).
 - The HTTP API supports API keys, per-client rate limits, a request size limit and strict
-  response headers, and keeps no content by default (`peritus.security`).
+  response headers, and keeps no content by default (`heipy.security`).
 - Secrets: `.env` is git-ignored; model keys are redacted from traces; every push and pull
   request is scanned for secrets with gitleaks (`.github/workflows/security.yml`).
 - Dependencies are locked (`uv.lock`) and audited for known vulnerabilities with

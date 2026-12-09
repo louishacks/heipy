@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from peritus import Runtime, SkillRegistry
-from peritus.facts import facts, format_number, listing, render
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.facts import facts, format_number, listing, render
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 PAY_02 = {"gross_salary": 95000, "period": "year", "salaries_per_year": 12, "age": 47, "year": 2026}
