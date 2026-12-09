@@ -9,7 +9,21 @@ written by hand.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
 from heipy import scoreboard
+from heipy.landing_art import (
+    AUDIENCE_COLOURS,
+    bars,
+    donut,
+    icon,
+    network,
+    pipeline,
+    scene,
+    steps_stairs,
+    swiss_cube,
+)
 from heipy.pages import (
     AUDIENCE_OF,
     AUDIENCES,
@@ -29,15 +43,10 @@ from heipy.pages import (
     t,
 )
 
+if TYPE_CHECKING:
+    from heipy.runtime import Runtime
+
 GITHUB = "https://github.com/louishacks/heipy"
-EXAMPLES = (
-    "swiss-payroll",
-    "swiss-vat",
-    "swiss-notice-period",
-    "swiss-working-days",
-    "lab-solutions",
-    "iban-check",
-)
 COMMITMENTS = ("sovereign", "privacy", "open", "reliable", "inclusive", "swiss")
 COMMITMENT_NAMES = {
     "sovereign": "Sovereign by Design",
@@ -94,12 +103,89 @@ def _commitments(lang: str, level: int = 2) -> str:
     return f'<ul class="commits">{items}</ul>'
 
 
-def bench_line(board: scoreboard.Board, lang: str) -> str:
-    """The headline result for Apertus: correct answers without and with Heipy on the
-    headline task set. Empty when no such run is committed."""
+# Inputs of the home page examples: run once by the API, deterministic, no model call.
+EXAMPLE_INPUTS: dict[str, dict[str, Any]] = {
+    "swiss-payroll": {"gross_salary": 6500, "age": 40, "year": 2026},
+    "swiss-vat": {"operation": "add_vat", "amount": 1200, "date": "2026-06-01"},
+    "swiss-notice-period": {"employment_start": "2022-03-01", "notice_received": "2027-01-15"},
+    "swiss-working-days": {
+        "canton": "VD", "operation": "count", "start": "2027-05-01", "end": "2027-05-31",
+    },
+    "lab-solutions": {
+        "operation": "molarity", "formula": "NaCl",
+        "concentration": {"value": 0.15, "unit": "M"}, "volume": {"value": 500, "unit": "mL"},
+    },
+    "iban-check": {"operation": "iban", "iban": "CH56 0483 5012 3456 7800 9"},
+}  # fmt: skip
+EXAMPLE_ICONS = {
+    "swiss-payroll": "payroll",
+    "swiss-vat": "vat",
+    "swiss-notice-period": "notice",
+    "swiss-working-days": "days",
+    "lab-solutions": "lab",
+    "iban-check": "iban",
+}
+EXAMPLES = tuple(EXAMPLE_INPUTS)
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What a home page example shows: the computed figure, and how many sources."""
+
+    data: dict[str, Any]
+    sources: int
+
+
+def example_answers(runtime: Runtime) -> dict[str, Answer]:
+    """Runs each example skill once, without any model. A failing example is left out
+    (its card then shows the question alone)."""
+    out = {}
+    for name, inputs in EXAMPLE_INPUTS.items():
+        try:
+            result = runtime.run_skill_sync(name, inputs, explain=False)
+        except Exception:  # a missing skill or tool must not take the home page down
+            continue
+        if result.status == "success" and isinstance(result.data, dict):
+            out[name] = Answer(result.data, len(result.sources))
+    return out
+
+
+def _chf(value: float) -> str:
+    return f"{value:,.2f}".replace(",", "'")
+
+
+def _date(iso: str) -> str:
+    y, m, d = iso.split("-")
+    return f"{d}.{m}.{y}"
+
+
+def answer_text(lang: str, name: str, answer: Answer) -> tuple[str, str] | None:
+    """The big figure and the line under it, in the page's language."""
+    data = answer.data
+    if name == "swiss-payroll":
+        return f"CHF {_chf(data['net_per_salary'])}", t(lang, "land.ans.swiss-payroll")
+    if name == "swiss-vat":
+        vat = _chf(data["details"]["vat"])
+        return f"CHF {_chf(data['result'])}", t(lang, "land.ans.swiss-vat", vat=vat)
+    if name == "swiss-notice-period":
+        return _date(str(data["result"])), t(lang, "land.ans.swiss-notice-period")
+    if name == "swiss-working-days":
+        return str(data["result"]), t(lang, "land.ans.swiss-working-days")
+    if name == "lab-solutions":
+        return f"{data['magnitude']:.2f} {data['unit']}", t(lang, "land.ans.lab-solutions")
+    if name == "iban-check":
+        if not data.get("valid"):
+            return "✗", t(lang, "land.ans.invalid")
+        bank = (data.get("bank") or {}).get("short_name") or ""
+        return "✓", t(lang, "land.ans.iban-check", bank=bank)
+    return None
+
+
+def bench_rows(board: scoreboard.Board) -> tuple[scoreboard.TaskSet, str, float, float] | None:
+    """Apertus without and with Heipy on the headline task set, from committed runs."""
     task_set = board.headline()
     if task_set is None:
-        return ""
+        return None
     groups = board.latest(task_set.id)
     for model in dict.fromkeys(g.model for g in groups):
         if "apertus" not in model.lower():
@@ -107,29 +193,62 @@ def bench_line(board: scoreboard.Board, lang: str) -> str:
         bare = next((g for g in groups if g.model == model and g.mode == "bare"), None)
         tool = next((g for g in groups if g.model == model and g.mode != "bare"), None)
         if bare and tool:
-            return t(
-                lang,
-                "land.how.figure",
-                n=task_set.tasks,
-                model=board.models.get(model, model),
-                before=_pct(bare.rate("correct")),
-                after=_pct(tool.rate("correct")),
-            )
-    return ""
+            name = board.models.get(model, model)
+            return task_set, name, bare.rate("correct"), tool.rate("correct")
+    return None
 
 
-def home_page(site: Site, board: scoreboard.Board, lang: str, base: str) -> str:
-    entries = site.entries(lang)
-    examples = []
-    for name in EXAMPLES:
-        entry = site.entry(lang, name)
-        if entry is None:
-            continue
-        examples.append(
-            f'<li><a class="card" href="{skill_path(lang, name)}"><span class="card-cat">'
-            f'{_e(entry.card.title)}</span><span class="card-title">{_e(t(lang, f"land.ex.{name}"))}'
-            "</span></a></li>"
+def bench_line(board: scoreboard.Board, lang: str) -> str:
+    """The headline result for Apertus in one sentence. Empty when no such run is committed."""
+    rows = bench_rows(board)
+    if rows is None:
+        return ""
+    task_set, model, before, after = rows
+    return t(lang, "land.how.figure", n=task_set.tasks, model=model,
+             before=_pct(before), after=_pct(after))  # fmt: skip
+
+
+def _example_card(site: Site, lang: str, name: str, answer: Answer | None, i: int) -> str:
+    entry = site.entry(lang, name)
+    if entry is None:
+        return ""
+    shown = answer_text(lang, name, answer) if answer else None
+    if shown:
+        big, line = shown
+        n = answer.sources if answer else 0
+        src = (
+            (t(lang, "land.ans.source") if n == 1 else t(lang, "land.ans.sources", n=n))
+            if n
+            else ""
         )
+        checked = t(lang, "land.ans.checked") + (f" · {src}" if src else "")
+        reply = (
+            f'<div class="ex-answer"><span class="ex-big">{_e(big)}</span>'
+            f'<span class="ex-line">{_e(line)}</span>'
+            f'<span class="ex-check">{icon("reliable", "ico ico-s")}{_e(checked)}</span></div>'
+        )
+    else:
+        reply = f'<div class="ex-answer"><span class="ex-line">{_e(t(lang, "land.ans.open"))}</span></div>'
+    return (
+        f'<li class="ex ex{i}"><a class="ex-card" href="{skill_path(lang, name)}">'
+        f'<span class="ex-head"><span class="ex-ico">{icon(EXAMPLE_ICONS[name])}</span>'
+        f'<span class="card-cat">{_e(entry.card.title)}</span></span>'
+        f'<span class="ex-q">{_e(t(lang, f"land.ex.{name}"))}</span>{reply}</a></li>'
+    )
+
+
+def home_page(
+    site: Site,
+    board: scoreboard.Board,
+    lang: str,
+    base: str,
+    answers: dict[str, Answer] | None = None,
+) -> str:
+    answers = answers or {}
+    entries = site.entries(lang)
+    examples = "".join(
+        _example_card(site, lang, name, answers.get(name), i) for i, name in enumerate(EXAMPLES, 1)
+    )
     counts: dict[str, int] = {a: 0 for a in AUDIENCES}
     cats: dict[str, set[str]] = {a: set() for a in AUDIENCES}
     for e in entries:
@@ -137,35 +256,59 @@ def home_page(site: Site, board: scoreboard.Board, lang: str, base: str) -> str:
         audience = AUDIENCE_OF.get(cat, "tools")
         counts[audience] += 1
         cats[audience].add(category_label(lang, cat))
+    shown = [a for a in AUDIENCES if counts[a]]
+    ring = donut([(counts[a], AUDIENCE_COLOURS[a]) for a in shown], len(entries),
+                 t(lang, "land.skills.donut"))  # fmt: skip
     audiences = "".join(
-        f'<li><a class="card" href="{catalog_path(lang)}#aud-{a}"><span class="card-cat">'
-        f'{_e(t(lang, "land.skills.count", n=counts[a]))}</span><span class="card-title">'
-        f'{_e(t(lang, f"audience.{a}"))}</span><span class="card-desc">'
-        f"{_e(', '.join(sorted(cats[a])))}</span></a></li>"
-        for a in AUDIENCES
-        if counts[a]
+        f'<li><a class="aud-tile aud-{a}" href="{catalog_path(lang)}#aud-{a}">'
+        f'<span class="aud-ico">{icon(a)}</span><span class="aud-n">{counts[a]}</span>'
+        f'<span class="aud-name">{_e(t(lang, f"audience.{a}"))}</span>'
+        f'<span class="aud-cats">{_e(", ".join(sorted(cats[a])))}</span></a></li>'
+        for a in shown
     )
     steps = "".join(
-        f'<li><span class="step-n" aria-hidden="true">{i}</span><h3>{_e(t(lang, f"land.how.{i}.title"))}</h3>'
+        f'<li class="st st{i}"><h3>{_e(t(lang, f"land.how.{i}.title"))}</h3>'
         f"<p>{_e(t(lang, f'land.how.{i}.text'))}</p></li>"
-        for i in (1, 2, 3)
+        for i in (0, 1, 2, 3)
     )
-    figure = bench_line(board, lang)
-    figure_html = f'<p class="figure">{_e(figure)}</p>' if figure else ""
+    rows = bench_rows(board)
+    if rows:
+        task_set, model, before, after = rows
+        chart = bars([(t(lang, "land.how.bare", model=model), before, "#9aa4b3"),
+                      (t(lang, "land.how.with", model=model), after, "#d7141a")])  # fmt: skip
+        figure_html = f'<figure class="bench-viz">{chart}<figcaption>{_e(bench_line(board, lang))}</figcaption></figure>'
+    else:
+        figure_html = ""
+    half = len(COMMITMENTS) // 2
+
+    def commit(c: str) -> str:
+        return (
+            f'<li class="commit cm-{c}"><span class="cm-ico">{icon(c)}</span>'
+            f"<h3>{COMMITMENT_NAMES[c]}</h3><p>{_e(t(lang, f'land.commit.{c}'))}</p></li>"
+        )
+
+    commits = (
+        f'<ul class="orbit-col">{"".join(commit(c) for c in COMMITMENTS[:half])}</ul>'
+        f'<div class="orbit-core">{swiss_cube()}<p>{_e(t(lang, "land.commit.core"))}</p></div>'
+        f'<ul class="orbit-col">{"".join(commit(c) for c in COMMITMENTS[half:])}</ul>'
+    )
     who = "".join(
-        f'<li><a class="card" href="{info_path(lang, slug)}"><span class="card-title">'
-        f'{_e(t(lang, f"land.who.{slug}.title"))}</span><span class="card-desc">'
-        f"{_e(t(lang, f'land.who.{slug}.text'))}</span></a></li>"
+        f'<li><a class="who-card" href="{info_path(lang, slug)}">{scene(slug)}'
+        f'<span class="card-title">{_e(t(lang, f"land.who.{slug}.title"))}</span>'
+        f'<span class="card-desc">{_e(t(lang, f"land.who.{slug}.text"))}</span></a></li>'
         for slug in ("business", "research", "developers")
     )
     join = "".join(
-        f'<li><a class="card" href="{_e(href)}"><span class="card-title">'
-        f'{_e(t(lang, f"land.join.{key}.title"))}</span><span class="card-desc">'
-        f"{_e(t(lang, f'land.join.{key}.text'))}</span></a></li>"
-        for key, href in (
-            ("creator", creator_path(lang)),
-            ("code", GITHUB),
-            ("support", info_path(lang, "support")),
+        f'<li class="jn jn{i}"><a class="join-card" href="{_e(href)}"><span class="jn-ico">{icon(ico)}</span>'
+        f'<span class="card-title">{_e(t(lang, f"land.join.{key}.title"))}</span>'
+        f'<span class="card-desc">{_e(t(lang, f"land.join.{key}.text"))}</span></a></li>'
+        for i, (key, ico, href) in enumerate(
+            (
+                ("creator", "creator", creator_path(lang)),
+                ("code", "code", GITHUB),
+                ("support", "support", info_path(lang, "support")),
+            ),
+            1,
         )
     )
     pillars = "".join(
@@ -192,41 +335,44 @@ def home_page(site: Site, board: scoreboard.Board, lang: str, base: str) -> str:
 </section>
 <section class="band" aria-labelledby="examples-title">
   <h2 id="examples-title">{_e(t(lang, "land.examples.title"))}</h2>
-  <p class="hint">{_e(t(lang, "land.examples.lead"))}</p>
-  <ul class="cards">{"".join(examples)}</ul>
+  <p class="band-lead">{_e(t(lang, "land.examples.lead"))}</p>
+  <ul class="ex-grid">{examples}</ul>
 </section>
-<section class="band" aria-labelledby="how-title">
+<section class="band how" aria-labelledby="how-title">
   <h2 id="how-title">{_e(t(lang, "land.how.title"))}</h2>
-  <ol class="steps">{steps}</ol>
+  <div class="pipe">{pipeline()}<ol class="pipe-steps">{steps}</ol></div>
   {figure_html}
-  <p><a href="{benchmarks_path(lang)}">{_e(t(lang, "land.how.link"))}</a></p>
+  <p class="more-link"><a href="{benchmarks_path(lang)}">{_e(t(lang, "land.how.link"))}</a></p>
 </section>
-<section class="band" aria-labelledby="skills-title">
+<section class="band skills-band" aria-labelledby="skills-title">
   <h2 id="skills-title">{_e(t(lang, "land.skills.title"))}</h2>
-  <p class="hint">{_e(t(lang, "land.skills.lead", n=len(entries)))}</p>
-  <ul class="cards">{audiences}</ul>
+  <p class="band-lead">{_e(t(lang, "land.skills.lead", n=len(entries)))}</p>
+  <div class="skills-viz">{ring}<ul class="aud-grid">{audiences}</ul></div>
   <p class="more-link"><a href="{catalog_path(lang)}">{_e(t(lang, "land.skills.all"))}</a></p>
 </section>
 <section class="band mission" aria-labelledby="mission-title">
+  <div class="mission-text">
   <h2 id="mission-title">{_e(t(lang, "land.mission.title"))}</h2>
   <p class="mission-lead">{_e(t(lang, "land.mission.lead"))}</p>
   <p>{_e(t(lang, "land.mission.p1"))}</p>
   <p>{_e(t(lang, "land.mission.p2"))}</p>
-  <p>{_e(t(lang, "land.mission.p3"))}</p>
-  <p><a href="{info_path(lang, "manifesto")}">{_e(t(lang, "land.mission.link"))}</a></p>
+  <p class="mission-quote">{_e(t(lang, "land.mission.p3"))}</p>
+  <p><a class="button" href="{info_path(lang, "manifesto")}">{_e(t(lang, "land.mission.link"))}</a></p>
+  </div>
+  <div class="mission-art">{network()}</div>
 </section>
 <section class="band" aria-labelledby="commit-title">
   <h2 id="commit-title">{_e(t(lang, "land.commit.title"))}</h2>
-  {_commitments(lang)}
+  <div class="orbit">{commits}</div>
 </section>
 <section class="band" aria-labelledby="who-title">
   <h2 id="who-title">{_e(t(lang, "land.who.title"))}</h2>
-  <ul class="cards">{who}</ul>
+  <ul class="who-grid">{who}</ul>
 </section>
-<section class="band" aria-labelledby="join-title">
+<section class="band join" aria-labelledby="join-title">
   <h2 id="join-title">{_e(t(lang, "land.join.title"))}</h2>
-  <ul class="cards">{join}</ul>
-  <p class="hint">{_e(t(lang, "land.independent"))}</p>
+  <div class="join-viz">{steps_stairs()}<ol class="join-grid">{join}</ol></div>
+  <p class="hint independent">{_e(t(lang, "land.independent"))}</p>
 </section>"""
     return _page(
         lang,

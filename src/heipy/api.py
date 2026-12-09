@@ -495,6 +495,8 @@ def _add_pages(
         runtime.list_skills(), public_form=_public_form, embed_enabled=bool(security.embed_origins)
     )
 
+    examples: dict[str, dict[str, landing.Answer]] = {}
+
     def base(request: Request) -> str:
         # HEIPY_PUBLIC_URL when set: behind a proxy the request may not know its own URL.
         return (public_url or str(request.base_url)).rstrip("/")
@@ -524,7 +526,11 @@ def _add_pages(
         if lang not in pages.LANGS:
             raise HTTPException(404, "Not found")
         board = scoreboard.cached(benchmarks_dir)
-        return HTMLResponse(landing.home_page(site, board, lang, base(request)))
+        if "answers" not in examples:  # first visit: run the examples once, no model
+            examples["answers"] = landing.example_answers(runtime)
+        return HTMLResponse(
+            landing.home_page(site, board, lang, base(request), examples["answers"])
+        )
 
     @api.get("/{lang}/skills/", include_in_schema=False)
     def catalog_page(lang: str, request: Request) -> HTMLResponse:

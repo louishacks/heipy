@@ -143,3 +143,15 @@ def test_smtp_settings_and_mail() -> None:
     mail = contact.email(s, msg)
     assert mail["Reply-To"] == "anna@example.ch" and mail["To"] == "hello@heipy.example"
     assert "Muster AG" in mail.get_content() and re.search(r"\[Heipy · business\]", mail["Subject"])
+
+
+def test_examples_are_computed_by_the_skills() -> None:
+    answers = landing.example_answers(RUNTIME)
+    assert set(answers) == set(landing.EXAMPLES)
+    for lang in pages.LANGS:
+        for name, answer in answers.items():
+            text = landing.answer_text(lang, name, answer)
+            assert text is not None and text[0]
+    assert landing.answer_text("fr", "swiss-vat", answers["swiss-vat"])[0] == "CHF 1'297.20"
+    html = C.get("/de/").text
+    assert pages._e("CHF 1'297.20") in html and "aria-hidden" in html
