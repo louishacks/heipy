@@ -57,6 +57,8 @@ points the server at another directory.
   - `peritus`: `Runtime.run(query, explain=False)`. The model selects a skill and extracts
     inputs; Python computes; data comes from the pinned MCP servers and the SNB data
     portal. The value is read from the skill result at the task's `peritus.path`.
+    A task may list `peritus.alternatives` (another skill, or another path of the same
+    skill) that answer it as well ([new skills benchmark](benchmark-newskills.md)).
 - **Grading** is deterministic. A numeric task is correct when the value is within its
   tolerance. A decline task is correct when there is no value: `answer: null` in bare
   mode, or status `no_match`, `needs_clarification` or `failed` in Peritus mode. A model

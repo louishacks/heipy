@@ -610,12 +610,21 @@ def _calculus(req: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Ways to write infinity in a bound: "oo", "inf", "∞", LaTeX "\\infty", and the word in
+# French, German, Italian and English.
+_INFINITY = {"oo", "inf", "infty", "infinity", "∞", "infini", "unendlich", "infinito"}
+
+
+def _infinite(text: str) -> int:
+    """1 or -1 when `text` is plus or minus infinity, else 0."""
+    t = text.strip().lower().replace("\\", "").replace(" ", "")
+    sign = -1 if t.startswith("-") else 1
+    return sign if t.lstrip("+-") in _INFINITY else 0
+
+
 def _bound(text: str, sp: Any) -> Any:
-    t = text.strip().lower()
-    if t in ("oo", "inf", "infinity", "+oo", "+inf", "∞", "+∞"):
-        return sp.oo
-    if t in ("-oo", "-inf", "-infinity", "-∞"):
-        return -sp.oo
+    if inf := _infinite(text):
+        return inf * sp.oo
     tree = _no_equals(text)
     if variables_of(tree):
         raise ToolError(f"Bound '{text}' must be a number")
@@ -752,11 +761,8 @@ def _verify_calculus(req: dict[str, Any]) -> dict[str, Any]:
 
 
 def _mp_bound(text: str, mpmath: Any) -> Any:
-    t = text.strip().lower()
-    if t in ("oo", "inf", "infinity", "+oo", "+inf", "∞", "+∞"):
-        return mpmath.inf
-    if t in ("-oo", "-inf", "-infinity", "-∞"):
-        return -mpmath.inf
+    if inf := _infinite(text):
+        return inf * mpmath.inf
     return _mp(parse(text), {}, mpmath)
 
 

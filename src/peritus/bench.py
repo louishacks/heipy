@@ -78,10 +78,32 @@ class Expected(BaseModel):
     rel_tol: float | None = None
 
 
+class Alternative(BaseModel):
+    """Another skill that answers the task as well, with the path of its value."""
+
+    skill: str
+    path: list[str | int | dict[str, Any]]
+    scale: float = 1.0
+
+
 class PeritusTarget(BaseModel):
     skill: str | None = None
     path: list[str | int | dict[str, Any]] | None = None
     scale: float = 1.0
+    # Other ways to answer the task: another skill (a 3x3 system with equation-solver as
+    # well as with linear-algebra), or the same skill through another operation (a total
+    # with a filter rather than by group). Routing to one of them is correct; the first
+    # path that the result holds reads the value.
+    alternatives: list[Alternative] = Field(default_factory=list)
+
+    def targets(self, skill: str | None) -> list[tuple[list[Any], float]]:
+        """Paths and scales of the value for the skill Peritus chose, in order."""
+        out = [(list(self.path), self.scale)] if self.path and skill == self.skill else []
+        out += [(list(a.path), a.scale) for a in self.alternatives if a.skill == skill]
+        return out or ([(list(self.path), self.scale)] if self.path else [])
+
+    def accepts(self, skill: str | None) -> bool:
+        return skill == self.skill or any(a.skill == skill for a in self.alternatives)
 
 
 Expect = Literal["value", "clarify", "decline"]
@@ -310,11 +332,17 @@ async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False)
         # The router swallows model errors; they must not count as a deliberate abstention.
         status, error = "error", "; ".join(model_failures)[:500]
     elif status in ("success", "partial") and task.peritus.path:
-        try:
-            raw = _result_number(resolve(result.data, task.peritus.path))
-            value = None if raw is None else raw * task.peritus.scale
-        except (KeyError, IndexError, TypeError) as exc:
-            error = f"value not found in result: {exc}"
+        for i, (path, scale) in enumerate(task.peritus.targets(skill)):
+            try:
+                raw = _result_number(resolve(result.data, path))
+            except (KeyError, IndexError, TypeError) as exc:
+                if i == 0:
+                    error = f"value not found in result: {exc}"
+                continue
+            if raw is None:
+                continue
+            value, error = raw * scale, result.error
+            break
     extra: dict[str, Any] = {}
     if explain:
         llm = [st for st in result.trace.steps if st.type == "llm" and st.id != "answer"]
@@ -330,7 +358,7 @@ async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False)
         "value": value,
         "status": status,
         "skill": skill,
-        "routing_ok": skill == task.peritus.skill if task.peritus.skill else None,
+        "routing_ok": task.peritus.accepts(skill) if task.peritus.skill else None,
         "inputs": (result.route or {}).get("inputs"),
         "error": error,
         # Why routing stopped (extraction errors, ungrounded or unused values), kept so a

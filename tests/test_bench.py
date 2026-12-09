@@ -422,6 +422,52 @@ async def test_yes_no_results_count_as_one_or_zero(tmp_path: Path) -> None:
     assert "## By expected skill" in (run_dir / "summary.md").read_text()
 
 
+@pytest.mark.parametrize(
+    ("operation", "skill"),
+    [
+        ("profile", "csv-data-analyzer"),
+        ("totals", "csv-data-analyzer"),
+        (None, "accounting-export-summary"),
+    ],
+)
+async def test_alternative_skills_and_paths_are_accepted(
+    tmp_path: Path, operation: str | None, skill: str
+) -> None:
+    table = "date,amount\n2026-05-01,120\n2026-05-02,80"
+    task = Task.model_validate(
+        {
+            "id": "alt-01",
+            "category": "csv-data-analyzer",
+            "query": f"Bank export, in CSV: mean of the amount column, then the total?\n{table}",
+            "expected": {"value": 100 if operation == "profile" else 200, "abs_tol": 0},
+            "peritus": {
+                "skill": "csv-data-analyzer",
+                "path": ["profile", "columns", {"name": "amount"}, "stats", "mean"],
+                "alternatives": [
+                    {"skill": "csv-data-analyzer", "path": ["total"]},
+                    {"skill": "accounting-export-summary", "path": ["net"]},
+                ],
+            },
+        }
+    )
+    inputs: dict[str, object] = {"text": table}
+    if operation is not None:
+        inputs["operation"] = operation
+    if operation == "totals":
+        inputs["value_column"] = "amount"
+
+    def reply(request: ModelRequest) -> str:
+        if "name of the skill" in request.messages[-1].content:
+            return skill
+        return json.dumps(inputs)
+
+    run_dir = await run_benchmark([task], [config("a", MockAdapter(reply))], ["peritus"], tmp_path)
+    row = json.loads((run_dir / "results.jsonl").read_text())
+    assert row["skill"] == skill and row["routing_ok"] is True
+    assert row["correct"] is True
+    assert row["value"] == (100 if operation == "profile" else 200)
+
+
 async def test_document_tasks_follow_the_playground_path(tmp_path: Path) -> None:
     (tmp_path / "files").mkdir()
     (tmp_path / "files" / "bank.csv").write_text(

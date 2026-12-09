@@ -88,8 +88,17 @@ class ClosingRequest(BaseModel):
         "accrued_income: earned this year, received later; delcredere; tax_provision."
     )
     amount: Amount | None = Field(default=None, description="Amount for the whole period.")
+    principal: Amount | None = Field(
+        default=None,
+        description="Loan amount, for interest: with interest_rate it replaces `amount` "
+        "(interest of the whole period, 30/360).",
+    )
+    interest_rate: Rate | None = Field(
+        default=None, description="Annual interest rate of the loan."
+    )
     period_start: LenientDate | None = Field(
-        default=None, description="First day the amount covers."
+        default=None,
+        description="First day the amount covers (1 January for an amount of the calendar year).",
     )
     period_end: LenientDate | None = Field(default=None, description="Last day the amount covers.")
     closing_date: LenientDate | None = Field(
@@ -115,6 +124,17 @@ class ClosingRequest(BaseModel):
             "delcredere": ("receivables_domestic", "rate_domestic"),
             "tax_provision": ("profit_before_tax", "tax_rate"),
         }
+        if (
+            self.operation in ACCRUALS
+            and self.amount is None
+            and self.principal is not None
+            and self.interest_rate is not None
+            and self.period_start is not None
+            and self.period_end is not None
+            and self.period_start <= self.period_end
+        ):
+            days = days_months(self.period_start, self.period_end)
+            self.amount = float(exact(self.principal) * exact(self.interest_rate) * days / 360)
         fields = need.get(self.operation, ("amount", "period_start", "period_end", "closing_date"))
         missing = [f for f in fields if getattr(self, f) is None]
         if (

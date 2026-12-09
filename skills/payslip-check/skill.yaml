@@ -29,9 +29,9 @@ workflow:
     retries: 1
     optional: true
 
-# Routing (peritus.routing): only for a document (see invoice-check); computing a payslip
-# from a salary is swiss-payroll's.
+# Routing (peritus.routing): a file or a payslip typed in the request (see invoice-check);
+# computing a payslip from a salary alone is swiss-payroll's.
 routing:
-  require: [pdf]
+  require: ['pdf', 'fiche de salaire', 'fiches de salaire', 'bulletin de salaire', 'bulletin de paie', 'décompte de salaire', 'Lohnabrechnung*', 'Lohnausweis', 'Salärabrechnung*', 'busta paga', 'buste paga', 'cedolino', 'conteggio salariale', 'payslip*', 'pay slip*', 'salary slip*', 'pay stub*']
   exclude: [génère*, générer, crée*, créer, erstell*, generier*, genera*, crea, creare,
             create*, generate*, facture*, rechnung*, fattur*, invoice*]

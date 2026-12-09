@@ -18,6 +18,12 @@ P = {
  "cpt-bank-01": ["bank", "difference"], "cpt-bank-02": ["bank", "statement_closing"],
  "cpt-pro-05": ["withholding_tax"], "cpt-pro-06": ["withholding_tax"], "cpt-pro-07": ["distributable"],
 }
+# Another skill that answers as well: the gross margin is also a figure of the annual accounts.
+# Capital loss and over-indebtedness asked from a few figures: also swiss-capital-loss.
+ALT = {"cpt-rev-08": [{"skill": "swiss-annual-accounts", "path": ["figures", "gross_margin"], "scale": 100.0}],
+       "cpt-rev-05": [{"skill": "swiss-capital-loss", "path": ["over_indebtedness"]}],
+       "cpt-rev-09": [{"skill": "swiss-capital-loss", "path": ["capital_loss"]}],
+       "cpt-rev-10": [{"skill": "swiss-capital-loss", "path": ["capital_loss"]}]}
 SCALE = {"cpt-rev-07": 100.0, "cpt-rev-08": 100.0}
 QA = {  # hand extraction of the prose tasks, for the replay only
  "cpt-clo-01": {"cost": 60000, "rate": 0.30, "method": "declining", "acquired": "2026-07-01", "year_end": "2026-12-31"},
@@ -25,7 +31,7 @@ QA = {  # hand extraction of the prose tasks, for the replay only
  "cpt-clo-03": {"cost": 4000, "rate": 0.40, "method": "declining", "acquired": "2026-10-01", "year_end": "2026-12-31"},
  "cpt-clo-04": {"cost": 90000, "rate": 0.20, "method": "declining", "acquired": "2025-01-01", "year_end": "2025-12-31", "year": 2026},
  "cpt-clo-05": {"operation": "prepaid_expense", "amount": 6000, "period_start": "2026-11-01", "period_end": "2027-04-30", "closing_date": "2026-12-31"},
- "cpt-clo-06": {"operation": "accrued_expense", "amount": 5000, "period_start": "2026-07-01", "period_end": "2027-06-30", "closing_date": "2026-12-31"},
+ "cpt-clo-06": {"operation": "accrued_expense", "principal": 200000, "interest_rate": 0.025, "period_start": "2026-07-01", "period_end": "2027-06-30", "closing_date": "2026-12-31"},
  "cpt-clo-07": {"operation": "accrued_expense", "amount": 6500, "period_start": "2026-01-01", "period_end": "2026-12-31", "closing_date": "2026-06-30"},
  "cpt-clo-08": {"operation": "prepaid_expense", "amount": 3600, "period_start": "2026-09-01", "period_end": "2027-08-31", "closing_date": "2026-12-31"},
  "cpt-clo-09": {"operation": "delcredere", "receivables_domestic": 80000, "rate_domestic": 0.05, "receivables_foreign": 20000, "rate_foreign": 0.10, "current_allowance": 4500},
@@ -50,6 +56,8 @@ for line in raw.decode("utf-8").splitlines():
             t["peritus"]["skill"] = "swiss-depreciation"
         t["peritus"]["path"] = P.get(tid, ["result"])
         t["peritus"]["scale"] = SCALE.get(tid, 1.0)
+        if tid in ALT:
+            t["peritus"]["alternatives"] = ALT[tid]
         # hand extraction for the replay: the pasted table (and camt) as text
         q = t["query"]
         lines = q.split("\n")

@@ -9,6 +9,12 @@ tools:
   - iban.check
   - iban.verify
 result: check
+# Routing (peritus.routing): an IBAN never says who holds the account. A request for the
+# holder's name is not offered this skill (a model offered it answered with the bank).
+routing:
+  exclude: [titulaire, titulaires, Kontoinhaber*, Inhaber*, intestatari*, titolare,
+            "account holder", "account owner", "à qui appartient", "wem gehört",
+            "a chi appartiene", "who owns"]
 workflow:
   - id: check
     tool: iban.check

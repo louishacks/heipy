@@ -55,7 +55,11 @@ class _Source(BaseModel):
 
     @model_validator(mode="after")
     def _one_source(self) -> _Source:
-        if (self.path is None) == (self.text is None):
+        if self.path is not None and self.text is not None:
+            # A file sent with the request is the table; text copied from it next to the
+            # file (a model filling both) is at best a part of it.
+            self.text = None
+        if self.path is None and self.text is None:
             raise ValueError("give either path or text")
         return self
 

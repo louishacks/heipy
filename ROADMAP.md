@@ -75,6 +75,11 @@ of each phase is in the git log and in the linked docs.
   shortlisted for all 653 benchmark requests, 7 missed before with 12 candidates); subjects
   no skill covers are declined before any model call; `PERITUS_MCP_MODE=cache` for data.
 
+- **Benchmark of the new skills** ([docs/benchmark-newskills.md](docs/benchmark-newskills.md)):
+  114 tasks on 24 skills (6 with files) and the frozen accounting set; free offline checks
+  (expected values, shortlist, scripted routing); fixes after the first run, including
+  pasted tables filled by Python and the new skill `swiss-capital-loss`.
+
 - **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
   ([docs/benchmarks.md](docs/benchmarks.md#the-benchmark-page)).

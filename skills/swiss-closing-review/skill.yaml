@@ -3,7 +3,7 @@ inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
 routing:
-  require: [contrôl*, controle*, vérifier, vérifie, verificare, verifichi, verify, prüf*, Kontrolle, controll*, check*, "perte de capital", Kapitalverlust, "perdita di capitale", "capital loss", surendett*, Überschuldung, überschuldet, "eccedenza dei debiti", over-indebted*, 725a, 725b, camt*, Kontoauszug, relevé, "estratto conto", "bank statement", écart*, Differenz, differenza, difference, Abweichung*, ausgeglichen, équilibr*, bilanciat*, balanced, variation*, Veränderung*, variazion*, aumentat*, augment*, gestiegen, increase*, "par rapport à", "gegenüber dem Vorjahr", "rispetto al", "compared with", "moitié du capital", Hälfte, metà, "dépassent les actifs", "no longer covered", "nicht mehr gedeckt", "non più coperti"]
+  require: [contrôl*, controle*, vérifier, vérifie, verificare, verifichi, verify, prüf*, Kontrolle, controll*, check*, "perte de capital", Kapitalverlust, "perdita di capitale", "capital loss", surendett*, Überschuldung, überschuldet, "eccedenza dei debiti", over-indebted*, 725a, 725b, camt*, Kontoauszug, relevé, "estratto conto", "bank statement", écart*, Differenz, differenza, difference, Abweichung*, ausgeglichen, équilibr*, bilanciat*, balanced, variation*, Veränderung*, variazion*, aumentat*, augment*, gestiegen, increase*, "par rapport à", "gegenüber dem Vorjahr", "rispetto al", "compared with", "moitié du capital", Hälfte, metà, "dépassent les actifs", "dépassent-elles les actifs", "dettes dépassent", "liabilities exceed", "debts exceed", "Schulden übersteigen", "Fremdkapital übersteigt", "debiti superano", "no longer covered", "nicht mehr gedeckt", "non più coperti"]
 permissions:
   network: false
   filesystem: false
@@ -43,3 +43,8 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# A pasted trial balance or file goes whole to `text`, a camt.053 statement to `bank_statement`.
+documents:
+  csv: text
+  xml: bank_statement

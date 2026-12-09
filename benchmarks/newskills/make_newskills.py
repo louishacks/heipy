@@ -50,12 +50,13 @@ def _id(prefix: str) -> str:
 
 
 def add(prefix, skill, lang, query, value, unit, path, *, truth, sources=(), tol=0.01, rel=None,
-        scale=1.0, qa=None, document=None, tags=()):
+        scale=1.0, qa=None, document=None, tags=(), alt=()):
     TASKS.append({
         "id": _id(prefix), "category": skill, "lang": lang, "expect": "value", "tags": list(tags),
         "query": query,
         "expected": {"value": round(float(value), 9), "unit": unit, "abs_tol": tol, "rel_tol": rel},
-        "peritus": {"skill": skill, "path": path, "scale": scale},
+        "peritus": {"skill": skill, "path": path, "scale": scale,
+                    **({"alternatives": list(alt)} if alt else {})},
         "truth": truth, "sources": list(sources), "qa_inputs": qa,
         **({"document": document} if document else {}),
     })
@@ -221,7 +222,8 @@ add("linalg", "linear-algebra", "it", "Calcola il determinante di [[3, 0, 2], [2
     qa={"operation": "determinant", "a": ["3 0 2", "2 0 -2", "0 1 1"]})
 add("linalg", "linear-algebra", "en", "Solve the system x + y + z = 6, 2x − y + z = 3, x + 2y − z = 2. What is z?", 3, None,
     ["solution", {"name": "x3"}, "decimal"], tol=1e-9, truth="x = 1, y = 2, z = 3 (substitution)",
-    qa={"operation": "solve", "a": ["1 1 1", "2 -1 1", "1 2 -1"], "b": ["6", "3", "2"]})
+    qa={"operation": "solve", "a": ["1 1 1", "2 -1 1", "1 2 -1"], "b": ["6", "3", "2"]},
+    alt=[{"skill": "equation-solver", "path": ["solutions", {"variable": "z"}, "decimal"]}])
 
 # ------------------------------------------------------------------ measurement-uncertainty
 vals = [12.1, 12.3, 12.2, 12.4, 12.0]
@@ -311,7 +313,8 @@ add("ode", "differential-equations", "en", "Newton's law of cooling: dT/dt = -0.
 t_fr = "Client;Montant\nDupont SA;1'200.00\nMartin Sàrl;450.50\nDupont SA;799.50\nBerger AG;300.00\nMartin Sàrl;49.50"
 add("table", "csv-data-analyzer", "fr", f"Quel est le total facturé à Dupont SA dans ce fichier ?\n{t_fr}", 1999.50, "CHF",
     ["groups", {"label": "Dupont SA"}, "value"], tol=0.005, truth="1200 + 799.50",
-    qa={"operation": "totals", "text": t_fr, "value_column": "Montant", "group_by": ["Client"]})
+    qa={"operation": "totals", "text": t_fr, "value_column": "Montant", "group_by": ["Client"]},
+    alt=[{"skill": "csv-data-analyzer", "path": ["total"]}])
 t_de = "Rechnung;Datum;Betrag\nR-201;2026-04-01;500\nR-202;2026-04-02;750\nR-201;2026-04-01;500\nR-203;2026-04-03;120\nR-202;2026-04-02;750\nR-204;2026-04-05;90"
 add("table", "csv-data-analyzer", "de", f"Wie viele Rechnungen sind in dieser Tabelle doppelt erfasst?\n{t_de}", 2, None,
     ["duplicate_groups"], tol=0, truth="R-201 and R-202 appear twice with identical rows",
@@ -319,11 +322,14 @@ add("table", "csv-data-analyzer", "de", f"Wie viele Rechnungen sind in dieser Ta
 t_it = "data,importo\n2026-05-01,120\n2026-05-02,80\n2026-05-03,100\n2026-05-04,140"
 add("table", "csv-data-analyzer", "it", f"Qual è la media della colonna importo?\n{t_it}", 110, None,
     ["profile", "columns", {"name": "importo"}, "stats", "mean"], tol=1e-9, truth="(120 + 80 + 100 + 140) / 4",
-    qa={"operation": "profile", "text": t_it})
+    qa={"operation": "profile", "text": t_it},
+    alt=[{"skill": "csv-data-analyzer", "path": ["total"]}])
 t_en = "date,amount\n2026-01-15,250.00\n2026-02-03,100.25\n2026-02-20,99.75\n2026-03-01,40.00"
 add("table", "csv-data-analyzer", "en", f"Total amount for February 2026 in this export?\n{t_en}", 200, "CHF",
     ["groups", {"period": "2026-02"}, "value"], tol=0.005, truth="100.25 + 99.75",
-    qa={"operation": "totals", "text": t_en, "value_column": "amount", "period": "month"})
+    qa={"operation": "totals", "text": t_en, "value_column": "amount", "period": "month"},
+    alt=[{"skill": "csv-data-analyzer", "path": ["total"]},
+         {"skill": "accounting-export-summary", "path": ["months", {"month": "2026-02"}, "net"]}])
 
 # ------------------------------------------------------------------ invoice-check
 add("inv", "invoice-check", "fr",
@@ -355,7 +361,7 @@ add("slip", "payslip-check", "fr",
     "Ma fiche de salaire 2026 : brut 7'200.00, AVS/AI/APG 381.60, AC 79.20, LPP 300.00. Quel salaire net devrais-je recevoir ?",
     Fraction(7200) - Fraction(7200) * AHV_EMPLOYEE - Fraction(7200) * ALV_EMPLOYEE - 300, "CHF", ["expected_net"], tol=0.005,
     truth="7200 - 5.3 % - 1.1 % - 300", sources=[SRC_AHV],
-    qa={"year": 2026, "gross": 7200, "ahv_iv_eo": 381.6, "alv": 79.2, "other_deductions": [{"label": "LPP", "amount": 300}], "net": 6439.2})
+    qa={"year": 2026, "gross": 7200, "ahv_iv_eo": 381.6, "alv": 79.2, "other_deductions": [{"label": "LPP", "amount": 300}]})
 add("slip", "payslip-check", "de",
     "Lohnabrechnung 2026: Brutto 5'800.00, AHV/IV/EO-Abzug 300.00, ALV 63.80, Netto 5'436.20. Wie hoch müsste der AHV/IV/EO-Abzug sein?",
     r05(Fraction(5800) * AHV_EMPLOYEE), "CHF", ["expected_ahv_iv_eo"], tol=0.005, truth="5800 x 5.3 % = 307.40", sources=[SRC_AHV],
@@ -369,7 +375,7 @@ add("slip", "payslip-check", "en",
     "Payslip 2026: gross 4,500.00, AHV/IV/EO 238.50, ALV 49.50, family allowance 230.00. What net pay should I get?",
     Fraction(4500) - Fraction(4500) * AHV_EMPLOYEE - Fraction(4500) * ALV_EMPLOYEE + 230, "CHF", ["expected_net"], tol=0.005,
     truth="4500 - 5.3 % - 1.1 % + 230", sources=[SRC_AHV],
-    qa={"year": 2026, "gross": 4500, "ahv_iv_eo": 238.5, "alv": 49.5, "allowances": 230, "net": 4442})
+    qa={"year": 2026, "gross": 4500, "ahv_iv_eo": 238.5, "alv": 49.5, "allowances": 230})
 
 # ------------------------------------------------------------------ accounting-export-summary
 x_fr = "date;libellé;montant\n2026-09-02;Encaissement client;3200\n2026-09-15;Loyer;-1450\n2026-10-01;Encaissement client;2800\n2026-10-20;Fournisseur;-980.40"
@@ -395,7 +401,7 @@ add("vatr", "swiss-vat-return", "fr",
 add("vatr", "swiss-vat-return", "de",
     "MWST-Abrechnung 3. Quartal 2026: Umsatz 120'000, davon Exporte 20'000, der Rest zum Normalsatz; Vorsteuer 3'000. Wie viel ist zu bezahlen?",
     100000 * V["normal"] - 3000, "CHF", ["result"], tol=0.05, truth="(120000 - 20000) x 8.1 % - 3000", sources=[SRC_VAT],
-    qa={"period_start": "2026-07-01", "period_end": "2026-09-30", "turnover": 120000, "exempt": 20000, "normal": 100000, "input_materials": 3000})
+    qa={"period_start": "2026-07-01", "period_end": "2026-09-30", "turnover": 120000, "exempt": 20000, "rest_at": "normal", "input_materials": 3000})
 add("vatr", "swiss-vat-return", "it",
     "Rendiconto IVA 2° trimestre 2026: cifra d'affari 200'000, tutta all'aliquota ridotta; imposta precedente 6'000. Importo da pagare (negativo se a credito)?",
     200000 * V["reduced"] - 6000, "CHF", ["result"], tol=0.05, truth="200000 x 2.6 % - 6000", sources=[SRC_VAT],
@@ -712,7 +718,8 @@ add("file", "audit-analytical-review", "en", "Analytical review of this trial ba
     qa={"text": tb_text, "threshold": 20000})
 add("file", "csv-data-analyzer", "fr", "Total par client dans ce fichier : combien pour Martin Sàrl ?", 500, "CHF",
     ["groups", {"label": "Martin Sàrl"}, "value"], tol=0.005, truth="450.50 + 49.50", document="files/ventes-2026.csv", tags=["file:csv"],
-    qa={"operation": "totals", "text": t_fr, "value_column": "Montant", "group_by": ["Client"]})
+    qa={"operation": "totals", "text": t_fr, "value_column": "Montant", "group_by": ["Client"]},
+    alt=[{"skill": "csv-data-analyzer", "path": ["total"]}])
 
 
 def main():

@@ -826,6 +826,110 @@ def verify_review(params: ReviewVerifyInput) -> Verification:
     return verification(checks, "balances read again; totals by account class with fractions")
 
 
+# --------------------------------------------------------------------------- capital check
+
+Money = Annotated[float, Field(ge=0, le=1e13)]
+
+
+class CapitalCheckRequest(BaseModel):
+    """Capital loss and over-indebtedness from a few figures, without a trial balance."""
+
+    model_config = ConfigDict(extra="forbid")
+    legal_form: Literal["ag", "gmbh", "cooperative"] = Field(
+        default="ag", description="ag (SA/AG/SA), gmbh (Sàrl/GmbH/Sagl) or cooperative."
+    )
+    share_capital: Annotated[float, Field(gt=0, le=1e13)] = Field(
+        description="Share capital (capital-actions, Aktienkapital, Stammkapital, capitale)."
+    )
+    statutory_capital_reserve: Money = Field(
+        default=0, description="Statutory capital reserve (réserve légale issue du capital)."
+    )
+    statutory_retained_earnings: Money = Field(
+        default=0,
+        description="Statutory retained earnings (réserve légale issue du bénéfice).",
+    )
+    assets: Money = Field(description="Total assets of the balance sheet.")
+    liabilities: Money = Field(
+        description="Debts (fonds étrangers, Fremdkapital, capitale di terzi), provisions included."
+    )
+
+
+class CapitalCheckResult(Capital):
+    result: float = Field(description="Shortfall below half of capital and legal reserves.")
+    display: str
+    assumptions: list[str]
+    sources: list[Source]
+
+
+def capital_check(params: CapitalCheckRequest) -> CapitalCheckResult:
+    p = params
+    capital = Decimal(str(p.share_capital))
+    cap_res = Decimal(str(p.statutory_capital_reserve))
+    profit_res = Decimal(str(p.statutory_retained_earnings))
+    half = (capital + cap_res + profit_res) / 2
+    equity = Decimal(str(p.assets)) - Decimal(str(p.liabilities))
+    loss, over = equity < half, equity < 0
+    shortfall = money(max(half - equity, Decimal(0)))
+    if over:
+        shown = (
+            f"Over-indebted: debts exceed the assets by {display(money(-equity))} (CO art. 725b)"
+        )
+    elif loss:
+        shown = (
+            f"Capital loss: equity {display(money(equity))} is {display(shortfall)} below half "
+            f"of capital and legal reserves ({display(money(half))}, CO art. 725a)"
+        )
+    else:
+        shown = (
+            f"No capital loss: equity {display(money(equity))} covers half of capital and "
+            f"legal reserves ({display(money(half))})"
+        )
+    return CapitalCheckResult(
+        legal_form=p.legal_form,
+        share_capital=money(capital),
+        statutory_capital_reserve=money(cap_res),
+        statutory_retained_earnings=money(profit_res),
+        half_capital_and_legal_reserves=money(half),
+        equity=money(equity),
+        capital_loss=loss,
+        capital_loss_shortfall=shortfall,
+        over_indebted=over,
+        over_indebtedness=money(max(-equity, Decimal(0))),
+        result=shortfall,
+        display=shown,
+        assumptions=[
+            "Equity = assets - debts. Capital loss when equity is below half of share "
+            "capital, statutory capital reserve and statutory retained earnings (CO art. 725a).",
+            "Subordinated loans and hidden reserves are not taken into account.",
+        ],
+        sources=[CO],
+    )
+
+
+class CapitalCheckVerifyInput(BaseModel):
+    request: CapitalCheckRequest
+    computed: CapitalCheckResult
+
+
+def verify_capital_check(params: CapitalCheckVerifyInput) -> Verification:
+    p, c = params.request, params.computed
+
+    def f(x: float) -> Fraction:
+        return Fraction(str(x))
+
+    half = (
+        f(p.share_capital) + f(p.statutory_capital_reserve) + f(p.statutory_retained_earnings)
+    ) / 2
+    equity = f(p.assets) - f(p.liabilities)
+    checks = [
+        check("half_capital", half, c.half_capital_and_legal_reserves, HALF_CENTIME),
+        check("equity", equity, c.equity, HALF_CENTIME),
+        check("capital_loss", int(equity < half), int(c.capital_loss), HALF_CENTIME),
+        check("over_indebted", int(equity < 0), int(c.over_indebted), HALF_CENTIME),
+    ]
+    return verification(checks, "capital and reserves added again with fractions")
+
+
 # --------------------------------------------------------------------------- registry
 
 
@@ -844,6 +948,16 @@ def register(registry: ToolRegistry) -> None:
         description="Closing checks of a trial balance: balance, unusual balances, prior-year "
         "changes, bank statement, capital loss and over-indebtedness (CO 725a, 725b).",
     )(review)
+    registry.tool(
+        "accounts.capital_check",
+        description="Capital loss (CO 725a) and over-indebtedness (CO 725b) from share "
+        "capital, statutory reserves, assets and debts.",
+    )(capital_check)
+    registry.tool(
+        "accounts.verify_capital_check",
+        description="Recompute the capital check with fractions.",
+        kind=ValueKind.VALIDATED,
+    )(verify_capital_check)
     registry.tool(
         "accounts.verify_review",
         description="Recompute the totals of a closing review.",

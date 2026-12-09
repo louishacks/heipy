@@ -43,3 +43,7 @@ workflow:
     timeout_s: 60
     retries: 1
     optional: true
+
+# A pasted table or a file goes whole to `text` (peritus.documents, routing.pasted_inputs).
+documents:
+  csv: text

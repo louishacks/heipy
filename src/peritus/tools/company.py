@@ -95,7 +95,11 @@ class LoanRequest(BaseModel):
     year: int = Field(ge=2000, le=2100, description="Year of the interest.")
     loan: Kind = Field(
         description="to_shareholder: the company lends to a shareholder; the others: a "
-        "shareholder lends to the company (real estate or operating loan)."
+        "shareholder lends to the company. real_estate_housing / real_estate_industry: "
+        "secured on residential or agricultural / industrial property. operating_holding: an "
+        "operating loan to a holding or asset-management company (Holding, holding, "
+        "Beteiligungsgesellschaft, società di partecipazione); operating_trading: an "
+        "operating loan to any other company (trading, manufacturing, services)."
     )
     amount: Annotated[float, Field(gt=0, le=1e12)]
     financed_by_debt: bool = Field(

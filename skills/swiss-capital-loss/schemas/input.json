@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "description": "Capital loss and over-indebtedness from a few figures, without a trial balance.",
+  "properties": {
+    "legal_form": {
+      "default": "ag",
+      "description": "ag (SA/AG/SA), gmbh (Sàrl/GmbH/Sagl) or cooperative.",
+      "enum": [
+        "ag",
+        "gmbh",
+        "cooperative"
+      ],
+      "title": "Legal Form",
+      "type": "string"
+    },
+    "share_capital": {
+      "description": "Share capital (capital-actions, Aktienkapital, Stammkapital, capitale).",
+      "exclusiveMinimum": 0,
+      "maximum": 10000000000000.0,
+      "title": "Share Capital",
+      "type": "number"
+    },
+    "statutory_capital_reserve": {
+      "default": 0,
+      "description": "Statutory capital reserve (réserve légale issue du capital).",
+      "maximum": 10000000000000.0,
+      "minimum": 0,
+      "title": "Statutory Capital Reserve",
+      "type": "number"
+    },
+    "statutory_retained_earnings": {
+      "default": 0,
+      "description": "Statutory retained earnings (réserve légale issue du bénéfice).",
+      "maximum": 10000000000000.0,
+      "minimum": 0,
+      "title": "Statutory Retained Earnings",
+      "type": "number"
+    },
+    "assets": {
+      "description": "Total assets of the balance sheet.",
+      "maximum": 10000000000000.0,
+      "minimum": 0,
+      "title": "Assets",
+      "type": "number"
+    },
+    "liabilities": {
+      "description": "Debts (fonds étrangers, Fremdkapital, capitale di terzi), provisions included.",
+      "maximum": 10000000000000.0,
+      "minimum": 0,
+      "title": "Liabilities",
+      "type": "number"
+    }
+  },
+  "required": [
+    "share_capital",
+    "assets",
+    "liabilities"
+  ],
+  "title": "CapitalCheckRequest",
+  "type": "object"
+}

@@ -11,7 +11,7 @@ SK = {s.name: s for s in SkillRegistry.discover(Path("skills")).list()}
 ROUTABLE = [s for s in SK.values() if s.name != "community"]
 
 async def main():
-    stats = {"shortlist_miss": [], "declined": [], "not_ready": [], "ok": 0, "trap_declined": [], "trap_shortlist": []}
+    stats = {"shortlist_miss": [], "declined": [], "not_ready": [], "ok": 0, "trap_declined": [], "trap_shortlist": [], "ok_alternative": []}
     for f in sys.argv[1:]:
         for line in open(f, encoding="utf-8"):
             t = json.loads(line)
@@ -25,8 +25,11 @@ async def main():
                 continue
             if oos:
                 stats["declined"].append((t["id"], oos)); continue
-            if skill not in cands:
+            accepted = [skill] + [a["skill"] for a in t["peritus"].get("alternatives", [])]
+            if not any(a in cands for a in accepted):
                 stats["shortlist_miss"].append((t["id"], skill, cands)); continue
+            if skill not in cands:  # only an alternative skill is offered (no scripted extraction)
+                stats["ok_alternative"].append((t["id"], [a for a in accepted if a in cands])); continue
             if not t.get("qa_inputs"):
                 continue
             model = MockAdapter([json.dumps(t["qa_inputs"])] * 4)

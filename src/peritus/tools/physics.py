@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from peritus.errors import ToolError
 from peritus.tools.registry import ToolRegistry
@@ -222,6 +222,32 @@ class PhysicsInput(BaseModel):
         default=None, max_length=5, description="Letter to compute; default: the missing one."
     )
     unit: str | None = Field(default=None, max_length=20, description="Unit of the answer.")
+
+    @model_validator(mode="after")
+    def _letters(self) -> PhysicsInput:
+        """Another usual letter ("V" for the voltage U) or the quantity's name ("voltage")
+        becomes the formula's letter."""
+        f = FORMULAS[self.formula]
+
+        def letter(name: str) -> str:
+            if name in f.variables:
+                return name
+            alias = LETTER_ALIASES.get(name)
+            if alias in f.variables:
+                return alias
+            by_name = [v for v, d in f.dimensions.items() if d.lower() == name.strip().lower()]
+            return by_name[0] if len(by_name) == 1 else name
+
+        renamed = {letter(k): v for k, v in self.known.items()}
+        if len(renamed) == len(self.known):
+            self.known = renamed
+        if self.unknown is not None:
+            self.unknown = letter(self.unknown)
+        return self
+
+
+# Letters other textbooks use for the same quantity.
+LETTER_ALIASES = {"V": "U", "E_k": "Ek", "Ec": "Ek", "W": "E", "s": "d", "Δt": "t", "dt": "t"}
 
 
 class PhysicsResult(BaseModel):

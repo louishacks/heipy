@@ -117,7 +117,9 @@ CATALOG: tuple[Unit, ...] = (
     _u("mL", "volume", "milliliter", LITRE / 1000, "ml", "millilitre", "millilitres",
        "Milliliter", "millilitro", "millilitri", "cm3", "ccm"),
     _u("gal_us", "volume", "gallon", US_GALLON, "gal", "gallon", "gallons", "US gallon",
-       "US gallons", "gallon US", "gallons US", "Gallone", "Gallonen", "gallone", "galloni"),
+       "US gallons", "gallon US", "gallons US", "Gallone", "Gallonen", "gallone", "galloni",
+       "US Gallone", "US Gallonen", "gallon américain", "gallons américains", "gallone USA",
+       "galloni USA", "gallone americano", "galloni americani"),
     _u("gal_uk", "volume", "imperial_gallon", UK_GALLON, "imperial gallon",
        "imperial gallons", "UK gallon", "UK gallons", "gallon impérial", "gallons impériaux",
        "britische Gallone", "gallone imperiale"),
@@ -264,6 +266,8 @@ def find_unit(text: str) -> Unit:
     exact, lower = _lookup()
     n = _norm(text)
     found = exact.get(n) or exact.get(n.replace(" ", "")) or lower.get(n.lower())
+    if found is None and "-" in n:  # "US-Gallonen", "pied-carré": a hyphen between words
+        found = lower.get(n.replace("-", " ").lower())
     if found is None:
         raise ToolError(f"Unknown unit '{text}'. Known units: {', '.join(BY_KEY)}")
     return found
