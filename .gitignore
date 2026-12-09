@@ -18,3 +18,5 @@ deploy/tofu/terraform.tfvars
 deploy/tofu/.terraform.lock.hcl
 deploy/heipy.env
 node_modules/
+deploy/tofu/*.tfplan
+deploy/tofu/plan.txt

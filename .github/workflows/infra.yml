@@ -3,9 +3,9 @@ name: Infra
 on:
   push:
     branches: [main]
-    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml"]
+    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml", ".github/workflows/infra-apply.yml"]
   pull_request:
-    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml"]
+    paths: ["deploy/**", "Dockerfile", ".dockerignore", ".github/workflows/infra.yml", ".github/workflows/deploy.yml", ".github/workflows/infra-apply.yml"]
 
 permissions:
   contents: read
@@ -22,11 +22,47 @@ jobs:
       - run: tofu -chdir=deploy/tofu init -backend=false -input=false
       - run: tofu -chdir=deploy/tofu validate
 
+  # The S3 state backend and the state/plan encryption, against a local MinIO bucket.
+  state-backend:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ENDPOINT_URL_S3: http://127.0.0.1:9000
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway credentials for this run
+        run: |
+          {
+            echo "AWS_ACCESS_KEY_ID=ci$(openssl rand -hex 8)"
+            echo "AWS_SECRET_ACCESS_KEY=$(openssl rand -hex 20)"
+            echo "TOFU_STATE_PASSPHRASE=$(openssl rand -hex 16)"
+          } >> "$GITHUB_ENV"
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" \
+            minio/minio server /data
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:9000/minio/health/live && break; sleep 1; done
+          aws s3api create-bucket --bucket heipy-tofu-state
+      - run: bash deploy/tofu-encryption.sh >> "$GITHUB_ENV"
+      - name: Init against the bucket, write an encrypted state
+        working-directory: deploy/tofu
+        run: |
+          tofu init -backend-config="bucket=heipy-tofu-state"
+          tofu state push -force /dev/stdin <<'JSON' || true
+          {"version": 4, "terraform_version": "1.8.0", "serial": 1, "lineage": "ci", "outputs": {}, "resources": []}
+          JSON
+          tofu state list
+          aws s3 cp s3://heipy-tofu-state/heipy/prod.tfstate - | grep -q '"encrypted_data"'
+
   scripts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck deploy/bootstrap.sh deploy/release.sh deploy/ship.sh
+      - run: shellcheck deploy/*.sh
 
   # Runs the server setup in a Debian container (systemd replaced by a stub) to check
   # that every package exists and the files land where expected.
