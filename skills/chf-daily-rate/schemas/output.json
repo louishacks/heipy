@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "Source": {
+      "description": "Where a retrieved value comes from. Only `url` and `institution` are required.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        },
+        "methodology": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Methodology"
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Licence"
+        }
+      },
+      "required": [
+        "url",
+        "institution"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "requested_date": {
+      "title": "Requested Date",
+      "type": "string"
+    },
+    "rate_date": {
+      "description": "Day of the ECB rate used (the last one on or before).",
+      "title": "Rate Date",
+      "type": "string"
+    },
+    "chf_per_unit": {
+      "description": "CHF for 1 unit of the currency (6 significant digits).",
+      "title": "Chf Per Unit",
+      "type": "number"
+    },
+    "units_per_chf": {
+      "description": "Units of the currency for 1 CHF (6 significant digits).",
+      "title": "Units Per Chf",
+      "type": "number"
+    },
+    "chf_per_eur": {
+      "title": "Chf Per Eur",
+      "type": "number"
+    },
+    "currency_per_eur": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Currency Per Eur"
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Amount"
+    },
+    "converted": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The amount converted, rounded to 0.01.",
+      "title": "Converted"
+    },
+    "converted_currency": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Converted Currency"
+    },
+    "method": {
+      "title": "Method",
+      "type": "string"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "currency",
+    "requested_date",
+    "rate_date",
+    "chf_per_unit",
+    "units_per_chf",
+    "chf_per_eur",
+    "currency_per_eur",
+    "amount",
+    "converted",
+    "converted_currency",
+    "method",
+    "caveats",
+    "sources"
+  ],
+  "title": "CrossRateResult",
+  "type": "object"
+}

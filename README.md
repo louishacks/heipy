@@ -80,7 +80,7 @@ CLI: `heipy list`, `heipy inspect <skill>`, `heipy validate <skill|path>`,
 
 ## Skill catalogue
 
-63 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+64 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -118,12 +118,12 @@ Display text is translated into French, German and Italian.
 | Skill | What it does | Source |
 |---|---|---|
 | `swiss-vat` | VAT by date, effective and net tax rate methods, registration threshold | LTVA and ESTV ordinance |
-| `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references | Swiss Payment Standards |
+| `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references; payment part as a PDF (`POST /qr-bill/pdf`) | Swiss Payment Standards |
 | `iban-check` | Check an IBAN, a BIC or a Swiss clearing number (IID): check digits, country format, bank from the SIX bank master | ISO 13616, SIX bank master |
 | `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV or Excel export, or the tables of a PDF statement | Computed |
-| `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN | LTVA art. 25 and 26 |
+| `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN; reads its Swiss QR Code and compares it with the invoice | LTVA art. 25 and 26, Swiss Payment Standards |
 | `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
 | `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
 | `swiss-capital-loss` | Capital loss (CO 725a) and over-indebtedness (CO 725b) from capital, statutory reserves, assets and debts in a sentence | CO |
@@ -158,6 +158,7 @@ Display text is translated into French, German and Italian.
 | `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
 | `swiss-economic-indicators` | Inflation, unemployment, real GDP growth, nominal GDP | BFS and SECO via the SNB data portal |
 | `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
+| `chf-daily-rate` | CHF rate of a currency on a given day, and an amount converted | ECB euro reference rates (cross rate by Python) |
 | `swiss-purchasing-power` | What an amount from a past year is worth today | BFS CPI |
 | `swiss-commune-lookup` | Canton, commune, BFS number and postal codes of a place, today's commune of a former one | BFS commune register, swisstopo (local copy) |
 

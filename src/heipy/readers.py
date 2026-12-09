@@ -8,7 +8,9 @@ and reduced to plain data before anything else sees them:
   text. Formulas are never computed, macros and external links never read; the zip is
   checked for its size and compression ratio before the XML is parsed.
 - PDF (pdfplumber): the text layer of each page and the tables drawn with ruling lines.
-  Scripts, forms, attachments and images are ignored; nothing is rendered.
+  Scripts, forms and attachments are ignored. When `zxing-cpp` is installed (extra
+  `documents`), the last pages are also rendered (pypdfium2, used by pdfplumber) and
+  scanned for Swiss QR Codes, the payment part of a QR-bill: only their text is kept.
 
 Python's XML parser (expat >= 2.4) refuses entity expansion attacks; the memory cap covers
 what remains.
@@ -178,7 +180,35 @@ def _pdf(payload: dict[str, Any]) -> dict[str, Any]:
                 if len(rows) >= 2 and len(rows[0]) >= 2:
                     tables.append({"page": number, "rows": rows})
             page.close()
-    return {"pages": pages, "tables": tables}
+    return {"pages": pages, "tables": tables, "qr_codes": _swiss_qr_codes(data, len(pages))}
+
+
+QR_PAGES = 3  # a QR-bill's payment part is on the last pages
+QR_DPI = 200
+
+
+def _swiss_qr_codes(data: bytes, count: int) -> list[dict[str, Any]]:
+    """Text of the Swiss QR Codes ("SPC" payloads) on the last pages, if zxing-cpp is there."""
+    try:
+        import pypdfium2
+        import zxingcpp
+    except ImportError:
+        return []
+    found: list[dict[str, Any]] = []
+    doc = pypdfium2.PdfDocument(data)
+    try:
+        for index in range(max(0, count - QR_PAGES), count):
+            image = doc[index].render(scale=QR_DPI / 72).to_pil()
+            for code in zxingcpp.read_barcodes(
+                image, formats=zxingcpp.BarcodeFormats(zxingcpp.BarcodeFormat.QRCode)
+            ):
+                if code.text.startswith("SPC"):
+                    found.append({"page": index + 1, "text": code.text})
+    except Exception:
+        raise ToolError("Cannot read the PDF (damaged or unsupported)") from None
+    finally:
+        doc.close()
+    return found
 
 
 OPERATIONS = {"xlsx": _xlsx, "pdf": _pdf}
@@ -202,7 +232,7 @@ def read_xlsx(
 
 
 def read_pdf(data: bytes, *, max_pages: int, max_chars: int) -> dict[str, Any]:
-    """{pages: [text], tables: [{page, rows}]} of a PDF's text layer."""
+    """{pages: [text], tables: [{page, rows}], qr_codes: [{page, text}]} of a PDF."""
     _need("pdfplumber", "documents")
     payload = {"data": data, "max_pages": max_pages, "max_chars": max_chars}
     result: dict[str, Any] = WORKER.run("pdf", payload)

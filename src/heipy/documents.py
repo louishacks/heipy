@@ -29,6 +29,7 @@ name, since it is echoed back to the person and given to the model.
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import hashlib
 import io
 import re
@@ -43,6 +44,7 @@ from heipy.errors import InputValidationError, ToolError
 from heipy.prefill import ColumnChoice, ColumnTarget, FieldSource
 from heipy.skills import Skill
 from heipy.tools import data as csvdata
+from heipy.tools import payments
 
 Kind = Literal["csv", "xlsx", "pdf", "text", "xml"]
 MAX_BYTES = 10 * 1024 * 1024
@@ -68,6 +70,13 @@ _TRUE = {"true", "yes", "oui", "ja", "si", "sì", "1", "x"}
 _FALSE = {"false", "no", "non", "nein", "0", ""}
 
 
+class QrCode(BaseModel):
+    """A Swiss QR Code found on a PDF page (the payment part of a QR-bill)."""
+
+    page: int
+    text: str
+
+
 class Document(BaseModel):
     name: str
     kind: Kind
@@ -80,6 +89,7 @@ class Document(BaseModel):
     delimiter: str | None = None
     sheet: str | None = None  # Excel: the sheet read
     tables: list[list[list[str]]] = Field(default_factory=list)  # PDF: ruled tables
+    qr_codes: list[QrCode] = Field(default_factory=list)  # PDF: Swiss QR Codes
 
     def table_text(self) -> str | None:
         """The document as CSV text: a CSV as uploaded, an Excel sheet, or the tables of a
@@ -155,17 +165,18 @@ def _to_csv(header: list[str], rows: list[list[str]]) -> str:
     return out.getvalue()
 
 
-def _read_pdf(data: bytes) -> tuple[list[str], list[list[list[str]]]]:
+def _read_pdf(data: bytes) -> tuple[list[str], list[list[list[str]]], list[QrCode]]:
     try:
         read = readers.read_pdf(data, max_pages=MAX_PAGES, max_chars=MAX_TEXT_CHARS)
     except ToolError as exc:  # untrusted input: any parser failure is a refused file
         raise InputValidationError(str(exc)) from exc
     pages: list[str] = read["pages"]
-    if not any(pages):
+    codes = [QrCode(**c) for c in read.get("qr_codes", [])]
+    if not any(pages) and not codes:
         raise InputValidationError(
             "The PDF has no text layer (a scan?). Text recognition (OCR) is not supported."
         )
-    return pages, [t["rows"] for t in read["tables"]]
+    return pages, [t["rows"] for t in read["tables"]], codes
 
 
 def _read_xlsx(data: bytes) -> tuple[str, list[str], list[list[str]]]:
@@ -228,9 +239,9 @@ def read_document(name: str, data: bytes) -> Document:
         "sha256": hashlib.sha256(data).hexdigest(),
     }
     if kind == "pdf":
-        pages, tables = _read_pdf(data)
+        pages, tables, codes = _read_pdf(data)
         text = "\n\n".join(f"[page {i}]\n{p}" for i, p in enumerate(pages, 1))
-        return Document(**base, text=text, pages=pages, tables=tables)
+        return Document(**base, text=text, pages=pages, tables=tables, qr_codes=codes)
     if kind == "xlsx":
         sheet, header, rows = _read_xlsx(data)
         text = _to_csv(header, rows)
@@ -483,6 +494,50 @@ def preview_text(doc: Document, content: str, target: str, instruction: str) -> 
         f"and first rows follow; the whole table is passed in '{target}' by the program, so "
         f"leave '{target}' empty and copy column names exactly as written.\n{shown}"
     )
+
+
+QR_TARGETS = {"total": "amount", "iban": "account", "date": "invoice_date", "uid": "uid"}
+
+
+def qr_fill(skill: Skill, doc: Document, operation: str | None = None) -> DocumentFill | None:
+    """Values read by Python from the Swiss QR Code of a PDF, for a form with `qr_payload`.
+
+    The payload is decoded from the image of the code (not from the text layer); the amount,
+    the account and, when the bill carries Swico S1 billing information, the invoice date
+    and the UID are read from it."""
+    if not doc.qr_codes:
+        return None
+    forms = [
+        f
+        for f in catalog.forms(skill)
+        if (operation is None or f.operation == operation)
+        and any(x.name == "qr_payload" for x in f.fields)
+    ]
+    if len(forms) != 1:
+        return None
+    form, code = forms[0], doc.qr_codes[0]
+    try:
+        bill = payments.read_payload(code.text)
+    except ToolError:
+        return None
+    read: dict[str, Any] = {"amount": bill.amount, "account": bill.account}
+    if bill.billing_info is not None:
+        read["invoice_date"] = bill.billing_info.invoice_date
+        read["uid"] = bill.billing_info.uid
+    names = {f.name for f in form.fields}
+    values: dict[str, Any] = {"qr_payload": code.text}
+    for target, key in QR_TARGETS.items():
+        if target in names and read.get(key) is not None:
+            value = read[key]
+            values[target] = value.isoformat() if isinstance(value, dt.date) else value
+    where = f"page {code.page}"
+    fields = [
+        FieldSource(path=k, value=v, origin="document", evidence="Swiss QR Code", location=where)
+        for k, v in values.items()
+    ]
+    if form.operation is not None:
+        values = {"operation": form.operation, **values}
+    return DocumentFill(form=form, values=values, fields=fields, method="Swiss QR Code")
 
 
 def model_text(doc: Document, instruction: str | None = None) -> str:

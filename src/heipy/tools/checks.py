@@ -24,7 +24,7 @@ from stdnum.ch import uid as uid_check
 from heipy.errors import ToolError
 from heipy.result import Source
 from heipy.rules import Rule
-from heipy.tools import payroll, vat
+from heipy.tools import payments, payroll, vat
 from heipy.tools.money import dec, display, percent
 from heipy.tools.registry import ToolRegistry
 from heipy.units import RATIO
@@ -114,6 +114,10 @@ class InvoiceInput(BaseModel):
         default=None, description="Supplier's UID / VAT number, e.g. CHE-123.456.789 MWST."
     )
     iban: Annotated[str, Field(max_length=42)] | None = None
+    qr_payload: Annotated[str, Field(max_length=1000)] | None = Field(
+        default=None,
+        description="Text of the Swiss QR Code of the payment part, read from the PDF by Python.",
+    )
 
 
 class InvoiceResult(_Report):
@@ -122,6 +126,9 @@ class InvoiceResult(_Report):
     expected_vat: float | None = Field(description="VAT recomputed from the taxable amounts.")
     expected_total: float | None = Field(description="Subtotal plus VAT, recomputed.")
     qr_iban: bool | None = Field(default=None, description="The IBAN is a QR-IBAN.")
+    qr_bill: payments.ReadQrBill | None = Field(
+        default=None, description="What the Swiss QR Code says: payee, account, amount, reference."
+    )
 
 
 def check_invoice(p: InvoiceInput) -> InvoiceResult:
@@ -216,6 +223,10 @@ def check_invoice(p: InvoiceInput) -> InvoiceResult:
     if p.iban is not None:
         iban_result, qr = _iban(p.iban)
         checks.append(iban_result)
+    bill = None
+    if p.qr_payload is not None:
+        bill = payments.read_payload(p.qr_payload)
+        checks += _qr_checks(bill, p)
     return InvoiceResult(
         **_report(checks, rule),
         date=p.date,
@@ -223,7 +234,42 @@ def check_invoice(p: InvoiceInput) -> InvoiceResult:
         expected_vat=float(_round(expected_vat)) if vat_known else None,
         expected_total=float(_round(expected_total)) if expected_total is not None else None,
         qr_iban=qr,
+        qr_bill=bill,
     )
+
+
+def _qr_checks(bill: payments.ReadQrBill, p: InvoiceInput) -> list[Check]:
+    """The payment part against the QR-bill rules and against the invoice itself."""
+    result = payments.check(payments.as_check_input(bill))
+    failed = [c.message for c in result.checks if not c.ok]
+    out = [
+        Check(
+            name="qr_bill",
+            status="ok" if result.valid else "invalid",
+            message="The Swiss QR Code follows the QR-bill rules (IBAN, reference, addresses)"
+            if result.valid
+            else "The Swiss QR Code breaks QR-bill rules: " + "; ".join(failed),
+        )
+    ]
+    if bill.amount is None:
+        out.append(
+            Check(name="qr_amount", status="info", message="The QR-bill leaves the amount open")
+        )
+    else:
+        out.append(_compare("qr_amount", dec(p.total), bill.amount, "Amount in the QR code"))
+    if p.iban is not None and iban_check.is_valid(iban_check.compact(p.iban)):
+        same = iban_check.compact(p.iban) == iban_check.compact(bill.account)
+        out.append(
+            Check(
+                name="qr_account",
+                status="ok" if same else "mismatch",
+                message="The QR code pays the account shown on the invoice"
+                if same
+                else f"The QR code pays {iban_check.format(bill.account)}, the invoice shows "
+                f"{iban_check.format(iban_check.compact(p.iban))}",
+            )
+        )
+    return out
 
 
 def _uid(text: str | None, charges_vat: bool) -> Check:

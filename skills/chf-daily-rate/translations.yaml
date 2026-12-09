@@ -1,0 +1,135 @@
+fr:
+  title: Cours du franc au jour le jour
+  description: Cours du franc suisse face à une trentaine de monnaies un jour donné, calculé à partir des cours de référence de la BCE, et conversion d'un montant.
+  fields:
+    currency:
+      label: Monnaie
+      description: Code ISO de la monnaie étrangère.
+    date:
+      label: Date
+      description: Jour du cours (le dernier jour ouvrable précédent s'il n'y en a pas).
+    amount: Montant à convertir
+    direction: Sens de la conversion
+  choices:
+    EUR: euro (EUR)
+    USD: dollar américain (USD)
+    GBP: livre sterling (GBP)
+    JPY: yen japonais (JPY)
+    CNY: yuan chinois (CNY)
+    CAD: dollar canadien (CAD)
+    AUD: dollar australien (AUD)
+    NZD: dollar néo-zélandais (NZD)
+    SEK: couronne suédoise (SEK)
+    NOK: couronne norvégienne (NOK)
+    DKK: couronne danoise (DKK)
+    PLN: zloty polonais (PLN)
+    CZK: couronne tchèque (CZK)
+    HUF: forint hongrois (HUF)
+    RON: leu roumain (RON)
+    BGN: lev bulgare (BGN)
+    TRY: livre turque (TRY)
+    ISK: couronne islandaise (ISK)
+    BRL: real brésilien (BRL)
+    MXN: peso mexicain (MXN)
+    INR: roupie indienne (INR)
+    IDR: roupie indonésienne (IDR)
+    ILS: shekel israélien (ILS)
+    KRW: won sud-coréen (KRW)
+    MYR: ringgit malaisien (MYR)
+    PHP: peso philippin (PHP)
+    SGD: dollar de Singapour (SGD)
+    THB: baht thaïlandais (THB)
+    HKD: dollar de Hong Kong (HKD)
+    ZAR: rand sud-africain (ZAR)
+    to_chf: vers le franc (montant en monnaie étrangère)
+    from_chf: depuis le franc (montant en CHF)
+de:
+  title: Tageskurs des Frankens
+  description: Kurs des Schweizer Frankens gegenüber rund 30 Währungen an einem bestimmten Tag, berechnet aus den Referenzkursen der EZB, und Umrechnung eines Betrags.
+  fields:
+    currency:
+      label: Währung
+      description: ISO-Code der Fremdwährung.
+    date:
+      label: Datum
+      description: Tag des Kurses (sonst der letzte Arbeitstag davor).
+    amount: Umzurechnender Betrag
+    direction: Richtung der Umrechnung
+  choices:
+    EUR: Euro (EUR)
+    USD: US-Dollar (USD)
+    GBP: Britisches Pfund (GBP)
+    JPY: Japanischer Yen (JPY)
+    CNY: Chinesischer Yuan (CNY)
+    CAD: Kanadischer Dollar (CAD)
+    AUD: Australischer Dollar (AUD)
+    NZD: Neuseeland-Dollar (NZD)
+    SEK: Schwedische Krone (SEK)
+    NOK: Norwegische Krone (NOK)
+    DKK: Dänische Krone (DKK)
+    PLN: Polnischer Zloty (PLN)
+    CZK: Tschechische Krone (CZK)
+    HUF: Ungarischer Forint (HUF)
+    RON: Rumänischer Leu (RON)
+    BGN: Bulgarischer Lew (BGN)
+    TRY: Türkische Lira (TRY)
+    ISK: Isländische Krone (ISK)
+    BRL: Brasilianischer Real (BRL)
+    MXN: Mexikanischer Peso (MXN)
+    INR: Indische Rupie (INR)
+    IDR: Indonesische Rupiah (IDR)
+    ILS: Israelischer Schekel (ILS)
+    KRW: Südkoreanischer Won (KRW)
+    MYR: Malaysischer Ringgit (MYR)
+    PHP: Philippinischer Peso (PHP)
+    SGD: Singapur-Dollar (SGD)
+    THB: Thailändischer Baht (THB)
+    HKD: Hongkong-Dollar (HKD)
+    ZAR: Südafrikanischer Rand (ZAR)
+    to_chf: in Franken (Betrag in Fremdwährung)
+    from_chf: aus Franken (Betrag in CHF)
+it:
+  title: Cambio giornaliero del franco
+  description: Cambio del franco svizzero rispetto a una trentina di valute in un dato giorno, calcolato dai tassi di riferimento della BCE, e conversione di un importo.
+  fields:
+    currency:
+      label: Valuta
+      description: Codice ISO della valuta estera.
+    date:
+      label: Data
+      description: Giorno del cambio (altrimenti l'ultimo giorno lavorativo precedente).
+    amount: Importo da convertire
+    direction: Senso della conversione
+  choices:
+    EUR: euro (EUR)
+    USD: dollaro statunitense (USD)
+    GBP: sterlina britannica (GBP)
+    JPY: yen giapponese (JPY)
+    CNY: yuan cinese (CNY)
+    CAD: dollaro canadese (CAD)
+    AUD: dollaro australiano (AUD)
+    NZD: dollaro neozelandese (NZD)
+    SEK: corona svedese (SEK)
+    NOK: corona norvegese (NOK)
+    DKK: corona danese (DKK)
+    PLN: zloty polacco (PLN)
+    CZK: corona ceca (CZK)
+    HUF: fiorino ungherese (HUF)
+    RON: leu rumeno (RON)
+    BGN: lev bulgaro (BGN)
+    TRY: lira turca (TRY)
+    ISK: corona islandese (ISK)
+    BRL: real brasiliano (BRL)
+    MXN: peso messicano (MXN)
+    INR: rupia indiana (INR)
+    IDR: rupia indonesiana (IDR)
+    ILS: shekel israeliano (ILS)
+    KRW: won sudcoreano (KRW)
+    MYR: ringgit malese (MYR)
+    PHP: peso filippino (PHP)
+    SGD: dollaro di Singapore (SGD)
+    THB: baht thailandese (THB)
+    HKD: dollaro di Hong Kong (HKD)
+    ZAR: rand sudafricano (ZAR)
+    to_chf: in franchi (importo in valuta estera)
+    from_chf: da franchi (importo in CHF)

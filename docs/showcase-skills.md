@@ -30,15 +30,15 @@ deterministic part only, with the limit stated), **skipped** (with the reason).
 | 13 | What does the law say about...? | `swiss-law-lookup` | done | next: search by topic over marginal notes |
 | 14 | How many working days until...? | `swiss-working-days` | done (wave 2) | `holidays` package (MIT), public holidays of the 26 cantons; helpers in `heipy.tools.workdays` for other deadline tools |
 | 15 | How much to save a month for a goal? | `financial-calculator` | done (wave 2) | operation `payment`: savings goal or loan instalment, checked by a closed form |
-| 16 | Convert and compare prices in CHF | `chf-exchange-rates` | done, wave 2 extension | annual averages today; daily SNB rates next |
-| 17 | Read and explain a bill or statement PDF | documents infrastructure | wave 3, reduced | figures extracted with their page, sums rechecked by Python; the explanation is labelled generated |
+| 16 | Convert and compare prices in CHF | `chf-exchange-rates` + `chf-daily-rate` | done | annual SNB averages; daily rates as cross rates of the ECB euro reference rates (the SNB has no daily series, the BAZG daily rates may not be reused) |
+| 17 | Read and explain a bill or statement PDF | `invoice-check` 0.2 | done, reduced | figures extracted with their page, sums rechecked by Python; the Swiss QR Code is decoded from the page image (amount, IBAN, reference, Swico billing information) and compared with the invoice; the explanation is labelled generated |
 | 18 | My commune in figures | `swiss-demographics` | wave 2 | cantons today; communes through BFS STAT-TAB |
 
 ## Small companies
 
 | # | Question | Skill | Status | Notes |
 |---|---|---|---|---|
-| 19 | Create a QR-bill in 30 seconds | `swiss-qr-bill` | done, wave 3 extension | payload and references today; payment part as PDF/SVG in wave 3 |
+| 19 | Create a QR-bill in 30 seconds | `swiss-qr-bill` | done | payload, references, and an A4 PDF with the payment part (`POST /qr-bill/pdf`, Playground button), its QR code decoded again in tests |
 | 20 | VAT: effective or net tax rate method? | `swiss-vat` | done | comparison already built |
 | 21 | Total cost of an employee | `swiss-payroll` | done | employer cost; 2027 parameters |
 | 22 | Monthly payslips from a CSV | `swiss-payroll-batch` | done (wave 3) | one CSV row per employee fills the table without a model; net and employer cost per employee and totals, each recomputed. PDF payslips not yet |
