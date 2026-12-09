@@ -360,3 +360,46 @@ def test_preview_endpoint(tmp_path: Path) -> None:
         json={"draft": skill(), "values": {"salary": 2000, "canton": "VD", "start": "2026-12-07"}},
     )
     assert r.status_code == 200 and r.json()["ok"]
+
+
+def test_preview_runs_a_draft_being_written() -> None:
+    draft = skill()
+    draft["formulas"][0]["table"][0]["source"] = {"url": "", "institution": "", "title": ""}
+    draft["formulas"][1]["label"] = {"fr": ""}
+    out = community.preview(draft, {"salary": 2000, "canton": "VD", "start": "2026-12-07"})
+    assert out["ok"], out
+    assert not community.check(draft, today=TODAY).ok  # the real check still asks for them
+
+
+def test_main_result() -> None:
+    out = community.preview(
+        skill(main="due"), {"salary": 2000, "canton": "VD", "start": "2026-12-07"}
+    )
+    assert out["result"]["display"] == "CHF 200.00" and out["result"]["result"] == 200
+    bad = community.check(skill(main="nothing"), today=TODAY)
+    assert any("main result" in e.message for e in bad.errors)
+
+
+def test_skill_with_steps_runs_in_the_runtime(tmp_path: Path) -> None:
+    import asyncio
+
+    import yaml
+
+    from heipy import Runtime, SkillRegistry
+    from heipy.tools import default_registry
+
+    (tmp_path / "community").mkdir()
+    data = skill(main="due")
+    (tmp_path / "community" / "test-steps.yaml").write_text(yaml.safe_dump(data), "utf-8")
+    reg = SkillRegistry.discover(tmp_path)
+    assert not reg.errors, reg.errors
+    rt = Runtime(reg, default_registry(), retry_delay_s=0)
+    r = asyncio.run(
+        rt.run_skill("test-steps", {"salary": 5432.10, "canton": "ZH", "start": "2026-12-07"})
+    )
+    assert r.status == "success", r.error
+    assert r.data["display"] == "CHF 1'086.40"
+    assert r.data["summary"] == {"fr": "À payer : CHF 1'086.40 d'ici au 2026-12-21."}
+    assert r.data["messages"] == [{"level": "info", "text": {"fr": "Taux zurichois"}}]
+    assert r.outputs["verify"].value["consistent"] is True
+    assert r.sources[0].url == SRC["url"]

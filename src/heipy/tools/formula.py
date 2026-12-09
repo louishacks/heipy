@@ -262,6 +262,7 @@ class FormulaInput(BaseModel):
     checked_on: LenientDate  # when the constants were last checked against their sources
     messages: list[Message] = Field(default_factory=list, max_length=MAX_MESSAGES)
     summary: dict[str, str] = Field(default_factory=dict)  # language -> sentence with {name}
+    main: Name | None = None  # the step shown as the result (default: the first)
 
     @model_validator(mode="after")
     def _names(self) -> FormulaInput:
@@ -272,6 +273,8 @@ class FormulaInput(BaseModel):
             if name in FUNCTIONS:
                 raise ValueError(f"name '{name}' is a function name")
             seen.add(name)
+        if self.main and self.main not in {f.name for f in self.formulas}:
+            raise ValueError(f"the main result '{self.main}' is not a step")
         if self.date_field and self.date_field not in self.dates:
             self.dates = [self.date_field, *self.dates]
         return self
@@ -302,7 +305,7 @@ class Shown(BaseModel):
 
 
 class FormulaResult(BaseModel):
-    result: float | None = Field(description="Value of the first step (None for a date).")
+    result: float | None = Field(description="Value of the main step (None for a date).")
     unit: str
     display: str
     headline: str
@@ -697,7 +700,7 @@ def evaluate_on(params: FormulaInput, today: dt.date | None) -> FormulaResult:
             f"The constants were last checked on {params.checked_on}; "
             "a later change would not be known."
         )
-    first = lines[0]
+    first = next((line for line in lines if line.name == params.main), lines[0])
     return FormulaResult(
         result=first.value,
         unit=first.unit,

@@ -321,6 +321,9 @@ class Computation(BaseModel):
     messages: list[CommunityMessage] = Field(default_factory=list, max_length=MAX_MESSAGES)
     summary: Text | None = None  # one sentence; {name} is replaced by that value
     reference_date: str | None = Field(default=None, pattern=NAME)  # date input for constants
+    main: str | None = Field(
+        default=None, pattern=NAME
+    )  # step shown as the result (default: first)
 
     @model_validator(mode="after")
     def _field_names(self) -> Computation:
@@ -335,6 +338,8 @@ class Computation(BaseModel):
             if name in FUNCTIONS:
                 raise ValueError(f"'{name}' is a function name; choose another name")
             seen.add(name)
+        if self.main and self.main not in {f.name for f in self.formulas}:
+            raise ValueError(f"the main result '{self.main}' is not a step")
         return self
 
     @property
@@ -811,6 +816,8 @@ def tool_input(
         ]
     if skill.summary:
         out["summary"] = dict(skill.summary.items())
+    if skill.main:
+        out["main"] = skill.main
     choices = {
         i.name: {c.value: c.number for c in i.choices} for i in skill.inputs if i.type == "choice"
     }
@@ -1017,13 +1024,43 @@ def run_tests_of(skill: CommunitySkill, today: dt.date) -> list[TestOutcome]:
     return outcomes
 
 
+_PREVIEW_SOURCE = {"url": "https://www.admin.ch/"}
+
+
+def _filled(text: Any) -> str:
+    return str(text) if isinstance(text, str) and len(text.strip()) >= 2 else "(source)"
+
+
+def _lenient(value: Any) -> Any:
+    """A copy of a draft that a preview can run while it is being written: missing labels
+    and sources are filled with placeholders (the check still requires the real ones)."""
+    if isinstance(value, list):
+        return [_lenient(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: _lenient(v) for k, v in value.items()}
+    if "name" in out and "label" in out:
+        label = out["label"] if isinstance(out["label"], dict) else {}
+        if not any(isinstance(v, str) and v.strip() for v in label.values()):
+            out["label"] = {"en": str(out["name"])}
+    if "source" in out and isinstance(out["source"], dict):
+        src = out["source"]
+        url = str(src.get("url") or "")
+        out["source"] = {
+            "url": url if url.startswith("https://") else _PREVIEW_SOURCE["url"],
+            "institution": _filled(src.get("institution")),
+            "title": _filled(src.get("title")),
+        }
+    return out
+
+
 def preview(data: Any, values: Any, *, today: dt.date | None = None) -> dict[str, Any]:
     """Run the computing part of a draft on one set of values, as the Skill Creator's
     "Try it" does: the result of every step, the messages and the summary, or what is
     missing. No model, no network; the same two evaluations as the skill's workflow."""
     today = today or _today()
     try:
-        comp = Computation.model_validate(data)
+        comp = Computation.model_validate(_lenient(data))
     except ValidationError as exc:
         return {"ok": False, "errors": [p.model_dump() for p in _schema_problems(exc)]}
     if not isinstance(values, dict):

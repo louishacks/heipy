@@ -15,7 +15,7 @@
 const LANGS = ["fr", "de", "it", "en"];
 const LANG_KEY = "heipy.lang";
 const API_KEY = "heipy.key"; // sessionStorage only: gone when the tab closes
-const HEADLINE_KEYS = new Set(["operation", "result", "headline", "unit", "display", "formula", "assumptions", "sources"]);
+const HEADLINE_KEYS = new Set(["operation", "result", "headline", "unit", "display", "formula", "assumptions", "sources", "summary", "messages"]);
 
 // Storage can be refused (a third-party iframe with blocked storage): then nothing is kept.
 function safeStorage(name) {
@@ -1304,6 +1304,23 @@ function tr(text) {
   return typeof text === "string" && Object.prototype.hasOwnProperty.call(phrasesNow, text) ? phrasesNow[text] : text;
 }
 
+// Sentences a community skill's author wrote (heipy.tools.formula): the result sentence and
+// the messages whose conditions hold, in the page's language or the one written.
+function authored(obj) {
+  if (!obj || typeof obj !== "object") return "";
+  return obj[state.lang] || obj.en || obj.fr || obj.de || obj.it || "";
+}
+
+function renderAuthored(data) {
+  if (!data || typeof data !== "object") return null;
+  const summary = authored(data.summary);
+  const messages = Array.isArray(data.messages) ? data.messages : [];
+  if (!summary && !messages.length) return null;
+  return h("div", { class: "authored" },
+    summary ? h("p", { class: "lead" }, summary) : null,
+    messages.map((m) => h("p", { class: `notice ${m.level === "warning" ? "warn" : ""}` }, authored(m.text))));
+}
+
 function renderResult(res) {
   phrasesNow = (res.phrases && res.phrases[state.lang]) || {};
   const r = res.result;
@@ -1326,6 +1343,7 @@ function renderResult(res) {
     !ok && r.error ? h("p", { class: "notice error" }, r.error.message || JSON.stringify(r.error)) : null,
     headline ? h("div", { class: "headline" }, headline.label ? h("span", { class: "headline-label" }, headline.label) : null, h("span", { class: "big" }, headline.value)) : null,
     verify ? renderVerify(verify) : null,
+    renderAuthored(data),
     r.answer ? h("div", { class: "answer" }, h("h3", {}, t("result.explanation")), h("p", { class: "label generated" }, t("kind.generated_note")), h("p", {}, r.answer)) : null,
     rest && (typeof rest !== "object" || Object.keys(rest).length) ? h("div", { class: "details" }, h("h3", {}, t("result.details")), renderValue(rest)) : null,
     data && data.formula ? h("div", {}, h("h3", {}, t("result.formula")), h("p", { class: "formula" }, data.formula)) : null,

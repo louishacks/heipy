@@ -55,3 +55,4 @@ jobs:
           for i in $(seq 60); do curl -sf http://127.0.0.1:8765/health > /dev/null && exit 0; sleep 1; done
           cat /tmp/ui_server.log; exit 1
       - run: npm run a11y
+      - run: npm run a11y:creator
