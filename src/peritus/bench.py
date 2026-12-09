@@ -98,6 +98,11 @@ class Task(BaseModel):
     expect: Expect | None = None  # default: `value`, or `decline` when there is no value
     tags: list[str] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list)
+    # A file sent with the request (CSV, Excel, PDF), relative to the task file. Peritus
+    # modes read it as the Playground does: `prefill_document`, then the confirmed values
+    # run unchanged. Bare mode gets the file's text after the question.
+    document: str | None = None
+    document_path: Path | None = Field(default=None, exclude=True)
 
     @property
     def expected_outcome(self) -> Expect:
@@ -112,6 +117,11 @@ def load_tasks(path: Path) -> list[Task]:
         for line in Path(path).read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    for t in tasks:
+        if t.document:
+            t.document_path = (Path(path).parent / t.document).resolve()
+            if not t.document_path.is_file():
+                raise ValueError(f"{t.id}: document {t.document} not found")
     ids = [t.id for t in tasks]
     if len(ids) != len(set(ids)):
         raise ValueError("Task ids must be unique")
@@ -161,6 +171,18 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
+def _result_number(value: Any) -> float | None:
+    """A value read from a skill result: a yes/no answer counts as 1 or 0."""
+    return float(value) if isinstance(value, bool) else _number(value)
+
+
+def _document(task: Task) -> Any:
+    from peritus import documents
+
+    assert task.document_path is not None
+    return documents.read_document(task.document_path.name, task.document_path.read_bytes())
+
+
 @dataclass
 class BenchConfig:
     name: str
@@ -205,10 +227,14 @@ def config_from_file(
 
 
 async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
+    query = task.query
+    if task.document_path is not None:
+        doc = _document(task)
+        query = f"{query}\n\nFile '{doc.name}':\n{doc.text}"
     request = ModelRequest(
         messages=[
             Message(role="system", content=BARE_SYSTEM),
-            Message(role="user", content=task.query),
+            Message(role="user", content=query),
         ]
     )
     reply = await config.model.generate_structured(request, BARE_SCHEMA)
@@ -223,8 +249,48 @@ async def run_bare(config: BenchConfig, task: Task) -> dict[str, Any]:
     }
 
 
+async def _run_document(config: BenchConfig, task: Task, *, explain: bool) -> Any:
+    """The Playground's file path: Python or the model fills the form from the file, the
+    person confirms it unchanged, the skill runs. A draft that needs a column choice or
+    has no skill is an abstention."""
+    from peritus.result import RunResult, RunStatus
+    from peritus.trace import RunTrace
+
+    draft = await config.runtime.prefill_document(_document(task), instruction=task.query)
+    route = {"skill": draft.skill, "inputs": draft.values, "reason": draft.reason}
+    if draft.status in ("ready", "review") and draft.skill:
+        try:
+            result = await config.runtime.run_skill(
+                draft.skill, draft.values, explain=explain, request=task.query
+            )
+        except PeritusError as exc:  # the form as filled does not validate
+            result = RunResult(
+                run_id="",
+                skill=draft.skill,
+                status="needs_clarification",
+                error=str(exc),
+                trace=RunTrace(run_id="", skill=draft.skill),
+            )
+        result.trace.steps = draft.steps + result.trace.steps
+        result.trace.usage = draft.usage.add(result.trace.usage)
+        result.route = route
+        return result
+    status: RunStatus = "no_match" if draft.status == "no_match" else "needs_clarification"
+    return RunResult(
+        run_id="",
+        skill=draft.skill or "",
+        status=status,
+        error=draft.reason,
+        route=route,
+        trace=RunTrace(run_id="", skill=draft.skill or "", steps=draft.steps, usage=draft.usage),
+    )
+
+
 async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False) -> dict[str, Any]:
-    result = await config.runtime.run(task.query, explain=explain)
+    if task.document_path is not None:
+        result = await _run_document(config, task, explain=explain)
+    else:
+        result = await config.runtime.run(task.query, explain=explain)
     # Provider failures (HTTP errors, timeouts, budget). A reply that is not valid JSON is
     # model behaviour: the runtime turns it into a clarification request, graded as such.
     model_failures = [
@@ -245,7 +311,7 @@ async def run_peritus(config: BenchConfig, task: Task, *, explain: bool = False)
         status, error = "error", "; ".join(model_failures)[:500]
     elif status in ("success", "partial") and task.peritus.path:
         try:
-            raw = _number(resolve(result.data, task.peritus.path))
+            raw = _result_number(resolve(result.data, task.peritus.path))
             value = None if raw is None else raw * task.peritus.scale
         except (KeyError, IndexError, TypeError) as exc:
             error = f"value not found in result: {exc}"
@@ -427,6 +493,7 @@ async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]
         "mode": mode,
         "expected": task.expected.value,
         "unit": task.expected.unit,
+        "expected_skill": task.peritus.skill,
         **outcome,
         "correct": correct,
         "input_tokens": usage.input_tokens,
@@ -472,6 +539,7 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
                 "correct": 0,
                 "errors": 0,
                 "by_category": {},
+                "by_skill": {},
                 "by_lang": {},
                 "by_expect": {},
                 "outcomes": {"correct": 0, "silent_error": 0, "abstained": 0, "error": 0},
@@ -489,6 +557,7 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
         g["errors"] += int(row["status"] == "error")
         for key, name in (
             ("by_category", row["category"]),
+            ("by_skill", row.get("expected_skill") or "(none: trap)"),
             ("by_lang", row.get("lang")),
             ("by_expect", row.get("expect")),
         ):
@@ -498,6 +567,13 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             cell["tasks"] += 1
             cell["correct"] += int(row["correct"])
             cell["silent_errors"] += int(row.get("outcome") == "silent_error")
+            if key == "by_skill":
+                cell["tokens"] = (
+                    cell.get("tokens", 0)
+                    + (row.get("input_tokens") or 0)
+                    + (row.get("output_tokens") or 0)
+                )
+                cell["routing_ok"] = cell.get("routing_ok", 0) + int(bool(row.get("routing_ok")))
         if row.get("outcome") in g["outcomes"]:
             g["outcomes"][row["outcome"]] += 1
         if row.get("outcome_exact") is not None:
@@ -534,6 +610,12 @@ def summarize(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any
             round((g["input_tokens"] + g["output_tokens"]) / ok) if ok else None
         )
         g["cost_per_correct"] = round(g["cost"] / ok, 6) if ok else None
+        for cell in g["by_skill"].values():
+            cell["tokens_per_correct"] = (
+                round(cell["tokens"] / cell["correct"]) if cell["correct"] else None
+            )
+        if not g["by_skill"] or set(g["by_skill"]) == {"(none: trap)"}:
+            g.pop("by_skill")
         if not g["routing"]["checked"]:
             g["routing"] = None
     return {**meta, "results": list(groups.values())}
@@ -616,6 +698,26 @@ def summary_markdown(summary: dict[str, Any]) -> str:
             f"{g['abstention_kind']['checked']}"
             for g in kinds
         )
+    skilled = [g for g in results if g.get("by_skill")]
+    if skilled:
+        lines += ["", "## By expected skill (correct / tasks, silent errors, tokens / correct)", ""]
+        names = sorted({n for g in skilled for n in g["by_skill"]})
+        lines.append(
+            "| Skill | " + " | ".join(f"{g['config']}/{g['mode']}" for g in skilled) + " |"
+        )
+        lines.append("|---|" + "---|" * len(skilled))
+        for n in names:
+            cells = []
+            for g in skilled:
+                c = g["by_skill"].get(n)
+                per = c.get("tokens_per_correct") if c else None
+                cells.append(
+                    f"{c['correct']}/{c['tasks']}, {c['silent_errors']}, "
+                    f"{per if per is not None else 'n/a'}"
+                    if c
+                    else "-"
+                )
+            lines.append(f"| {n} | " + " | ".join(cells) + " |")
     lines += ["", "## By category", ""]
     lines.append("| Config | Mode | " + " | ".join(categories) + " |")
     lines.append("|---|---|" + "---|" * len(categories))

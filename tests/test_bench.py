@@ -394,3 +394,73 @@ async def test_summary_counts_silent_errors_by_language(tmp_path: Path) -> None:
     md = (run_dir / "summary.md").read_text()
     assert "| a | bare | 0/2 | 0% | 2 (100.0%) | 0 | 0 |" in md
     assert "## By language" in md
+
+
+async def test_yes_no_results_count_as_one_or_zero(tmp_path: Path) -> None:
+    task = Task.model_validate(
+        {
+            "id": "iban-01",
+            "category": "iban-check",
+            "query": "Is CH93 0076 2011 6238 5295 7 a valid IBAN?",
+            "expected": {"value": 1, "abs_tol": 0},
+            "peritus": {"skill": "iban-check", "path": ["valid"]},
+        }
+    )
+
+    def reply(request: ModelRequest) -> str:
+        if "name of the skill" in request.messages[-1].content:
+            return "iban-check"
+        return json.dumps({"operation": "iban", "iban": "CH93 0076 2011 6238 5295 7"})
+
+    run_dir = await run_benchmark([task], [config("a", MockAdapter(reply))], ["peritus"], tmp_path)
+    row = json.loads((run_dir / "results.jsonl").read_text())
+    assert row["value"] == 1.0 and row["correct"] is True
+    assert row["expected_skill"] == "iban-check"
+    summary = json.loads((run_dir / "summary.json").read_text())
+    cell = summary["results"][0]["by_skill"]["iban-check"]
+    assert cell["correct"] == 1 and cell["tokens_per_correct"] == cell["tokens"] > 0
+    assert "## By expected skill" in (run_dir / "summary.md").read_text()
+
+
+async def test_document_tasks_follow_the_playground_path(tmp_path: Path) -> None:
+    (tmp_path / "files").mkdir()
+    (tmp_path / "files" / "bank.csv").write_text(
+        "date;text;amount\n2026-02-06;Client;3000.00\n2026-02-07;Rent;-1200.50\n",
+        encoding="utf-8",
+    )
+    line = {
+        "id": "doc-01",
+        "category": "accounting-export-summary",
+        "query": "Summarise this bank export: net movement?",
+        "expected": {"value": 1799.5, "abs_tol": 0.005},
+        "peritus": {"skill": "accounting-export-summary", "path": ["net"]},
+        "document": "files/bank.csv",
+    }
+    task_file = tmp_path / "tasks.jsonl"
+    task_file.write_text(json.dumps(line) + "\n", encoding="utf-8")
+    [task] = load_tasks(task_file)
+    seen: list[str] = []
+
+    def reply(request: ModelRequest) -> str:
+        text = request.messages[-1].content
+        seen.append(text)
+        if request.messages[0].content == BARE_SYSTEM:
+            return json.dumps({"answer": 1799.5, "unit": "CHF", "explanation": "sum"})
+        return "accounting-export-summary"
+
+    run_dir = await run_benchmark(
+        [task], [config("a", MockAdapter(reply))], ["bare", "peritus"], tmp_path / "out"
+    )
+    rows = [json.loads(x) for x in (run_dir / "results.jsonl").read_text().splitlines()]
+    got = {r["mode"]: r for r in rows}
+    assert got["peritus"]["skill"] == "accounting-export-summary"
+    assert got["peritus"]["value"] == 1799.5 and got["peritus"]["correct"] is True
+    assert got["bare"]["correct"] is True
+    assert any("2026-02-07;Rent;-1200.50" in t for t in seen)  # bare mode saw the file
+
+
+def test_missing_document_is_refused(tmp_path: Path) -> None:
+    line = {**json.loads(FIN.model_dump_json()), "document": "nope.csv"}
+    (tmp_path / "t.jsonl").write_text(json.dumps(line) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not found"):
+        load_tasks(tmp_path / "t.jsonl")
