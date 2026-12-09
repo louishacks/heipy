@@ -19,6 +19,14 @@ def test_only_caddy_publishes_ports() -> None:
     assert services["redis"]["network_mode"] == "none"
 
 
+def test_redirect_hosts_default_never_asks_for_a_certificate() -> None:
+    env = _services()["caddy"]["environment"]
+    assert env["HEIPY_REDIRECT_HOSTS"].endswith(":-http://unused.invalid}")
+    caddyfile = (DEPLOY / "Caddyfile").read_text(encoding="utf-8")
+    assert "{$HEIPY_REDIRECT_HOSTS} {" in caddyfile
+    assert "X-Robots-Tag" in caddyfile
+
+
 def test_containers_are_locked_down() -> None:
     for name, svc in _services().items():
         assert svc["read_only"] is True, name

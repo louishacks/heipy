@@ -22,8 +22,8 @@ if [ -n "${HEIPY_ENV:-}" ]; then
     'umask 077 && cat > /opt/heipy/heipy.env'
 fi
 # Expanded here on purpose, quoted with %q for the remote shell.
-remote_cmd=$(printf 'HEIPY_DOMAIN=%q ACME_EMAIL=%q bash /opt/heipy/release.sh /opt/heipy/heipy-image.tar.gz %q' \
-  "$HEIPY_DOMAIN" "$ACME_EMAIL" "$TAG")
+remote_cmd=$(printf 'HEIPY_DOMAIN=%q HEIPY_REDIRECT_HOSTS=%q ACME_EMAIL=%q bash /opt/heipy/release.sh /opt/heipy/heipy-image.tar.gz %q' \
+  "$HEIPY_DOMAIN" "${HEIPY_REDIRECT_HOSTS:-}" "$ACME_EMAIL" "$TAG")
 # shellcheck disable=SC2029
 ssh "${ssh_opts[@]}" "$remote" "$remote_cmd"
 

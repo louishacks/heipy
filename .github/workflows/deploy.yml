@@ -4,7 +4,8 @@ name: Deploy
 # Public Cloud instance). Nothing runs until the repository variables DEPLOY_STAGING and
 # DEPLOY_PRODUCTION are set to "true" (Settings > Secrets and variables > Actions >
 # Variables). Each environment (Settings > Environments: staging, production) holds:
-#   variables  DEPLOY_HOST, HEIPY_DOMAIN, ACME_EMAIL
+#   variables  DEPLOY_HOST, HEIPY_DOMAIN, ACME_EMAIL, HEIPY_REDIRECT_HOSTS (optional,
+#              e.g. www.heipy.ch)
 #   secrets    DEPLOY_SSH_KEY (private deploy key), DEPLOY_KNOWN_HOSTS (ssh-keyscan line),
 #              HEIPY_ENV (the whole heipy.env file: model key, API keys, operator)
 # Add yourself as a required reviewer on "production" to approve each release.
@@ -56,6 +57,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           HEIPY_DOMAIN: ${{ vars.HEIPY_DOMAIN }}
+          HEIPY_REDIRECT_HOSTS: ${{ vars.HEIPY_REDIRECT_HOSTS }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -81,6 +83,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           HEIPY_DOMAIN: ${{ vars.HEIPY_DOMAIN }}
+          HEIPY_REDIRECT_HOSTS: ${{ vars.HEIPY_REDIRECT_HOSTS }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}

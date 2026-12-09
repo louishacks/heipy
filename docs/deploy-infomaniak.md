@@ -40,11 +40,18 @@ the instance, CHF 3.35 for its public IPv4, CHF 2.70 for the VPS Lite, cents for
 Allow about an hour the first time. Steps 1 to 4 happen in the Infomaniak Manager and on your
 computer; the rest is copy and paste.
 
-### 1. Choose the domain
+### 1. The domain: heipy.ch
 
-Pick the public name (for example `app.example.ch`) and a staging name (for example
-`staging.example.ch`). You will point both at the servers in step 6. Caddy needs the DNS to
-resolve before it can obtain certificates.
+| Name | Serves |
+| --- | --- |
+| `heipy.ch` | production |
+| `www.heipy.ch` | a permanent redirect (301) to `heipy.ch`, path and query kept |
+| `staging.heipy.ch` | staging, sent with `X-Robots-Tag: noindex, nofollow` so search engines skip it |
+
+The domain is registered at Infomaniak, so its DNS zone is edited in the Manager (step 6).
+Caddy obtains and renews a Let's Encrypt certificate for each name once the name resolves to
+the server. Before going live, turn on DNSSEC for `heipy.ch` in the Manager and lower the
+records' TTL to 300 seconds, so a change of address spreads within minutes.
 
 ### 2. Create the Public Cloud project
 
@@ -118,8 +125,24 @@ ssh <user>@<vps-ip> "sudo DEPLOY_SSH_PUBLIC_KEY='$(cat ~/.ssh/heipy-deploy.pub)'
 
 ### 6. Point the DNS
 
-Create `A` and `AAAA` records: the public name to the production instance, the staging
-name to the VPS Lite. Wait until `dig +short <name>` answers with the right address.
+In the Manager, open the DNS zone of `heipy.ch` and create these records (remove any
+default `A` records that point to a parking page):
+
+| Name | Type | Value | Why |
+| --- | --- | --- | --- |
+| `heipy.ch` | A, AAAA | the instance's IPv4 and IPv6 (`tofu output`) | production |
+| `www.heipy.ch` | A, AAAA | the same addresses | redirect to `heipy.ch` |
+| `staging.heipy.ch` | A, AAAA | the VPS Lite's addresses | staging |
+| `heipy.ch` | CAA | `0 issue "letsencrypt.org"` | only Let's Encrypt may issue certificates for the domain |
+| `heipy.ch` | MX | `0 .` | the domain receives no mail ("null MX") |
+| `heipy.ch` | TXT | `v=spf1 -all` | no server may send mail as `@heipy.ch` |
+| `_dmarc.heipy.ch` | TXT | `v=DMARC1; p=reject;` | receivers reject mail that pretends to come from the domain |
+
+The last three stop spoofed mail while the domain has no mailbox. When a mailbox is added
+(Infomaniak Mail or kSuite), replace them with the MX, SPF and DMARC records Infomaniak gives.
+
+Wait until `dig +short heipy.ch`, `dig +short www.heipy.ch` and `dig +short staging.heipy.ch`
+answer with the right addresses before the first release.
 
 ### 7. Get the AI Services key
 
@@ -142,8 +165,9 @@ In the repository settings:
    | Kind | Name | Value |
    | --- | --- | --- |
    | Variable | `DEPLOY_HOST` | the server's IPv4 |
-   | Variable | `HEIPY_DOMAIN` | the public or staging name |
-   | Variable | `ACME_EMAIL` | the address Let's Encrypt writes to about certificates |
+   | Variable | `HEIPY_DOMAIN` | `heipy.ch` (production) or `staging.heipy.ch` (staging) |
+   | Variable | `HEIPY_REDIRECT_HOSTS` | production only: `www.heipy.ch` |
+   | Variable | `ACME_EMAIL` | an address you read, for Let's Encrypt's certificate notices (not `@heipy.ch` while it has no mailbox) |
    | Secret | `DEPLOY_SSH_KEY` | the content of `~/.ssh/heipy-deploy` (private half) |
    | Secret | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <ip>`, after checking the fingerprint against the server's console |
    | Secret | `HEIPY_ENV` | the filled `heipy.env` (staging may use a smaller `MODEL_BUDGET`) |
@@ -152,7 +176,7 @@ In the repository settings:
    then `DEPLOY_PRODUCTION=true` once staging works.
 
 From then on, every merge to `main` builds the image, releases it to staging, checks
-`https://<staging>/health` from outside, and waits for your approval before production.
+`https://staging.heipy.ch/health` from outside, and waits for your approval before production.
 A release can also be started by hand from the Actions tab (Deploy, Run workflow).
 
 ### 9. Turn on the backups
