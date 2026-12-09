@@ -108,7 +108,7 @@
     },
     "input_materials": {
       "default": 0,
-      "description": "Figure 400: input tax on materials and services.",
+      "description": "Figure 400: input tax (impôt préalable, Vorsteuer, imposta precedente) on materials and services; a single input tax amount goes here.",
       "maximum": 1000000000000.0,
       "minimum": 0,
       "title": "Input Materials",

@@ -34,7 +34,10 @@ class BinomialInput(_Op):
     operation: Literal["binomial"]
     n: int = Field(ge=1, le=MAX_N, description="Number of trials.")
     p: float = Field(ge=0, le=1, description="Probability of success in one trial (0 to 1).")
-    event: Event = Field(description="equal, at_most, less_than, at_least, more_than, between.")
+    event: Event = Field(
+        description="equal, at_most, less_than, at_least, more_than, between. No success at "
+        "all (aucun, kein, nessun, none) is equal with k = 0."
+    )
     k: int = Field(ge=0, le=MAX_N, description="Number of successes (lower bound for between).")
     k2: int | None = Field(default=None, ge=0, le=MAX_N, description="Upper bound for between.")
 
@@ -42,8 +45,11 @@ class BinomialInput(_Op):
 class PoissonInput(_Op):
     operation: Literal["poisson"]
     rate: float = Field(gt=0, le=10_000, description="Mean number of events λ in the interval.")
-    event: Event
-    k: int = Field(ge=0, le=100_000)
+    event: Event = Field(
+        description="equal, at_most, less_than, at_least, more_than, between. No event at all "
+        "(aucun, kein, nessun, none) is equal with k = 0."
+    )
+    k: int = Field(ge=0, le=100_000, description="Number of events (lower bound for between).")
     k2: int | None = Field(default=None, ge=0, le=100_000)
 
 

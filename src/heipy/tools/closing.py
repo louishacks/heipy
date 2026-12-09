@@ -83,11 +83,18 @@ ACCRUALS: dict[str, tuple[str, str, str]] = {
 class ClosingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     operation: Operation = Field(
-        description="prepaid_expense: paid now, partly for next year; accrued_expense: owed "
-        "for this year, paid later; deferred_income: received now, partly for next year; "
-        "accrued_income: earned this year, received later; delcredere; tax_provision."
+        description="prepaid_expense: an expense paid now, partly for next year; "
+        "accrued_expense: an expense of this year paid later (interest the company owes on "
+        "a loan, wages, a 13th salary); deferred_income: income received now, partly for "
+        "next year; accrued_income: income earned this year, received later; delcredere "
+        "(ducroire, Delkredere) on receivables; tax_provision. Expense or income decides, "
+        "not the words active or passive."
     )
-    amount: Amount | None = Field(default=None, description="Amount for the whole period.")
+    amount: Amount | None = Field(
+        default=None,
+        description="Amount paid or due for the whole period, as stated (rent of CHF 6'000 "
+        "for six months -> 6000).",
+    )
     principal: Amount | None = Field(
         default=None,
         description="Loan amount, for interest: with interest_rate it replaces `amount` "
