@@ -61,6 +61,10 @@ if __name__ == "__main__":  # the SymPy worker starts processes with "spawn"
         run_rate_limit_per_minute=0,
         public_rate_limit_per_minute=0,
     )
-    app = create_app(runtime, security=security, benchmarks_dir=ROOT / "benchmarks")
+    # The contact form is shown and accepted; messages go nowhere.
+    app = create_app(
+        runtime, security=security, benchmarks_dir=ROOT / "benchmarks",
+        contact_sender=lambda _msg: None,
+    )  # fmt: skip
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

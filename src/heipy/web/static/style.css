@@ -96,7 +96,7 @@ button:disabled { opacity: .6; cursor: progress; }
 .ghost { background: transparent; }
 .small { min-height: 36px; padding: .35rem .75rem; font-size: .92rem; }
 .link-button { border: 0; background: none; color: var(--accent); padding: 0; min-height: 0; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
-input[type=text], input[type=search], input[type=date], input[type=password], select, textarea {
+input[type=text], input[type=search], input[type=date], input[type=password], input[type=email], select, textarea {
   font: inherit; color: var(--ink); background: var(--surface);
   border: 1px solid #8d948f; border-radius: 8px; padding: .55rem .7rem; width: 100%; min-height: 44px;
 }
@@ -411,3 +411,46 @@ details.bench-set > summary h2, details.panel > summary h2 { display: inline; }
 .field.dragging .control textarea { border-color: var(--accent); outline: 2px dashed var(--accent); outline-offset: 2px; background: var(--accent-soft); }
 .draft.columns .fields { margin-top: .75rem; }
 .draft.columns h3 { margin-top: 1.25rem; font-size: .95rem; color: var(--ink-2); }
+
+/* home page and pages about the project (heipy.landing) */
+.landing-hero h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: -0.02em; }
+.pillars { list-style: none; padding: 0; margin: .75rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.pillars li { background: var(--accent-soft); color: var(--ink); border-radius: 999px; padding: .3rem .8rem; font-size: .92rem; font-weight: 600; }
+.pillars li::before { content: "+"; display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: .4rem; border-radius: 3px; background: #d52b1e; color: #fff; text-align: center; line-height: 1.1rem; font-weight: 800; }
+.band { margin-top: 2.75rem; }
+.band > h2 { font-size: 1.45rem; }
+.steps { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
+.steps li, .commit, .plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
+.steps h3, .commit h3, .plan h3 { margin-top: .25rem; }
+.steps p, .commit p { margin: 0; color: var(--ink-2); }
+.step-n { display: inline-flex; width: 1.8rem; height: 1.8rem; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.figure { font-size: 1.12rem; font-weight: 600; border-left: 4px solid var(--accent); padding: .5rem 1rem; background: var(--accent-soft); border-radius: 6px; max-width: 760px; }
+.mission { max-width: 760px; }
+.mission-lead { font-size: 1.2rem; font-weight: 650; }
+.commits, .plans { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .75rem; }
+.commit h3::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem; background: var(--accent); border-radius: 2px; }
+.plan .price { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+.prose { max-width: 760px; }
+.prose > p:first-child { font-size: 1.08rem; }
+.principles { padding-left: 1.25rem; }
+.sign { font-weight: 700; font-size: 1.15rem; margin-top: 1.5rem; }
+pre.code { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; overflow-x: auto; font: .88rem/1.5 var(--mono); }
+form.contact { display: grid; gap: .35rem; max-width: 620px; margin-top: .75rem; }
+form.contact label { font-weight: 600; margin-top: .4rem; }
+form.contact button { justify-self: start; margin-top: .5rem; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+details.faq { margin-top: .75rem; }
+details.faq summary h2 { font-size: 1.05rem; }
+.foot-nav ul { list-style: none; padding: 0; margin: 0 0 .75rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.foot-nav a { color: var(--ink-2); }
+.band > .cards + .hint { margin-top: 1rem; }
+.brand-mascot { border-radius: 50%; background: #fff; }
+.landing-hero { max-width: none; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; align-items: center; }
+.hero-text { grid-column: 1; grid-row: 1; max-width: 640px; }
+.hero-logo { grid-column: 2; grid-row: 1; background: #fff; border-radius: 16px; padding: .5rem; }
+.hero-logo img { display: block; width: 100%; height: auto; }
+@media (max-width: 800px) {
+  .landing-hero { grid-template-columns: 1fr; }
+  .hero-logo, .hero-text { grid-column: 1; grid-row: auto; }
+  .hero-logo { max-width: 420px; }
+}

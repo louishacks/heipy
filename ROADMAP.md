@@ -55,6 +55,12 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Home page and pages about the project** (`landing.py`, `contact.py`): the home page in eight
+  sections around "The 200% Swiss AI" (examples, how it works with the benchmark headline read
+  from committed results, skill families, mission and vision, six "by Design" commitments,
+  audiences, how to join, independence note); the full catalogue moves to `/{lang}/skills/`;
+  manifesto, business (free and Business plans), research and education, developers, support,
+  roadmap and FAQ pages in four languages; a contact form forwarded by SMTP, nothing stored.
 - **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
   Docker image, Compose stack (Caddy TLS, Heipy, Redis on a unix socket, no ports but 80/443,
   read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script

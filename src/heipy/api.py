@@ -44,6 +44,7 @@ Run with: `uv run --extra api uvicorn heipy.api:app --no-access-log` (configured
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -57,8 +58,10 @@ from pydantic import BaseModel, Field
 from heipy import (
     catalog,
     community,
+    contact,
     documents,
     ics,
+    landing,
     letter_templates,
     letters,
     log,
@@ -168,6 +171,7 @@ def create_app(
     public_url: str | None = None,
     community_repo: str = community.DEFAULT_REPO,
     benchmarks_dir: Path | None = None,
+    contact_sender: Callable[[contact.Message], None] | None = None,
 ) -> FastAPI:
     security = security or SecuritySettings()
     api = FastAPI(
@@ -470,7 +474,9 @@ def create_app(
         def playground() -> FileResponse:
             return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
-        _add_pages(api, runtime, security, public_url, benchmarks_dir or BENCHMARKS_DIR)
+        _add_pages(
+            api, runtime, security, public_url, benchmarks_dir or BENCHMARKS_DIR, contact_sender
+        )
 
     return api
 
@@ -481,8 +487,10 @@ def _add_pages(
     security: SecuritySettings,
     public_url: str | None,
     benchmarks_dir: Path,
+    contact_sender: Callable[[contact.Message], None] | None = None,
 ) -> None:
-    """Server-rendered pages: one per skill and language, journeys, embeds, sitemap."""
+    """Server-rendered pages: home, catalogue, one page per skill and language, journeys,
+    pages about the project and their contact form, embeds, sitemap."""
     site = pages.Site(
         runtime.list_skills(), public_form=_public_form, embed_enabled=bool(security.embed_origins)
     )
@@ -515,7 +523,20 @@ def _add_pages(
     def index(lang: str, request: Request) -> HTMLResponse:
         if lang not in pages.LANGS:
             raise HTTPException(404, "Not found")
-        return HTMLResponse(pages.index_page(site, lang, base(request)))
+        board = scoreboard.cached(benchmarks_dir)
+        return HTMLResponse(landing.home_page(site, board, lang, base(request)))
+
+    @api.get("/{lang}/skills/", include_in_schema=False)
+    def catalog_page(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return HTMLResponse(pages.catalog_page(site, lang, base(request)))
+
+    @api.get("/{lang}/skills", include_in_schema=False)
+    def catalog_redirect(lang: str) -> Response:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return RedirectResponse(f"/{lang}/skills/", status_code=308)
 
     @api.get("/{lang}/create", include_in_schema=False)
     def creator(lang: str, request: Request) -> HTMLResponse:
@@ -544,10 +565,49 @@ def _add_pages(
             raise HTTPException(404, "Not found")
         return html(pages.journey_page(site, lang, journey_id, base(request)), request, lang)
 
+    @api.post("/{lang}/contact", include_in_schema=False)
+    def contact_post(
+        lang: str,
+        request: Request,
+        topic: Annotated[str, Form(max_length=40)] = "",
+        name: Annotated[str, Form(max_length=1000)] = "",
+        email: Annotated[str, Form(max_length=1000)] = "",
+        organisation: Annotated[str, Form(max_length=1000)] = "",
+        message: Annotated[str, Form(max_length=20000)] = "",
+        website: Annotated[str, Form(max_length=1000)] = "",
+    ) -> HTMLResponse:
+        if lang not in pages.LANGS or contact_sender is None:
+            raise HTTPException(404, "Not found")
+        msg = contact.parse(
+            {"topic": topic, "name": name, "email": email,
+             "organisation": organisation, "message": message}
+        )  # fmt: skip
+        if msg is None:
+            outcome, status = "invalid", 422
+        elif website:  # filled only by bots: answer as if sent, send nothing
+            outcome, status = "sent", 200
+        else:
+            try:
+                contact_sender(msg)
+                outcome, status = "sent", 200
+            except Exception as exc:  # SMTP or network: the person may try again later
+                log.event("contact_failed", error=type(exc).__name__)
+                outcome, status = "failed", 502
+        page = landing.contact_result_page(lang, base(request), topic, outcome)
+        return HTMLResponse(page, status_code=status)
+
     @api.get("/embed/{name}", include_in_schema=False)
     def embed(name: str, request: Request, lang: str = "fr") -> HTMLResponse:
         lang = lang if lang in pages.LANGS else "fr"
         return html(pages.embed_page(site, lang, name), request, lang)
+
+    # Last: any other /{lang}/{slug} (after /embed/{name}, which it would match).
+    @api.get("/{lang}/{slug}", include_in_schema=False)
+    def info_page(lang: str, slug: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        text = landing.info_page(site, lang, slug, base(request), contact_sender is not None)
+        return html(text, request, lang)
 
 
 def _app_from_env() -> FastAPI:
@@ -571,6 +631,9 @@ def _app_from_env() -> FastAPI:
         public_url=(env.get("HEIPY_PUBLIC_URL") or "").strip() or None,
         community_repo=(env.get("HEIPY_COMMUNITY_REPO") or "").strip() or community.DEFAULT_REPO,
         benchmarks_dir=Path(env.get("HEIPY_BENCHMARKS_DIR") or BENCHMARKS_DIR),
+        contact_sender=contact.smtp_sender(smtp)
+        if (smtp := contact.SmtpSettings.from_env(env))
+        else None,
     )
 
 

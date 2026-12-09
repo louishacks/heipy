@@ -20,8 +20,10 @@ const QUESTION = {
   it: "Quanto varranno in potere d'acquisto 1'000 franchi tra 10 anni con un'inflazione del 2 % all'anno?",
   en: "Revenue grew from CHF 1.2 million to CHF 1.8 million in 5 years. What is the CAGR?",
 };
-const PAGES = (l) => [`/${l}/`, `/${l}/skills/swiss-payroll`, `/${l}/skills/csv-data-analyzer`,
-  `/${l}/journeys/new-child`, `/${l}/benchmarks`, `/${l}/create`, `/embed/swiss-vat?lang=${l}`];
+const INFO = ["manifesto", "business", "research", "developers", "support", "roadmap", "faq"];
+const PAGES = (l) => [`/${l}/`, `/${l}/skills/`, `/${l}/skills/swiss-payroll`,
+  `/${l}/skills/csv-data-analyzer`, `/${l}/journeys/new-child`, `/${l}/benchmarks`, `/${l}/create`,
+  `/embed/swiss-vat?lang=${l}`, ...INFO.map((s) => `/${l}/${s}`)];
 
 let failures = 0;
 const errors = [];
@@ -52,6 +54,13 @@ for (const [width, height] of [[1280, 860], [390, 844]]) {
       await page.waitForLoadState("networkidle");
       await audit(page, `${width}px ${path}`);
     }
+    await page.goto(`${BASE}/${lang}/support`);
+    await page.fill("#c-name", "Test");
+    await page.fill("#c-email", "test@example.ch");
+    await page.fill("#c-message", "Accessibility check of the contact form.");
+    await page.click("form.contact button[type=submit]");
+    await page.waitForLoadState("networkidle");
+    await audit(page, `${width}px ${lang} contact sent`);
     await page.goto(`${BASE}/${lang}/`);
     await page.fill("#ask-input", QUESTION[lang]);
     await page.click("form.ask button[type=submit]");
