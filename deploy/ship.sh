@@ -10,15 +10,16 @@ remote="deploy@${DEPLOY_HOST}"
 
 umask 077
 mkdir -p ~/.ssh
-printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+# Values pasted from Windows may carry CRLF line ends, which ssh rejects: drop the CRs.
+printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
 ssh_opts=(-i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
 
 dir=$(dirname "$0")
 scp "${ssh_opts[@]}" heipy-image.tar.gz "$dir/compose.yaml" "$dir/Caddyfile" \
   "$dir/release.sh" "$remote:/opt/heipy/"
 if [ -n "${HEIPY_ENV:-}" ]; then
-  printf '%s\n' "$HEIPY_ENV" | ssh "${ssh_opts[@]}" "$remote" \
+  printf '%s\n' "$HEIPY_ENV" | tr -d '\r' | ssh "${ssh_opts[@]}" "$remote" \
     'umask 077 && cat > /opt/heipy/heipy.env'
 fi
 # Expanded here on purpose, quoted with %q for the remote shell.
