@@ -6,7 +6,7 @@
 # The administrator's own key, for the `debian` user (sudo). The deploy key goes to the `deploy` user.
 resource "openstack_compute_keypair_v2" "admin" {
   name       = "${var.name}-admin"
-  public_key = var.admin_ssh_public_key
+  public_key = trimspace(var.admin_ssh_public_key)
 }
 
 resource "openstack_networking_secgroup_v2" "web" {
@@ -64,7 +64,7 @@ resource "openstack_compute_instance_v2" "prod" {
   security_groups = [openstack_networking_secgroup_v2.web.name]
   user_data = templatefile("${path.module}/../cloud-init.yaml", {
     bootstrap_b64         = filebase64("${path.module}/../bootstrap.sh")
-    deploy_ssh_public_key = var.deploy_ssh_public_key
+    deploy_ssh_public_key = trimspace(var.deploy_ssh_public_key)
   })
 
   network {
