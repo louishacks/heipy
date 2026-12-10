@@ -13,6 +13,11 @@ mkdir -p ~/.ssh
 # Values pasted from Windows may carry CRLF line ends, which ssh rejects: drop the CRs.
 printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
 printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+# Host names and fingerprints are public: print them so a wrong DEPLOY_KNOWN_HOSTS is visible.
+if ! ssh-keygen -lf ~/.ssh/known_hosts; then
+  echo "DEPLOY_KNOWN_HOSTS holds no valid key line: paste the line from 'ssh-keyscan -t ed25519 $DEPLOY_HOST' that starts with the address." >&2
+  exit 1
+fi
 ssh_opts=(-i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
 
 dir=$(dirname "$0")
