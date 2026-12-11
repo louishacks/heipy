@@ -454,7 +454,8 @@ class Runtime:
                     messages=[
                         Message(role="system", content=f"{LLM_GUARDRAILS}\n\n{skill.body}"),
                         Message(role="user", content=question),
-                    ]
+                    ],
+                    temperature=0,  # the provider's default may be 1 (Infomaniak)
                 )
             )
         except Exception as exc:

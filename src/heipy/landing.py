@@ -39,6 +39,7 @@ from heipy.pages import (
     creator_path,
     index_path,
     info_path,
+    prereview_path,
     skill_path,
     t,
 )
@@ -523,7 +524,10 @@ def business_page(site: Site, lang: str, base: str, contact: bool) -> str:
         )
 
     body = (
-        _section("uses-title", t(lang, "biz.uses"), _skill_links(site, lang, BUSINESS_SKILLS))
+        _section("prereview-title", t(lang, "pr.link"),
+                 f'<p>{_e(t(lang, "pr.link_text"))}</p>'
+                 f'<p><a class="button" href="{prereview_path(lang)}">{_e(t(lang, "pr.demo"))}</a></p>')
+        + _section("uses-title", t(lang, "biz.uses"), _skill_links(site, lang, BUSINESS_SKILLS))
         + _section("plans-title", t(lang, "biz.plans"),
                    f'<ul class="plans">{plan("free", 3)}{plan("pro", 4)}</ul>')
         + _contact_section(lang, "business", contact, "biz.contact")

@@ -19,6 +19,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /letters/render               a Letter (from a skill) -> PDF
     POST /letters/{template}           template values -> PDF (?format=json: letter + notes)
     POST /qr-bill/pdf                  QR-bill data (+ invoice header) -> A4 PDF with payment part
+    POST /prereview/export?format=     closing pre-review -> PDF note to sign or Excel workbook
     POST /calendar                     deadlines -> .ics file
     GET  /community/example            a complete community skill draft (Skill Creator)
     POST /community/check              community skill draft -> problems, tests, GitHub links
@@ -62,6 +63,7 @@ from heipy import (
     community,
     contact,
     documents,
+    dossier_export,
     ics,
     landing,
     letter_templates,
@@ -460,6 +462,27 @@ def create_app(
             headers={"Content-Disposition": 'attachment; filename="qr-bill.pdf"'},
         )
 
+    @api.post("/prereview/export")
+    def prereview_export(
+        req: dossier_export.ExportRequest, format: Literal["pdf", "xlsx"] = "pdf"
+    ) -> Response:
+        """The pre-review computed again from the documents, as a file. Nothing is kept."""
+        try:
+            result = dossier_export.compute(req)
+            data = (dossier_export.pdf if format == "pdf" else dossier_export.xlsx)(req, result)
+        except ToolError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        media = {
+            "pdf": "application/pdf",
+            "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }[format]
+        name = f"prereview-{result.year_end.isoformat()}.{format}"
+        return Response(
+            data,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
+
     # ------------------------------------------------------------- calendar
 
     @api.get("/community/example")
@@ -576,6 +599,12 @@ def _add_pages(
         if lang not in pages.LANGS:
             raise HTTPException(404, "Not found")
         return HTMLResponse(pages.creator_page(lang, base(request)))
+
+    @api.get("/{lang}/prereview", include_in_schema=False)
+    def prereview(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return HTMLResponse(pages.prereview_page(lang, base(request)))
 
     @api.get("/{lang}/benchmarks", include_in_schema=False)
     def benchmarks(lang: str, request: Request) -> HTMLResponse:
