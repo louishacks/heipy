@@ -136,6 +136,10 @@ def creator_path(lang: str) -> str:
     return f"/{lang}/create"
 
 
+def prereview_path(lang: str) -> str:
+    return f"/{lang}/prereview"
+
+
 def benchmarks_path(lang: str) -> str:
     return f"/{lang}/benchmarks"
 
@@ -624,6 +628,81 @@ def creator_page(lang: str, base: str) -> str:
         script=True,
         script_src="/static/creator.js",
         stylesheet="/static/creator.css",
+    )
+
+
+PREREVIEW_FORMS = ("ag", "gmbh", "cooperative", "sole_proprietorship", "partnership")
+
+
+def prereview_page(lang: str, base: str) -> str:
+    """Closing pre-review of a client file for fiduciaries: the documents are read in the
+    browser and sent to the `swiss-closing-prereview` skill (`static/prereview.js`)."""
+    title = t(lang, "pr.title")
+    promises = "".join(f"<li>{_e(t(lang, f'pr.promise{i}'))}</li>" for i in range(1, 4))
+    forms = "".join(
+        f'<option value="{f}">{_e(t(lang, "pr.form." + f))}</option>' for f in PREREVIEW_FORMS
+    )
+
+    def file_field(key: str, accept: str) -> str:
+        return f"""<div class="pr-field">
+    <label for="pr-{key}">{_e(t(lang, "pr." + key))}</label>
+    <input id="pr-{key}" name="{key}" type="file" accept="{accept}" aria-describedby="pr-{key}-hint">
+    <p class="hint" id="pr-{key}-hint">{_e(t(lang, "pr." + key + "_hint"))}</p>
+    <p class="pr-loaded" id="pr-{key}-loaded" aria-live="polite"></p>
+  </div>"""
+
+    main = f"""<div class="pr-page" id="prereview" data-lang="{lang}">
+<header class="skill-head">
+  <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(t(lang, "pr.lead"))}</p>
+  <ul class="pr-promises">{promises}</ul>
+</header>
+<section class="pr-demo">
+  <button type="button" id="pr-demo">{_e(t(lang, "pr.demo"))}</button>
+  <p class="hint">{_e(t(lang, "pr.demo_note"))}</p>
+</section>
+<form id="pr-form" class="pr-form" novalidate>
+  <div class="pr-row">
+    <div class="pr-field">
+      <label for="pr-year_end">{_e(t(lang, "pr.year_end"))}</label>
+      <input id="pr-year_end" name="year_end" type="date" required value="2026-12-31">
+    </div>
+    <div class="pr-field">
+      <label for="pr-legal_form">{_e(t(lang, "pr.legal_form"))}</label>
+      <select id="pr-legal_form" name="legal_form"><option value="">{_e(t(lang, "pr.legal_auto"))}</option>{forms}</select>
+    </div>
+  </div>
+  {file_field("balance", ".csv,.tsv,.txt,text/csv")}
+  {file_field("journal", ".csv,.tsv,.txt,text/csv")}
+  {file_field("bank", ".xml,application/xml,text/xml")}
+  <div class="pr-field">
+    <label for="pr-vat">{_e(t(lang, "pr.vat"))}</label>
+    <input id="pr-vat" name="vat" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-vat-hint">
+    <p class="hint" id="pr-vat-hint">{_e(t(lang, "pr.vat_hint"))}</p>
+  </div>
+  <div class="pr-field">
+    <label for="pr-ahv">{_e(t(lang, "pr.ahv"))}</label>
+    <input id="pr-ahv" name="ahv" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-ahv-hint">
+    <p class="hint" id="pr-ahv-hint">{_e(t(lang, "pr.ahv_hint"))}</p>
+  </div>
+  <p class="pr-error" id="pr-error" role="alert"></p>
+  <button type="submit" class="primary" id="pr-run">{_e(t(lang, "pr.run"))}</button>
+</form>
+<section id="pr-result" class="pr-result" aria-live="polite" hidden></section>
+<p class="hint">{_e(t(lang, "pr.disclaimer"))}</p>
+</div>"""
+    return _page(
+        lang,
+        title=f"{title} · Heipy",
+        description=t(lang, "pr.lead"),
+        main=main,
+        base=base,
+        path=prereview_path(lang),
+        alternates=_same_in_every_lang(prereview_path),
+        script=True,
+        script_src="/static/prereview.js",
+        stylesheet="/static/prereview.css",
     )
 
 
@@ -1152,6 +1231,7 @@ def sitemap(site: Site, base: str) -> str:
 
     urls: list[str] = [*url(index_path), *url(catalog_path), *url(creator_path)]
     urls += url(benchmarks_path)
+    urls += url(prereview_path)
     for slug in INFO_PAGES:
         urls += url(lambda lang, slug=slug: info_path(lang, slug))  # type: ignore[misc]
     for j in site.journeys:

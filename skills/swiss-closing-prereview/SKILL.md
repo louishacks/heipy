@@ -1,0 +1,31 @@
+---
+name: swiss-closing-prereview
+description: Closing pre-review of a client file for a Swiss fiduciary (pré-révision du dossier de bouclement, Abschluss-Vorprüfung, pre-revisione della chiusura) - from the trial balance, and when given the camt.053 bank statement, the journal export, the turnover declared on the VAT returns and the AHV wages declared, it runs every closing check at once (balance, unusual balances, bank, capital loss and over-indebtedness, VAT turnover, wages, journal tests), finds the journal lines that carry the same amount as each difference, and prepares the questions to send to the client. Use when a fiduciary wants a client's year-end file reviewed before the closing.
+license: Apache-2.0
+metadata:
+  title: Closing pre-review of a client file
+  version: "0.1.0"
+  category: business
+  level: workflow
+  keywords: "pré-révision prérévision dossier de bouclement fiduciaire client questions au client note de révision balance journal relevé camt TVA chiffre d'affaires déclaré salaires AVS, Vorprüfung Abschluss-Vorprüfung Treuhand Mandant Kundendossier Fragen an den Kunden Revisionsnotiz Saldenliste Journal Kontoauszug MWST AHV-Lohnsumme, pre-revisione prerevisione chiusura fiduciaria cliente domande al cliente nota di revisione bilancio di verifica giornale estratto conto IVA salari AVS, pre-review closing file fiduciary client questions review note trial balance journal bank statement VAT AHV wages"
+---
+
+# Closing pre-review of a client file
+
+Python has run every check the documents allow and put the findings in one list, each with
+an id (F1, F2...), an area, a severity, an amount and a source. For a bank, VAT or wage
+difference it lists `leads`: journal lines with exactly the same amount, dated near the
+year end. It also wrote the questions for the client. You write the review note for the
+fiduciary. When you answer:
+
+1. Lead with the result (`display`) and the checks run; name the checks skipped and why.
+2. Go through the critical findings, then the warnings, by id. Quote every amount exactly
+   as given; never add, subtract or round.
+3. Link findings that belong together, in words: a lead dated after the year end that is
+   also flagged by the journal test `after_year_end` explains both. Give the lead's date,
+   voucher and text, and call the cause a likely explanation to check, never a fact.
+4. Then list the questions for the client, numbered, in the language of the request,
+   keeping their amounts and account numbers.
+5. Mention the notes (`info`) in one sentence at most.
+6. Do not give tax or legal advice beyond the findings and do not add checks; say that the
+   fiduciary decides and that this is not an audit.

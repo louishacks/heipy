@@ -191,8 +191,8 @@ def test_sitemap_and_robots() -> None:
     root = ET.fromstring(res.text)
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = root.findall("s:url", ns)
-    # home, catalogue, creator, benchmarks, pages about the project
-    fixed = 4 + len(pages.INFO_PAGES)
+    # home, catalogue, creator, benchmarks, pre-review, pages about the project
+    fixed = 5 + len(pages.INFO_PAGES)
     assert len(urls) == len(LANGS) * (fixed + len(journeys.default()) + len(NAMES))
     first = urls[0]
     assert first.find("s:loc", ns).text == "https://heipy.example/fr/"  # type: ignore[union-attr]

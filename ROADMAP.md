@@ -6,6 +6,13 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
+- **Heipy for fiduciaries.** Move from single calculators to whole client files: the model
+  links computed findings, explains them and words what goes to the client. First journey done
+  as a prototype: `swiss-closing-prereview` and the page `/{lang}/prereview` (every closing
+  check of a client at once, journal lines with the same amount as each difference, questions
+  for the client, review note; fictitious demo file). Next: test on real anonymised Bexio and
+  Abacus exports, one live run with Apertus, then answering a client's question end to end and
+  the annual client meeting brief.
 - **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,
   closing checks and entries, profit allocation, VAT and payroll reconciliation, in four lots;
   [docs/accounting-plan.md](docs/accounting-plan.md). Lot 0 done: uncovered bookkeeping

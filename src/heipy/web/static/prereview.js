@@ -1,0 +1,266 @@
+// Heipy closing pre-review of a client file (page /{lang}/prereview).
+//
+// Plain ES module, no build step and no dependency. The documents are read as text in this
+// browser and sent once to POST /skills/swiss-closing-prereview/run; nothing is stored.
+// Python computes every finding, lead and question; the model only writes the note
+// (`answer`). Every text is inserted as text, never as HTML.
+
+const API_KEY = "heipy.key";
+const SKILL = "swiss-closing-prereview";
+const DEMO = {
+  balance: "/static/demo/balance-2026.csv",
+  journal: "/static/demo/journal-2026.csv",
+  bank: "/static/demo/releve-camt053-2026-12.xml",
+  vat: "298400; 312600; 305200; 325600",
+  ahv: "404500",
+  legal_form: "ag",
+  year_end: "2026-12-31",
+};
+const FILES = ["balance", "journal", "bank"];
+const MAX_FILE = 5 * 1024 * 1024;
+
+const root = document.getElementById("prereview");
+const state = { lang: root?.dataset.lang || "en", dict: {}, fallback: {}, files: {}, running: false };
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function t(key, vars) {
+  let s = state.dict[key] ?? state.fallback[key] ?? key;
+  for (const [k, v] of Object.entries(vars || {})) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+const $ = (id) => document.getElementById(id);
+
+function session() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return { getItem: () => null };
+  }
+}
+
+const money = (x) =>
+  new Intl.NumberFormat("de-CH", { style: "currency", currency: "CHF" }).format(x);
+
+function date(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso || "";
+}
+
+// Amounts as people type them: 298'400, 298 400, 298400.50; a list split by ; or new lines.
+function amount(text) {
+  const clean = text.replace(/[’'\s]/g, "").replace(/^CHF/i, "");
+  return /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : null;
+}
+
+function amounts(text) {
+  const parts = text.split(/[;\n]+/).map((s) => s.trim()).filter(Boolean);
+  const values = parts.map(amount);
+  const bad = parts.find((p, i) => values[i] === null);
+  if (bad !== undefined) throw new Error(t("pr.bad_number", { value: bad }));
+  return values;
+}
+
+function loaded(key, name) {
+  $(`pr-${key}-loaded`).textContent = name ? t("pr.file_loaded", { name }) : "";
+}
+
+async function readFile(key, input) {
+  const file = input.files && input.files[0];
+  if (!file) {
+    delete state.files[key];
+    loaded(key, "");
+    return;
+  }
+  if (file.size > MAX_FILE) {
+    input.value = "";
+    showError(t("error.too_large"));
+    return;
+  }
+  state.files[key] = { name: file.name, text: await file.text() };
+  loaded(key, file.name);
+}
+
+async function loadDemo() {
+  for (const key of FILES) {
+    const res = await fetch(DEMO[key]);
+    const name = DEMO[key].split("/").pop();
+    state.files[key] = { name, text: await res.text() };
+    $(`pr-${key}`).value = "";
+    loaded(key, name);
+  }
+  $("pr-vat").value = DEMO.vat;
+  $("pr-ahv").value = DEMO.ahv;
+  $("pr-legal_form").value = DEMO.legal_form;
+  $("pr-year_end").value = DEMO.year_end;
+  showError("");
+}
+
+function showError(text) {
+  $("pr-error").textContent = text;
+}
+
+function values() {
+  if (!state.files.balance) throw new Error(t("pr.need_balance"));
+  const v = { year_end: $("pr-year_end").value, trial_balance: state.files.balance.text };
+  if ($("pr-legal_form").value) v.legal_form = $("pr-legal_form").value;
+  if (state.files.journal) v.journal = state.files.journal.text;
+  if (state.files.bank) v.bank_statement = state.files.bank.text;
+  const vat = $("pr-vat").value.trim();
+  if (vat) v.declared_turnover = amounts(vat);
+  const ahv = $("pr-ahv").value.trim();
+  if (ahv) {
+    const x = amount(ahv);
+    if (x === null) throw new Error(t("pr.bad_number", { value: ahv }));
+    v.ahv_wages = x;
+  }
+  return v;
+}
+
+async function run(event) {
+  event.preventDefault();
+  if (state.running) return;
+  showError("");
+  let body;
+  try {
+    body = { values: values(), as_typed: false, explain: true, request: t("pr.request") };
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const key = session().getItem(API_KEY);
+  if (key) headers.set("Authorization", `Bearer ${key}`);
+  const button = $("pr-run");
+  state.running = true;
+  button.disabled = true;
+  button.textContent = t("pr.running");
+  try {
+    const res = await fetch(`/skills/${SKILL}/run`, { method: "POST", headers, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => null);
+    if (res.status === 401) throw new Error(t("pr.auth"));
+    if (!res.ok) {
+      const detail = json && typeof json.detail === "string" ? json.detail : res.statusText;
+      throw new Error(t("pr.error", { message: detail }));
+    }
+    render(json);
+  } catch (err) {
+    showError(err.message || t("error.generic"));
+  } finally {
+    state.running = false;
+    button.disabled = false;
+    button.textContent = t("pr.run");
+  }
+}
+
+function render(response) {
+  const result = response.result || {};
+  const data = result.data || {};
+  const phrases = (response.phrases || {})[state.lang] || {};
+  const say = (s) => phrases[s] || s;
+  const out = $("pr-result");
+  out.replaceChildren();
+
+  out.append(
+    h("h2", {}, say(data.display || "")),
+    h("p", {}, `${t("pr.checks_run")}: `, (data.checks_run || []).map((a) => t(`pr.area.${a}`)).join(", ")),
+  );
+  if ((data.checks_skipped || []).length) {
+    out.append(h("p", { class: "hint" }, `${t("pr.checks_skipped")}: `, data.checks_skipped.map((a) => t(`pr.area.${a}`)).join(", ")));
+  }
+
+  const rows = (data.findings || []).map((f) =>
+    h(
+      "tr",
+      { class: `pr-sev-${f.severity}` },
+      h("th", { scope: "row" }, f.id),
+      h("td", {}, h("span", { class: `pr-badge pr-badge-${f.severity}` }, t(`pr.sev.${f.severity}`)), " ", t(`pr.area.${f.area}`)),
+      h(
+        "td",
+        {},
+        say(f.message),
+        (f.leads || []).length
+          ? h(
+              "ul",
+              { class: "pr-leads" },
+              f.leads.map((l) =>
+                h("li", {}, t("pr.lead_line", { voucher: l.voucher || "–", date: date(l.date), account: l.account, amount: money(l.amount), text: l.text })),
+              ),
+            )
+          : null,
+      ),
+      h("td", { class: "pr-num" }, f.area === "journal" ? String(f.amount) : money(f.amount)),
+      h("td", { class: "hint" }, say(f.source)),
+    ),
+  );
+  out.append(
+    h("h3", {}, t("pr.findings")),
+    h(
+      "div",
+      { class: "pr-table-wrap" },
+      h(
+        "table",
+        { class: "pr-table" },
+        h("thead", {}, h("tr", {}, ["pr.col_id", "pr.col_area", "pr.col_finding", "pr.col_amount", "pr.col_source"].map((k) => h("th", { scope: "col" }, t(k))))),
+        h("tbody", {}, rows),
+      ),
+    ),
+  );
+
+  const questions = (data.questions || []).map((q) => `${q.finding} · ${say(q.text)}`);
+  out.append(h("h3", {}, t("pr.questions")));
+  if (questions.length) {
+    out.append(h("ol", { class: "pr-questions" }, questions.map((q) => h("li", {}, q))));
+    const copy = h("button", { type: "button" }, t("pr.copy"));
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(questions.map((q, i) => `${i + 1}. ${q}`).join("\n"));
+        copy.textContent = t("pr.copied");
+      } catch {
+        /* clipboard refused: the list stays on screen */
+      }
+    });
+    out.append(copy);
+  } else {
+    out.append(h("p", {}, t("pr.no_questions")));
+  }
+
+  out.append(h("h3", {}, t("pr.note")));
+  out.append(result.answer ? h("div", { class: "pr-note" }, result.answer) : h("p", { class: "hint" }, t("pr.note_missing")));
+
+  out.append(
+    h("details", {}, h("summary", {}, t("pr.assumptions")), h("ul", {}, (data.assumptions || []).map((a) => h("li", {}, say(a))))),
+  );
+  out.hidden = false;
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function start() {
+  if (!root) return;
+  try {
+    const all = await (await fetch("/static/i18n.json")).json();
+    state.dict = all[state.lang] || {};
+    state.fallback = all.en || {};
+  } catch {
+    /* labels stay as keys */
+  }
+  for (const key of FILES) $(`pr-${key}`).addEventListener("change", (e) => readFile(key, e.target));
+  $("pr-demo").addEventListener("click", () => loadDemo().catch((err) => showError(err.message)));
+  $("pr-form").addEventListener("submit", run);
+}
+
+start();

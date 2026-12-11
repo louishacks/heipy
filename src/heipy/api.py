@@ -577,6 +577,12 @@ def _add_pages(
             raise HTTPException(404, "Not found")
         return HTMLResponse(pages.creator_page(lang, base(request)))
 
+    @api.get("/{lang}/prereview", include_in_schema=False)
+    def prereview(lang: str, request: Request) -> HTMLResponse:
+        if lang not in pages.LANGS:
+            raise HTTPException(404, "Not found")
+        return HTMLResponse(pages.prereview_page(lang, base(request)))
+
     @api.get("/{lang}/benchmarks", include_in_schema=False)
     def benchmarks(lang: str, request: Request) -> HTMLResponse:
         if lang not in pages.LANGS:

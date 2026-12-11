@@ -1,0 +1,28 @@
+/* Heipy closing pre-review (/{lang}/prereview). Loaded after style.css; uses its colours. */
+.pr-promises { padding-left: 1.2rem; color: var(--ink-2, #4c5668); }
+.pr-demo { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin: 1rem 0 1.5rem; }
+.pr-demo .hint { margin: 0; }
+.pr-form { display: grid; gap: 1rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); }
+.pr-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.pr-field { display: grid; gap: .35rem; }
+.pr-field label { font-weight: 700; }
+.pr-field .hint, .pr-loaded { margin: 0; }
+.pr-loaded { color: var(--ok); font-weight: 600; }
+.pr-error { color: var(--error); font-weight: 600; margin: 0; }
+.pr-error:empty { display: none; }
+.pr-result { margin: 2rem 0 1rem; }
+.pr-table-wrap { overflow-x: auto; }
+.pr-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.pr-table th, .pr-table td { text-align: left; vertical-align: top; padding: .55rem .6rem;
+  border-bottom: 1px solid var(--line); }
+.pr-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr-badge { display: inline-block; border-radius: 999px; padding: .05rem .55rem; font-size: .85em;
+  font-weight: 700; }
+.pr-badge-critical { background: var(--error-soft); color: var(--error); }
+.pr-badge-warning { background: var(--warn-soft); color: var(--warn); }
+.pr-badge-info { background: var(--accent-soft); color: var(--accent); }
+.pr-leads { margin: .4rem 0 0; padding-left: 1.1rem; color: var(--ink-2, #4c5668); }
+.pr-questions li { margin-bottom: .5rem; }
+.pr-note { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1rem 1.25rem; }

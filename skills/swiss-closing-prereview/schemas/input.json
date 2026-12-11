@@ -1,0 +1,111 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "year_end": {
+      "description": "Last day of the financial year.",
+      "format": "date",
+      "title": "Year End",
+      "type": "string"
+    },
+    "trial_balance": {
+      "description": "The trial balance export (CSV), with the prior-year column if there is one.",
+      "maxLength": 5242880,
+      "minLength": 1,
+      "title": "Trial Balance",
+      "type": "string"
+    },
+    "legal_form": {
+      "anyOf": [
+        {
+          "enum": [
+            "ag",
+            "gmbh",
+            "cooperative",
+            "sole_proprietorship",
+            "partnership"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Read from the capital account's label when not given.",
+      "title": "Legal Form"
+    },
+    "bank_statement": {
+      "anyOf": [
+        {
+          "maxLength": 5000000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "camt.053 bank statement (XML) at the closing date.",
+      "title": "Bank Statement"
+    },
+    "bank_account": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Account number of the bank in the trial balance.",
+      "title": "Bank Account"
+    },
+    "journal": {
+      "anyOf": [
+        {
+          "maxLength": 5242880,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The journal export of the year (CSV): one row per line.",
+      "title": "Journal"
+    },
+    "declared_turnover": {
+      "description": "Figure 200 of each VAT return of the year.",
+      "items": {
+        "maximum": 1000000000000.0,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 12,
+      "title": "Declared Turnover",
+      "type": "array"
+    },
+    "ahv_wages": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "AHV wages of the year declared to the compensation fund.",
+      "title": "Ahv Wages"
+    }
+  },
+  "required": [
+    "year_end",
+    "trial_balance"
+  ],
+  "title": "DossierRequest",
+  "type": "object"
+}

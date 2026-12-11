@@ -1,0 +1,79 @@
+fr:
+  title: Pré-révision d'un dossier de bouclement
+  description: 'Tous les contrôles de bouclement d''un dossier client en une fois : balance, banque contre le
+    relevé camt.053, perte de capital et surendettement, chiffre d''affaires TVA, salaires AVS et tests du
+    journal, avec les écritures qui expliquent probablement chaque écart et les questions à poser au client.'
+  fields:
+    year_end: Date de clôture de l'exercice
+    trial_balance:
+      label: Balance (CSV)
+      description: 'Une ligne par compte : numéro, libellé, solde et, si possible, solde de l''exercice précédent.'
+    legal_form: Forme juridique
+    bank_statement:
+      label: Relevé bancaire camt.053
+      description: Le fichier XML du relevé à la date de clôture.
+    bank_account: Compte bancaire dans la balance
+    journal:
+      label: Journal de l'exercice (CSV)
+      description: 'Une ligne par écriture : pièce, date, compte, montant, libellé.'
+    declared_turnover: Chiffres d'affaires déclarés à l'AFC (ch. 200 de chaque décompte)
+    ahv_wages: Salaires AVS déclarés à la caisse de compensation
+  choices:
+    ag: SA
+    gmbh: Sàrl
+    cooperative: Société coopérative
+    sole_proprietorship: Entreprise individuelle
+    partnership: Société de personnes
+de:
+  title: Vorprüfung eines Abschlussdossiers
+  description: 'Alle Abschlusskontrollen eines Kundendossiers auf einmal: Saldenliste, Bank gegen den
+    camt.053-Auszug, Kapitalverlust und Überschuldung, MWST-Umsatz, AHV-Löhne und Journaltests, mit den
+    Buchungen, die jede Differenz wahrscheinlich erklären, und den Fragen an den Kunden.'
+  fields:
+    year_end: Abschlussdatum des Geschäftsjahres
+    trial_balance:
+      label: Saldenliste (CSV)
+      description: 'Eine Zeile pro Konto: Nummer, Bezeichnung, Saldo und wenn möglich Vorjahressaldo.'
+    legal_form: Rechtsform
+    bank_statement:
+      label: Kontoauszug camt.053
+      description: Die XML-Datei des Auszugs per Abschlussdatum.
+    bank_account: Bankkonto in der Saldenliste
+    journal:
+      label: Journal des Geschäftsjahres (CSV)
+      description: 'Eine Zeile pro Buchung: Beleg, Datum, Konto, Betrag, Text.'
+    declared_turnover: Der ESTV deklarierte Umsätze (Ziff. 200 jeder Abrechnung)
+    ahv_wages: Der Ausgleichskasse gemeldete AHV-Löhne
+  choices:
+    ag: AG
+    gmbh: GmbH
+    cooperative: Genossenschaft
+    sole_proprietorship: Einzelunternehmen
+    partnership: Personengesellschaft
+it:
+  title: Pre-revisione di un dossier di chiusura
+  description: 'Tutti i controlli di chiusura di un dossier cliente in una volta: bilancio di verifica, banca
+    contro l''estratto camt.053, perdita di capitale ed eccedenza dei debiti, cifra d''affari IVA, salari AVS
+    e test del giornale, con le registrazioni che spiegano probabilmente ogni differenza e le domande da porre
+    al cliente.'
+  fields:
+    year_end: Data di chiusura dell'esercizio
+    trial_balance:
+      label: Bilancio di verifica (CSV)
+      description: 'Una riga per conto: numero, descrizione, saldo e, se possibile, saldo dell''anno precedente.'
+    legal_form: Forma giuridica
+    bank_statement:
+      label: Estratto conto camt.053
+      description: Il file XML dell'estratto alla data di chiusura.
+    bank_account: Conto bancario nel bilancio di verifica
+    journal:
+      label: Giornale dell'esercizio (CSV)
+      description: 'Una riga per registrazione: giustificativo, data, conto, importo, testo.'
+    declared_turnover: Cifre d'affari dichiarate all'AFC (cifra 200 di ogni rendiconto)
+    ahv_wages: Salari AVS dichiarati alla cassa di compensazione
+  choices:
+    ag: SA
+    gmbh: Sagl
+    cooperative: Società cooperativa
+    sole_proprietorship: Ditta individuale
+    partnership: Società di persone
