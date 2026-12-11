@@ -203,7 +203,7 @@ function render(response) {
             )
           : null,
       ),
-      h("td", { class: "pr-num" }, f.area === "journal" ? String(f.amount) : money(f.amount)),
+      h("td", { class: "pr-num" }, f.count !== null && f.count !== undefined ? String(f.count) : money(f.amount)),
       h("td", { class: "hint" }, say(f.source)),
     ),
   );

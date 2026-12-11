@@ -126,8 +126,22 @@
           "type": "array"
         },
         "amount": {
+          "description": "CHF; 0 for a journal test, which counts lines instead.",
           "title": "Amount",
           "type": "number"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Journal tests only: number of lines (or voucher numbers).",
+          "title": "Count"
         },
         "message": {
           "title": "Message",
@@ -138,7 +152,7 @@
           "type": "string"
         },
         "leads": {
-          "description": "Journal lines with the same amount, near the year end.",
+          "description": "Journal lines with the same amount, near the year end; lines sharing a voucher are the debit and credit sides of one entry.",
           "items": {
             "$ref": "#/$defs/Lead"
           },

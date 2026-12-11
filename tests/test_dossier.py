@@ -5,7 +5,8 @@ bank 84'350 in the books against 86'510 on the camt.053 statement (difference 2'
 customer payment booked on 05.01.2027); turnover 1'250'000 booked against 298'400 +
 312'600 + 305'200 + 325'600 = 1'241'800 declared (difference 8'200, invoice 2026-118 of
 30.12.2026); wages 362'000 + 50'000 = 412'000 against 404'500 AHV wages (difference 7'500,
-the bonus of 20.12.2026); two identical lines of 4'380 on 14.11.2026.
+the bonus of 20.12.2026); two identical entries of 4'380 on 14.11.2026 (vouchers 1004
+and 1005: four lines). Each voucher holds the debit and the credit line of one entry.
 """
 
 from __future__ import annotations
@@ -52,17 +53,18 @@ def test_demo_file_findings_and_leads() -> None:
     bank = by_check(r, "bank_difference")
     assert (bank.id, bank.severity, bank.amount) == ("F1", "critical", 2160)
     assert [(lead.voucher, str(lead.date)) for lead in bank.leads] == [
-        ("1016", "2027-01-05"),
-        ("1017", "2027-01-05"),
+        ("1009", "2027-01-05"),
+        ("1009", "2027-01-05"),
     ]
     vat = by_check(r, "vat_turnover_difference")
     assert vat.amount == 8200
-    assert {lead.voucher for lead in vat.leads} == {"1012", "1013"}
+    assert {lead.voucher for lead in vat.leads} == {"1007"}
     wages = by_check(r, "wage_difference")
     assert wages.amount == 7500 and r.booked_wages == 412000
-    assert {lead.voucher for lead in wages.leads} == {"1010", "1011"}
-    assert by_check(r, "duplicates").amount == 2
-    assert by_check(r, "after_year_end").amount == 2
+    assert {lead.voucher for lead in wages.leads} == {"1006"}
+    duplicates = by_check(r, "duplicates")
+    assert (duplicates.amount, duplicates.count) == (0, 4)
+    assert by_check(r, "after_year_end").count == 2
     assert not any(f.check == "voucher_gaps" for f in r.findings)
 
 
@@ -72,7 +74,7 @@ def test_questions_for_the_client() -> None:
     assert "CHF 2'160.00" in r.questions[0].text and "2026-12-31" in r.questions[0].text
     assert "8'200.00 higher than the turnover declared" in r.questions[1].text
     assert "7'500.00 higher than the AHV wages" in r.questions[2].text
-    assert r.questions[3].text.startswith("2 journal lines look like duplicates")
+    assert r.questions[3].text.startswith("4 journal lines look like duplicates")
 
 
 def test_questions_lower_side() -> None:

@@ -115,10 +115,16 @@ class Item(BaseModel):
     check: str
     severity: Literal["critical", "warning", "info"]
     accounts: list[str]
-    amount: float
+    amount: float = Field(description="CHF; 0 for a journal test, which counts lines instead.")
+    count: int | None = Field(
+        default=None, description="Journal tests only: number of lines (or voucher numbers)."
+    )
     message: str
     source: str
-    leads: list[Lead] = Field(description="Journal lines with the same amount, near the year end.")
+    leads: list[Lead] = Field(
+        description="Journal lines with the same amount, near the year end; lines sharing a "
+        "voucher are the debit and credit sides of one entry."
+    )
 
 
 class Question(BaseModel):
@@ -183,10 +189,10 @@ def prereview(params: DossierRequest) -> DossierResult:
     tb = acc.read(acc.TrialBalanceRequest(text=p.trial_balance))
     entries = audit.read_journal(audit.JournalRequest(text=p.journal)) if p.journal else []
     run, skipped = ["balance"], []
-    raw: list[tuple[Area, acc.Finding, str | None]] = []
+    raw: list[tuple[Area, acc.Finding, str | None, int | None]] = []
     for f in review.findings:
         q = f.check if f.check in QUESTIONS else None
-        raw.append((AREA_OF_CHECK.get(f.check, "balance"), f, q))
+        raw.append((AREA_OF_CHECK.get(f.check, "balance"), f, q, None))
     if p.bank_statement:
         run.append("bank")
     else:
@@ -212,7 +218,7 @@ def prereview(params: DossierRequest) -> DossierResult:
                 raw.append(("vat", acc.Finding(
                     check="vat_turnover_difference", severity="warning", accounts=["3000-3899"],
                     amount=c.difference, source="LTVA art. 72",
-                    message=f"Turnover in the books {display(c.booked)}, declared {display(c.declared)}: difference {display(c.difference)}"), key))  # fmt: skip
+                    message=f"Turnover in the books {display(c.booked)}, declared {display(c.declared)}: difference {display(c.difference)}"), key, None))  # fmt: skip
         notes.append(f"VAT: turnover booked = revenue accounts 3000 to 3899 ({display(review.figures.net_revenue)}), compared with figure 200 of the returns.")  # fmt: skip
     else:
         skipped.append("vat")
@@ -234,7 +240,7 @@ def prereview(params: DossierRequest) -> DossierResult:
             raw.append(("payroll", acc.Finding(
                 check="wage_difference", severity="warning", accounts=["5000-5699"],
                 amount=pay.wage_difference, source="AVS/AHV annual wage statement",
-                message=f"Wages in the books {display(booked_wages)}, AHV wages declared {display(p.ahv_wages)}: difference {display(pay.wage_difference)}"), key))  # fmt: skip
+                message=f"Wages in the books {display(booked_wages)}, AHV wages declared {display(p.ahv_wages)}: difference {display(pay.wage_difference)}"), key, None))  # fmt: skip
         notes.append("Payroll: wages = accounts 5000 to 5699 of the SME chart; social charges (5700 and up) are left out.")  # fmt: skip
     else:
         skipped.append("payroll")
@@ -250,9 +256,9 @@ def prereview(params: DossierRequest) -> DossierResult:
             )
             raw.append(("journal", acc.Finding(
                 check=t.test, severity=severity, accounts=sorted({e.account for e in t.examples}),
-                amount=float(t.count), source="Journal entry tests",
+                amount=0, source="Journal entry tests",
                 message=JOURNAL_MESSAGES.get(t.test, "Journal: {n} line(s) flagged by the test " + t.test).format(n=t.count)),
-                t.test if t.test in QUESTIONS else None))  # fmt: skip
+                t.test if t.test in QUESTIONS else None, t.count))  # fmt: skip
     else:
         skipped.append("journal")
 
@@ -261,20 +267,20 @@ def prereview(params: DossierRequest) -> DossierResult:
     findings: list[Item] = []
     questions: list[Question] = []
     statement_date = review.bank.statement_date if review.bank else None
-    for n, (area, f, qkey) in enumerate(raw, start=1):
+    for n, (area, f, qkey, count) in enumerate(raw, start=1):
         fid = f"F{n}"
         leads = (
             _leads(entries, f.amount, p.year_end)
             if area in {"bank", "vat", "payroll"} and entries
             else []
         )
-        findings.append(Item(id=fid, area=area, leads=leads, **f.model_dump()))
+        findings.append(Item(id=fid, area=area, count=count, leads=leads, **f.model_dump()))
         if qkey is not None:
             text = QUESTIONS[qkey].format(
                 account=f.accounts[0] if f.accounts else "",
                 amount=display(abs(f.amount)),
                 date=statement_date or p.year_end.isoformat(),
-                count=int(f.amount),
+                count=count or 0,
             )
             questions.append(Question(finding=fid, text=text))
 
