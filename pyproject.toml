@@ -23,6 +23,7 @@ dependencies = [
     "sympy>=1.14,<2",  # symbolic maths (heipy.tools.symbolic); never given raw text
     "pint>=0.24,<1",
     "schwifty>=2025.1",
+    "json-repair>=0.64,<1",
 ]
 
 [project.scripts]
@@ -102,5 +103,14 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
-ignore = ["E501"]  # line length is handled by `ruff format`
+# S: flake8-bandit security checks; ASYNC: blocking calls in async code
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "ASYNC"]
+ignore = [
+    "E501",  # line length is handled by `ruff format`
+    "S101",  # asserts only narrow types for mypy; input checks raise ToolError/ValueError
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "ASYNC"]
+# Every SQL identifier is generated (g0, k0, c0...); values from requests are bound with `?`.
+"src/heipy/tools/tables.py" = ["S608"]

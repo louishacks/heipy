@@ -55,6 +55,11 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Runtime hardening** ([docs/models.md](docs/models.md)): JSON replies with small syntax
+  slips are repaired locally (`json-repair`, only for complete replies and only if no number
+  changes) instead of a paid correction round; daily spending cap `MODEL_BUDGET_DAILY` next to
+  `MODEL_BUDGET`, with a ledger read incrementally and shared by the API workers; ruff's
+  security (`S`) and async (`ASYNC`) rules in CI.
 - **Home page and pages about the project** (`landing.py`, `contact.py`): the home page in eight
   sections around "The 200% Swiss AI" (examples, how it works with the benchmark headline read
   from committed results, skill families, mission and vision, six "by Design" commitments,

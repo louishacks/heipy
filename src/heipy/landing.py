@@ -166,7 +166,7 @@ def example_answers(runtime: Runtime) -> dict[str, Answer]:
     for name, inputs in EXAMPLE_INPUTS.items():
         try:
             result = runtime.run_skill_sync(name, inputs, explain=False)
-        except Exception:  # a missing skill or tool must not take the home page down
+        except Exception:  # noqa: S112 - a missing skill or tool must not take the home page down
             continue
         if result.status == "success" and isinstance(result.data, dict):
             out[name] = Answer(result.data, len(result.sources))

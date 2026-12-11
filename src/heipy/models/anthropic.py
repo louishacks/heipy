@@ -29,6 +29,7 @@ from heipy.models.base import (
     _check,
     _schema_of,
     extract_json,
+    was_cut,
 )
 from heipy.models.budget import Budget
 from heipy.trace import Usage
@@ -160,7 +161,7 @@ class AnthropicAdapter(ModelAdapter):
             # The API rejected this schema: use the prompt-based method instead.
             return await super().generate_structured(request, schema)
         try:
-            data = _check(extract_json(response.text), schema)
+            data = _check(extract_json(response.text, repair=not was_cut(response)), schema)
         except (ValueError, ValidationError) as exc:
             fallback = await super().generate_structured(request, schema)
             return fallback.model_copy(

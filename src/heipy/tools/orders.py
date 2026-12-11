@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from stdnum import iban as iban_check
 from stdnum import iso11649
 
+from heipy.errors import ToolError
 from heipy.result import Source, ValueKind
 from heipy.tools.payments import QR_IID, mod10_check_digit
 from heipy.tools.registry import ToolRegistry
@@ -238,7 +239,10 @@ class PaymentOrderVerifyInput(BaseModel):
 
 def verify(params: PaymentOrderVerifyInput) -> Verification:
     """Reads the generated XML back and compares it with the request, transfer by transfer."""
-    root = ET.fromstring(params.computed.xml.encode())
+    upper = params.computed.xml.upper()
+    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:  # same rule as camt.053 statements
+        raise ToolError("The XML declares a document type or entities: refused")
+    root = ET.fromstring(params.computed.xml.encode())  # noqa: S314 - DOCTYPE refused above
     q = f"{{{NS}}}"
     hdr = root.find(f"{q}CstmrCdtTrfInitn/{q}GrpHdr")
     txs = root.findall(f".//{q}CdtTrfTxInf")

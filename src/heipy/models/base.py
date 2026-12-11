@@ -3,7 +3,9 @@
 The runtime never depends on a provider's native function calling. It asks for plain
 text or for structured output. When a provider cannot guarantee structured output, the
 base class asks for JSON in the prompt, parses it, validates it and allows a limited
-number of correction rounds before failing with an explicit error.
+number of correction rounds before failing with an explicit error. Small syntax slips in a
+complete reply (trailing comma, single quotes, missing bracket) are repaired locally first,
+which saves a paid correction round; see `extract_json`.
 """
 
 from __future__ import annotations
@@ -11,11 +13,14 @@ from __future__ import annotations
 import json
 import re
 from abc import ABC, abstractmethod
+from collections import Counter
 from typing import Any, Literal
 
+import json_repair
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field, ValidationError
 
+from heipy import log
 from heipy.errors import StructuredOutputError
 from heipy.trace import Usage
 
@@ -65,10 +70,67 @@ class Pricing(BaseModel):
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.S)
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
+# finish reasons of a reply cut by the token limit (OpenAI-compatible, Anthropic)
+_CUT = {"length", "max_tokens"}
 
 
-def extract_json(text: str) -> Any:
-    """Parse JSON from a model reply, tolerating code fences and surrounding prose."""
+def _numbers_in_text(text: str) -> Counter[float]:
+    return Counter(float(n) for n in _NUMBER.findall(text))
+
+
+def _numbers_in_value(value: Any) -> Counter[float]:
+    if isinstance(value, bool) or value is None:
+        return Counter()
+    if isinstance(value, int | float):
+        return Counter([float(value)])
+    if isinstance(value, str):
+        return _numbers_in_text(value)
+    if isinstance(value, dict):
+        out: Counter[float] = Counter()
+        for k, v in value.items():
+            out += _numbers_in_text(str(k)) + _numbers_in_value(v)
+        return out
+    if isinstance(value, list):
+        out = Counter()
+        for v in value:
+            out += _numbers_in_value(v)
+        return out
+    return Counter()
+
+
+def _repair(candidate: str) -> Any:
+    """Repair the JSON syntax of a candidate, or None if that would change its content.
+
+    A repair may only fix syntax: every number of the reply must come out unchanged and none
+    may be added. Otherwise `{"total": 1'250.50}` would become `{"total": 1}`."""
+    starts = [i for i in (candidate.find("{"), candidate.find("[")) if i >= 0]
+    if not starts:
+        return None
+    text = candidate[min(starts) :]
+    try:
+        repaired = json_repair.loads(text, skip_json_loads=True)
+    except Exception:  # the repair library must never break the runtime
+        return None
+    if not isinstance(repaired, dict | list) or not repaired:
+        return None
+    if _numbers_in_value(repaired) != _numbers_in_text(text):
+        return None
+    return repaired
+
+
+def was_cut(response: ModelResponse) -> bool:
+    """Whether the reply stopped at the token limit (then it is never repaired)."""
+    return response.finish_reason in _CUT
+
+
+def extract_json(text: str, *, repair: bool = False) -> Any:
+    """Parse JSON from a model reply, tolerating code fences and surrounding prose.
+
+    With `repair`, a reply that is not valid JSON gets its syntax repaired locally when that
+    leaves every number unchanged. Pass it only for a complete reply (not `was_cut`): a reply
+    cut by the token limit must not be completed by guessing. The result is still validated
+    against the schema by the caller."""
     candidates = [m.group(1) for m in _FENCE.finditer(text)] + [text]
     for candidate in candidates:
         candidate = candidate.strip()
@@ -83,6 +145,12 @@ def extract_json(text: str) -> Any:
                     return json.loads(candidate[start : end + 1])
                 except json.JSONDecodeError:
                     continue
+    if repair:
+        for candidate in candidates:
+            repaired = _repair(candidate.strip())
+            if repaired is not None:
+                log.event("model.json_repaired", reply_chars=len(text))
+                return repaired
     raise ValueError("no JSON value found in the reply")
 
 
@@ -192,7 +260,7 @@ class ModelAdapter(ABC):
             usage, model = usage.add(response.usage), response.model
             parsed: Any = None
             try:
-                parsed = extract_json(response.text)
+                parsed = extract_json(response.text, repair=not was_cut(response))
                 data = _check(parsed, schema)
             except (ValueError, ValidationError) as exc:
                 last_error = str(exc)[:300]
