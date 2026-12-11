@@ -20,7 +20,7 @@ const FILES = ["balance", "journal", "bank"];
 const MAX_FILE = 5 * 1024 * 1024;
 
 const root = document.getElementById("prereview");
-const state = { lang: root?.dataset.lang || "en", dict: {}, fallback: {}, files: {}, running: false };
+const state = { lang: root?.dataset.lang || "en", dict: {}, fallback: {}, files: {}, running: false, last: null };
 
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -157,6 +157,7 @@ async function run(event) {
       const detail = json && typeof json.detail === "string" ? json.detail : res.statusText;
       throw new Error(t("pr.error", { message: detail }));
     }
+    state.last = { values: body.values, note: (json.result || {}).answer || null };
     render(json);
   } catch (err) {
     showError(err.message || t("error.generic"));
@@ -242,11 +243,60 @@ function render(response) {
   out.append(h("h3", {}, t("pr.note")));
   out.append(result.answer ? h("div", { class: "pr-note" }, result.answer) : h("p", { class: "hint" }, t("pr.note_missing")));
 
+  out.append(exportBox());
+
   out.append(
     h("details", {}, h("summary", {}, t("pr.assumptions")), h("ul", {}, (data.assumptions || []).map((a) => h("li", {}, say(a))))),
   );
   out.hidden = false;
   out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// The server computes the findings again from the same documents and sends the file
+// straight back; only the note (the model's text) travels as given.
+function exportBox() {
+  const client = h("input", { id: "pr-client", type: "text", maxlength: "200", autocomplete: "off" });
+  const error = h("p", { class: "pr-error", role: "alert" });
+  const button = (format, label) => {
+    const b = h("button", { type: "button" }, t(label));
+    b.addEventListener("click", () => download(format, client.value.trim(), b, error));
+    return b;
+  };
+  return h(
+    "section",
+    { class: "pr-export" },
+    h("h3", {}, t("pr.export")),
+    h("p", { class: "hint" }, t("pr.export_hint")),
+    h("div", { class: "pr-field" }, h("label", { for: "pr-client" }, t("pr.client")), client),
+    h("div", { class: "pr-export-buttons" }, button("pdf", "pr.export_pdf"), button("xlsx", "pr.export_xlsx")),
+    error,
+  );
+}
+
+async function download(format, client, button, error) {
+  if (!state.last) return;
+  error.textContent = "";
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const key = session().getItem(API_KEY);
+  if (key) headers.set("Authorization", `Bearer ${key}`);
+  const body = { values: state.last.values, lang: state.lang, note: state.last.note };
+  if (client) body.client = client;
+  button.disabled = true;
+  try {
+    const res = await fetch(`/prereview/export?format=${format}`, { method: "POST", headers, body: JSON.stringify(body) });
+    if (res.status === 401) throw new Error(t("pr.auth"));
+    if (!res.ok) throw new Error(t("pr.export_error"));
+    const url = URL.createObjectURL(await res.blob());
+    const link = h("a", { href: url, download: `prereview-${state.last.values.year_end}.${format}` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    error.textContent = err.message || t("pr.export_error");
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function start() {

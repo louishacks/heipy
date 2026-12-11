@@ -26,3 +26,6 @@
 .pr-questions li { margin-bottom: .5rem; }
 .pr-note { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 1rem 1.25rem; }
+.pr-export { margin: 1.5rem 0; display: grid; gap: .75rem; max-width: 40rem; }
+.pr-export .hint { margin: 0; }
+.pr-export-buttons { display: flex; flex-wrap: wrap; gap: .75rem; }

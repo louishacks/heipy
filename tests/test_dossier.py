@@ -7,17 +7,21 @@ customer payment booked on 05.01.2027); turnover 1'250'000 booked against 298'40
 30.12.2026); wages 362'000 + 50'000 = 412'000 against 404'500 AHV wages (difference 7'500,
 the bonus of 20.12.2026); two identical entries of 4'380 on 14.11.2026 (vouchers 1004
 and 1005: four lines). Each voucher holds the debit and the credit line of one entry.
+The December statement has three lines: -1'450 on 15.12 (voucher 1006, same day), -7'500
+on 24.12 (voucher 1007, booked 20.12: 4 days apart) and +2'160 on 31.12, not booked in
+the year; that line alone explains the bank difference.
 """
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from heipy import Runtime, SkillRegistry, phrases
+from heipy import Runtime, SkillRegistry, dossier_export, phrases
 from heipy.api import WEB_DIR, create_app
 from heipy.tools import default_registry, dossier
 
@@ -47,31 +51,65 @@ def test_demo_file_findings_and_leads() -> None:
     r = dossier.prereview(demo())
     assert r.checks_run == ["balance", "bank", "capital", "vat", "payroll", "journal"]
     assert r.checks_skipped == []
-    assert (r.critical, r.warnings) == (1, 4)
+    assert (r.critical, r.warnings) == (1, 5)
     assert [f.id for f in r.findings] == [f"F{i}" for i in range(1, len(r.findings) + 1)]
 
     bank = by_check(r, "bank_difference")
     assert (bank.id, bank.severity, bank.amount) == ("F1", "critical", 2160)
     assert [(lead.voucher, str(lead.date)) for lead in bank.leads] == [
-        ("1009", "2027-01-05"),
-        ("1009", "2027-01-05"),
+        ("1010", "2027-01-05"),
+        ("1010", "2027-01-05"),
     ]
     vat = by_check(r, "vat_turnover_difference")
     assert vat.amount == 8200
-    assert {lead.voucher for lead in vat.leads} == {"1007"}
+    assert {lead.voucher for lead in vat.leads} == {"1008"}
     wages = by_check(r, "wage_difference")
     assert wages.amount == 7500 and r.booked_wages == 412000
-    assert {lead.voucher for lead in wages.leads} == {"1006"}
+    assert {lead.voucher for lead in wages.leads} == {"1007"}
     duplicates = by_check(r, "duplicates")
     assert (duplicates.amount, duplicates.count) == (0, 4)
     assert by_check(r, "after_year_end").count == 2
     assert not any(f.check == "voucher_gaps" for f in r.findings)
 
 
+def test_bank_reconciliation() -> None:
+    r = dossier.prereview(demo())
+    b = r.bank_reconciliation
+    assert b is not None
+    assert (b.account, b.statement_lines, b.ledger_lines, b.matched) == ("1020", 3, 2, 2)
+    assert [(x.date, x.amount) for x in b.unbooked] == [("2026-12-31", 2160)]
+    assert b.not_on_statement == []
+    assert [(g.ledger.voucher, g.days) for g in b.date_gaps] == [("1007", 4)]
+    assert b.unexplained == 0
+    unbooked = by_check(r, "bank_unbooked")
+    assert (unbooked.id, unbooked.amount) == ("F2", 2160)
+    assert by_check(r, "bank_date_gaps").count == 1
+    assert (
+        "Bank: the lines missing on one side explain the whole difference with the statement."
+        in r.assumptions
+    )
+
+
+def test_bank_line_booked_but_not_on_the_statement() -> None:
+    journal = demo().journal or ""
+    journal += "1011;2026-12-28;2000;3200.00;Paiement fournisseur\n1011;2026-12-28;1020;-3200.00;Paiement fournisseur\n"
+    r = dossier.prereview(demo(journal=journal))
+    b = r.bank_reconciliation
+    assert b is not None
+    assert [(x.voucher, x.amount) for x in b.not_on_statement] == [("1011", -3200)]
+    # statement less books 2'160 = unbooked 2'160 - not on the statement (-3'200) + rest:
+    # rest = 2'160 - 5'360 = -3'200 (the trial balance was left as it was)
+    assert b.unexplained == -3200
+    q = next(q.text for q in r.questions if q.finding == by_check(r, "bank_not_on_statement").id)
+    assert q.startswith("The books show a bank movement of CHF 3'200.00 on 2026-12-28")
+    # the lines do not explain the difference: the general bank question stays
+    assert r.questions[0].finding == "F1"
+
+
 def test_questions_for_the_client() -> None:
     r = dossier.prereview(demo())
-    assert [q.finding for q in r.questions] == ["F1", "F2", "F3", "F4"]
-    assert "CHF 2'160.00" in r.questions[0].text and "2026-12-31" in r.questions[0].text
+    assert [q.finding for q in r.questions] == ["F2", "F3", "F4", "F5"]
+    assert "CHF 2'160.00 on 2026-12-31 (Bureau Alpha Facture 2026-131)" in r.questions[0].text
     assert "8'200.00 higher than the turnover declared" in r.questions[1].text
     assert "7'500.00 higher than the AHV wages" in r.questions[2].text
     assert r.questions[3].text.startswith("4 journal lines look like duplicates")
@@ -123,9 +161,9 @@ def test_every_sentence_has_a_template(lang: str) -> None:
 def test_french_question_gives_the_date_in_swiss_format() -> None:
     q = dossier.prereview(demo()).questions[0].text
     assert phrases.translate(q, "fr") == (
-        "Le compte bancaire 1020 diffère du relevé au 31.12.2026 de CHF 2'160.00. Merci de "
-        "nous envoyer les relevés de décembre et de janvier et de nous signaler tout paiement "
-        "reçu ou effectué autour de la clôture."
+        "Le relevé bancaire indique CHF 2'160.00 le 31.12.2026 (Bureau Alpha Facture "
+        "2026-131), absent de la comptabilité. De quel paiement s'agit-il, et à quelle facture "
+        "ou dépense se rapporte-t-il ?"
     )
 
 
@@ -170,5 +208,69 @@ def test_run_through_the_api_without_a_model() -> None:
     assert body["result"]["answer"] is None
     fr = body["phrases"]["fr"]
     assert fr[body["result"]["data"]["display"]] == (
-        "1 constat(s) critique(s), 4 avertissement(s), 4 question(s) pour le client"
+        "1 constat(s) critique(s), 5 avertissement(s), 4 question(s) pour le client"
     )
+
+
+# ------------------------------------------------------------- export
+
+
+def _export(lang: str = "fr", note: str | None = None) -> dossier_export.ExportRequest:
+    return dossier_export.ExportRequest(values=demo(), lang=lang, note=note, client="Exemple SA")
+
+
+@pytest.mark.parametrize("lang", ["fr", "de", "it", "en"])
+def test_pdf_note_in_every_language(lang: str) -> None:
+    from pypdf import PdfReader
+
+    data = dossier_export.pdf(_export(lang, note="Note de revue: banque à éclaircir."))
+    assert data.startswith(b"%PDF")
+    text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
+    assert "Exemple SA" in text
+    assert "F1" in text and "31.12.2026" in text
+    assert "banque" in text  # the note is printed as given
+
+
+def test_pdf_without_note_says_so() -> None:
+    from pypdf import PdfReader
+
+    data = dossier_export.pdf(_export("fr"))
+    text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
+    assert "Aucune note" in text
+    assert "Revu par" in text
+
+
+def test_xlsx_findings_questions_and_bank() -> None:
+    from openpyxl import load_workbook
+
+    req = _export("fr")
+    result = dossier_export.compute(req)
+    wb = load_workbook(io.BytesIO(dossier_export.xlsx(req, result)))
+    assert wb.sheetnames[0] == "Constats"
+    assert "Banque" in wb.sheetnames
+    findings = list(wb["Constats"].iter_rows(min_row=2, values_only=True))
+    assert [row[0] for row in findings] == [f.id for f in result.findings]
+    questions = list(wb[wb.sheetnames[1]].iter_rows(min_row=2, values_only=True))
+    assert [row[0] for row in questions] == [q.finding for q in result.questions]
+    assert all(row[2] in ("", None) for row in questions)  # answer column left empty
+
+
+def test_xlsx_text_never_becomes_a_formula() -> None:
+    assert dossier_export._cell("=HYPERLINK(1)") == "'=HYPERLINK(1)"
+    assert dossier_export._cell("-1450") == "'-1450"
+    assert dossier_export._cell(-1450.0) == -1450.0
+
+
+def test_export_through_the_api_keeps_nothing() -> None:
+    body = {"values": json.loads(demo().model_dump_json()), "lang": "de", "note": None}
+    c = _client()
+    pdf = c.post("/prereview/export?format=pdf", json=body)
+    assert pdf.status_code == 200
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert 'filename="prereview-2026-12-31.pdf"' in pdf.headers["content-disposition"]
+    xlsx = c.post("/prereview/export?format=xlsx", json=body)
+    assert xlsx.status_code == 200
+    assert xlsx.content[:2] == b"PK"
+    assert c.post("/prereview/export?format=doc", json=body).status_code == 422
+    body["values"]["trial_balance"] = "nothing useful"
+    assert c.post("/prereview/export?format=pdf", json=body).status_code == 422

@@ -33,6 +33,8 @@ from heipy.verify import EXACT, HALF_CENTIME, Verification, check, verification
 
 Amount = Annotated[float, Field(ge=0, le=1e12)]
 Area = Literal["balance", "bank", "capital", "vat", "payroll", "journal", "changes"]
+DATE_WINDOW = 10  # a statement line and a booking this many days apart can match
+DATE_GAP = 3  # matched lines further apart are listed
 LEAD_DAYS = 45  # journal entries this close to the year end can explain a difference
 MAX_LEADS = 3
 WAGES = (5000, 5699)  # SME chart: wage accounts, social charges (57xx) excluded
@@ -59,6 +61,8 @@ QUESTIONS: dict[str, str] = {
     "payable_debit": "The supplier account {account} shows a debit balance of {amount}. Is it an advance payment, a credit note to receive or a double payment?",
     "capital_loss": "The accounts show a capital loss ({amount} below half of capital and legal reserves). Are measures planned (subordinated loans, capital increase, waiver of claims)? The board must act (CO art. 725a).",
     "over_indebtedness": "The debts exceed the assets by {amount}. Please tell us at once whether creditors have agreed to subordinate their claims: otherwise the board must notify the court (CO art. 725b).",
+    "bank_unbooked": "The bank statement shows {amount} on {date} ({text}) that is not in the books. What is this payment, and which invoice or expense does it relate to?",
+    "bank_not_on_statement": "The books show a bank movement of {amount} on {date} ({text}) that is not on the bank statement. Was it really paid, or should it be cancelled?",
     "duplicates": "{count} journal lines look like duplicates (same date, account, amount and text). Was the same invoice booked or paid twice?",
 }
 
@@ -132,6 +136,34 @@ class Question(BaseModel):
     text: str
 
 
+class BankLine(BaseModel):
+    date: str = Field(description="Booking date (YYYY-MM-DD).")
+    amount: float = Field(description="Into the account positive, out of it negative.")
+    text: str
+    voucher: str = Field(default="", description="Journal voucher; empty on the statement.")
+
+
+class DateGap(BaseModel):
+    statement: BankLine
+    ledger: BankLine
+    days: int = Field(description="Statement date minus booking date.")
+
+
+class BankReconciliation(BaseModel):
+    account: str
+    statement_lines: int
+    ledger_lines: int = Field(
+        description="Journal lines on the bank account in the statement's period."
+    )
+    matched: int
+    unbooked: list[BankLine] = Field(description="On the statement, not in the books.")
+    not_on_statement: list[BankLine] = Field(description="In the books, not on the statement.")
+    date_gaps: list[DateGap] = Field(description=f"Matched lines more than {DATE_GAP} days apart.")
+    unexplained: float = Field(
+        description="Statement less books at the closing date, less unbooked plus not-on-statement lines: 0 when the lines explain the whole difference."
+    )
+
+
 class DossierResult(BaseModel):
     year_end: dt.date
     accounts: int
@@ -144,6 +176,9 @@ class DossierResult(BaseModel):
     critical: int
     warnings: int
     notes: int
+    bank_reconciliation: BankReconciliation | None = Field(
+        default=None, description="Statement lines against the journal's bank lines."
+    )
     booked_wages: float | None = Field(
         default=None, description="Wage accounts 5000 to 5699 of the trial balance."
     )
@@ -169,6 +204,74 @@ def _leads(entries: list[audit.Entry], amount: float, year_end: dt.date) -> list
     return [Lead(**e.model_dump()) for e in hits[:MAX_LEADS]]
 
 
+def _day(text: str) -> dt.date:
+    return dt.date.fromisoformat(text[:10])
+
+
+def reconcile_bank(
+    statement: str, entries: list[audit.Entry], account: str, difference: float
+) -> BankReconciliation:
+    """Each statement line takes the closest unmatched booking of the same amount on the
+    bank account, at most DATE_WINDOW days away. Only bookings within the statement's
+    period count: the others belong to another statement."""
+    stmt = bank.parse_statement(statement)
+    lines = [
+        BankLine(
+            date=pay.date,
+            amount=float(Decimal(str(pay.amount)) * (1 if side == "CRDT" else -1)),
+            text=" ".join(x for x in (pay.debtor, pay.info, pay.reference) if x)
+            or pay.entry_ref
+            or "",
+        )
+        for side, pay in bank._transactions(stmt)
+        if pay.date
+    ]
+    start = bank._text(stmt, "FrToDt", "FrDtTm") or min((x.date for x in lines), default="")
+    end = bank._text(stmt, "FrToDt", "ToDtTm") or max((x.date for x in lines), default="")
+    closing = [
+        b for b in bank._children(stmt, "Bal") if bank._text(b, "Tp", "CdOrPrtry", "Cd") == "CLBD"
+    ]
+    if closing:
+        end = bank._text(closing[0], "Dt", "Dt") or end
+    books = [
+        BankLine(date=e.date.isoformat(), amount=e.amount, text=e.text, voucher=e.voucher)
+        for e in entries
+        if e.account == account
+        and e.date is not None
+        and (not start or e.date >= _day(start))
+        and (not end or e.date <= _day(end))
+    ]
+    free = list(books)
+    unbooked: list[BankLine] = []
+    gaps: list[DateGap] = []
+    for line in sorted(lines, key=lambda x: x.date):
+        same = [
+            b for b in free
+            if Decimal(str(b.amount)) == Decimal(str(line.amount))
+            and abs((_day(line.date) - _day(b.date)).days) <= DATE_WINDOW
+        ]  # fmt: skip
+        if not same:
+            unbooked.append(line)
+            continue
+        best = min(same, key=lambda b: abs((_day(line.date) - _day(b.date)).days))
+        free.remove(best)
+        days = (_day(line.date) - _day(best.date)).days
+        if abs(days) > DATE_GAP:
+            gaps.append(DateGap(statement=line, ledger=best, days=days))
+    open_lines = sum((Decimal(str(x.amount)) for x in unbooked), Decimal(0))
+    open_lines -= sum((Decimal(str(x.amount)) for x in free), Decimal(0))
+    return BankReconciliation(
+        account=account,
+        statement_lines=len(lines),
+        ledger_lines=len(books),
+        matched=len(lines) - len(unbooked),
+        unbooked=unbooked,
+        not_on_statement=free,
+        date_gaps=gaps,
+        unexplained=money(Decimal(str(difference)) - open_lines),
+    )
+
+
 def _wages(rows: list[acc.Account]) -> Decimal:
     return sum(
         (Decimal(str(a.balance)) for a in rows if WAGES[0] <= int(a.account[:4]) <= WAGES[1]),
@@ -189,19 +292,47 @@ def prereview(params: DossierRequest) -> DossierResult:
     tb = acc.read(acc.TrialBalanceRequest(text=p.trial_balance))
     entries = audit.read_journal(audit.JournalRequest(text=p.journal)) if p.journal else []
     run, skipped = ["balance"], []
+    notes: list[str] = []
+    sources: list[Source] = [acc.CO, acc.SME_CHART]
     raw: list[tuple[Area, acc.Finding, str | None, int | None]] = []
     for f in review.findings:
         q = f.check if f.check in QUESTIONS else None
         raw.append((AREA_OF_CHECK.get(f.check, "balance"), f, q, None))
+    reconciliation = None
+    lines: dict[int, BankLine] = {}  # bank findings -> their statement or journal line
     if p.bank_statement:
         run.append("bank")
+        if entries and review.bank is not None:
+            reconciliation = reconcile_bank(
+                p.bank_statement, entries, review.bank.account, review.bank.difference
+            )
+            for line in reconciliation.unbooked:
+                raw.append(("bank", finding := acc.Finding(
+                    check="bank_unbooked", severity="warning", accounts=[review.bank.account],
+                    amount=line.amount, source="camt.053 statement against the journal",
+                    message=f"Statement {line.date}: {display(line.amount)} not found in the books ({line.text})"),
+                    "bank_unbooked", None))  # fmt: skip
+                lines[id(finding)] = line
+            for line in reconciliation.not_on_statement:
+                raw.append(("bank", finding := acc.Finding(
+                    check="bank_not_on_statement", severity="warning", accounts=[review.bank.account],
+                    amount=line.amount, source="camt.053 statement against the journal",
+                    message=f"Booked {line.date} (voucher {line.voucher}): {display(line.amount)} not on the statement ({line.text})"),
+                    "bank_not_on_statement", None))  # fmt: skip
+                lines[id(finding)] = line
+            if reconciliation.date_gaps:
+                raw.append(("bank", acc.Finding(
+                    check="bank_date_gaps", severity="info", accounts=[review.bank.account],
+                    amount=0, source="camt.053 statement against the journal",
+                    message=f"Bank: {len(reconciliation.date_gaps)} line(s) booked more than {DATE_GAP} days away from the statement date"),
+                    None, len(reconciliation.date_gaps)))  # fmt: skip
+            if reconciliation.unexplained == 0 and review.bank.difference != 0:
+                notes.append("Bank: the lines missing on one side explain the whole difference with the statement.")  # fmt: skip
     else:
         skipped.append("bank")
     if review.capital is not None:
         run.append("capital")
 
-    notes: list[str] = []
-    sources: list[Source] = [acc.CO, acc.SME_CHART]
     if p.declared_turnover:
         vat = vatreturn.vat_reconciliation(
             vatreturn.ReconciliationRequest(
@@ -275,11 +406,16 @@ def prereview(params: DossierRequest) -> DossierResult:
             else []
         )
         findings.append(Item(id=fid, area=area, count=count, leads=leads, **f.model_dump()))
+        explained = reconciliation is not None and reconciliation.unexplained == 0
+        if qkey == "bank_difference" and explained:
+            qkey = None  # the questions on the missing lines cover it
         if qkey is not None:
+            bline = lines.get(id(f))
             text = QUESTIONS[qkey].format(
                 account=f.accounts[0] if f.accounts else "",
                 amount=display(abs(f.amount)),
-                date=statement_date or p.year_end.isoformat(),
+                date=bline.date if bline else statement_date or p.year_end.isoformat(),
+                text=bline.text if bline else "",
                 count=count or 0,
             )
             questions.append(Question(finding=fid, text=text))
@@ -300,6 +436,7 @@ def prereview(params: DossierRequest) -> DossierResult:
         critical=crit,
         warnings=warn,
         notes=info,
+        bank_reconciliation=reconciliation,
         booked_wages=booked_wages,
         questions=questions,
         result=float(crit + warn),

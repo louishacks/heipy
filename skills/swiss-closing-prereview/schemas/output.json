@@ -1,5 +1,120 @@
 {
   "$defs": {
+    "BankLine": {
+      "properties": {
+        "date": {
+          "description": "Booking date (YYYY-MM-DD).",
+          "title": "Date",
+          "type": "string"
+        },
+        "amount": {
+          "description": "Into the account positive, out of it negative.",
+          "title": "Amount",
+          "type": "number"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "voucher": {
+          "default": "",
+          "description": "Journal voucher; empty on the statement.",
+          "title": "Voucher",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "amount",
+        "text"
+      ],
+      "title": "BankLine",
+      "type": "object"
+    },
+    "BankReconciliation": {
+      "properties": {
+        "account": {
+          "title": "Account",
+          "type": "string"
+        },
+        "statement_lines": {
+          "title": "Statement Lines",
+          "type": "integer"
+        },
+        "ledger_lines": {
+          "description": "Journal lines on the bank account in the statement's period.",
+          "title": "Ledger Lines",
+          "type": "integer"
+        },
+        "matched": {
+          "title": "Matched",
+          "type": "integer"
+        },
+        "unbooked": {
+          "description": "On the statement, not in the books.",
+          "items": {
+            "$ref": "#/$defs/BankLine"
+          },
+          "title": "Unbooked",
+          "type": "array"
+        },
+        "not_on_statement": {
+          "description": "In the books, not on the statement.",
+          "items": {
+            "$ref": "#/$defs/BankLine"
+          },
+          "title": "Not On Statement",
+          "type": "array"
+        },
+        "date_gaps": {
+          "description": "Matched lines more than 3 days apart.",
+          "items": {
+            "$ref": "#/$defs/DateGap"
+          },
+          "title": "Date Gaps",
+          "type": "array"
+        },
+        "unexplained": {
+          "description": "Statement less books at the closing date, less unbooked plus not-on-statement lines: 0 when the lines explain the whole difference.",
+          "title": "Unexplained",
+          "type": "number"
+        }
+      },
+      "required": [
+        "account",
+        "statement_lines",
+        "ledger_lines",
+        "matched",
+        "unbooked",
+        "not_on_statement",
+        "date_gaps",
+        "unexplained"
+      ],
+      "title": "BankReconciliation",
+      "type": "object"
+    },
+    "DateGap": {
+      "properties": {
+        "statement": {
+          "$ref": "#/$defs/BankLine"
+        },
+        "ledger": {
+          "$ref": "#/$defs/BankLine"
+        },
+        "days": {
+          "description": "Statement date minus booking date.",
+          "title": "Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "statement",
+        "ledger",
+        "days"
+      ],
+      "title": "DateGap",
+      "type": "object"
+    },
     "Figures": {
       "properties": {
         "total_assets": {
@@ -391,6 +506,18 @@
     "notes": {
       "title": "Notes",
       "type": "integer"
+    },
+    "bank_reconciliation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BankReconciliation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Statement lines against the journal's bank lines."
     },
     "booked_wages": {
       "anyOf": [
