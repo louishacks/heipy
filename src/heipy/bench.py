@@ -493,7 +493,7 @@ async def run_benchmark(
 
 async def _run_one(config: BenchConfig, task: Task, mode: str) -> dict[str, Any]:
     budget = getattr(config.runtime.model, "budget", None)
-    if budget is not None and budget.spent() >= budget.limit:
+    if budget is not None and budget.reached() is not None:
         return {"budget_exceeded": True}
     start = time.perf_counter()
     try:

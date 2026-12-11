@@ -180,7 +180,7 @@ def test_adapter_from_env(tmp_path: Path) -> None:
     assert a.structured_mode == "json_schema" and a.budget and a.budget.limit == 5
     with pytest.raises(ModelError, match="needs MODEL_API_KEY"):
         adapter_from_env({**env, "MODEL_API_KEY": ""})
-    with pytest.raises(ModelError, match="MODEL_BUDGET needs"):
+    with pytest.raises(ModelError, match="MODEL_BUDGET and MODEL_BUDGET_DAILY need"):
         adapter_from_env({**env, "MODEL_PRICE_INPUT_PER_MTOK": ""})
     with pytest.raises(ModelError, match="MODEL_STRUCTURED_OUTPUT"):
         adapter_from_env({**env, "MODEL_STRUCTURED_OUTPUT": "magic"})

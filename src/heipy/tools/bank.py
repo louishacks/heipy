@@ -162,7 +162,7 @@ def parse_statement(text: str) -> ET.Element:
     if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
         raise ToolError("The XML declares a document type or entities: refused")
     try:
-        root = ET.fromstring(text)
+        root = ET.fromstring(text)  # noqa: S314 - DOCTYPE and ENTITY refused above
     except ET.ParseError as exc:
         raise ToolError(f"Not a readable XML file: {exc}") from exc
     stmt = _child(root, "BkToCstmrStmt", "Stmt")

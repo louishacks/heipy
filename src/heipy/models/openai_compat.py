@@ -31,6 +31,7 @@ from heipy.models.base import (
     _check,
     _schema_of,
     extract_json,
+    was_cut,
 )
 from heipy.models.budget import Budget
 from heipy.trace import Usage
@@ -199,7 +200,7 @@ class OpenAICompatAdapter(ModelAdapter):
             # The provider rejected this schema: use the prompt-based method instead.
             return await super().generate_structured(request, schema)
         try:
-            data = _check(extract_json(response.text), schema)
+            data = _check(extract_json(response.text, repair=not was_cut(response)), schema)
         except (ValueError, ValidationError) as exc:
             native_error = (
                 f"json_schema reply rejected: {str(exc)[:300]} "

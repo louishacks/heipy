@@ -34,15 +34,21 @@ def pricing_from_env(env: Mapping[str, str]) -> Pricing | None:
 
 
 def budget_from_env(env: Mapping[str, str], pricing: Pricing | None) -> Budget | None:
-    limit = env.get("MODEL_BUDGET")
-    if not limit:
+    total, daily = env.get("MODEL_BUDGET"), env.get("MODEL_BUDGET_DAILY")
+    if not total and not daily:
         return None
     if pricing is None:
         raise ModelError(
-            "MODEL_BUDGET needs MODEL_PRICE_INPUT_PER_MTOK and MODEL_PRICE_OUTPUT_PER_MTOK"
+            "MODEL_BUDGET and MODEL_BUDGET_DAILY need MODEL_PRICE_INPUT_PER_MTOK and "
+            "MODEL_PRICE_OUTPUT_PER_MTOK"
         )
     ledger = Path(env.get("MODEL_USAGE_LEDGER") or ".heipy/usage.jsonl")
-    return Budget(float(limit), pricing.currency, ledger)
+    return Budget(
+        float(total) if total else None,
+        pricing.currency,
+        ledger,
+        daily_limit=float(daily) if daily else None,
+    )
 
 
 def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | None:
