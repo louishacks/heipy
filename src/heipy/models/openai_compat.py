@@ -63,6 +63,8 @@ class OpenAICompatAdapter(ModelAdapter):
         client: httpx.AsyncClient | None = None,
         provider: str = "openai-compatible",
         rate_limit_retries: int = 3,
+        seed: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         try:
             require_tls(base_url, "MODEL_BASE_URL")
@@ -77,6 +79,9 @@ class OpenAICompatAdapter(ModelAdapter):
         self._api_key = api_key
         self._client = client or httpx.AsyncClient(timeout=timeout_s)
         self.rate_limit_retries = rate_limit_retries
+        # Sent with every request when set (Infomaniak documents both, seed as best effort).
+        self.seed = seed
+        self.reasoning_effort = reasoning_effort
         self._sleep = asyncio.sleep  # replaced in tests
 
     @staticmethod
@@ -145,6 +150,10 @@ class OpenAICompatAdapter(ModelAdapter):
             body["temperature"] = request.temperature
         if request.max_tokens is not None:
             body["max_tokens"] = request.max_tokens
+        if self.seed is not None:
+            body["seed"] = self.seed
+        if self.reasoning_effort is not None:
+            body["reasoning_effort"] = self.reasoning_effort
 
         start = time.perf_counter()
         data = await self._request("POST", "/chat/completions", body)
