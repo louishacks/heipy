@@ -30,7 +30,7 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: tag
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - run: docker build -t "heipy:${{ steps.tag.outputs.tag }}" .
@@ -49,7 +49,7 @@ jobs:
       name: staging
       url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           name: heipy-image
@@ -75,7 +75,7 @@ jobs:
       name: production
       url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           name: heipy-image
