@@ -94,6 +94,21 @@ for (const [width, height, scheme] of [[1280, 860, "light"], [390, 844, "light"]
   await page.click("form.columns button.primary");
   await page.waitForSelector("form.columns", { state: "detached" });
   await audit(page, `${width}px columns draft`);
+  await page.goto(`${BASE}/fr/prereview`);
+  await page.waitForLoadState("networkidle");
+  await audit(page, `${width}px prereview`);
+  await page.click("#pr-demo");
+  await page.waitForFunction(() => document.getElementById("pr-bank-loaded").textContent);
+  await page.click("#pr-run");
+  await page.waitForSelector(".pr-table");
+  await page.click(".pr-toggle");
+  await page.waitForLoadState("networkidle");
+  await audit(page, `${width}px prereview findings and sources`);
+  await page.click(".pr-detail:not([hidden]) .pr-fix button");
+  await page.waitForSelector(".pr-explained");
+  await page.click(".pr-reminder button");
+  await page.waitForSelector(".pr-mail:not([hidden])");
+  await audit(page, `${width}px prereview explained and reminder`);
   await context.close();
 }
 await browser.close();

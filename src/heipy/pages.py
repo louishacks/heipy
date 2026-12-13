@@ -662,6 +662,17 @@ def prereview_page(lang: str, base: str) -> str:
   <button type="button" id="pr-demo">{_e(t(lang, "pr.demo"))}</button>
   <p class="hint">{_e(t(lang, "pr.demo_note"))}</p>
 </section>
+<section id="pr-drop" class="pr-drop" aria-labelledby="pr-drop-title">
+  <h2 id="pr-drop-title">{_e(t(lang, "pr.drop_title"))}</h2>
+  <p class="hint">{_e(t(lang, "pr.drop_hint"))}</p>
+  <div class="pr-export-buttons">
+    <input id="pr-drop-folder" class="pr-file-hidden" type="file" webkitdirectory multiple>
+    <label class="button" for="pr-drop-folder">{_e(t(lang, "pr.drop_folder"))}</label>
+    <input id="pr-drop-zip" class="pr-file-hidden" type="file" accept=".zip,application/zip">
+    <label class="button" for="pr-drop-zip">{_e(t(lang, "pr.drop_zip"))}</label>
+  </div>
+  <div id="pr-drop-result" aria-live="polite"></div>
+</section>
 <form id="pr-form" class="pr-form" novalidate>
   <div class="pr-row">
     <div class="pr-field">
@@ -676,6 +687,7 @@ def prereview_page(lang: str, base: str) -> str:
   {file_field("balance", ".csv,.tsv,.txt,text/csv")}
   {file_field("journal", ".csv,.tsv,.txt,text/csv")}
   {file_field("bank", ".xml,application/xml,text/xml")}
+  {file_field("dossier", ".json,application/json")}
   <div class="pr-field">
     <label for="pr-vat">{_e(t(lang, "pr.vat"))}</label>
     <input id="pr-vat" name="vat" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-vat-hint">

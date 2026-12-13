@@ -13,7 +13,10 @@ of each phase is in the git log and in the linked docs.
   for the client, review note; fictitious demo file), with the bank reconciliation camt.053 ↔
   ledger and an export as a PDF note to sign and an Excel workbook (computed again, nothing
   kept); findings ticked and commented by the reviewer go into both files, and a
-  reminder email to the client lists the missing documents and the open questions. Next: test on real anonymised Bexio and
+  reminder email to the client lists the missing documents and the open questions. A dropped
+  ZIP or folder is sorted by client and year; findings show at once (the note follows), open
+  the document lines they come from, and can be explained in one click (recomputed, kept in a
+  client file on the reviewer's side). Next: test on real anonymised Bexio and
   Abacus exports, one live run with Apertus, then answering a client's question end to end and
   the annual client meeting brief.
 - **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from heipy import Runtime, SkillRegistry, dossier_export, phrases
+from heipy import Runtime, SkillRegistry, dossier_export, dossier_files, phrases
 from heipy.api import WEB_DIR, create_app
 from heipy.errors import ToolError
 from heipy.tools import default_registry, dossier
@@ -355,3 +355,151 @@ def test_reminder_through_the_api() -> None:
     assert res.json()["questions"] == 3
     body["reviews"] = {"F42": {"done": True}}
     assert _client().post("/prereview/reminder", json=body).status_code == 422
+
+
+# ------------------------------------------------------------- sources, explanations, sorting
+
+
+def test_refs_point_at_the_lines_of_the_documents() -> None:
+    r = dossier.prereview(demo())
+    journal = (DEMO / "journal-2026.csv").read_text().splitlines()
+    statement = (DEMO / "releve-camt053-2026-12.xml").read_text().splitlines()
+    unbooked = by_check(r, "bank_unbooked")
+    refs = {(x.document, x.line, x.end) for x in unbooked.refs}
+    assert ("trial_balance", 3, 3) in refs  # 1020;Banque;84350.00;61200.00
+    block = next(x for x in unbooked.refs if x.document == "bank_statement")
+    assert statement[block.line - 1].strip() == "<Ntry>"
+    assert any("2026-12-31" in x for x in statement[block.line - 1 : block.end])
+    for ref in (x for x in unbooked.refs if x.document == "journal"):
+        assert journal[ref.line - 1].startswith("1010;2027-01-05;")
+    closing = next(x for x in by_check(r, "bank_difference").refs if x.document == "bank_statement")
+    assert "CLBD" in "".join(statement[closing.line - 1 : closing.end])
+
+
+def test_journal_refs_count_blank_lines_before_the_header() -> None:
+    r = dossier.prereview(demo(journal="\n\n" + (DEMO / "journal-2026.csv").read_text()))
+    journal = ("\n\n" + (DEMO / "journal-2026.csv").read_text()).splitlines()
+    for ref in (x for x in by_check(r, "duplicates").refs if x.document == "journal"):
+        assert "Facture Fournisseur Bois" in journal[ref.line - 1]
+
+
+def test_explained_finding_leaves_findings_and_questions() -> None:
+    key = by_check(dossier.prereview(demo()), "duplicates").key
+    assert key == "duplicates|2000,4200"
+    r = dossier.prereview(demo(explanations=[{"key": key, "reason": "not_duplicate"}]))
+    assert all(f.check != "duplicates" for f in r.findings)
+    assert [f.id for f in r.findings] == [f"F{n}" for n in range(1, len(r.findings) + 1)]
+    assert [
+        (e.id, e.check, e.explanation.reason if e.explanation else None) for e in r.explained
+    ] == [("E1", "duplicates", "not_duplicate")]
+    assert len(r.questions) == 3
+    assert (
+        "Reviewer: 1 finding(s) explained, left out of the findings and the questions."
+        in r.assumptions
+    )
+    assert r.unused_explanations == []
+
+
+def test_amount_explanation_computes_the_vat_comparison_again() -> None:
+    # Booked 1'250'000, declared 1'241'800: 8'200 of exempt turnover closes the gap.
+    exempt = {
+        "key": "vat_turnover_difference|3000-3899",
+        "reason": "exempt_turnover",
+        "amount": 8200,
+    }
+    r = dossier.prereview(demo(explanations=[exempt]))
+    assert all(f.check != "vat_turnover_difference" for f in r.findings)
+    partial = dict(exempt, amount=5000)
+    r = dossier.prereview(demo(explanations=[partial]))
+    assert by_check(r, "vat_turnover_difference").amount == 3200
+
+
+def test_amount_explanation_computes_the_wage_comparison_again() -> None:
+    # Wages 412'000 booked, 404'500 declared: a 7'500 bonus outside AHV closes the gap.
+    fee = {"key": "wage_difference|5000-5699", "reason": "non_ahv_wages", "amount": 7500}
+    r = dossier.prereview(demo(explanations=[fee]))
+    assert all(f.check != "wage_difference" for f in r.findings)
+    assert r.booked_wages == 412000  # the booked figure itself is unchanged
+
+
+def test_explanations_that_match_nothing_are_reported() -> None:
+    r = dossier.prereview(
+        demo(explanations=[{"key": "large_change|9999", "reason": "known_change"}])
+    )
+    assert r.unused_explanations == ["large_change|9999"]
+    assert r.explained == []
+
+
+def test_amount_goes_with_amount_reasons_only() -> None:
+    with pytest.raises(ValueError):
+        dossier.Explanation(key="x", reason="exempt_turnover")
+    with pytest.raises(ValueError):
+        dossier.Explanation(key="x", reason="other", amount=10)
+
+
+def test_explained_findings_in_the_pdf_and_the_workbook() -> None:
+    from openpyxl import load_workbook
+    from pypdf import PdfReader
+
+    values = demo(
+        explanations=[
+            {"key": "large_change|2970", "reason": "known_change", "comment": "Perte 2026"}
+        ]
+    )
+    req = dossier_export.ExportRequest(values=values, lang="fr")
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(dossier_export.pdf(req))).pages)
+    assert "Constats expliqués" in text and "Variation connue et justifiée (Perte 2026)" in text
+    wb = load_workbook(io.BytesIO(dossier_export.xlsx(req)))
+    rows = list(wb["Constats expliqués"].iter_rows(min_row=2, values_only=True))
+    assert rows[0][0] == "E1" and rows[0][-2:] == ("Variation connue et justifiée", "Perte 2026")
+
+
+@pytest.mark.parametrize("lang", phrases.LANGS)
+def test_reviewer_sentences_have_templates(lang: str) -> None:
+    values = demo(
+        explanations=[
+            {"key": "duplicates|2000,4200", "reason": "not_duplicate"},
+            {
+                "key": "vat_turnover_difference|3000-3899",
+                "reason": "exempt_turnover",
+                "amount": 100,
+            },
+            {"key": "wage_difference|5000-5699", "reason": "non_ahv_wages", "amount": 100},
+        ]
+    )
+    r = dossier.prereview(values)
+    missing = [s for s in r.assumptions if phrases.translate(s, lang) is None]
+    assert missing == []
+
+
+def _head(name: str) -> str:
+    return (DEMO / name).read_text()[:4000]
+
+
+def test_sort_dropped_files_by_client_and_year() -> None:
+    files = [
+        {"path": "Clients/Alpha SA/2026/balance.csv", "head": _head("balance-2026.csv")},
+        {"path": "Clients/Alpha SA/2026/journal.csv", "head": _head("journal-2026.csv")},
+        {"path": "Clients/Alpha SA/2026/releve.xml", "head": _head("releve-camt053-2026-12.xml")},
+        {"path": "Clients/Alpha SA/2025/balance.csv", "head": _head("balance-2026.csv")},
+        {"path": "Clients/Beta Sàrl/export.csv", "head": _head("journal-2026.csv")},
+        {"path": "Clients/Beta Sàrl/camt.xml", "head": _head("releve-camt053-2026-12.xml")},
+        {"path": "Clients/Beta Sàrl/notes.csv", "head": "Nom;Téléphone\nDupont;079"},
+    ]
+    r = dossier_files.sort(dossier_files.SortRequest.model_validate({"files": files}))
+    got = [(g.client, g.year, sorted(g.files)) for g in r.groups]
+    assert got == [
+        ("Alpha SA", 2026, ["bank_statement", "journal", "trial_balance"]),
+        ("Alpha SA", 2025, ["trial_balance"]),
+        ("Beta Sàrl", 2026, ["bank_statement", "journal"]),  # year from the statement
+    ]
+    assert r.unknown == ["Clients/Beta Sàrl/notes.csv"]
+
+
+def test_sort_files_without_folders() -> None:
+    files = [{"path": "balance 2026.csv", "head": _head("balance-2026.csv")}]
+    r = _client().post("/prereview/sort", json={"files": files})
+    assert r.status_code == 200
+    assert r.json()["groups"] == [
+        {"client": "", "year": 2026, "files": {"trial_balance": "balance 2026.csv"}, "extra": []}
+    ]

@@ -191,6 +191,16 @@ def pdf(req: ExportRequest, result: dossier.DossierResult | None = None) -> byte
             text(f"{t(lang, 'pr.pdf.comment')}: {rv.comment}", 9, "I")
         p.ln(1)
 
+    if r.explained:
+        heading(t(lang, "pr.explained"))
+        for f in r.explained:
+            assert f.explanation is not None
+            text(f"{f.id} · {t(lang, f'pr.area.{f.area}')} · {_amount(f)}", 10, "B")
+            text(_say(f.message, lang))
+            reason = t(lang, f"pr.reason.{f.explanation.reason}")
+            text(f"{t(lang, 'pr.explanation')}: {reason}" + (f" ({f.explanation.comment})" if f.explanation.comment else ""), 9, "I")  # fmt: skip
+            p.ln(1)
+
     heading(t(lang, "pr.questions"))
     if r.questions:
         for n, q in enumerate(r.questions, 1):
@@ -290,6 +300,32 @@ def xlsx(req: ExportRequest, result: dossier.DossierResult | None = None) -> byt
         ],  # fmt: skip
         first=True,
     )
+    if r.explained:
+        sheet(
+            t(lang, "pr.explained"),
+            [
+                t(lang, k)
+                for k in (
+                    "pr.col_id",
+                    "pr.col_area",
+                    "pr.col_finding",
+                    "pr.col_amount",
+                    "pr.explanation",
+                    "pr.xlsx.comment",
+                )
+            ],  # fmt: skip
+            [
+                [
+                    f.id,
+                    t(lang, f"pr.area.{f.area}"),
+                    _say(f.message, lang),
+                    None if f.count is not None else f.amount,
+                    t(lang, f"pr.reason.{f.explanation.reason}") if f.explanation else "",
+                    (f.explanation.comment or "") if f.explanation else "",
+                ]
+                for f in r.explained
+            ],  # fmt: skip
+        )
     sheet(
         t(lang, "pr.questions"),
         [t(lang, "pr.col_id"), t(lang, "pr.xlsx.question"), t(lang, "pr.xlsx.answer")],

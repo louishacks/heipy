@@ -21,6 +21,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /qr-bill/pdf                  QR-bill data (+ invoice header) -> A4 PDF with payment part
     POST /prereview/export?format=     closing pre-review -> PDF note to sign or Excel workbook
     POST /prereview/reminder           closing pre-review -> reminder email to the client (text)
+    POST /prereview/sort               paths + first characters of dropped files -> client files
     POST /calendar                     deadlines -> .ics file
     GET  /community/example            a complete community skill draft (Skill Creator)
     POST /community/check              community skill draft -> problems, tests, GitHub links
@@ -65,6 +66,7 @@ from heipy import (
     contact,
     documents,
     dossier_export,
+    dossier_files,
     ics,
     landing,
     letter_templates,
@@ -483,6 +485,11 @@ def create_app(
             media_type=media,
             headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
+
+    @api.post("/prereview/sort")
+    def prereview_sort(req: dossier_files.SortRequest) -> dossier_files.SortResult:
+        """What each dropped file is, grouped by client and year. Only file starts are sent."""
+        return dossier_files.sort(req)
 
     @api.post("/prereview/reminder")
     def prereview_reminder(req: dossier_export.ExportRequest) -> dossier_export.Reminder:

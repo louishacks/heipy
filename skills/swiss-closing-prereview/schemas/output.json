@@ -21,6 +21,19 @@
           "description": "Journal voucher; empty on the statement.",
           "title": "Voucher",
           "type": "string"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Journal row (header = 1).",
+          "title": "Row"
         }
       },
       "required": [
@@ -115,6 +128,66 @@
       "title": "DateGap",
       "type": "object"
     },
+    "Explanation": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The finding's key.",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "shareholder_loan",
+            "closing_entry",
+            "next_period",
+            "not_duplicate",
+            "known_change",
+            "exempt_turnover",
+            "non_ahv_wages",
+            "other"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exempt turnover or wages outside AHV, for those reasons.",
+          "title": "Amount"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        }
+      },
+      "required": [
+        "key",
+        "reason"
+      ],
+      "title": "Explanation",
+      "type": "object"
+    },
     "Figures": {
       "properties": {
         "total_assets": {
@@ -207,6 +280,11 @@
           "title": "Id",
           "type": "string"
         },
+        "key": {
+          "description": "Stable across runs and years: what an explanation names.",
+          "title": "Key",
+          "type": "string"
+        },
         "area": {
           "enum": [
             "balance",
@@ -273,10 +351,31 @@
           },
           "title": "Leads",
           "type": "array"
+        },
+        "refs": {
+          "description": "Where it comes from.",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "title": "Refs",
+          "type": "array"
+        },
+        "explanation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Explanation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explained findings only: the reviewer's explanation."
         }
       },
       "required": [
         "id",
+        "key",
         "area",
         "check",
         "severity",
@@ -353,6 +452,36 @@
         "text"
       ],
       "title": "Question",
+      "type": "object"
+    },
+    "Ref": {
+      "properties": {
+        "document": {
+          "enum": [
+            "trial_balance",
+            "journal",
+            "bank_statement"
+          ],
+          "title": "Document",
+          "type": "string"
+        },
+        "line": {
+          "description": "First line in the document as given (1 = first line).",
+          "title": "Line",
+          "type": "integer"
+        },
+        "end": {
+          "description": "Last line, inclusive.",
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document",
+        "line",
+        "end"
+      ],
+      "title": "Ref",
       "type": "object"
     },
     "Source": {
@@ -493,6 +622,22 @@
         "$ref": "#/$defs/Item"
       },
       "title": "Findings",
+      "type": "array"
+    },
+    "explained": {
+      "description": "Findings the reviewer explained: no question.",
+      "items": {
+        "$ref": "#/$defs/Item"
+      },
+      "title": "Explained",
+      "type": "array"
+    },
+    "unused_explanations": {
+      "description": "Keys of explanations that matched no finding.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Unused Explanations",
       "type": "array"
     },
     "critical": {
