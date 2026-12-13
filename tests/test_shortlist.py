@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from peritus import SkillRegistry
-from peritus.models import MockAdapter
-from peritus.routing import Router, offered, out_of_scope, shortlist
+from heipy import SkillRegistry
+from heipy.models import MockAdapter
+from heipy.routing import Router, offered, out_of_scope, shortlist
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills").list()

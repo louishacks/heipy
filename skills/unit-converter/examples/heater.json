@@ -1,0 +1,1 @@
+{"operation": "energy_use", "power": {"value": 2, "unit": "kW"}, "hours_per_day": 6, "days": 30, "price_per_kwh": 0.3}

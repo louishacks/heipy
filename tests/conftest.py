@@ -10,9 +10,9 @@ import pytest
 import yaml
 from pydantic import BaseModel
 
-from peritus.errors import ToolError
-from peritus.result import Source
-from peritus.tools import ToolRegistry
+from heipy.errors import ToolError
+from heipy.result import Source
+from heipy.tools import ToolRegistry
 
 
 def write_skill(

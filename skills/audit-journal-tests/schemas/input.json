@@ -1,0 +1,114 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "description": "The journal export (CSV): one row per entry line.",
+      "maxLength": 5242880,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "date_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date Column"
+    },
+    "account_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Account Column"
+    },
+    "amount_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Column"
+    },
+    "text_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Text Column"
+    },
+    "voucher_column": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voucher Column"
+    },
+    "year_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last day of the year audited.",
+      "title": "Year End"
+    },
+    "round_unit": {
+      "default": 1000,
+      "description": "An amount that is a multiple of this is round.",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000.0,
+      "title": "Round Unit",
+      "type": "number"
+    },
+    "approval_limit": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Approval limit: amounts in the 10 % just below are listed.",
+      "title": "Approval Limit"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "JournalRequest",
+  "type": "object"
+}

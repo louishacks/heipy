@@ -12,7 +12,7 @@ metadata:
 
 # Equation Solver
 
-The equations are read by Peritus's own parser (never evaluated as code), solved exactly
+The equations are read by Heipy's own parser (never evaluated as code), solved exactly
 by SymPy in a time-limited worker, and each solution is substituted back into every
 equation with 40-digit arithmetic. When you explain a result:
 

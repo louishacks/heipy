@@ -1,6 +1,6 @@
 ---
 name: swiss-closing-entries
-description: Year-end closing entries of a Swiss company - accruals and deferrals (actifs et passifs transitoires, aktive und passive Rechnungsabgrenzung, ratei e risconti) by days with 30-day months, the delcredere on receivables at the rates given, and the provision for taxes at a given effective rate - with the booking (debit, credit) in the Swiss SME chart of accounts. Use when an accountant asks how much to accrue, defer or provide at the closing date.
+description: Year-end closing entries of a Swiss company - accruals and deferrals (actifs et passifs transitoires, aktive und passive Rechnungsabgrenzung, ratei e risconti) by days with 30-day months, the delcredere (ducroire, Delkredere) on receivables at the rates given, and the provision for taxes at a given effective rate - with the booking (debit, credit) in the Swiss SME chart of accounts. Use when an accountant asks how much to accrue, defer or provide at the closing date.
 license: Apache-2.0
 metadata:
   title: Closing entries
@@ -15,7 +15,7 @@ metadata:
 Python computes the entry with exact fractions: the share of the period that belongs to the
 other financial year by days with 30-day months (30/360), the delcredere at the rates the
 person gives (they differ by canton and are never assumed), the tax provision at the
-effective rate the person gives (Peritus does not compute profit tax). An independent
+effective rate the person gives (Heipy does not compute profit tax). An independent
 recount checks the amount. When you answer:
 
 1. Lead with the result (`display`) and quote every amount exactly as given; never

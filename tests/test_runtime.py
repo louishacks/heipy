@@ -5,17 +5,17 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, ValueKind
-from peritus.errors import (
+from heipy import Runtime, SkillRegistry, ValueKind
+from heipy.errors import (
+    HeipyError,
     InputValidationError,
     ModelError,
-    PeritusError,
     SkillError,
     SkillNotFoundError,
 )
-from peritus.models import MockAdapter
-from peritus.tools import ToolRegistry
-from peritus.trace import REDACTED, Redactor
+from heipy.models import MockAdapter
+from heipy.tools import ToolRegistry
+from heipy.trace import REDACTED, Redactor
 
 from .conftest import workflow_skill, write_skill
 
@@ -229,13 +229,13 @@ def test_redactor_nested() -> None:
 
 def test_from_env(tmp_path: Path) -> None:
     workflow_skill(tmp_path)
-    rt = Runtime.from_env({"PERITUS_SKILLS_DIR": str(tmp_path), "MODEL_PROVIDER": "mock"})
+    rt = Runtime.from_env({"HEIPY_SKILLS_DIR": str(tmp_path), "MODEL_PROVIDER": "mock"})
     assert [s.name for s in rt.list_skills()] == ["adder"]
     assert isinstance(rt.model, MockAdapter)
 
 
 async def test_routing_needs_a_model(tmp_path: Path, tools: ToolRegistry) -> None:
-    with pytest.raises(PeritusError, match="needs a model"):
+    with pytest.raises(HeipyError, match="needs a model"):
         await runtime(tmp_path, tools).run("Compare Geneva and Zurich")
 
 
@@ -262,11 +262,11 @@ async def test_answer_still_invented_after_rewrite_is_dropped(
 
 
 async def test_runs_are_logged_without_inputs(tmp_path: Path, tools: ToolRegistry, caplog) -> None:
-    caplog.set_level("INFO", logger="peritus")
+    caplog.set_level("INFO", logger="heipy")
     workflow_skill(tmp_path)
     result = await runtime(tmp_path, tools).run_skill("adder", {"a": 271828, "b": 3})
     (record,) = [r for r in caplog.records if r.getMessage() == "run"]
-    fields = record.peritus_fields
+    fields = record.heipy_fields
     assert fields["run_id"] == result.run_id and fields["status"] == "success"
     assert fields["skill"] == "adder" and fields["failed_step"] is None
     assert "271828" not in json.dumps(fields, default=str)

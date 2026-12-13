@@ -1,17 +1,17 @@
-# Deploying Peritus on Infomaniak
+# Deploying Heipy on Infomaniak
 
-This guide puts Peritus online in Switzerland: production on one Infomaniak Public Cloud
+This guide puts Heipy online in Switzerland: production on one Infomaniak Public Cloud
 instance, staging on a VPS Lite, Apertus through Infomaniak AI Services, encrypted backups in
 Infomaniak Object Storage. Every file it uses is in [`deploy/`](../deploy) and the
 `Dockerfile`. The security reasoning is in [deployment-security.md](deployment-security.md)
 and [encryption.md](encryption.md).
 
-Peritus is an independent project, not affiliated with Infomaniak.
+Heipy is an independent project, not affiliated with Infomaniak.
 
 ## What runs where
 
 ```
-Internet ──HTTPS──> Caddy ──> Peritus API (2 workers) ──unix socket──> Redis (memory only)
+Internet ──HTTPS──> Caddy ──> Heipy API (2 workers) ──unix socket──> Redis (memory only)
                      │              │
                      │              ├──> Infomaniak AI Services (Apertus)
                      │              └──> BFS / SNB public APIs (series ids only)
@@ -27,7 +27,7 @@ Internet ──HTTPS──> Caddy ──> Peritus API (2 workers) ──unix soc
 | Updates | `unattended-upgrades` | Debian and Docker security updates every night, reboot at 03:30 when a kernel needs it |
 | Backups | restic to Object Storage | Encrypted on the server before upload, nightly at about 02:15, 7 daily, 4 weekly, 6 monthly |
 
-What is kept: nothing about the people who use Peritus. Traces are forced off in
+What is kept: nothing about the people who use Heipy. Traces are forced off in
 `compose.yaml`, uvicorn and Caddy write no access log, uploads stay in memory and `/tmp` is a
 tmpfs. Backups hold only the settings, the model usage ledger (tokens and cost, no content)
 and the TLS certificates.
@@ -40,11 +40,18 @@ the instance, CHF 3.35 for its public IPv4, CHF 2.70 for the VPS Lite, cents for
 Allow about an hour the first time. Steps 1 to 4 happen in the Infomaniak Manager and on your
 computer; the rest is copy and paste.
 
-### 1. Choose the domain
+### 1. The domain: heipy.ch
 
-Pick the public name (for example `app.example.ch`) and a staging name (for example
-`staging.example.ch`). You will point both at the servers in step 6. Caddy needs the DNS to
-resolve before it can obtain certificates.
+| Name | Serves |
+| --- | --- |
+| `heipy.ch` | production |
+| `www.heipy.ch` | a permanent redirect (301) to `heipy.ch`, path and query kept |
+| `staging.heipy.ch` | staging, sent with `X-Robots-Tag: noindex, nofollow` so search engines skip it |
+
+The domain is registered at Infomaniak, so its DNS zone is edited in the Manager (step 6).
+Caddy obtains and renews a Let's Encrypt certificate for each name once the name resolves to
+the server. Before going live, turn on DNSSEC for `heipy.ch` in the Manager and lower the
+records' TTL to 300 seconds, so a change of address spreads within minutes.
 
 ### 2. Create the Public Cloud project
 
@@ -60,8 +67,8 @@ resolve before it can obtain certificates.
 On your computer:
 
 ```sh
-ssh-keygen -t ed25519 -f ~/.ssh/peritus-deploy -C peritus-deploy -N ""   # for GitHub Actions
-ssh-keygen -t ed25519 -f ~/.ssh/peritus-admin -C peritus-admin           # for you, with a passphrase
+ssh-keygen -t ed25519 -f ~/.ssh/heipy-deploy -C heipy-deploy -N ""   # for GitHub Actions
+ssh-keygen -t ed25519 -f ~/.ssh/heipy-admin -C heipy-admin           # for you, with a passphrase
 ```
 
 The deploy key lets GitHub Actions log in as `deploy`, a user in the Docker group with no
@@ -69,40 +76,53 @@ sudo. Docker access is equivalent to root on that machine, so treat the private 
 production secret: it only ever goes into GitHub's encrypted secrets.
 
 Create an application credential limited to this project, so automation never uses your
-password. With the OpenStack client (`pip install python-openstackclient`, then
-`source` the OpenRC file):
+password: in Horizon, Identity, Application Credentials, create one with the role `member`
+and an expiry date (or `openstack application credential create --role member
+--expires-at 2027-12-31T23:59:59 heipy-tofu` with the OpenStack client). Save its id and
+secret in your password manager: the secret is shown once.
 
-```sh
-openstack application credential create --role member \
-  --expires-at 2027-12-31T23:59:59 --description "Peritus OpenTofu" peritus-tofu
-```
-
-Save the id and secret in your password manager: the secret is shown once.
+In the Manager, create Object Storage (S3) credentials too. OpenTofu keeps its state in a
+bucket there, and the servers' backups go to another one (step 9).
 
 ### 4. Create the production instance with OpenTofu
 
-Install [OpenTofu](https://opentofu.org/docs/intro/install/), then:
+The workflow **Infra apply** (`.github/workflows/infra-apply.yml`) runs OpenTofu on a GitHub
+runner, so nothing needs installing on your computer. Its state is stored in your Object
+Storage, encrypted by OpenTofu (AES-GCM, key derived from `TOFU_STATE_PASSPHRASE`) before it
+leaves the runner; the saved plan is encrypted the same way.
 
-```sh
-cd deploy/tofu
-cp terraform.tfvars.example terraform.tfvars     # paste the two public keys (.pub files)
-export OS_AUTH_TYPE=v3applicationcredential
-export OS_AUTH_URL=https://api.pub1.infomaniak.cloud/identity/v3
-export OS_APPLICATION_CREDENTIAL_ID=...  OS_APPLICATION_CREDENTIAL_SECRET=...
-openstack image list | grep -i debian           # check the image name in variables.tf
-tofu init
-tofu plan                                         # read what will be created
-tofu apply
-```
+1. In the repository settings, Environments, create `infra` and add yourself as a required
+   reviewer. Add to it:
 
-`tofu apply` creates a key pair, a security group (80 and 443 open, 22 for SSH, ICMP) and
-the instance, and prints its IPv4 and IPv6. Keep `terraform.tfstate` on your computer (it is
-git-ignored); losing it only means importing the resources again.
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `OS_APPLICATION_CREDENTIAL_ID` | the application credential's id |
+   | Secret | `OS_APPLICATION_CREDENTIAL_SECRET` | its secret |
+   | Secret | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | the Object Storage keys |
+   | Secret | `TOFU_STATE_PASSPHRASE` | a random passphrase of 16+ characters without `"`, `\` or `$`; keep a copy in your password manager, the state cannot be read without it |
+   | Variable | `OS_REGION_NAME` | the region of the OpenRC file, e.g. `dc3-a` |
+   | Variable | `S3_ENDPOINT` | the Object Storage address, e.g. `https://s3.gva2.infomaniak.cloud` |
+   | Variable | `TOFU_STATE_BUCKET` | e.g. `heipy-tofu-state` (created on the first run if missing) |
+   | Variable | `DEPLOY_SSH_PUBLIC_KEY` | the content of `heipy-deploy.pub` |
+   | Variable | `ADMIN_SSH_PUBLIC_KEY` | the content of `heipy-admin.pub` |
+   | Variable | `TOFU_IMAGE` | optional: the Debian image name, if `Debian 13 trixie` is not offered |
+
+2. Actions, Infra apply, Run workflow, with "Apply" left off. Approve the run: the job
+   summary shows the plan (a key pair, a security group with 80 and 443 open, 22 for SSH and
+   ICMP, and the instance).
+3. Run it again with "Apply" ticked. Approve the plan job, read the plan, then approve the
+   apply job. The summary ends with the instance's IPv4 and IPv6 for the DNS (step 6).
+
+To run OpenTofu from your own computer instead, export the same values (`OS_*`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`), load the encryption
+settings with `export TF_ENCRYPTION="$(bash ../tofu-encryption.sh | sed '1d;$d')"`, then
+`tofu init -backend-config=bucket=heipy-tofu-state`, `tofu plan` and `tofu apply` in
+`deploy/tofu`, with the two public keys in `terraform.tfvars`.
 
 Cloud-init then runs `bootstrap.sh` (a few minutes). Check it finished:
 
 ```sh
-ssh -i ~/.ssh/peritus-admin debian@<ipv4> 'sudo cloud-init status --wait; docker --version'
+ssh -i ~/.ssh/heipy-admin debian@<ipv4> 'sudo cloud-init status --wait; docker --version'
 ```
 
 ### 5. Prepare the staging VPS Lite
@@ -113,21 +133,37 @@ ssh -i ~/.ssh/peritus-admin debian@<ipv4> 'sudo cloud-init status --wait; docker
 
 ```sh
 scp deploy/bootstrap.sh <user>@<vps-ip>:
-ssh <user>@<vps-ip> "sudo DEPLOY_SSH_PUBLIC_KEY='$(cat ~/.ssh/peritus-deploy.pub)' bash bootstrap.sh"
+ssh <user>@<vps-ip> "sudo DEPLOY_SSH_PUBLIC_KEY='$(cat ~/.ssh/heipy-deploy.pub)' bash bootstrap.sh"
 ```
 
 ### 6. Point the DNS
 
-Create `A` and `AAAA` records: the public name to the production instance, the staging
-name to the VPS Lite. Wait until `dig +short <name>` answers with the right address.
+In the Manager, open the DNS zone of `heipy.ch` and create these records (remove any
+default `A` records that point to a parking page):
+
+| Name | Type | Value | Why |
+| --- | --- | --- | --- |
+| `heipy.ch` | A, AAAA | the IPv4 and IPv6 shown at the end of Infra apply | production |
+| `www.heipy.ch` | A, AAAA | the same addresses | redirect to `heipy.ch` |
+| `staging.heipy.ch` | A, AAAA | the VPS Lite's addresses | staging |
+| `heipy.ch` | CAA | `0 issue "letsencrypt.org"` | only Let's Encrypt may issue certificates for the domain |
+| `heipy.ch` | MX | `0 .` | the domain receives no mail ("null MX") |
+| `heipy.ch` | TXT | `v=spf1 -all` | no server may send mail as `@heipy.ch` |
+| `_dmarc.heipy.ch` | TXT | `v=DMARC1; p=reject;` | receivers reject mail that pretends to come from the domain |
+
+The last three stop spoofed mail while the domain has no mailbox. When a mailbox is added
+(Infomaniak Mail or kSuite), replace them with the MX, SPF and DMARC records Infomaniak gives.
+
+Wait until `dig +short heipy.ch`, `dig +short www.heipy.ch` and `dig +short staging.heipy.ch`
+answer with the right addresses before the first release.
 
 ### 7. Get the AI Services key
 
 In the Manager, open AI Services, note the product id and create an API token. Fill a copy of
-[`deploy/peritus.env.example`](../deploy/peritus.env.example): `MODEL_BASE_URL` with the
+[`deploy/heipy.env.example`](../deploy/heipy.env.example): `MODEL_BASE_URL` with the
 product id, `MODEL_API_KEY`, the operator and privacy contact, and a `MODEL_BUDGET` with the
 prices per million tokens from Infomaniak's price page. Find the exact Apertus model id with
-`uv run peritus probe` on your computer. Ask Infomaniak to confirm in writing that Apertus
+`uv run heipy probe` on your computer. Ask Infomaniak to confirm in writing that Apertus
 requests are processed in Switzerland, as the AI Services page states, before you write it in
 the privacy notice.
 
@@ -142,38 +178,39 @@ In the repository settings:
    | Kind | Name | Value |
    | --- | --- | --- |
    | Variable | `DEPLOY_HOST` | the server's IPv4 |
-   | Variable | `PERITUS_DOMAIN` | the public or staging name |
-   | Variable | `ACME_EMAIL` | the address Let's Encrypt writes to about certificates |
-   | Secret | `DEPLOY_SSH_KEY` | the content of `~/.ssh/peritus-deploy` (private half) |
+   | Variable | `HEIPY_DOMAIN` | `heipy.ch` (production) or `staging.heipy.ch` (staging) |
+   | Variable | `HEIPY_REDIRECT_HOSTS` | production only: `www.heipy.ch` |
+   | Variable | `ACME_EMAIL` | an address you read, for Let's Encrypt's certificate notices (not `@heipy.ch` while it has no mailbox) |
+   | Secret | `DEPLOY_SSH_KEY` | the content of `~/.ssh/heipy-deploy` (private half) |
    | Secret | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <ip>`, after checking the fingerprint against the server's console |
-   | Secret | `PERITUS_ENV` | the filled `peritus.env` (staging may use a smaller `MODEL_BUDGET`) |
+   | Secret | `HEIPY_ENV` | the filled `heipy.env` (staging may use a smaller `MODEL_BUDGET`) |
 
 3. Repository variables (Secrets and variables, Actions, Variables): `DEPLOY_STAGING=true`,
    then `DEPLOY_PRODUCTION=true` once staging works.
 
 From then on, every merge to `main` builds the image, releases it to staging, checks
-`https://<staging>/health` from outside, and waits for your approval before production.
+`https://staging.heipy.ch/health` from outside, and waits for your approval before production.
 A release can also be started by hand from the Actions tab (Deploy, Run workflow).
 
 ### 9. Turn on the backups
 
 1. In the Manager, create Object Storage credentials (the S3-compatible Ceph platform) and a
-   bucket, for example `peritus-backups`.
-2. On each server, create `/etc/peritus/backup.env` (mode 600, root):
+   bucket, for example `heipy-backups`.
+2. On each server, create `/etc/heipy/backup.env` (mode 600, root):
 
 ```sh
-sudo install -m 600 /dev/null /etc/peritus/backup.env
-sudoedit /etc/peritus/backup.env
+sudo install -m 600 /dev/null /etc/heipy/backup.env
+sudoedit /etc/heipy/backup.env
 ```
 
 ```sh
-RESTIC_REPOSITORY=s3:https://s3.gva2.infomaniak.cloud/peritus-backups/prod
+RESTIC_REPOSITORY=s3:https://s3.gva2.infomaniak.cloud/heipy-backups/prod
 RESTIC_PASSWORD=<long random password, also in your password manager>
 AWS_ACCESS_KEY_ID=<access key>
 AWS_SECRET_ACCESS_KEY=<secret key>
 ```
 
-3. Run it once: `sudo systemctl start peritus-backup && sudo journalctl -u peritus-backup`.
+3. Run it once: `sudo systemctl start heipy-backup && sudo journalctl -u heipy-backup`.
 
 Without `RESTIC_PASSWORD` the backups cannot be read by anyone, including you: keep it
 outside the server. Check the endpoint name in the Manager; the address above is the one
@@ -181,14 +218,14 @@ Infomaniak's documentation gives for the Ceph platform.
 
 ## Operating
 
-| Task | Command (on the server, in `/opt/peritus`) |
+| Task | Command (on the server, in `/opt/heipy`) |
 | --- | --- |
 | State of the services | `docker compose ps` |
-| Application logs (no request content) | `docker compose logs --tail 100 peritus` |
+| Application logs (no request content) | `docker compose logs --tail 100 heipy` |
 | Roll back to the previous release | `cp .env.previous .env && docker compose up -d --wait` |
 | Restart everything | `docker compose up -d --force-recreate --wait` |
-| List backups | `sudo bash -c 'set -a; . /etc/peritus/backup.env; restic snapshots'` |
-| Restore a backup | `sudo bash -c 'set -a; . /etc/peritus/backup.env; restic restore latest --target /root/restore'` |
+| List backups | `sudo bash -c 'set -a; . /etc/heipy/backup.env; restic snapshots'` |
+| Restore a backup | `sudo bash -c 'set -a; . /etc/heipy/backup.env; restic restore latest --target /root/restore'` |
 
 To give production more power, change `flavor` in `terraform.tfvars` (for example
 `a4-ram8-disk20-perf1`) and run `tofu apply`; the resize restarts the instance (a few
@@ -202,7 +239,7 @@ large one.
   logins are accepted and fail2ban bans repeated failures. To close it, set
   `ssh_allowed_cidrs` to your own address and deploy from a self-hosted runner.
 - Infomaniak's network protects against DDoS. No managed web application firewall is in its
-  price list; Peritus's own rate limits, body size limit and `MODEL_BUDGET` fill that role.
+  price list; Heipy's own rate limits, body size limit and `MODEL_BUDGET` fill that role.
 - No CDN or proxy outside Switzerland sits in front of the site, because it would decrypt
   the traffic abroad.
 - One instance means a restart is a short outage (updates, resizes). The next step, when

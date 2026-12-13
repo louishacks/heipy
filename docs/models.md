@@ -1,6 +1,6 @@
 # Model providers
 
-Peritus talks to models through `ModelAdapter`. Workflows only ask for plain text or for
+Heipy talks to models through `ModelAdapter`. Workflows only ask for plain text or for
 structured output; they never rely on native function calling.
 
 | `MODEL_PROVIDER` | Adapter | Notes |
@@ -27,7 +27,7 @@ MODEL_BUDGET=5
 ```
 
 The base URL, model id and prices come from the Phase 0 [ecosystem review](ecosystem-review.md),
-which could not read Infomaniak's documentation directly. `peritus probe` checks them
+which could not read Infomaniak's documentation directly. `heipy probe` checks them
 against the live API.
 
 ## Anthropic (Claude)
@@ -40,10 +40,10 @@ the adapter falls back to the prompt-based method. No temperature is sent (curre
 models do not accept it); `MODEL_EFFORT` sets the effort (default `medium`). A refusal is
 an error; there is no silent fallback to another model.
 
-## Measure before configuring: `peritus probe`
+## Measure before configuring: `heipy probe`
 
 ```bash
-uv run peritus probe --out probe-report.json
+uv run heipy probe --out probe-report.json
 ```
 
 The probe makes five small requests (a few hundred tokens in total):
@@ -54,6 +54,12 @@ The probe makes five small requests (a few hundred tokens in total):
 4. native tool calling (for information only);
 5. prompt-based JSON with validation and repairs (the runtime's default path).
 
+A reply that is almost JSON (trailing comma, single quotes, missing closing bracket) is
+repaired locally with `json-repair` before asking the model again, which saves a paid round.
+The repair is used only when the reply ended normally (not cut by the token limit) and only
+if every number of the reply comes out unchanged; the result is then validated against the
+schema as usual. Each local repair logs a `model.json_repaired` event (no content).
+
 Set `MODEL_STRUCTURED_OUTPUT=json_schema` only if check 3 succeeds. Otherwise keep
 `prompt`. In `json_schema` mode, the schema sent to the provider drops OpenAPI-only keywords
 (`discriminator`); if the provider rejects the schema (HTTP 400/422) or the reply does not
@@ -61,7 +67,7 @@ validate, the adapter falls back to the prompt-based method.
 
 ## Automatic routing
 
-`runtime.run(query)` (CLI: `peritus ask "..."`) needs a model:
+`runtime.run(query)` (CLI: `heipy ask "..."`) needs a model:
 
 1. If there are more than 12 skills, keep the 12 whose name and description share the most
    words with the request (no embeddings). The limit was 8 until the ninth skill: word
@@ -84,11 +90,14 @@ their tokens and duration. Prefer `run_skill` when the caller already knows the 
 
 ## Budget
 
-With `MODEL_BUDGET` set (and prices configured), every paid call is appended to
-`MODEL_USAGE_LEDGER` (default `.peritus/usage.jsonl`). Before each call the ledger total is
-compared with the budget, and calls are refused once it is reached. The check happens
-before a call, so the last call can exceed the cap by its own cost. Delete or rename the
-ledger to start a new budget.
+With `MODEL_BUDGET` and/or `MODEL_BUDGET_DAILY` set (and prices configured), every paid
+call is appended to `MODEL_USAGE_LEDGER` (default `.heipy/usage.jsonl`, created with mode
+0600). Before each call the spending in the ledger is compared with both caps, and calls are
+refused once one is reached: `MODEL_BUDGET` covers the whole ledger, `MODEL_BUDGET_DAILY`
+the current UTC day. The check happens before a call, so the last call can exceed a cap by
+its own cost. Totals are kept in memory and only new ledger lines are read at each check;
+the API's worker processes append to the same file, so the caps hold across workers. Delete
+or rename the ledger to start a new budget.
 
 ## Errors
 
@@ -99,7 +108,7 @@ other HTTP errors are not. The API key is masked in errors and traces.
 
 ### Infomaniak, `swiss-ai/Apertus-v1.5-70B` — probe of 2026-12-07
 
-One run of `peritus probe` (n = 1, so latencies are indicative only):
+One run of `heipy probe` (n = 1, so latencies are indicative only):
 
 | Check | Result |
 |---|---|

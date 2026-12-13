@@ -1,0 +1,242 @@
+{
+  "$defs": {
+    "ScaledIngredient": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "scaled": {
+          "description": "Quantity for the servings wanted.",
+          "title": "Scaled",
+          "type": "number"
+        },
+        "scaled_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scaled Unit"
+        },
+        "metric": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scaled quantity in mL or g.",
+          "title": "Metric"
+        },
+        "metric_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric Unit"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "scaled",
+        "scaled_unit"
+      ],
+      "title": "ScaledIngredient",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "category": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Category"
+    },
+    "magnitude": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "convert: the converted value.",
+      "title": "Magnitude"
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "convert: unit of `magnitude`.",
+      "title": "Unit"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Value"
+    },
+    "from_unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "From Unit"
+    },
+    "exact": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "convert: exact fraction, if short.",
+      "title": "Exact"
+    },
+    "energy_kwh": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "energy_use: total energy.",
+      "title": "Energy Kwh"
+    },
+    "kwh_per_day": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Kwh Per Day"
+    },
+    "cost": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "energy_use: cost in CHF.",
+      "title": "Cost"
+    },
+    "factor": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "recipe: target / original servings.",
+      "title": "Factor"
+    },
+    "ingredients": {
+      "items": {
+        "$ref": "#/$defs/ScaledIngredient"
+      },
+      "title": "Ingredients",
+      "type": "array"
+    },
+    "display": {
+      "title": "Display",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "display",
+    "assumptions",
+    "steps"
+  ],
+  "title": "ConvertResult",
+  "type": "object"
+}

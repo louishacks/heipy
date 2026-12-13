@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-from peritus import SkillRegistry, normalize
-from peritus.models import MockAdapter
-from peritus.routing import (
+from heipy import SkillRegistry, normalize
+from heipy.models import MockAdapter
+from heipy.routing import (
     Router,
     implied_numbers,
     offered,

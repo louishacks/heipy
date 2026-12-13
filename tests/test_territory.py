@@ -1,4 +1,4 @@
-"""Swiss territory reference (`peritus.territory`) and its use by skills.
+"""Swiss territory reference (`heipy.territory`) and its use by skills.
 
 Expected values were read by hand in the BFS commune register (state 8 December 2026) and
 the swisstopo directory of localities, not taken from the module.
@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from peritus import SkillRegistry, repair, territory
-from peritus.catalog import forms, localize_form
-from peritus.errors import ToolError
-from peritus.tools import family, swiss
-from peritus.tools.places import LookupInput, lookup
+from heipy import SkillRegistry, repair, territory
+from heipy.catalog import forms, localize_form
+from heipy.errors import ToolError
+from heipy.tools import family, swiss
+from heipy.tools.places import LookupInput, lookup
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -219,7 +219,7 @@ def test_forms_show_canton_names_in_the_readers_language(
 
 
 def test_skill_rejects_territory_on_unknown_input(tmp_path: Path) -> None:
-    from peritus.skills import load_skill
+    from heipy.skills import load_skill
 
     d = tmp_path / "demo"
     d.mkdir()

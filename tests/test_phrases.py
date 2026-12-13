@@ -1,4 +1,4 @@
-"""Sentences written by Python, in French, German and Italian (peritus.phrases)."""
+"""Sentences written by Python, in French, German and Italian (heipy.phrases)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from peritus import phrases
+from heipy import phrases
 
 
 def test_catalogue_has_every_language_with_the_same_slots() -> None:

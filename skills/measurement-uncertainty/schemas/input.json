@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "Measured": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "uncertainty": {
+          "description": "Standard uncertainty (± value).",
+          "minimum": 0,
+          "title": "Uncertainty",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "uncertainty"
+      ],
+      "title": "Measured",
+      "type": "object"
+    },
+    "PropagateInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "propagate",
+          "title": "Operation",
+          "type": "string"
+        },
+        "expression": {
+          "description": "Formula of the result, e.g. m / (pi*r^2*h).",
+          "maxLength": 300,
+          "title": "Expression",
+          "type": "string"
+        },
+        "variables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Measured"
+          },
+          "description": "Each letter's value and uncertainty.",
+          "maxProperties": 8,
+          "minProperties": 1,
+          "title": "Variables",
+          "type": "object"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "operation",
+        "expression",
+        "variables"
+      ],
+      "title": "PropagateInput",
+      "type": "object"
+    },
+    "RepeatedInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "repeated",
+          "title": "Operation",
+          "type": "string"
+        },
+        "values": {
+          "description": "Measured values.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1000,
+          "minItems": 2,
+          "title": "Values",
+          "type": "array"
+        },
+        "confidence": {
+          "default": 0.95,
+          "description": "e.g. 0.95.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0.5,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "title": "RepeatedInput",
+      "type": "object"
+    },
+    "SigFigInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "significant_figures",
+          "title": "Operation",
+          "type": "string"
+        },
+        "number": {
+          "description": "The number exactly as written, e.g. '0.004500'.",
+          "maxLength": 40,
+          "title": "Number",
+          "type": "string"
+        },
+        "figures": {
+          "anyOf": [
+            {
+              "maximum": 15,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Round to this many significant figures; empty to count them.",
+          "title": "Figures"
+        }
+      },
+      "required": [
+        "operation",
+        "number"
+      ],
+      "title": "SigFigInput",
+      "type": "object"
+    }
+  },
+  "description": "One measurement calculation, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "propagate": "#/$defs/PropagateInput",
+      "repeated": "#/$defs/RepeatedInput",
+      "significant_figures": "#/$defs/SigFigInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SigFigInput"
+    },
+    {
+      "$ref": "#/$defs/RepeatedInput"
+    },
+    {
+      "$ref": "#/$defs/PropagateInput"
+    }
+  ],
+  "title": "MeasureInput"
+}

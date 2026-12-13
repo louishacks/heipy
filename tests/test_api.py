@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry
-from peritus.api import create_app
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.api import create_app
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
@@ -31,6 +31,7 @@ def test_health_and_catalog() -> None:
         "swiss-vat",
         "swiss-payroll",
         "swiss-qr-bill",
+        "iban-check",
         "payslip-check",
     }
     assert c.get("/skills", params={"q": "MWST"}).json()[0]["name"] == "swiss-vat"
@@ -124,6 +125,24 @@ def test_prefill_document(skill: str | None) -> None:
     draft = r.json()
     assert draft["operation"] == "effective_method" and len(draft["values"]["sales"]) == 2
     assert draft["document"]["name"] == "ventes.csv"
+
+
+def test_prefill_document_with_columns_chosen_by_the_person() -> None:
+    c, _ = client()
+    csv = b"Nom;Brut\nAnna;6500\n"
+    files = {"file": ("team.csv", csv, "text/csv")}
+    r = c.post("/prefill/document", files=files, data={"skill": "swiss-payroll-batch"})
+    assert r.status_code == 200 and r.json()["status"] == "columns"
+    columns = json.dumps({"employees/name": "Nom", "employees/gross_salary": "Brut"})
+    data = {"skill": "swiss-payroll-batch", "columns": columns}
+    r = c.post("/prefill/document", files=files, data=data)
+    assert r.status_code == 200, r.text
+    assert r.json()["values"]["employees"] == [{"name": "Anna", "gross_salary": 6500.0}]
+    for bad in ("[1]", "{", '{"a": 1}'):
+        r = c.post(
+            "/prefill/document", files=files, data={"skill": "swiss-payroll-batch", "columns": bad}
+        )
+        assert r.status_code == 422
 
 
 def test_prefill_document_errors() -> None:

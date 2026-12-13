@@ -1,0 +1,42 @@
+fr:
+  title: Échantillon en unités monétaires
+  description: Taille de l'échantillon, intervalle et postes sélectionnés dans une liste (débiteurs, créanciers), avec un départ aléatoire reproductible.
+  fields:
+    text:
+      label: Liste des postes (CSV)
+      description: Une ligne par poste avec son montant.
+    amount_column: Colonne du montant
+    tolerable_misstatement: Erreur tolérable (CHF)
+    confidence: Niveau de confiance
+    seed: Graine du tirage
+  choices:
+    "90": 90 %
+    "95": 95 %
+de:
+  title: Monetary-Unit-Stichprobe
+  description: Stichprobenumfang, Intervall und ausgewählte Posten einer Liste (Debitoren, Kreditoren), mit reproduzierbarem Zufallsstart.
+  fields:
+    text:
+      label: Liste der Posten (CSV)
+      description: Eine Zeile pro Posten mit Betrag.
+    amount_column: Spalte Betrag
+    tolerable_misstatement: Tolerierbarer Fehler (CHF)
+    confidence: Konfidenzniveau
+    seed: Startwert der Auswahl
+  choices:
+    "90": 90 %
+    "95": 95 %
+it:
+  title: Campione per unità monetaria
+  description: Dimensione del campione, intervallo e voci selezionate da un elenco (debitori, creditori), con partenza casuale riproducibile.
+  fields:
+    text:
+      label: Elenco delle voci (CSV)
+      description: Una riga per voce con l'importo.
+    amount_column: Colonna importo
+    tolerable_misstatement: Errore tollerabile (CHF)
+    confidence: Livello di confidenza
+    seed: Seme dell'estrazione
+  choices:
+    "90": 90 %
+    "95": 95 %

@@ -4,6 +4,8 @@ fr:
   fields:
     operation: Écriture
     amount: Montant de la période entière
+    principal: Montant du prêt (intérêts)
+    interest_rate: Taux d'intérêt annuel
     period_start: Début de la période
     period_end: Fin de la période
     closing_date: Date de clôture
@@ -27,6 +29,8 @@ de:
   fields:
     operation: Buchung
     amount: Betrag für die ganze Periode
+    principal: Darlehensbetrag (Zinsen)
+    interest_rate: Jährlicher Zinssatz
     period_start: Beginn der Periode
     period_end: Ende der Periode
     closing_date: Abschlussdatum
@@ -50,6 +54,8 @@ it:
   fields:
     operation: Scrittura
     amount: Importo per l'intero periodo
+    principal: Importo del prestito (interessi)
+    interest_rate: Tasso d'interesse annuo
     period_start: Inizio del periodo
     period_end: Fine del periodo
     closing_date: Data di chiusura

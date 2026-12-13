@@ -1,0 +1,33 @@
+fr:
+  title: Vérification IBAN et BIC
+  description: Vérifie un IBAN (format et chiffres de contrôle) ou un BIC et donne la banque ; trouve la banque suisse d'un numéro de clearing (IID) dans le répertoire des banques de SIX.
+  operations:
+    iban: Vérifier un IBAN
+    bic: Vérifier un BIC
+    clearing: Banque d'un numéro de clearing
+  fields:
+    iban: {label: IBAN, description: "Tel qu'écrit, espaces compris."}
+    bic: {label: BIC (SWIFT)}
+    clearing: {label: Numéro de clearing (IID), description: "3 à 5 chiffres."}
+de:
+  title: IBAN- und BIC-Prüfung
+  description: Prüft eine IBAN (Format und Prüfziffern) oder einen BIC und nennt die Bank; findet die Schweizer Bank einer Clearingnummer (IID) im Bankenstamm von SIX.
+  operations:
+    iban: IBAN prüfen
+    bic: BIC prüfen
+    clearing: Bank einer Clearingnummer
+  fields:
+    iban: {label: IBAN, description: "Wie geschrieben, mit Leerzeichen."}
+    bic: {label: BIC (SWIFT)}
+    clearing: {label: Clearingnummer (IID), description: "3 bis 5 Ziffern."}
+it:
+  title: Verifica IBAN e BIC
+  description: Verifica un IBAN (formato e cifre di controllo) o un BIC e indica la banca; trova la banca svizzera di un numero di clearing (IID) nell'anagrafica bancaria di SIX.
+  operations:
+    iban: Verificare un IBAN
+    bic: Verificare un BIC
+    clearing: Banca di un numero di clearing
+  fields:
+    iban: {label: IBAN, description: "Come scritto, con gli spazi."}
+    bic: {label: BIC (SWIFT)}
+    clearing: {label: Numero di clearing (IID), description: "Da 3 a 5 cifre."}

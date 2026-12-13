@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.bench import resolve
-from peritus.errors import ToolError
-from peritus.tools import default_registry, employment, family, household, workdays
+from heipy import Runtime, SkillRegistry
+from heipy.bench import resolve
+from heipy.errors import ToolError
+from heipy.tools import default_registry, employment, family, household, workdays
 
 ROOT = Path(__file__).resolve().parents[1]
 D = dt.date

@@ -13,8 +13,9 @@ from pathlib import Path
 import pytest
 import xmlschema
 
-from peritus import Runtime, SkillRegistry
-from peritus.tools import default_registry, orders
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import default_registry, orders
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = xmlschema.XMLSchema(ROOT / "tests" / "data" / "schemas" / "pain.001.001.09.xsd")
@@ -74,6 +75,16 @@ def test_verify_catches_a_changed_amount() -> None:
     assert not orders.verify(
         orders.PaymentOrderVerifyInput(request=req, computed=tampered)
     ).consistent
+
+
+def test_verify_refuses_a_document_type() -> None:
+    req = request(TRANSFERS)
+    r = orders.payment_order(req)
+    xml = r.xml.replace("<Document", '<!DOCTYPE d [<!ENTITY x "y">]><Document', 1)
+    with pytest.raises(ToolError, match="document type"):
+        orders.verify(
+            orders.PaymentOrderVerifyInput(request=req, computed=r.model_copy(update={"xml": xml}))
+        )
 
 
 @pytest.mark.parametrize(

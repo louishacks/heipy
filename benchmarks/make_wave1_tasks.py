@@ -2,7 +2,7 @@
 (rent adjustment, AHV/BVG pension estimate, payroll with the 2027 parameters).
 
 Written on 2026-12-07, before the code of these skills and before any live run. Expected
-values never come from Peritus code: they use plain arithmetic on rules typed here from
+values never come from Heipy code: they use plain arithmetic on rules typed here from
 the official texts:
 
 - reference mortgage rate history: Federal Office for Housing (bwo.admin.ch, page

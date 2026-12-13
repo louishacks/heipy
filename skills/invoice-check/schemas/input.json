@@ -146,6 +146,20 @@
       ],
       "default": null,
       "title": "Iban"
+    },
+    "qr_payload": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Text of the Swiss QR Code of the payment part, read from the PDF by Python.",
+      "title": "Qr Payload"
     }
   },
   "required": [

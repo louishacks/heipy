@@ -1,0 +1,33 @@
+fr:
+  title: Swiss GAAP RPC fondamentales ou complètes ?
+  description: Une organisation peut appliquer les Swiss GAAP RPC fondamentales si deux des trois critères (total du bilan 10 millions, chiffre d'affaires 20 millions, 50 emplois à plein temps) ne sont pas dépassés deux années de suite.
+  fields:
+    previous_year: Exercice précédent
+    last_year: Dernier exercice
+    balance_sheet_total: Total du bilan
+    revenue: Chiffre d'affaires
+    full_time_jobs: {label: Emplois à plein temps, description: "Moyenne annuelle."}
+    listed: Cotée en bourse
+    group: Établit des comptes de groupe
+de:
+  title: Kern-FER oder alle Swiss GAAP FER?
+  description: Eine Organisation darf die Kern-FER anwenden, wenn zwei der drei Kriterien (Bilanzsumme 10 Mio., Umsatz 20 Mio., 50 Vollzeitstellen) in zwei aufeinanderfolgenden Jahren nicht überschritten werden.
+  fields:
+    previous_year: Vorjahr
+    last_year: Letztes Geschäftsjahr
+    balance_sheet_total: Bilanzsumme
+    revenue: Umsatzerlös
+    full_time_jobs: {label: Vollzeitstellen, description: "Jahresdurchschnitt."}
+    listed: Börsenkotiert
+    group: Erstellt eine Konzernrechnung
+it:
+  title: Swiss GAAP FER fondamentali o complete?
+  description: Un'organizzazione può applicare le Swiss GAAP FER fondamentali se due dei tre criteri (totale di bilancio 10 milioni, cifra d'affari 20 milioni, 50 posti a tempo pieno) non sono superati per due anni consecutivi.
+  fields:
+    previous_year: Esercizio precedente
+    last_year: Ultimo esercizio
+    balance_sheet_total: Totale di bilancio
+    revenue: Cifra d'affari
+    full_time_jobs: {label: Posti a tempo pieno, description: "Media annua."}
+    listed: Quotata in borsa
+    group: Allestisce un conto di gruppo

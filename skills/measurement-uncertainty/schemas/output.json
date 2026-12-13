@@ -1,0 +1,224 @@
+{
+  "$defs": {
+    "Contribution": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "derivative": {
+          "description": "∂f/∂x, by SymPy.",
+          "title": "Derivative",
+          "type": "string"
+        },
+        "sensitivity": {
+          "description": "∂f/∂x at the measured values.",
+          "title": "Sensitivity",
+          "type": "number"
+        },
+        "uncertainty": {
+          "title": "Uncertainty",
+          "type": "number"
+        },
+        "component": {
+          "description": "|∂f/∂x| x u(x).",
+          "title": "Component",
+          "type": "number"
+        },
+        "variance_share": {
+          "description": "Share of u(f)², 0 to 1.",
+          "title": "Variance Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "derivative",
+        "sensitivity",
+        "uncertainty",
+        "component",
+        "variance_share"
+      ],
+      "title": "Contribution",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "magnitude": {
+      "description": "Rounded number, mean or result of the formula.",
+      "title": "Magnitude",
+      "type": "number"
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Standard uncertainty.",
+      "title": "Uncertainty"
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unit"
+    },
+    "text": {
+      "description": "As written in a report, e.g. 9.81 ± 0.12.",
+      "title": "Text",
+      "type": "string"
+    },
+    "figures": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Significant figures.",
+      "title": "Figures"
+    },
+    "n": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "N"
+    },
+    "std_dev": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Std Dev"
+    },
+    "std_error": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Std Error"
+    },
+    "t_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Value"
+    },
+    "interval_half_width": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval Half Width"
+    },
+    "interval_low": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval Low"
+    },
+    "interval_high": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval High"
+    },
+    "relative_uncertainty": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Relative Uncertainty"
+    },
+    "contributions": {
+      "items": {
+        "$ref": "#/$defs/Contribution"
+      },
+      "title": "Contributions",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "magnitude",
+    "text"
+  ],
+  "title": "MeasureResult",
+  "type": "object"
+}

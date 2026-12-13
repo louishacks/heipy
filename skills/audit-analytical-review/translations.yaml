@@ -1,0 +1,81 @@
+fr:
+  title: Revue analytique d'une balance
+  description: Ratios des deux exercices et comptes dont la variation atteint le seuil fixé par le réviseur
+    à partir du seuil de signification.
+  fields:
+    text:
+      label: Balance (CSV)
+      description: 'Une ligne par compte : numéro, libellé et solde (ou débit et crédit).'
+    account_column: Colonne du numéro de compte
+    label_column: Colonne du libellé
+    balance_column: Colonne du solde
+    prior_column: Colonne de l'exercice précédent
+    debit_column: Colonne du débit
+    credit_column: Colonne du crédit
+    sign: Signe des soldes
+    legal_form: Forme juridique
+    threshold: Seuil de variation (CHF)
+    threshold_share: Variation minimale en part du solde précédent
+  choices:
+    auto: Détection automatique
+    debit_positive: Débit positif, crédit négatif
+    natural: Tous les soldes positifs
+    ag: SA
+    gmbh: Sàrl
+    cooperative: Société coopérative
+    sole_proprietorship: Entreprise individuelle
+    partnership: Société de personnes
+de:
+  title: Analytische Prüfung einer Saldenliste
+  description: Kennzahlen beider Jahre und Konten, deren Veränderung die vom Revisor aus der Wesentlichkeit
+    abgeleitete Schwelle erreicht.
+  fields:
+    text:
+      label: Saldenliste (CSV)
+      description: 'Eine Zeile pro Konto: Nummer, Bezeichnung und Saldo (oder Soll und Haben).'
+    account_column: Spalte Kontonummer
+    label_column: Spalte Bezeichnung
+    balance_column: Spalte Saldo
+    prior_column: Spalte Vorjahr
+    debit_column: Spalte Soll
+    credit_column: Spalte Haben
+    sign: Vorzeichen der Salden
+    legal_form: Rechtsform
+    threshold: Schwelle der Veränderung (CHF)
+    threshold_share: Mindestveränderung als Anteil des Vorjahressaldos
+  choices:
+    auto: Automatisch erkennen
+    debit_positive: Soll positiv, Haben negativ
+    natural: Alle Salden positiv
+    ag: AG
+    gmbh: GmbH
+    cooperative: Genossenschaft
+    sole_proprietorship: Einzelunternehmen
+    partnership: Personengesellschaft
+it:
+  title: Revisione analitica di un bilancio di verifica
+  description: Indici dei due esercizi e conti la cui variazione raggiunge la soglia fissata dal revisore
+    in base alla significatività.
+  fields:
+    text:
+      label: Bilancio di verifica (CSV)
+      description: 'Una riga per conto: numero, descrizione e saldo (o dare e avere).'
+    account_column: Colonna numero di conto
+    label_column: Colonna descrizione
+    balance_column: Colonna saldo
+    prior_column: Colonna anno precedente
+    debit_column: Colonna dare
+    credit_column: Colonna avere
+    sign: Segno dei saldi
+    legal_form: Forma giuridica
+    threshold: Soglia di variazione (CHF)
+    threshold_share: Variazione minima in quota del saldo precedente
+  choices:
+    auto: Riconoscimento automatico
+    debit_positive: Dare positivo, avere negativo
+    natural: Tutti i saldi positivi
+    ag: SA
+    gmbh: Sagl
+    cooperative: Società cooperativa
+    sole_proprietorship: Ditta individuale
+    partnership: Società di persone

@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -42,6 +42,6 @@ workflow:
     retries: 1
     optional: true
 # Canton names, main towns and "postal code + locality" in a request fix the canton code
-# (peritus.territory); forms show canton names in the reader's language.
+# (heipy.territory); forms show canton names in the reader's language.
 territory:
   canton: canton_code

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.tools import business, closing, default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.tools import business, closing, default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,7 +59,7 @@ def test_deferred_rent_received_in_advance() -> None:
 
 
 def test_closing_date_outside_the_period_is_refused() -> None:
-    from peritus.errors import ToolError
+    from heipy.errors import ToolError
 
     with pytest.raises(ToolError):
         closing.closing_entry(closing.ClosingRequest(

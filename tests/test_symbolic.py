@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import default_registry, physics, symbolic
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import default_registry, physics, symbolic
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -75,7 +75,7 @@ def test_parser_reads_school_notation() -> None:
 
 def test_sympy_never_reads_text() -> None:
     """sympify/parse_expr call eval: the module must not use them."""
-    source = (ROOT / "src/peritus/tools/symbolic.py").read_text(encoding="utf-8")
+    source = (ROOT / "src/heipy/tools/symbolic.py").read_text(encoding="utf-8")
     for name in ("sympify(", "parse_expr(", "lambdify(", "eval(", "exec("):
         assert name not in source.replace("_no_equals(", ""), name
 

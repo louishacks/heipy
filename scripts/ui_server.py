@@ -18,16 +18,16 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-os.environ.setdefault("PERITUS_MCP_MODE", "replay")
-os.environ.setdefault("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
+os.environ.setdefault("HEIPY_MCP_MODE", "replay")
+os.environ.setdefault("HEIPY_RECORDINGS_DIR", str(ROOT / "recordings"))
 
-from peritus import Runtime, SkillRegistry  # noqa: E402
-from peritus.api import create_app  # noqa: E402
-from peritus.models import MockAdapter  # noqa: E402
-from peritus.models.base import ModelRequest  # noqa: E402
-from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM  # noqa: E402
-from peritus.security import SecuritySettings  # noqa: E402
-from peritus.tools import default_registry  # noqa: E402
+from heipy import Runtime, SkillRegistry  # noqa: E402
+from heipy.api import create_app  # noqa: E402
+from heipy.models import MockAdapter  # noqa: E402
+from heipy.models.base import ModelRequest  # noqa: E402
+from heipy.routing import EXTRACT_SYSTEM, SELECT_SYSTEM  # noqa: E402
+from heipy.security import SecuritySettings  # noqa: E402
+from heipy.tools import default_registry  # noqa: E402
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
     (ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8")
@@ -61,6 +61,10 @@ if __name__ == "__main__":  # the SymPy worker starts processes with "spawn"
         run_rate_limit_per_minute=0,
         public_rate_limit_per_minute=0,
     )
-    app = create_app(runtime, security=security, benchmarks_dir=ROOT / "benchmarks")
+    # The contact form is shown and accepted; messages go nowhere.
+    app = create_app(
+        runtime, security=security, benchmarks_dir=ROOT / "benchmarks",
+        contact_sender=lambda _msg: None,
+    )  # fmt: skip
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

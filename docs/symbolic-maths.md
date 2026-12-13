@@ -10,8 +10,8 @@ The model never computes. It copies the expression from the request as text
 (`"2x^2 - 3x - 5 = 0"`) and, for `calculus` and `physics-formulas`, picks an operation or a
 formula from a fixed list. Python does the rest:
 
-1. **Parse.** `peritus.tools.symbolic.parse` is a recursive-descent parser written in
-   Peritus. It accepts numbers, `+ - * / ^`, parentheses, implicit products (`2x`,
+1. **Parse.** `heipy.tools.symbolic.parse` is a recursive-descent parser written in
+   Heipy. It accepts numbers, `+ - * / ^`, parentheses, implicit products (`2x`,
    `3(x+1)`), `²` `³` `√` `π`, an allowlist of functions (sin, cos, tan, their inverses and
    hyperbolic forms, exp, ln, `log(x, base)`, log10, log2, sqrt, `root(x, n)`, abs) and
    one-letter variables with an optional index (`x`, `x1`, `v_0`) or Greek letter names.

@@ -1,0 +1,1 @@
+{"operation": "propagate", "expression": "4*pi^2*L/T^2", "variables": {"L": {"value": 1.0, "uncertainty": 0.002}, "T": {"value": 2.007, "uncertainty": 0.005}}, "unit": "m/s²"}

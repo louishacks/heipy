@@ -15,7 +15,7 @@ shown. This page describes the engine behind that; the browser interface is desc
                                                      Runtime.run_skill(confirmed values) ─► RunResult
 ```
 
-## 1. Catalog and forms (`peritus.catalog`, no model)
+## 1. Catalog and forms (`heipy.catalog`, no model)
 
 - `catalog(skills)`, `card(skill)`, `search(query, skills)`: one card per skill (title,
   description, category, version, languages, operations, network access). Search is word
@@ -28,9 +28,9 @@ shown. This page describes the engine behind that; the browser interface is desc
   convert with decimal arithmetic (6.2 -> 0.062 exactly).
 - `field_errors(schema, values)`: validation errors with the path of each field, following
   the chosen operation instead of a generic `oneOf` failure.
-- CLI: `peritus form swiss-vat -o add_vat`.
+- CLI: `heipy form swiss-vat -o add_vat`.
 
-## 2. Drafts (`peritus.prefill`)
+## 2. Drafts (`heipy.prefill`)
 
 `Runtime.prefill(query, skill=None)` runs the router (selection, unless the person already
 chose the skill, then extraction and all its repairs and checks) and returns a `Draft`. No
@@ -56,15 +56,17 @@ unsupported, unused, low confidence) and words them itself; `message` stays Engl
 clients, and `unused` doubts carry their `numbers`. `prefill.edits(proposed, confirmed)` lists
 the fields the person changed.
 
-## 3. Documents (`peritus.documents`)
+## 3. Documents (`heipy.documents`)
 
 `read_document(name, bytes)` accepts CSV/TSV, Excel (.xlsx, .xlsm), PDF and plain text up
 to 10 MB. CSV is read by Python (delimiter sniffing, Swiss numbers). Excel and PDF files are
-parsed in a worker process with a time limit and a memory cap (`peritus.readers`): an Excel
+parsed in a worker process with a time limit and a memory cap (`heipy.readers`): an Excel
 sheet becomes a header and rows from the values Excel saved (openpyxl, extra `tables`;
 formulas are not computed, macros not read), a PDF its text layer and ruled tables
-(pdfplumber, extra `documents`). A PDF without text (a scan) is refused because there is no
-OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
+(pdfplumber, extra `documents`). The first three pages are also rendered (pypdfium2) and
+scanned for a Swiss QR Code (zxing-cpp), so a QR-bill fills `invoice-check` without a model:
+payload, amount, IBAN and, from Swico billing information, invoice date and UID. A PDF
+without text and without a Swiss QR Code (a scan) is refused because there is no OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_document(doc, instruction=None, skill=None, operation=None)`:
 
 1. Without a skill, the model chooses one from the instruction and the first 2,000
    characters of the document.
@@ -76,19 +78,23 @@ OCR. See [tables-and-documents.md](tables-and-documents.md). `Runtime.prefill_do
    the `number_list` fields of exactly one operation, fill them cell by cell. A number
    whose notation does not fit its column (`540,50` in a column of `1'080.00`) is kept as
    typed and flagged `invalid`, never guessed.
-3. Otherwise the model reads the instruction and the text (at most 12,000 characters; a
+3. A CSV or Excel file whose headers do not name the fields of a form that takes columns
+   (a `table` or a `number_list`) returns a draft with `status: "columns"`: the header,
+   the first three rows and the values to place (`employees/name`, required or not, and
+   the column found by name if any). The person chooses; the same file is sent again with
+   `columns` (form field, JSON `{"employees/name": "Nom", "employees/age": ""}`, `""` for
+   none) and Python reads the cells. No model reads the rows.
+4. Otherwise the model reads the instruction and the text (at most 12,000 characters; a
    longer document is refused, not cut). The unused-number check is off for documents: an
    invoice states many numbers that no calculation uses.
 
-Not done yet: choosing CSV columns whose headers do not match field names (the person
-will map them in the form), OCR, several documents at once (the second file of a
-comparison is pasted).
+Not done yet: OCR, several documents at once (the second file of a comparison is pasted).
 
-## 4. HTTP API (`peritus.api`, optional extra `api`)
+## 4. HTTP API (`heipy.api`, optional extra `api`)
 
 ```bash
 uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app --no-access-log   # configured from .env, like the CLI
+uv run uvicorn heipy.api:app --no-access-log   # configured from .env, like the CLI
 ```
 
 | Method | Path | Does |
@@ -103,11 +109,11 @@ uv run uvicorn peritus.api:app --no-access-log   # configured from .env, like th
 | POST | `/skills/{name}/run` | `{values, operation?, as_typed=true, explain=true, request?, proposed?}` -> `{result, inputs, edits}` |
 
 - Keys stay on the server. Each pre-fill costs model calls and is bound by the adapter's
-  `MODEL_BUDGET`. Optional API keys (`PERITUS_API_KEYS`, 401 without one), per-client
+  `MODEL_BUDGET`. Optional API keys (`HEIPY_API_KEYS`, 401 without one), per-client
   rate limits (429 with `Retry-After`), a request size limit (413) and strict headers come
-  from `peritus.security`; see [deployment-security.md](deployment-security.md) before a
+  from `heipy.security`; see [deployment-security.md](deployment-security.md) before a
   public deployment.
 - Skills that read files on the server (`permissions.filesystem`) do not show their `path`
   input, and a run that sends one is refused (403): files come in as uploads.
-- `PERITUS_API_CORS_ORIGINS` (comma-separated) allows a browser front end on another origin.
+- `HEIPY_API_CORS_ORIGINS` (comma-separated) allows a browser front end on another origin.
 - Validation errors return 422 with `{"errors": [{path, message, validator}]}`.

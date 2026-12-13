@@ -1,17 +1,17 @@
-# Peritus
+# Heipy
 
 **The Capability Layer for Swiss AI.** Skills for Apertus and other open models.
 
-Peritus is a free, open-source (Apache-2.0) toolkit that lets a language model answer everyday
+Heipy is a free, open-source (Apache-2.0) toolkit that lets a language model answer everyday
 Swiss questions for people and small companies with figures it did not make up. The model
 understands the request, picks a skill and explains the answer. Deterministic Python computes
 the result, checks it a second, independent way, and records where every input came from:
 federal law, official statistics, published rates.
 
 It runs with Apertus, the open Swiss model, and with any OpenAI-compatible or Anthropic model.
-Peritus improves the environment the model runs in, not the model itself.
+Heipy improves the environment the model runs in, not the model itself.
 
-> Peritus is an independent project. It is **not** affiliated with or endorsed by the Swiss AI
+> Heipy is an independent project. It is **not** affiliated with or endorsed by the Swiss AI
 > Initiative, Public AI, Infomaniak or the institutions behind Apertus.
 
 ## How it works
@@ -36,22 +36,22 @@ Requirements: Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync
 uv run pytest
-uv run peritus list
-uv run peritus run financial-calculator --input examples/compound-interest.json --no-llm
+uv run heipy list
+uv run heipy run financial-calculator --input examples/compound-interest.json --no-llm
 ```
 
 Playground and API (no account, no build step), then open `http://127.0.0.1:8000/`:
 
 ```bash
 uv sync --extra api --extra documents
-uv run uvicorn peritus.api:app --no-access-log
+uv run uvicorn heipy.api:app --no-access-log
 ```
 
 With a model: copy [.env.example](.env.example) to `.env` and set `MODEL_PROVIDER` and its key,
 then ask in plain language (French, German, Italian or English):
 
 ```bash
-uv run peritus ask "Combien coûte un employé à 6'500 francs par mois en 2027 ?"
+uv run heipy ask "Combien coûte un employé à 6'500 francs par mois en 2027 ?"
 ```
 
 Swiss data skills need `uv sync --extra swissdata` for live calls; tests replay real recorded
@@ -61,9 +61,9 @@ From Python:
 
 ```python
 import asyncio
-from peritus import Runtime
+from heipy import Runtime
 
-runtime = Runtime.from_env()          # reads PERITUS_SKILLS_DIR, MODEL_PROVIDER, ...
+runtime = Runtime.from_env()          # reads HEIPY_SKILLS_DIR, MODEL_PROVIDER, ...
 result = asyncio.run(runtime.run_skill(
     "financial-calculator",
     inputs={"operation": "compound_interest", "principal": 10000, "annual_rate": 0.05, "years": 20},
@@ -73,14 +73,14 @@ print(result.answer)                   # model explanation (None without a model
 print(result.trace.steps)              # every step, duration, tokens, errors
 ```
 
-CLI: `peritus list`, `peritus inspect <skill>`, `peritus validate <skill|path>`,
-`peritus run <skill> --input inputs.json [--no-llm] [--trace trace.json]`, `peritus ask "..."`
-(automatic routing), `peritus form <skill>`, `peritus letter`, `peritus probe` (measure the configured model),
-`peritus bench run` (benchmarks).
+CLI: `heipy list`, `heipy inspect <skill>`, `heipy validate <skill|path>`,
+`heipy run <skill> --input inputs.json [--no-llm] [--trace trace.json]`, `heipy ask "..."`
+(automatic routing), `heipy form <skill>`, `heipy letter`, `heipy probe` (measure the configured model),
+`heipy bench run` (benchmarks).
 
 ## Skill catalogue
 
-41 skills, each with tests, end-to-end cases in every language it declares, and its sources.
+64 skills, each with tests, end-to-end cases in every language it declares, and its sources.
 Display text is translated into French, German and Italian.
 
 **Work and payroll**
@@ -118,18 +118,26 @@ Display text is translated into French, German and Italian.
 | Skill | What it does | Source |
 |---|---|---|
 | `swiss-vat` | VAT by date, effective and net tax rate methods, registration threshold | LTVA and ESTV ordinance |
-| `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references | Swiss Payment Standards |
+| `swiss-qr-bill` | Check QR-bill data, build its payload, create QR / RF references; payment part as a PDF (`POST /qr-bill/pdf`) | Swiss Payment Standards |
+| `iban-check` | Check an IBAN, a BIC or a Swiss clearing number (IID): check digits, country format, bank from the SIX bank master | ISO 13616, SIX bank master |
 | `swiss-payment-order` | pain.001 file to pay several invoices from the e-banking | Swiss Payment Standards, ISO 20022 |
 | `qr-payment-reconciliation` | Which QR-bill invoices a camt.053 statement shows as paid | Swiss Payment Standards |
 | `accounting-export-summary` | Inflows, outflows and net per month and category of a CSV or Excel export, or the tables of a PDF statement | Computed |
-| `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN | LTVA art. 25 and 26 |
+| `invoice-check` | Check an invoice PDF: VAT rates in force, VAT amounts, totals, UID and IBAN; reads its Swiss QR Code and compares it with the invoice | LTVA art. 25 and 26, Swiss Payment Standards |
 | `swiss-annual-accounts` | Balance sheet and income statement (CO 959a, 959b) from a trial balance export | CO, SME chart structure |
 | `swiss-closing-review` | Closing checks of a trial balance: balance, unusual balances, prior year, camt.053 bank balance, CO 725a and 725b | CO |
+| `swiss-capital-loss` | Capital loss (CO 725a) and over-indebtedness (CO 725b) from capital, statutory reserves, assets and debts in a sentence | CO |
 | `swiss-closing-entries` | Closing entries: accruals and deferrals (30/360), delcredere at given rates, tax provision | CO |
 | `swiss-profit-allocation` | Legal reserve (CO 672), distributable profit, 35 % withholding tax on dividends | CO, LIA |
 | `swiss-depreciation` | Depreciation schedule with the ESTV normal rates or a useful life, first year pro rata | ESTV notice A 1995 |
 | `swiss-vat-return` | VAT return with the effective method by the ESTV figures, 200 to 510 | ESTV form 0535, LTVA |
 | `swiss-vat-reconciliation` | Turnover, output and input tax in the books against the year's VAT returns | LTVA art. 72 |
+| `swiss-shareholder-loan-interest` | Minimum or maximum interest on shareholder loans, hidden distribution and withholding tax | ESTV circular 2-218-DV-2026 |
+| `swiss-gaap-fer-size` | Core FER or the other FER standards too, by the size criteria | Swiss GAAP FER foundation |
+| `swiss-payroll-reconciliation` | Booked wages and contributions against the AHV wage declaration | AHVG, payroll rates |
+| `audit-analytical-review` | Ratios of two years and the accounts whose change reaches the auditor's threshold | Computed |
+| `audit-journal-tests` | Journal export: duplicates, round amounts, weekends, after year end, voucher gaps, Benford | Nigrini (2012) |
+| `audit-sample` | Monetary unit sample with a repeatable seeded selection | Computed |
 | `swiss-late-interest` | Late interest on an unpaid amount | CO 104 |
 | `swiss-audit-requirement` | Ordinary or limited audit, opting out | CO 727, 727a |
 | `swiss-legal-forms` | Facts of sole proprietorship, partnership, GmbH and AG (no recommendation) | CO |
@@ -150,6 +158,7 @@ Display text is translated into French, German and Italian.
 | `swiss-demographics` | Population of Switzerland or a canton by year, change and CAGR | BFS via `swiss-statistics-mcp` |
 | `swiss-economic-indicators` | Inflation, unemployment, real GDP growth, nominal GDP | BFS and SECO via the SNB data portal |
 | `chf-exchange-rates` | Annual average CHF exchange rates and their change | SNB via `swiss-snb-mcp` |
+| `chf-daily-rate` | CHF rate of a currency on a given day, and an amount converted | ECB euro reference rates (cross rate by Python) |
 | `swiss-purchasing-power` | What an amount from a past year is worth today | BFS CPI |
 | `swiss-commune-lookup` | Canton, commune, BFS number and postal codes of a place, today's commune of a former one | BFS commune register, swisstopo (local copy) |
 
@@ -158,26 +167,34 @@ Display text is translated into French, German and Italian.
 | Skill | What it does | Source |
 |---|---|---|
 | `exact-calculator` | Arithmetic with exact fractions, so the model never computes in its head | Computed |
+| `unit-converter` | Unit conversion from a fixed catalogue (length, area, volume, mass, energy, fuel consumption, recipes), exact factors with Pint | SI, NIST definitions |
 | `equation-solver` | Equations and systems solved exactly (SymPy), with steps and every solution substituted back | Computed |
 | `calculus` | Derivatives, integrals and limits (SymPy), checked numerically | Computed |
-| `physics-formulas` | 15 school physics formulas solved for any unknown, with unit conversion | Computed |
+| `physics-formulas` | 26 school physics formulas (mechanics, electricity, ideal gas, waves, photons, gravitation, Coulomb) solved for any unknown, with unit conversion | Computed |
+| `linear-algebra` | Determinant, inverse, rank, row echelon form, A x = b, product and eigenvalues with exact fractions | Computed |
+| `measurement-uncertainty` | Significant figures, mean ± standard error and t interval, propagation of uncertainty through a formula | Computed |
+| `lab-solutions` | Molar mass, molarity, dilutions, buffers (Henderson-Hasselbalch), PCR master mix, DNA/RNA from A260 | IUPAC atomic weights |
+| `probability` | Binomial, Poisson, normal, Student t and chi-square probabilities and quantiles, factorials, combinations and permutations | Computed |
+| `differential-equations` | Ordinary differential equations of order 1 to 3 with initial conditions (SymPy `dsolve`), characteristic equation, value at a point, checked numerically | Computed |
+| `enzyme-kinetics` | Michaelis-Menten Km and Vmax (non-linear fit, Lineweaver-Burk shown), growth rate and doubling time | Computed |
+| `dna-sequence` | GC content, reverse complement, transcription, translation, ORFs, molecular weight, primer Tm (SantaLucia 1998) | NCBI genetic code, published parameters |
 | `financial-calculator` | Compound interest, future/present value, payments, inflation, CAGR | Computed |
 | `statistical-analysis` | Descriptive statistics, correlation, regression, Welch t-test | Numbers in the request |
 | `csv-data-analyzer` | Questions about a CSV or Excel table: profile, totals per group and month, duplicates, comparison of two files (DuckDB) | Your file |
 
 Results can also become documents: letters as PDF (payment reminders, lease termination, rent
-reduction), deadlines as `.ics`, and share links that recompute the result
+reduction, balance confirmations, limited audit report drafts), deadlines as `.ics`, and share links that recompute the result
 ([docs/outputs.md](docs/outputs.md)). To add a skill, see
 [docs/writing-a-skill.md](docs/writing-a-skill.md).
 
 ## Benchmarks
 
-Each task is answered by the model alone (`bare`) and with Peritus, graded deterministically
-against values derived independently of the Peritus tools. A task is correct with Peritus only
+Each task is answered by the model alone (`bare`) and with Heipy, graded deterministically
+against values derived independently of the Heipy tools. A task is correct with Heipy only
 if the right skill gave the right value; declining a question that cannot be answered counts as
 correct. Full results, misses and costs: [docs/benchmarks.md](docs/benchmarks.md).
 
-| Task set | Apertus v1.5 70B alone | Apertus + Peritus | Claude Opus 5.5 alone | Claude + Peritus |
+| Task set | Apertus v1.5 70B alone | Apertus + Heipy | Claude Opus 5.5 alone | Claude + Heipy |
 |---|---|---|---|---|
 | Main set, 36 tasks (run 2) | 6/36 | 33/36 | 32/36 | 36/36 |
 | German and Italian, 24 tasks (run L) | 7/24 | 23/24 | 19/24 | 24/24 |
@@ -191,17 +208,17 @@ Read these with care:
   the skills. The main and language sets were run after fixes drawn from earlier runs on the
   same tasks. The held-out and third sets were frozen before the fixes they measured, which
   makes them the fairest figures here.
-- **Peritus can lose.** On the accounting set Claude did better alone (19/19) than with Peritus
+- **Heipy can lose.** On the accounting set Claude did better alone (19/19) than with Heipy
   (16/19): the routing checks sent three QR-reference questions back for clarification. Fixed
   since, not re-run.
-- **Narrow scope.** Peritus only answers what its skills cover; the gain on open questions
+- **Narrow scope.** Heipy only answers what its skills cover; the gain on open questions
   outside the catalogue is not measured.
 - **In progress:** a larger set of tasks that no one working on the code has seen, to check
   whether the gains generalise.
 
 ## Documentation
 
-- Using Peritus: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
+- Using Heipy: [Playground](docs/playground.md), [skill pages, journeys and widget](docs/web-pages.md), [skill library API](docs/library.md),
   [outputs: letters, calendar, share links](docs/outputs.md), [model providers](docs/models.md)
 - Building skills: [architecture](docs/architecture.md), [writing a skill](docs/writing-a-skill.md),
   [skill format](docs/skill-format.md), [skill categories](docs/skill-categories.md),
@@ -225,8 +242,8 @@ uv run ruff check src tests && uv run ruff format src tests
 uv run mypy
 ```
 
-Settings live in `.env` (template: [.env.example](.env.example)). `PERITUS_LOG_LEVEL=INFO`
-prints one JSON line per run on stderr, without the content of requests; `PERITUS_CACHE_TTL_S`
+Settings live in `.env` (template: [.env.example](.env.example)). `HEIPY_LOG_LEVEL=INFO`
+prints one JSON line per run on stderr, without the content of requests; `HEIPY_CACHE_TTL_S`
 sets how long live Swiss data answers are reused (default one hour). Working principles for
 contributors are in [CLAUDE.md](CLAUDE.md).
 

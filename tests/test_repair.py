@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import SkillError
-from peritus.models import MockAdapter
-from peritus.repair import (
+from heipy import Runtime, SkillRegistry
+from heipy.errors import SkillError
+from heipy.models import MockAdapter
+from heipy.repair import (
     LexiconEntry,
     accepts,
     apply_lexicon,
@@ -20,9 +20,9 @@ from peritus.repair import (
     operations_listing,
     restore_identifiers,
 )
-from peritus.routing import format_spans, unused_numbers
-from peritus.skills import load_skill
-from peritus.tools import default_registry
+from heipy.routing import format_spans, unused_numbers
+from heipy.skills import load_skill
+from heipy.tools import default_registry
 
 from .conftest import write_skill
 
@@ -217,7 +217,7 @@ HOLDOUT = {
 
 
 def test_request_dates_and_fill() -> None:
-    from peritus.repair import fill_date, request_dates, without_operation
+    from heipy.repair import fill_date, request_dates, without_operation
 
     assert request_dates("Rechnung vom Februar 2026") == [dt.date(2026, 2, 28)]
     assert request_dates("In 2022 a hotel invoice") == [dt.date(2022, 12, 31)]
@@ -325,7 +325,7 @@ async def test_run_g_expressions_now_evaluate(task_id: str, expression: str) -> 
 
 
 def test_calculator_notation_keeps_argument_commas() -> None:
-    from peritus.tools.calc import CalcInput, evaluate
+    from heipy.tools.calc import CalcInput, evaluate
 
     def value(e: str) -> float:
         return evaluate(CalcInput(expression=e)).result

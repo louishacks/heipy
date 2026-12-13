@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, documents
-from peritus.errors import ToolError
-from peritus.tools import bank, default_registry
+from heipy import Runtime, SkillRegistry, documents
+from heipy.errors import ToolError
+from heipy.tools import bank, default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 XML = (ROOT / "tests" / "data" / "camt053-sample.xml").read_text()

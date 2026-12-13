@@ -1,4 +1,4 @@
-# Peritus runtime extension (ignored by other Agent Skills clients).
+# Heipy runtime extension (ignored by other Agent Skills clients).
 inputs: schemas/input.json
 outputs: schemas/output.json
 languages: [en, fr, de, it]
@@ -51,7 +51,7 @@ workflow:
     retries: 1
     optional: true
 
-# Terms that fix an input when the request contains them (peritus.repair). Terms for both
+# Terms that fix an input when the request contains them (heipy.repair). Terms for both
 # values ("CHF 7'000 par mois ... salaire net annuel") leave the field to the model.
 lexicon:
   - field: period
@@ -68,7 +68,7 @@ lexicon:
             Monatslohn, Monatsgehalt, Bruttomonatslohn, Monatsbruttolohn, pro Monat, monatlich,
             monthly, per month, a month, salario mensile, stipendio mensile, al mese]
 
-# Routing (peritus.routing): withholding and income tax are not payroll deductions this
+# Routing (heipy.routing): withholding and income tax are not payroll deductions this
 # skill computes.
 routing:
   exclude: [impôt à la source, impôts à la source, Quellensteuer*, imposta alla fonte,

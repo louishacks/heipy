@@ -1,0 +1,626 @@
+{
+  "$defs": {
+    "BufferInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "buffer",
+          "title": "Operation",
+          "type": "string"
+        },
+        "pka": {
+          "description": "pKa of the weak acid, as given.",
+          "maximum": 16,
+          "minimum": -2,
+          "title": "Pka",
+          "type": "number"
+        },
+        "ph": {
+          "anyOf": [
+            {
+              "maximum": 16,
+              "minimum": -2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target pH.",
+          "title": "Ph"
+        },
+        "ratio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[A-]/[HA], base over acid.",
+          "title": "Ratio"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Concentration or amount of A-."
+        },
+        "acid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Concentration or amount of HA."
+        },
+        "total": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Total buffer concentration [HA] + [A-], e.g. 100 mM."
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Buffer volume, for amounts."
+        }
+      },
+      "required": [
+        "operation",
+        "pka"
+      ],
+      "title": "BufferInput",
+      "type": "object"
+    },
+    "Component": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "e.g. buffer, dNTP, primer F, polymerase.",
+          "maxLength": 40,
+          "title": "Name",
+          "type": "string"
+        },
+        "stock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stock concentration, e.g. 10 x."
+        },
+        "final": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final concentration in the reaction."
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fixed volume per reaction, instead of stock and final."
+        },
+        "separate": {
+          "default": false,
+          "description": "Added to each tube, not to the mix (e.g. template DNA).",
+          "title": "Separate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Component",
+      "type": "object"
+    },
+    "DilutionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "dilution",
+          "title": "Operation",
+          "type": "string"
+        },
+        "c1": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stock concentration."
+        },
+        "v1": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Volume of stock to take."
+        },
+        "c2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final concentration."
+        },
+        "v2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final volume."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit of the answer.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "DilutionInput",
+      "type": "object"
+    },
+    "MasterMixInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "master_mix",
+          "title": "Operation",
+          "type": "string"
+        },
+        "reactions": {
+          "description": "Number of reactions.",
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Reactions",
+          "type": "integer"
+        },
+        "reaction_volume": {
+          "$ref": "#/$defs/Quantity",
+          "description": "Volume of one reaction, e.g. 25 µL."
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/Component"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "excess_percent": {
+          "default": 0,
+          "description": "Extra mix in %, e.g. 10.",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Excess Percent",
+          "type": "number"
+        },
+        "extra_reactions": {
+          "default": 0,
+          "description": "Extra reactions, e.g. 1.",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Extra Reactions",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "operation",
+        "reactions",
+        "reaction_volume",
+        "components"
+      ],
+      "title": "MasterMixInput",
+      "type": "object"
+    },
+    "MolarMassOp": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "molar_mass",
+          "title": "Operation",
+          "type": "string"
+        },
+        "formula": {
+          "description": "Chemical formula, e.g. NaCl, Ca(OH)2, CuSO4·5H2O.",
+          "maxLength": 100,
+          "title": "Formula",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "formula"
+      ],
+      "title": "MolarMassOp",
+      "type": "object"
+    },
+    "MolarityInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "molarity",
+          "title": "Operation",
+          "type": "string"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chemical formula, e.g. NaCl (gives the molar mass).",
+          "title": "Formula"
+        },
+        "molar_mass": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Molar mass in g/mol, when no formula is given.",
+          "title": "Molar Mass"
+        },
+        "mass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mass, e.g. 2.5 g."
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Amount of substance, e.g. 5 mmol."
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Volume of solution, e.g. 500 mL."
+        },
+        "concentration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Concentration, e.g. 0.15 M, 20 mM or 5 mg/mL."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit of the answer.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "MolarityInput",
+      "type": "object"
+    },
+    "NucleicAcidInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "nucleic_acid",
+          "title": "Operation",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Type of nucleic acid.",
+          "enum": [
+            "dsDNA",
+            "ssDNA",
+            "RNA"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "a260": {
+          "description": "Absorbance at 260 nm.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "A260",
+          "type": "number"
+        },
+        "a280": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absorbance at 280 nm.",
+          "title": "A280"
+        },
+        "a230": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absorbance at 230 nm.",
+          "title": "A230"
+        },
+        "dilution_factor": {
+          "default": 1,
+          "description": "e.g. 50 for 1:50.",
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Dilution Factor",
+          "type": "number"
+        },
+        "path_cm": {
+          "default": 1,
+          "description": "Path length in cm.",
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Path Cm",
+          "type": "number"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sample volume, for the yield."
+        }
+      },
+      "required": [
+        "operation",
+        "kind",
+        "a260"
+      ],
+      "title": "NucleicAcidInput",
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The number as stated.",
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit as stated, e.g. km/h.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    },
+    "SerialDilutionInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "serial_dilution",
+          "title": "Operation",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Quantity",
+          "description": "Concentration of the first solution (tube 0)."
+        },
+        "factor": {
+          "description": "Dilution factor per step: 10 for 1:10.",
+          "exclusiveMinimum": 1,
+          "maximum": 1000000,
+          "title": "Factor",
+          "type": "number"
+        },
+        "steps": {
+          "description": "Number of dilutions.",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "tube_volume": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final volume in each tube, to get transfer volumes."
+        }
+      },
+      "required": [
+        "operation",
+        "start",
+        "factor",
+        "steps"
+      ],
+      "title": "SerialDilutionInput",
+      "type": "object"
+    }
+  },
+  "description": "One laboratory calculation, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "buffer": "#/$defs/BufferInput",
+      "dilution": "#/$defs/DilutionInput",
+      "master_mix": "#/$defs/MasterMixInput",
+      "molar_mass": "#/$defs/MolarMassOp",
+      "molarity": "#/$defs/MolarityInput",
+      "nucleic_acid": "#/$defs/NucleicAcidInput",
+      "serial_dilution": "#/$defs/SerialDilutionInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/MolarMassOp"
+    },
+    {
+      "$ref": "#/$defs/MolarityInput"
+    },
+    {
+      "$ref": "#/$defs/DilutionInput"
+    },
+    {
+      "$ref": "#/$defs/SerialDilutionInput"
+    },
+    {
+      "$ref": "#/$defs/BufferInput"
+    },
+    {
+      "$ref": "#/$defs/MasterMixInput"
+    },
+    {
+      "$ref": "#/$defs/NucleicAcidInput"
+    }
+  ],
+  "title": "LabInput"
+}

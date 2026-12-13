@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from peritus import Runtime, SkillRegistry
-from peritus.errors import ToolError
-from peritus.tools import default_registry
-from peritus.tools.stats import (
+from heipy import Runtime, SkillRegistry
+from heipy.errors import ToolError
+from heipy.tools import default_registry
+from heipy.tools.stats import (
     CORRELATION_NOT_CAUSATION,
     AnalyzeInput,
     StatsResult,

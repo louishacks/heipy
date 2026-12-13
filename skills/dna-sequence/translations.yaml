@@ -1,0 +1,72 @@
+fr:
+  title: Séquences d'ADN et de protéines
+  description: Teneur en GC, complément inverse, transcription, traduction dans les six cadres, ORF, masse moléculaire et Tm d'amorce (SantaLucia).
+  fields:
+    operation: Calcul
+    sequence: {label: Séquence, description: "ADN, ARN ou protéine ; l'en-tête FASTA, les espaces et les numéros sont ignorés."}
+    kind: Type de séquence
+    frame: {label: Cadre de lecture, description: "1 à 3, ou -1 à -3 sur le brin complémentaire."}
+    to_stop: Traduire jusqu'au premier stop
+    double_stranded: Double brin
+    min_protein_length: Longueur minimale de l'ORF (acides aminés)
+    sodium_mm: Na+ (mM)
+    oligo_nm: Concentration de l'amorce (nM)
+  choices:
+    gc_content: Teneur en GC
+    reverse_complement: Complément inverse
+    transcribe: Transcription en ARNm
+    translate: Traduction en protéine
+    orfs: Cadres ouverts de lecture (ORF)
+    molecular_weight: Masse moléculaire
+    tm: Température de fusion (Tm)
+    dna: ADN
+    rna: ARN
+    protein: Protéine
+de:
+  title: DNA- und Proteinsequenzen
+  description: GC-Gehalt, revers komplementärer Strang, Transkription, Translation in allen sechs Leserastern, ORFs, Molekulargewicht und Primer-Tm (SantaLucia).
+  fields:
+    operation: Berechnung
+    sequence: {label: Sequenz, description: "DNA, RNA oder Protein; FASTA-Kopfzeile, Leerzeichen und Nummern werden ignoriert."}
+    kind: Art der Sequenz
+    frame: {label: Leseraster, description: "1 bis 3, oder -1 bis -3 auf dem Gegenstrang."}
+    to_stop: Nur bis zum ersten Stoppcodon
+    double_stranded: Doppelsträngig
+    min_protein_length: Minimale ORF-Länge (Aminosäuren)
+    sodium_mm: Na+ (mM)
+    oligo_nm: Primerkonzentration (nM)
+  choices:
+    gc_content: GC-Gehalt
+    reverse_complement: Revers komplementär
+    transcribe: Transkription in mRNA
+    translate: Translation in Protein
+    orfs: Offene Leseraster (ORF)
+    molecular_weight: Molekulargewicht
+    tm: Schmelztemperatur (Tm)
+    dna: DNA
+    rna: RNA
+    protein: Protein
+it:
+  title: Sequenze di DNA e proteine
+  description: Tenore in GC, complementare inverso, trascrizione, traduzione nelle sei cornici, ORF, peso molecolare e Tm dei primer (SantaLucia).
+  fields:
+    operation: Calcolo
+    sequence: {label: Sequenza, description: "DNA, RNA o proteina; intestazione FASTA, spazi e numeri sono ignorati."}
+    kind: Tipo di sequenza
+    frame: {label: Cornice di lettura, description: "Da 1 a 3, o da -1 a -3 sul filamento complementare."}
+    to_stop: Tradurre fino al primo stop
+    double_stranded: A doppio filamento
+    min_protein_length: Lunghezza minima dell'ORF (amminoacidi)
+    sodium_mm: Na+ (mM)
+    oligo_nm: Concentrazione del primer (nM)
+  choices:
+    gc_content: Tenore in GC
+    reverse_complement: Complementare inverso
+    transcribe: Trascrizione in mRNA
+    translate: Traduzione in proteina
+    orfs: Cornici di lettura aperte (ORF)
+    molecular_weight: Peso molecolare
+    tm: Temperatura di fusione (Tm)
+    dna: DNA
+    rna: RNA
+    protein: Proteina

@@ -1,11 +1,24 @@
 # Roadmap
 
-Peritus is a free, open-source toolkit: the model understands, deterministic and sourced Python
+Heipy is a free, open-source toolkit: the model understands, deterministic and sourced Python
 skills compute. It grows by adding skills and the shared primitives they need. Detailed history
 of each phase is in the git log and in the linked docs.
 
 ## Next
 
+- **Heipy for fiduciaries.** Move from single calculators to whole client files: the model
+  links computed findings, explains them and words what goes to the client. First journey done
+  as a prototype: `swiss-closing-prereview` and the page `/{lang}/prereview` (every closing
+  check of a client at once, journal lines with the same amount as each difference, questions
+  for the client, review note; fictitious demo file), with the bank reconciliation camt.053 ↔
+  ledger and an export as a PDF note to sign and an Excel workbook (computed again, nothing
+  kept); findings ticked and commented by the reviewer go into both files, and a
+  reminder email to the client lists the missing documents and the open questions. A dropped
+  ZIP or folder is sorted by client and year; findings show at once (the note follows), open
+  the document lines they come from, and can be explained in one click (recomputed, kept in a
+  client file on the reviewer's side). Next: test on real anonymised Bexio and
+  Abacus exports, one live run with Apertus, then answering a client's question end to end and
+  the annual client meeting brief.
 - **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,
   closing checks and entries, profit allocation, VAT and payroll reconciliation, in four lots;
   [docs/accounting-plan.md](docs/accounting-plan.md). Lot 0 done: uncovered bookkeeping
@@ -15,8 +28,13 @@ of each phase is in the git log and in the linked docs.
   `swiss-closing-entries` (accruals, delcredere, tax provision), `swiss-profit-allocation`
   (CO 672, withholding tax) and depreciation pro rata. Lot 3 done: `swiss-vat-return` (ESTV
   figures 200 to 510) and `swiss-vat-reconciliation` (books against returns, LTVA art. 72).
+  Lot 4: `swiss-shareholder-loan-interest` (ESTV safe harbour 2026), `swiss-gaap-fer-size`
+  and `swiss-payroll-reconciliation`; bookings from camt still to do. Audit procedures:
+  `audit-analytical-review`, `audit-journal-tests` (Benford), `audit-sample` (MUS), and
+  letters `balance-confirmation` (reply goes to the auditor) and `limited-audit-report`
+  (draft, CO 729b).
 - **Benchmark v2 follow-up.** First run done 2026-12-08 on 293 unseen tasks: Apertus 17 % to 78 %
-  correct with Peritus (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
+  correct with Heipy (silent errors 62.5 % to 8.9 %), Claude 80 % to 87 % (15.4 % to 3.8 %);
   [docs/benchmark-v2.md](docs/benchmark-v2.md). Fixes since (missing dates and cantons asked
   for, number check, finance routing; [docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md))
   were measured offline only. Next: a new held-out set written before any result; the goal is a
@@ -35,9 +53,10 @@ of each phase is in the git log and in the linked docs.
 
 - Skills: remaining candidates in [docs/showcase-skills.md](docs/showcase-skills.md),
   [docs/skill-categories.md](docs/skill-categories.md) and [docs/use-cases.md](docs/use-cases.md)
-  (IBAN and bank lookup, calendar deadlines, commune in figures).
+  (calendar deadlines, commune in figures). Done 2026-12-08: `unit-converter` (Pint) and
+  `iban-check` (schwifty, SIX bank master).
 - Primitives: number types and named roundings (centime, 5 centimes), dates and periods
-  (pro rata, day counts), `peritus new` and `peritus test` for skill authors; move finance,
+  (pro rata, day counts), `heipy new` and `heipy test` for skill authors; move finance,
   statistics and payments onto the verification kit.
 - Playground: CSV column mapping by the person, browser tests in CI, a second upload for the
   file comparison.
@@ -49,8 +68,19 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Runtime hardening** ([docs/models.md](docs/models.md)): JSON replies with small syntax
+  slips are repaired locally (`json-repair`, only for complete replies and only if no number
+  changes) instead of a paid correction round; daily spending cap `MODEL_BUDGET_DAILY` next to
+  `MODEL_BUDGET`, with a ledger read incrementally and shared by the API workers; ruff's
+  security (`S`) and async (`ASYNC`) rules in CI.
+- **Home page and pages about the project** (`landing.py`, `contact.py`): the home page in eight
+  sections around "The 200% Swiss AI" (examples, how it works with the benchmark headline read
+  from committed results, skill families, mission and vision, six "by Design" commitments,
+  audiences, how to join, independence note); the full catalogue moves to `/{lang}/skills/`;
+  manifesto, business (free and Business plans), research and education, developers, support,
+  roadmap and FAQ pages in four languages; a contact form forwarded by SMTP, nothing stored.
 - **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
-  Docker image, Compose stack (Caddy TLS, Peritus, Redis on a unix socket, no ports but 80/443,
+  Docker image, Compose stack (Caddy TLS, Heipy, Redis on a unix socket, no ports but 80/443,
   read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script
   (automatic security updates, SSH by key, fail2ban, restic backups encrypted before upload),
   and a GitHub Actions release to staging then production with approval. Infrastructure not
@@ -64,10 +94,20 @@ of each phase is in the git log and in the linked docs.
   ALV, net); Excel and PDF parsed in a time- and memory-limited worker (openpyxl,
   pdfplumber), which also gives PDF parsing its CPU time limit.
 
+- **QR-bills and daily rates**: `invoice-check` 0.2 decodes the Swiss QR Code of an invoice
+  PDF and compares it with the invoice; `POST /qr-bill/pdf` and a Playground button produce
+  the QR-bill as an A4 PDF; `chf-daily-rate` gives the CHF rate of a day as a cross rate of
+  the ECB euro reference rates, recomputed in Decimal.
+
 - **Routing after benchmark v2, round 2** ([docs/benchmark-v2-fixes.md](docs/benchmark-v2-fixes.md#round-2-routing-scope-and-data-cache)):
   the model picks among 5 skills chosen by a weighted word shortlist (reference skill
   shortlisted for all 653 benchmark requests, 7 missed before with 12 candidates); subjects
-  no skill covers are declined before any model call; `PERITUS_MCP_MODE=cache` for data.
+  no skill covers are declined before any model call; `HEIPY_MCP_MODE=cache` for data.
+
+- **Benchmark of the new skills** ([docs/benchmark-newskills.md](docs/benchmark-newskills.md)):
+  114 tasks on 24 skills (6 with files) and the frozen accounting set; free offline checks
+  (expected values, shortlist, scripted routing); fixes after the first run, including
+  pasted tables filled by Python and the new skill `swiss-capital-loss`.
 
 - **Benchmark page** (`/{lang}/benchmarks`): results by task set, model and mode, with silent
   errors, intervals, cost, breakdowns and caveats, built from the committed run summaries
@@ -78,13 +118,35 @@ of each phase is in the git log and in the linked docs.
   never reads text), a time- and memory-limited worker process and numerical checks with
   mpmath. Next candidates: geometry, percentages and rule of three, inequalities.
 
+- **Sciences, lot 1** ([docs/sciences.md](docs/sciences.md)): primitives `chem.molar_mass`
+  (IUPAC atomic weights), `lab.compute`, `bio.sequence`, `linalg.compute`, `measure.compute`,
+  each with an independent check; skills `lab-solutions`, `dna-sequence`, `linear-algebra`
+  and `measurement-uncertainty`, offered only when the request names their subject
+  (`routing.require`).
+- **Sciences, lot 2**: primitives `prob.compute` (binomial, Poisson, normal, combinatorics;
+  checked with exact fractions and 40-digit mpmath) and `kinetics.compute` (Michaelis-Menten
+  fit, growth curves; checked by a refit from another start and a fraction regression);
+  skills `probability` and `enzyme-kinetics`; 11 more physics formulas with exact SI 2019
+  constants filled in and named.
+- **Sciences, lot 3**: Student t and chi-square in `prob.compute` (critical values, two-sided
+  p-values; checked with the incomplete beta and gamma functions in mpmath); primitive
+  `ode.solve` and skill `differential-equations` (SymPy `dsolve` behind the `symbolic`
+  parser, derivatives rewritten to reserved names first; each solution differentiated
+  numerically and put back into the equation and the initial conditions).
+
 - **Community skills and the Skill Creator** ([docs/community-skills.md](docs/community-skills.md)):
   a page in four languages that writes a skill as data (inputs, dated constants with official
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
   request; primitive `formula.evaluate`/`formula.verify`; CI without network for
   `skills/community/`; trust levels (community, verified, official) with badges, owner and
-  review date, automatic withdrawal of stale community skills. Next: Python in a WebAssembly
-  sandbox (V2), ratings and reports on the catalogue.
+  review date, automatic withdrawal of stale community skills.
+  Skill Creator 2: step kinds `condition` (if/then/otherwise), `brackets` (progressive or
+  step scales), `lookup` (value per option, canton or postcode), `date` (days, months,
+  years, working days, adding to a date), rounding to 5 centimes, conditional messages, a
+  result sentence and a chosen main result; one language is enough to propose (translations
+  at review); a guided no-code editor in eight steps with templates, a formula builder and a
+  live "Try it" panel (`POST /community/preview`); accessibility check of the whole flow in
+  CI. Next: Python in a WebAssembly sandbox (V2), ratings and reports on the catalogue.
 
 - **Phase 0, research and architecture**: [ecosystem review](docs/ecosystem-review.md),
   [proposal](docs/phase-0-proposal.md).
@@ -93,23 +155,23 @@ of each phase is in the git log and in the linked docs.
   computed and generated values with sources, redacted traces, model adapter, CLI, CI.
 - **Phase 2, first skill end to end**: `financial-calculator` with independent recomputation.
 - **Phase 3, models**: OpenAI-compatible adapter (Infomaniak preset for Apertus), Anthropic
-  adapter, budget ledger, `peritus probe`, automatic routing with grounding and clarification
+  adapter, budget ledger, `heipy probe`, automatic routing with grounding and clarification
   ([docs/models.md](docs/models.md)).
 - **Phase 4, Swiss data**: pinned `swiss-statistics-mcp` and `swiss-snb-mcp` with recorded replies,
   SNB data portal for GDP and unemployment ([docs/swiss-data.md](docs/swiss-data.md)).
-- **Phase 5, benchmark engine**: `peritus bench run`, eight task sets (main, accounting, held-out,
+- **Phase 5, benchmark engine**: `heipy bench run`, eight task sets (main, accounting, held-out,
   third, three showcase waves, German and Italian), runs with Apertus and Claude, misses and costs published
   ([docs/benchmarks.md](docs/benchmarks.md)).
 - **Skills**: 41 skills for work and payroll, family and pensions, housing, small companies and
   accounting, law, Swiss data and calculation (catalogue in the [README](README.md#skill-catalogue)).
-- **Swiss territory reference** (`peritus.territory`): 26 cantons, 2,110 communes with BFS
+- **Swiss territory reference** (`heipy.territory`): 26 cantons, 2,110 communes with BFS
   numbers, 5,719 localities with postal codes and commune mutations since 1960, from the BFS
   commune register and swisstopo (2026-12-08); the `territory` key of `skill.yaml` fills canton
   inputs from names, towns and postal codes and translates canton choices; skill
   `swiss-commune-lookup` ([docs/territory.md](docs/territory.md)).
 - **Swiss law**: CC, CO and CP in French, German and Italian from a pinned Fedlex snapshot, with
   citations checked in generated text ([docs/swiss-law.md](docs/swiss-law.md)).
-- **Primitives**: dated rule tables (`peritus.rules`), verification kit (`peritus.verify`),
+- **Primitives**: dated rule tables (`heipy.rules`), verification kit (`heipy.verify`),
   normalisation of numbers, dates and periods in four languages, grounding of every figure in
   generated text, placeholder answers, units on tool outputs, routing repairs and lexicons.
 - **Phase 6, Playground and library API**: skill cards and forms generated from schemas, pre-fill
@@ -138,9 +200,15 @@ of each phase is in the git log and in the linked docs.
 - **Accessibility check in CI** (2026-12-08): axe-core in Chromium on every kind of page and the
   main flows, four languages, desktop and phone, against an offline server with a scripted model
   (`scripts/ui_server.py`, `tests/browser/`).
+- **CSV columns chosen by the person** (2026-12-08): when the headers of a CSV or Excel file do
+  not name the fields, the person picks the column of each value from a preview, then Python
+  reads the cells (`status: "columns"` drafts, `columns` on `/prefill/document`); no model.
+- **Small UX fixes** (2026-12-08): large amounts grouped in form inputs (25'000), operations in
+  two even columns on phones, full-width title and description in the Skill Creator, and the
+  categories physics, chemistry and biology for community skills.
 - **Tool sentences in fr/de/it** (2026-12-08): assumptions, result lines, table rows, check
   messages and sources written by Python shown in the reader's language from a catalogue of
-  templates (`peritus.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
+  templates (`heipy.phrases`, `data/phrases/phrases.yaml`, about 480 templates); results keep
   the English text.
 - **Quality**: strict mypy, end-to-end tests of every skill in each declared language, structured
   logs without request content, cache of live data ([docs/architecture.md](docs/architecture.md)).

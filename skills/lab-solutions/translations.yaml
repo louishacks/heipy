@@ -1,0 +1,159 @@
+fr:
+  title: Solutions de laboratoire
+  description: Masse molaire, molarité, dilutions (C1V1 = C2V2, en série), tampons (Henderson-Hasselbalch), mix PCR et concentration d'ADN ou d'ARN depuis l'A260, calculés en fractions exactes.
+  operations:
+    molar_mass: Masse molaire
+    molarity: Molarité (masse, volume, concentration)
+    dilution: Dilution C1V1 = C2V2
+    serial_dilution: Dilutions en série
+    buffer: Tampon (Henderson-Hasselbalch)
+    master_mix: Mix PCR
+    nucleic_acid: ADN ou ARN depuis l'A260
+  fields:
+    formula: {label: Formule chimique, description: "Par ex. NaCl, Ca(OH)2, CuSO4·5H2O (majuscules et minuscules comptent)."}
+    molar_mass: {label: Masse molaire (g/mol), description: "Si aucune formule n'est donnée."}
+    mass: Masse
+    amount: Quantité de matière
+    volume: Volume
+    concentration: Concentration
+    value: Valeur
+    unit: Unité
+    c1: Concentration de la solution mère (C1)
+    v1: Volume de solution mère (V1)
+    c2: Concentration finale (C2)
+    v2: Volume final (V2)
+    start: Concentration de départ
+    factor: {label: Facteur de dilution, description: "10 pour 1:10."}
+    steps: Nombre de dilutions
+    tube_volume: Volume final par tube
+    pka: pKa
+    ph: pH visé
+    ratio: "Rapport [A-]/[HA]"
+    base: "Forme basique [A-]"
+    acid: "Forme acide [HA]"
+    total: Concentration totale du tampon
+    reactions: Nombre de réactions
+    reaction_volume: Volume d'une réaction
+    components: Composants
+    name: Nom
+    stock: Concentration du stock
+    final: Concentration finale
+    separate: {label: Ajouté séparément, description: "Par ex. l'ADN matrice, ajouté dans chaque tube."}
+    excess_percent: Excès (%)
+    extra_reactions: Réactions supplémentaires
+    kind: Type d'acide nucléique
+    a260: A260
+    a280: A280
+    a230: A230
+    dilution_factor: Facteur de dilution
+    path_cm: Trajet optique (cm)
+  choices:
+    dsDNA: ADN double brin
+    ssDNA: ADN simple brin
+    RNA: ARN
+de:
+  title: Laborlösungen
+  description: Molmasse, Molarität, Verdünnungen (C1V1 = C2V2, Verdünnungsreihen), Puffer (Henderson-Hasselbalch), PCR-Mastermix und DNA- oder RNA-Konzentration aus A260, mit exakten Brüchen berechnet.
+  operations:
+    molar_mass: Molmasse
+    molarity: Molarität (Masse, Volumen, Konzentration)
+    dilution: Verdünnung C1V1 = C2V2
+    serial_dilution: Verdünnungsreihe
+    buffer: Puffer (Henderson-Hasselbalch)
+    master_mix: PCR-Mastermix
+    nucleic_acid: DNA oder RNA aus A260
+  fields:
+    formula: {label: Summenformel, description: "Z. B. NaCl, Ca(OH)2, CuSO4·5H2O (Gross- und Kleinschreibung zählt)."}
+    molar_mass: {label: Molmasse (g/mol), description: "Wenn keine Formel angegeben ist."}
+    mass: Masse
+    amount: Stoffmenge
+    volume: Volumen
+    concentration: Konzentration
+    value: Wert
+    unit: Einheit
+    c1: Konzentration der Stammlösung (C1)
+    v1: Volumen der Stammlösung (V1)
+    c2: Endkonzentration (C2)
+    v2: Endvolumen (V2)
+    start: Anfangskonzentration
+    factor: {label: Verdünnungsfaktor, description: "10 für 1:10."}
+    steps: Anzahl Verdünnungen
+    tube_volume: Endvolumen pro Röhrchen
+    pka: pKa
+    ph: Ziel-pH
+    ratio: "Verhältnis [A-]/[HA]"
+    base: "Basische Form [A-]"
+    acid: "Saure Form [HA]"
+    total: Gesamtkonzentration des Puffers
+    reactions: Anzahl Reaktionen
+    reaction_volume: Volumen einer Reaktion
+    components: Komponenten
+    name: Name
+    stock: Stammkonzentration
+    final: Endkonzentration
+    separate: {label: Separat zugegeben, description: "Z. B. Template-DNA, in jedes Röhrchen."}
+    excess_percent: Überschuss (%)
+    extra_reactions: Zusätzliche Reaktionen
+    kind: Art der Nukleinsäure
+    a260: A260
+    a280: A280
+    a230: A230
+    dilution_factor: Verdünnungsfaktor
+    path_cm: Schichtdicke (cm)
+  choices:
+    dsDNA: Doppelsträngige DNA
+    ssDNA: Einzelsträngige DNA
+    RNA: RNA
+it:
+  title: Soluzioni di laboratorio
+  description: Massa molare, molarità, diluizioni (C1V1 = C2V2, seriali), tamponi (Henderson-Hasselbalch), master mix PCR e concentrazione di DNA o RNA dall'A260, calcolati con frazioni esatte.
+  operations:
+    molar_mass: Massa molare
+    molarity: Molarità (massa, volume, concentrazione)
+    dilution: Diluizione C1V1 = C2V2
+    serial_dilution: Diluizioni seriali
+    buffer: Tampone (Henderson-Hasselbalch)
+    master_mix: Master mix PCR
+    nucleic_acid: DNA o RNA dall'A260
+  fields:
+    formula: {label: Formula chimica, description: "Ad es. NaCl, Ca(OH)2, CuSO4·5H2O (maiuscole e minuscole contano)."}
+    molar_mass: {label: Massa molare (g/mol), description: "Se non è data una formula."}
+    mass: Massa
+    amount: Quantità di sostanza
+    volume: Volume
+    concentration: Concentrazione
+    value: Valore
+    unit: Unità
+    c1: Concentrazione della soluzione madre (C1)
+    v1: Volume di soluzione madre (V1)
+    c2: Concentrazione finale (C2)
+    v2: Volume finale (V2)
+    start: Concentrazione iniziale
+    factor: {label: Fattore di diluizione, description: "10 per 1:10."}
+    steps: Numero di diluizioni
+    tube_volume: Volume finale per provetta
+    pka: pKa
+    ph: pH desiderato
+    ratio: "Rapporto [A-]/[HA]"
+    base: "Forma basica [A-]"
+    acid: "Forma acida [HA]"
+    total: Concentrazione totale del tampone
+    reactions: Numero di reazioni
+    reaction_volume: Volume di una reazione
+    components: Componenti
+    name: Nome
+    stock: Concentrazione dello stock
+    final: Concentrazione finale
+    separate: {label: Aggiunto a parte, description: "Ad es. il DNA stampo, in ogni provetta."}
+    excess_percent: Eccesso (%)
+    extra_reactions: Reazioni supplementari
+    kind: Tipo di acido nucleico
+    a260: A260
+    a280: A280
+    a230: A230
+    dilution_factor: Fattore di diluizione
+    path_cm: Cammino ottico (cm)
+  choices:
+    dsDNA: DNA a doppio filamento
+    ssDNA: DNA a singolo filamento
+    RNA: RNA

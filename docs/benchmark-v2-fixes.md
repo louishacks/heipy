@@ -83,7 +83,7 @@ sets and of the end-to-end cases (`tests/test_shortlist.py`).
    wealth and property taxes (withholding tax included), customs, share prices, weather,
    unemployment benefits, minimum wages (`routing.OUT_OF_SCOPE`). A model offered the
    closest skill tends to answer with it (v2-abs-11, a silent error).
-3. **`PERITUS_MCP_MODE=cache`** answers from a recording when there is one and records
+3. **`HEIPY_MCP_MODE=cache`** answers from a recording when there is one and records
    what is missing, so a rerun no longer waits on BFS STAT-TAB for data it already has
    (v2-data-19 failed on a 25 s timeout).
 

@@ -10,8 +10,9 @@ import { chromium } from "playwright";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const BASE = process.env.PERITUS_URL || "http://127.0.0.1:8765";
+const BASE = process.env.HEIPY_URL || "http://127.0.0.1:8765";
 const SALES = fileURLToPath(new URL("../data/sales.csv", import.meta.url));
+const TEAM = fileURLToPath(new URL("../data/team.csv", import.meta.url)); // headers name no field
 const LANGS = ["fr", "de", "it", "en"];
 const QUESTION = {
   fr: "Combien vaudront 25 000 francs placés à 1,5 % par an pendant 8 ans ?",
@@ -19,8 +20,10 @@ const QUESTION = {
   it: "Quanto varranno in potere d'acquisto 1'000 franchi tra 10 anni con un'inflazione del 2 % all'anno?",
   en: "Revenue grew from CHF 1.2 million to CHF 1.8 million in 5 years. What is the CAGR?",
 };
-const PAGES = (l) => [`/${l}/`, `/${l}/skills/swiss-payroll`, `/${l}/skills/csv-data-analyzer`,
-  `/${l}/journeys/new-child`, `/${l}/benchmarks`, `/${l}/create`, `/embed/swiss-vat?lang=${l}`];
+const INFO = ["manifesto", "business", "research", "developers", "support", "roadmap", "faq"];
+const PAGES = (l) => [`/${l}/`, `/${l}/skills/`, `/${l}/skills/swiss-payroll`,
+  `/${l}/skills/csv-data-analyzer`, `/${l}/journeys/new-child`, `/${l}/benchmarks`, `/${l}/create`,
+  `/embed/swiss-vat?lang=${l}`, ...INFO.map((s) => `/${l}/${s}`)];
 
 let failures = 0;
 const errors = [];
@@ -39,9 +42,12 @@ async function audit(page, name) {
 
 // CHROMIUM_PATH: a Chromium already on the machine, instead of the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-for (const [width, height] of [[1280, 860], [390, 844]]) {
+for (const [width, height, scheme] of [[1280, 860, "light"], [390, 844, "light"], [1280, 860, "dark"]]) {
   // The axe script is added by the test, so the page's strict CSP is bypassed for it only.
-  const context = await browser.newContext({ bypassCSP: true, viewport: { width, height } });
+  // Reduced motion: entrance animations are skipped, so axe checks the final colours.
+  const context = await browser.newContext({
+    bypassCSP: true, viewport: { width, height }, reducedMotion: "reduce", colorScheme: scheme,
+  });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`${page.url()}: ${m.text()}`));
@@ -49,8 +55,15 @@ for (const [width, height] of [[1280, 860], [390, 844]]) {
     for (const path of PAGES(lang)) {
       await page.goto(BASE + path);
       await page.waitForLoadState("networkidle");
-      await audit(page, `${width}px ${path}`);
+      await audit(page, `${width}px ${scheme} ${path}`);
     }
+    await page.goto(`${BASE}/${lang}/support`);
+    await page.fill("#c-name", "Test");
+    await page.fill("#c-email", "test@example.ch");
+    await page.fill("#c-message", "Accessibility check of the contact form.");
+    await page.click("form.contact button[type=submit]");
+    await page.waitForLoadState("networkidle");
+    await audit(page, `${width}px ${lang} contact sent`);
     await page.goto(`${BASE}/${lang}/`);
     await page.fill("#ask-input", QUESTION[lang]);
     await page.click("form.ask button[type=submit]");
@@ -68,6 +81,34 @@ for (const [width, height] of [[1280, 860], [390, 844]]) {
   await page.click("form.skill-form button.primary[type=submit]");
   await page.waitForSelector("#result-title");
   await audit(page, `${width}px csv result`);
+  await page.goto(`${BASE}/fr/skills/swiss-payroll-batch`);
+  await page.waitForSelector("#doc-file", { state: "attached" });
+  await page.setInputFiles("#doc-file", TEAM);
+  await page.waitForSelector("form.columns");
+  await audit(page, `${width}px columns`);
+  await page.click("form.columns button.primary");
+  await audit(page, `${width}px columns missing`);
+  const selects = page.locator("form.columns select");
+  await selects.nth(0).selectOption("Nom");
+  await selects.nth(1).selectOption("Salaire mensuel brut");
+  await page.click("form.columns button.primary");
+  await page.waitForSelector("form.columns", { state: "detached" });
+  await audit(page, `${width}px columns draft`);
+  await page.goto(`${BASE}/fr/prereview`);
+  await page.waitForLoadState("networkidle");
+  await audit(page, `${width}px prereview`);
+  await page.click("#pr-demo");
+  await page.waitForFunction(() => document.getElementById("pr-bank-loaded").textContent);
+  await page.click("#pr-run");
+  await page.waitForSelector(".pr-table");
+  await page.click(".pr-toggle");
+  await page.waitForLoadState("networkidle");
+  await audit(page, `${width}px prereview findings and sources`);
+  await page.click(".pr-detail:not([hidden]) .pr-fix button");
+  await page.waitForSelector(".pr-explained");
+  await page.click(".pr-reminder button");
+  await page.waitForSelector(".pr-mail:not([hidden])");
+  await audit(page, `${width}px prereview explained and reminder`);
   await context.close();
 }
 await browser.close();

@@ -1,8 +1,8 @@
 # Cantonal data sources: APIs, open data and MCP servers for the 26 cantons
 
 Research note, 2026-12-07. No code, no paid model runs. It answers the blocker raised in
-[skill-categories.md](https://github.com/louishacks/peritus/pull/11): taxes, family
-allowances, holidays and subsidies differ by canton. What can Peritus read for all 26
+[skill-categories.md](https://github.com/louishacks/heipy/pull/11): taxes, family
+allowances, holidays and subsidies differ by canton. What can Heipy read for all 26
 cantons, through which interface, under which licence, and where must it pin its own tables?
 
 How the facts were checked:
@@ -17,7 +17,7 @@ How the facts were checked:
   curated list [awesome-ogd-switzerland](https://github.com/rnckp/awesome-ogd-switzerland)
   (updated November 2026) was used to find the cantonal portals and geoportals.
 
-The Peritus cloud sandbox cannot reach `admin.ch`, `opendata.swiss` or most cantonal
+The Heipy cloud sandbox cannot reach `admin.ch`, `opendata.swiss` or most cantonal
 hosts, so recordings of these sources must be made from a machine that can reach them
 (as for the SNB recordings).
 
@@ -31,7 +31,7 @@ hosts, so recordings of these sources must be made from a machine that can reach
 2. **Cantonal open-data portals are very uneven.** On opendata.swiss, 6,903 datasets come
    from cantonal publishers. Five cantons (GE, BS, AG, ZH, ZG) account for more than half.
    AR, AI, NW, OW, NE and VD publish no cantonal dataset there. TI publishes 30. Most
-   cantonal datasets are geodata or statistics, not the rules Peritus computes with. Only
+   cantonal datasets are geodata or statistics, not the rules Heipy computes with. Only
    ZH, BL, TG, ZG and FR publish municipal tax multipliers as open data.
 3. **Seven cantonal portals share one API.** BS, BL, SG, GR, TG, SZ and FR run Opendatasoft
    (Huwise) portals with the same Explore v2.1 API. One generic tool reaches all seven.
@@ -53,7 +53,7 @@ hosts, so recordings of these sources must be made from a machine that can reach
 
 ## Intercantonal sources (all 26 cantons)
 
-| Source | Data | Interface | Auth | Licence / terms | Reliability | Peritus categories |
+| Source | Data | Interface | Auth | Licence / terms | Reliability | Heipy categories |
 |---|---|---|---|---|---|---|
 | [ESTV tax calculator](https://swisstaxcalculator.estv.admin.ch/) ✔ | Income and wealth tax, capital payments from pensions, inheritance and gift tax, profit and capital tax, for every municipality | Undocumented JSON over POST (`/delegate/ost-integration/v1/lg-proxy/operation/c3b67379_ESTV/API_*`); reports itself as `api 1.7.2 (22.09.2021)` | None | No published API terms. The calculator is an official public service | High uptime, but the interface can change without notice. Community wrappers say they have seen no rate limit | Tax, Pensions (lump sums), Housing (owner), Finance |
 | [ESTV basic data](https://swisstaxcalculator.estv.admin.ch/#/taxdata/tax-scales) ✔ | Tax multipliers, deductions, other deductions and tariffs (income, wealth, pension capital, inheritance, profit, capital), per canton and federal, 2010–2026 | Same SPA. Excel export per the [ESTV notes](https://www.estv.admin.ch/dam/de/sd-web/WYrUrWnQl92B/Erlaeuterungen-Grunddaten.pdf) | None | As above | Yearly, published by ESTV | Tax (source for pinned tariff tables) |
@@ -105,11 +105,11 @@ servers specific to that canton.
 | BL | ✔ [data.bl.ch](https://data.bl.ch/explore/) (188) | 134 | Statistisches Amt BL | [bl.clex.ch](https://bl.clex.ch) (LexWork) | [geoview.bl.ch](https://geoview.bl.ch/) | Amtsblattportal | none (the BS server works) |
 | BS | ✔ [data.bs.ch](https://data.bs.ch/explore/) (373) | 801 | Statistisches Amt BS (statistik.bs.ch) | [gesetzessammlung.bs.ch](https://www.gesetzessammlung.bs.ch) (LexWork); the collection is also an open dataset | [bs.ch geodaten](https://www.bs.ch/bvd/grundbuch-und-vermessungsamt/geo/geodaten) | Amtsblattportal | `DCC-BS/mcp-data-bs` (any Opendatasoft portal) and `DCC-BS/mcp-statistikportal`, by the canton's Data Competence Center; no licence file |
 | FR | ✔ [opendata.fr.ch](https://opendata.fr.ch/) (134) | 351 | SStat | [bdlf.fr.ch](https://bdlf.fr.ch) (LexWork) | [map.geo.fr.ch](https://map.geo.fr.ch/) | external | none |
-| GE | none of its own (publishes on opendata.swiss) | 1,086 (incl. SITG) | [OCSTAT](https://statistique.ge.ch/) | [silgeneve.ch](https://silgeneve.ch/legis/) (SIL) | [SITG](https://sitg.ge.ch/) | external | `cyrusgch/geneva-tax-mcp`, `nisheetpatel/taxpresso` (personal tax returns; not for Peritus) |
+| GE | none of its own (publishes on opendata.swiss) | 1,086 (incl. SITG) | [OCSTAT](https://statistique.ge.ch/) | [silgeneve.ch](https://silgeneve.ch/legis/) (SIL) | [SITG](https://sitg.ge.ch/) | external | `cyrusgch/geneva-tax-mcp`, `nisheetpatel/taxpresso` (personal tax returns; not for Heipy) |
 | GL | none | 130 | none found | [gesetze.gl.ch](https://gesetze.gl.ch) (LexWork) | [gl.ch geoportal](https://www.gl.ch/verwaltung/bau-und-umwelt/hochbau/raumentwicklung-und-geoinformation/geoportal-kanton-glarus.html/808) | external | none |
 | GR | ✔ [data.gr.ch](https://data.gr.ch/explore/) (58) | 255 | AWT Statistik | [gr-lex.gr.ch](https://www.gr-lex.gr.ch) (LexWork) | [geo.gr.ch](https://geo.gr.ch/) | external | none |
 | JU | none | 121 | [stat.jura.ch](https://stat.jura.ch/) | [rsju.jura.ch](https://rsju.jura.ch) (own; LexFind PDFs used by opencaselaw) | [jura.ch geoportail](https://www.jura.ch/fr/Autorites/Administration/DEC/SDT/GeoPortail/GeoPortail-du-Canton-du-Jura.html) | external | none |
-| LU | [opendata.lu.ch](https://opendata.lu.ch/) (entry page) | 289 | [LUSTAT](https://www.lustat.ch) | [srl.lu.ch](https://srl.lu.ch) (LexWork) | [geoportal.lu.ch](https://geoportal.lu.ch/karten) | external | `domwoe/luzern-etax-mcp` (fills eSteuern.LU returns with the user's credentials; not for Peritus) |
+| LU | [opendata.lu.ch](https://opendata.lu.ch/) (entry page) | 289 | [LUSTAT](https://www.lustat.ch) | [srl.lu.ch](https://srl.lu.ch) (LexWork) | [geoportal.lu.ch](https://geoportal.lu.ch/karten) | external | `domwoe/luzern-etax-mcp` (fills eSteuern.LU returns with the user's credentials; not for Heipy) |
 | NE | none | 0 | [STAT](https://www.ne.ch/autorites/DFS/STAT/Pages/accueil.aspx) | [rsn.ne.ch](https://rsn.ne.ch) (SIL) | [SITN](https://www.ne.ch/autorites/DDTE/SGRF/SITN/geoportail/Pages/accueil.aspx) | external | none |
 | NW | none | 0 | none found | [gesetze.nw.ch](https://gesetze.nw.ch) (LexWork) | [gis-daten.ch](https://www.gis-daten.ch/geodaten/geodatenkatalog/) (with OW) | Amtsblattportal | none |
 | OW | none | 0 | none found | [gdb.ow.ch](https://gdb.ow.ch) (LexWork) | [gis-daten.ch](https://www.gis-daten.ch/geodaten/geodatenkatalog/) (with NW) | Amtsblattportal | none |
@@ -150,7 +150,7 @@ Found by searching opendata.swiss (✔ 2026-12-07):
 
 ## Existing MCP servers
 
-Ranked by usefulness for Peritus. "Licence" is what the repository declares.
+Ranked by usefulness for Heipy. "Licence" is what the repository declares.
 
 | Server | Scope | Licence | Cantons | Assessment |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ Ranked by usefulness for Peritus. "Licence" is what the repository declares.
 | [`malkreide/swisstopo-mcp`](https://pypi.org/project/swisstopo-mcp/), `swiss-geodata-mcp` | geo.admin.ch, ÖREB | MIT | all | Housing |
 | [`treno-solutions/mutz-mcp`](https://github.com/treno-solutions/mutz-mcp) | Bern laws (local scrape) + SME chart of accounts | MIT | BE | Superseded by LexWork JSON / opencaselaw |
 | [`janmanuelwinkler/hf_lexfind_mcp`](https://github.com/janmanuelwinkler/hf_lexfind_mcp) | Offline FTS over a Hugging Face snapshot of LexFind | MIT | all 26 | Snapshot, not current law |
-| Aggregators: [`vikramgorla/mcp-swiss`](https://github.com/vikramgorla/mcp-swiss) (97 tools, MIT), `swissyphus`, `swiss-living-index`, `dantevier/swiss-ai-week-mcp` (no licence) | Many sources behind one server | varies | varies | Convenient, but add a layer between Peritus and the official source. Do not use as a source of record |
+| Aggregators: [`vikramgorla/mcp-swiss`](https://github.com/vikramgorla/mcp-swiss) (97 tools, MIT), `swissyphus`, `swiss-living-index`, `dantevier/swiss-ai-week-mcp` (no licence) | Many sources behind one server | varies | varies | Convenient, but add a layer between Heipy and the official source. Do not use as a source of record |
 | `luzern-etax-mcp`, `geneva-tax-mcp`, `taxpresso` | Fill or read a person's own tax return | MIT / AGPL | LU, GE | Out of scope (credentials, personal data) |
 
 Searches that found nothing: an MCP server for family allowances, social insurance,
@@ -179,7 +179,7 @@ Searched on GitHub, PyPI and the official MCP registry on 2026-12-07.
 
 | Need | What exists | Gap |
 |---|---|---|
-| Cantonal and communal income tax | ESTV calculator (API) and basic data (tables), 26 cantons | Undocumented API with no terms; 26 different tariff formulas if Peritus wants to recompute; 2027 not yet published |
+| Cantonal and communal income tax | ESTV calculator (API) and basic data (tables), 26 cantons | Undocumented API with no terms; 26 different tariff formulas if Heipy wants to recompute; 2027 not yet published |
 | Family allowances | BSV PDF table | No machine-readable source; some cantons pay more than the table's minimum by sector or fund |
 | Legal public holidays | OpenHolidays (mixed legal and customary days) | No official per-canton list of days that count as Sunday for deadlines and labour law |
 | Court holidays and deadline rules | Federal procedure (CPC) is uniform; cantonal administrative procedure is in each canton's law | Must be read from 26 laws |
@@ -219,7 +219,7 @@ Searched on GitHub, PyPI and the official MCP registry on 2026-12-07.
    start with one canton and a pinned table from the GDK synopsis and the cantonal law.
 8. **Licences.** Check each opendata.swiss dataset's terms before pinning it:
    `terms_by_ask` and some SITG (GE) geodata need permission for commercial use, which
-   matters because companies will use Peritus.
+   matters because companies will use Heipy.
 
 ## Sources
 

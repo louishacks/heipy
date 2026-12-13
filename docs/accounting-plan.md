@@ -1,6 +1,6 @@
 # Accounting plan: from single calculations to a year-end closing
 
-Peritus computes VAT, payroll and simple depreciation well, but it cannot keep or check a set
+Heipy computes VAT, payroll and simple depreciation well, but it cannot keep or check a set
 of books: it has no double entry, no chart of accounts and no closing entries. This plan adds
 them as Python primitives, then skills built on them, in lots that are each measured offline
 before they ship. Written 2026-12-08.
@@ -15,8 +15,8 @@ none was declined, and the model was offered unrelated skills: the physics formu
 provision, the pillar 3a for a Delcredere or a dividend. That is how silent errors happen.
 
 Benchmark v2 held little bookkeeping (VAT, payroll, plain depreciation, audit thresholds).
-On its held-out split, category `biz`: Claude alone 32/33, Claude with Peritus 26/33 with no
-silent error (six more abstentions), Apertus with Peritus 26/33.
+On its held-out split, category `biz`: Claude alone 32/33, Claude with Heipy 26/33 with no
+silent error (six more abstentions), Apertus with Heipy 26/33.
 
 ## Lot 0 (this change)
 
@@ -90,9 +90,54 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 - Not covered: the net tax rate method return, the old and new rate columns of a period
   across a rate change, the reconciliation by rate.
 
+## Lot 4 (done, except bookings from camt)
+
+- `tools/company.py`, skill `swiss-shareholder-loan-interest`: ESTV circular 2-218-DV-2026
+  (29 January 2026, checked 2026-12-08): minimum on loans to shareholders (3/4 %, or own
+  cost plus 1/2 % up to CHF 10 m and 1/4 % above), maximum on loans from shareholders (real
+  estate: 1 1/4 % or 1 3/4 % up to 2/3 of the market value, 2 % or 2 1/2 % on the rest;
+  operating loans: 3 1/2 % or 3 % up to CHF 1 m, 1 1/2 % or 1 1/4 % above). The circular
+  lists the operating loan rates "up to" and "from" CHF 1 m; applying them by tier like the
+  real estate loans is our reading, stated in the result. Only 2026 is pinned: each
+  January the new circular must be added. Hidden distribution and 35 % withholding tax
+  when an agreed rate falls outside. Hidden equity (circular 6a) is not checked.
+- Skill `swiss-gaap-fer-size`: fer.ch size criteria (10 m, 20 m, 50 jobs, two of three
+  not exceeded in two successive years; read literally: two criteria exceeded in either
+  year rule out the core FER), FER 30 for groups, FER 31 for listed companies.
+- Skill `swiss-payroll-reconciliation`: booked wages against declared AHV wages, booked
+  contributions against AHV/IV/EO and ALV at the pinned rates of `tools/payroll.py`.
+- Out of the out-of-scope list: safe harbour and core FER terms, "Swiss GAAP FER".
+- Still to do: booking proposals from a camt.053 statement (needs the client's account
+  mapping; waiting for a real export).
+
+## Audit procedures (asked by Louis on 2026-12-08, after lots 1 to 4)
+
+A fiduciary that audits many SMEs (mostly limited audits) spends its time on the same
+procedures. `tools/audit.py` and three skills cover the first ones; none of them gives an
+opinion, each points at what the auditor looks at, and every threshold comes from the
+auditor:
+
+- `audit-analytical-review`: ratios of both years (current ratio, equity ratio, gross and
+  net margin, personnel expenses, days of sales outstanding on 365 days) and the accounts
+  whose change reaches the auditor's threshold (and share of the prior balance).
+- `audit-journal-tests`: duplicates, round amounts, weekend entries, entries after the
+  year end, voucher gaps, amounts just below an approval limit (10 % band), Benford's law on
+  first digits with the mean absolute deviation and Nigrini's ranges.
+- `audit-sample`: monetary unit sampling without expected error (Poisson factors 2.31 and
+  3.00), systematic selection from a seeded random start, so the sample can be repeated.
+- Already there: `swiss-audit-requirement` (CO 727, 727a), `swiss-closing-review` (CO 725a,
+  725b, bank against camt.053).
+- Letters (`heipy.letter_templates`): `balance-confirmation` (a customer or supplier
+  confirms its balance directly to the auditor, stated or blank, with a reply form on its
+  own page) and `limited-audit-report` (draft of the report to the general meeting with the
+  CO 729b elements: nature of the audit, opinion chosen by the auditor, independence and
+  any bookkeeping or other services under CO 729 al. 2, auditor in charge and licence).
+- Next: one confirmation letter per sampled item in a single PDF, and journal column
+  layouts checked on real Bexio and Abacus exports.
+
 ## Corrections to the frozen task set (before any run)
 
-- The `peritus.path` of most review and annual-accounts tasks points at `result`; the
+- The `heipy.path` of most review and annual-accounts tasks points at `result`; the
   values they ask for are in `figures`, `capital`, `bank` or `changes`. Paths will be set
   before the first run; queries and expected values stay as frozen.
 - The prior-year column of one fictitious balance (company D) does not balance (difference
@@ -104,7 +149,7 @@ silent error (six more abstentions), Apertus with Peritus 26/33.
 
 An accounting firm starts from a client's trial balance exported from Bexio or Abacus, checks
 it, books the closing entries, reconciles VAT and payroll, then prepares the profit
-allocation. Peritus checks and proposes; the accountant books in their own software.
+allocation. Heipy checks and proposes; the accountant books in their own software.
 
 | Lot | Skills | Primitives |
 | --- | --- | --- |

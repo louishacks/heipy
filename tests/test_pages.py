@@ -10,11 +10,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry, journeys, pages
-from peritus.api import WEB_DIR, create_app
-from peritus.models import MockAdapter
-from peritus.security import SecuritySettings
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry, journeys, pages
+from heipy.api import WEB_DIR, create_app
+from heipy.models import MockAdapter
+from heipy.security import SecuritySettings
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 LANGS = pages.LANGS
@@ -28,7 +28,7 @@ def client(
 ) -> TestClient:
     rt = Runtime(REGISTRY, default_registry(), model, retry_delay_s=0)
     return TestClient(
-        create_app(rt, security=settings, public_url="https://peritus.example"),
+        create_app(rt, security=settings, public_url="https://heipy.example"),
         follow_redirects=False,
     )
 
@@ -52,11 +52,9 @@ def test_every_skill_has_a_page_in_every_language(lang: str) -> None:
         assert page.status_code == 200, name
         html = page.text
         assert f'<html lang="{lang}">' in html
-        assert f'<link rel="canonical" href="https://peritus.example/{lang}/skills/{name}">' in html
+        assert f'<link rel="canonical" href="https://heipy.example/{lang}/skills/{name}">' in html
         for other in LANGS:
-            assert (
-                f'hreflang="{other}" href="https://peritus.example/{other}/skills/{name}"' in html
-            )
+            assert f'hreflang="{other}" href="https://heipy.example/{other}/skills/{name}"' in html
         assert 'hreflang="x-default"' in html
         assert f'<div id="app" data-skill="{name}" data-lang="{lang}"' in html
         data = ld(html)
@@ -92,20 +90,20 @@ def test_unknown_pages_are_404() -> None:
     assert C.get("/fr").headers["location"] == "/fr/"
 
 
-def test_index_lists_every_skill_and_journey() -> None:
-    html = C.get("/it/").text
+def test_catalog_lists_every_skill_and_journey() -> None:
+    assert C.get("/it/skills").headers["location"] == "/it/skills/"
+    html = C.get("/it/skills/").text
     for name in NAMES:
         assert f'href="/it/skills/{name}"' in html, name
     for j in journeys.default():
         assert f'href="/it/journeys/{j.id}"' in html
-    assert ld(html)["@type"] == "WebSite"
+    assert ld(html)["@type"] == "CollectionPage"
+    # Skill pages lead back to the catalogue.
+    assert 'class="crumbs"><a href="/it/skills/"' in C.get("/it/skills/swiss-vat").text
 
 
-def test_index_is_the_home_page() -> None:
-    html = C.get("/fr/").text
-    # The question box sends to the Playground, which asks it in the page's language.
-    assert '<form class="ask" action="/" method="get">' in html
-    assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
+def test_catalog_groups_skills_by_audience() -> None:
+    html = C.get("/fr/skills/").text
     # Journeys first, then calculators by audience, then the letters.
     order = [html.index(x) for x in ('id="journeys-title"', 'id="aud-people"', 'id="aud-business"',
                                       'id="aud-sciences"', 'id="aud-tools"', 'id="letters-title"')]  # fmt: skip
@@ -173,7 +171,7 @@ def test_skill_page_in_a_journey_shows_the_step() -> None:
     assert 'data-journey="moving" data-carry="price,equity"' in html
     # The canonical page stays the one without the journey.
     assert (
-        'rel="canonical" href="https://peritus.example/fr/skills/swiss-mortgage-affordability"'
+        'rel="canonical" href="https://heipy.example/fr/skills/swiss-mortgage-affordability"'
         in html
     )
     first = C.get("/en/skills/swiss-legal-forms?journey=new-company").text
@@ -193,15 +191,14 @@ def test_sitemap_and_robots() -> None:
     root = ET.fromstring(res.text)
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = root.findall("s:url", ns)
-    # index, creator, benchmarks
-    assert len(urls) == len(LANGS) * (3 + len(journeys.default()) + len(NAMES))
+    # home, catalogue, creator, benchmarks, pre-review, pages about the project
+    fixed = 5 + len(pages.INFO_PAGES)
+    assert len(urls) == len(LANGS) * (fixed + len(journeys.default()) + len(NAMES))
     first = urls[0]
-    assert first.find("s:loc", ns).text == "https://peritus.example/fr/"  # type: ignore[union-attr]
+    assert first.find("s:loc", ns).text == "https://heipy.example/fr/"  # type: ignore[union-attr]
     assert len(first.findall("x:link", ns)) == len(LANGS)
     robots = C.get("/robots.txt").text
-    assert (
-        "Sitemap: https://peritus.example/sitemap.xml" in robots and "Disallow: /embed/" in robots
-    )
+    assert "Sitemap: https://heipy.example/sitemap.xml" in robots and "Disallow: /embed/" in robots
 
 
 # ------------------------------------------------------------------ embedding
@@ -228,7 +225,7 @@ def test_embed_origins_allow_framing() -> None:
     assert c.get("/fr/skills/swiss-payroll").headers["x-frame-options"] == "DENY"
     page = c.get("/fr/skills/swiss-payroll").text
     assert pages.t("fr", "page.embed_title") in page
-    assert "https://peritus.example/static/widget.js&quot; data-skill=&quot;swiss-payroll" in page
+    assert "https://heipy.example/static/widget.js&quot; data-skill=&quot;swiss-payroll" in page
 
 
 def test_widget_script_can_be_loaded_by_other_sites() -> None:
@@ -253,10 +250,10 @@ def test_widget_script_can_be_loaded_by_other_sites() -> None:
 )
 def test_embed_origins_are_checked(raw: str, ok: bool) -> None:
     if ok:
-        assert SecuritySettings.from_env({"PERITUS_EMBED_ORIGINS": raw}).embed_origins
+        assert SecuritySettings.from_env({"HEIPY_EMBED_ORIGINS": raw}).embed_origins
     else:
         with pytest.raises(ValueError):
-            SecuritySettings.from_env({"PERITUS_EMBED_ORIGINS": raw})
+            SecuritySettings.from_env({"HEIPY_EMBED_ORIGINS": raw})
 
 
 # ------------------------------------------------------------------ keys and public runs
@@ -295,5 +292,5 @@ def test_made_up_keys_do_not_get_around_rate_limits() -> None:
 
 
 def test_settings_from_env_for_pages() -> None:
-    s = SecuritySettings.from_env({"PERITUS_API_PUBLIC_RUNS": "1", "PERITUS_EMBED_ORIGINS": "*"})
+    s = SecuritySettings.from_env({"HEIPY_API_PUBLIC_RUNS": "1", "HEIPY_EMBED_ORIGINS": "*"})
     assert s.public_runs and s.embed_origins == ("*",)

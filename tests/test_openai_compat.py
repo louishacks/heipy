@@ -9,17 +9,17 @@ from typing import Any
 import httpx
 import pytest
 
-from peritus.config import load_env, read_dotenv
-from peritus.errors import ModelError, StructuredOutputError
-from peritus.models import (
+from heipy.config import load_env, read_dotenv
+from heipy.errors import ModelError, StructuredOutputError
+from heipy.models import (
     Budget,
     BudgetExceededError,
     OpenAICompatAdapter,
     Pricing,
     adapter_from_env,
 )
-from peritus.models.base import Message, ModelRequest
-from peritus.probe import probe
+from heipy.models.base import Message, ModelRequest
+from heipy.probe import probe
 
 BASE = "https://api.example.test/2/ai/123/openai/v1"
 KEY = "secret-token-123"
@@ -180,10 +180,30 @@ def test_adapter_from_env(tmp_path: Path) -> None:
     assert a.structured_mode == "json_schema" and a.budget and a.budget.limit == 5
     with pytest.raises(ModelError, match="needs MODEL_API_KEY"):
         adapter_from_env({**env, "MODEL_API_KEY": ""})
-    with pytest.raises(ModelError, match="MODEL_BUDGET needs"):
+    with pytest.raises(ModelError, match="MODEL_BUDGET and MODEL_BUDGET_DAILY need"):
         adapter_from_env({**env, "MODEL_PRICE_INPUT_PER_MTOK": ""})
     with pytest.raises(ModelError, match="MODEL_STRUCTURED_OUTPUT"):
         adapter_from_env({**env, "MODEL_STRUCTURED_OUTPUT": "magic"})
+
+
+async def test_seed_and_reasoning_effort_are_sent_when_set() -> None:
+    server = FakeServer([ok(completion("a")), ok(completion("b"))])
+    await adapter(server, seed=42, reasoning_effort="none").generate(REQ)
+    assert server.body(0)["seed"] == 42 and server.body(0)["reasoning_effort"] == "none"
+    await adapter(server).generate(REQ)
+    assert "seed" not in server.body(1) and "reasoning_effort" not in server.body(1)
+
+
+def test_seed_and_reasoning_effort_from_env() -> None:
+    env = {"MODEL_PROVIDER": "infomaniak", "MODEL_BASE_URL": BASE, "MODEL_API_KEY": KEY,
+           "MODEL_ID": "m", "MODEL_SEED": "1291", "MODEL_REASONING_EFFORT": "None"}  # fmt: skip
+    a = adapter_from_env(env)
+    assert isinstance(a, OpenAICompatAdapter)
+    assert (a.seed, a.reasoning_effort) == (1291, "none")
+    with pytest.raises(ModelError, match="MODEL_SEED"):
+        adapter_from_env({**env, "MODEL_SEED": "abc"})
+    with pytest.raises(ModelError, match="MODEL_REASONING_EFFORT"):
+        adapter_from_env({**env, "MODEL_REASONING_EFFORT": "max"})
 
 
 def test_dotenv(tmp_path: Path) -> None:
@@ -242,8 +262,8 @@ async def test_probe_records_failures_without_crashing() -> None:
 
 
 def test_provider_schema_drops_discriminator() -> None:
-    from peritus.models.openai_compat import provider_schema
-    from peritus.tools.finance import CalculateInput
+    from heipy.models.openai_compat import provider_schema
+    from heipy.tools.finance import CalculateInput
 
     schema = CalculateInput.model_json_schema()
     assert "discriminator" in json.dumps(schema)

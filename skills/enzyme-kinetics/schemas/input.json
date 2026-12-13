@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "GrowthInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "growth",
+          "title": "Operation",
+          "type": "string"
+        },
+        "times": {
+          "description": "Times of the measurements.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "minItems": 2,
+          "title": "Times",
+          "type": "array"
+        },
+        "values": {
+          "description": "Cell counts, OD or biomass, in the same order.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "minItems": 2,
+          "title": "Values",
+          "type": "array"
+        },
+        "time_unit": {
+          "default": "h",
+          "description": "e.g. h or min.",
+          "maxLength": 10,
+          "title": "Time Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "times",
+        "values"
+      ],
+      "title": "GrowthInput",
+      "type": "object"
+    },
+    "MichaelisInput": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "michaelis_menten",
+          "title": "Operation",
+          "type": "string"
+        },
+        "substrate": {
+          "description": "Substrate concentrations S.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "minItems": 3,
+          "title": "Substrate",
+          "type": "array"
+        },
+        "rate": {
+          "description": "Initial rates v, in the same order.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "minItems": 3,
+          "title": "Rate",
+          "type": "array"
+        },
+        "substrate_unit": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. mM.",
+          "title": "Substrate Unit"
+        },
+        "rate_unit": {
+          "anyOf": [
+            {
+              "maxLength": 30,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. µmol/min.",
+          "title": "Rate Unit"
+        }
+      },
+      "required": [
+        "operation",
+        "substrate",
+        "rate"
+      ],
+      "title": "MichaelisInput",
+      "type": "object"
+    }
+  },
+  "description": "Enzyme kinetics or a growth curve, selected by `operation`.",
+  "discriminator": {
+    "mapping": {
+      "growth": "#/$defs/GrowthInput",
+      "michaelis_menten": "#/$defs/MichaelisInput"
+    },
+    "propertyName": "operation"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/MichaelisInput"
+    },
+    {
+      "$ref": "#/$defs/GrowthInput"
+    }
+  ],
+  "title": "KineticsInput"
+}

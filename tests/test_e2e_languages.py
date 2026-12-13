@@ -16,11 +16,11 @@ from typing import Any
 import pytest
 import yaml
 
-from peritus import Runtime, SkillRegistry, phrases
-from peritus.models import MockAdapter
-from peritus.models.base import ModelRequest
-from peritus.routing import EXTRACT_SYSTEM, SELECT_SYSTEM, shortlist
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry, phrases
+from heipy.models import MockAdapter
+from heipy.models.base import ModelRequest
+from heipy.routing import EXTRACT_SYSTEM, SELECT_SYSTEM, shortlist
+from heipy.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = yaml.safe_load((ROOT / "tests/data/e2e_cases.yaml").read_text(encoding="utf-8"))
@@ -64,8 +64,8 @@ def untranslated(result: dict[str, Any]) -> list[str]:
 @pytest.fixture(autouse=True)
 def _replay(monkeypatch: pytest.MonkeyPatch) -> None:
     """Swiss data from the recordings, never live."""
-    monkeypatch.setenv("PERITUS_MCP_MODE", "replay")
-    monkeypatch.setenv("PERITUS_RECORDINGS_DIR", str(ROOT / "recordings"))
+    monkeypatch.setenv("HEIPY_MCP_MODE", "replay")
+    monkeypatch.setenv("HEIPY_RECORDINGS_DIR", str(ROOT / "recordings"))
 
 
 def _model(case: dict[str, Any]) -> MockAdapter:

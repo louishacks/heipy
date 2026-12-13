@@ -7,6 +7,7 @@ metadata:
   version: "0.1.0"
   category: business
   level: workflow
+  keywords: "contrôle ordinaire contrôle restreint révision obligatoire organe de révision renonciation opting-out employés, ordentliche eingeschränkte Revision Revisionspflicht Revisionsstelle Opting-out Mitarbeitende, revisione ordinaria revisione limitata obbligo di revisione ufficio di revisione rinuncia opting-out dipendenti, ordinary limited audit audit requirement auditor opting out employees"
 ---
 
 # Does my company need an audit?

@@ -344,6 +344,40 @@
   expect: {end_value: 1.06811}
   answer: "In 2015 one euro cost CHF {end_value} on average."
 
+# ----------------------------------------------------------------- chf-daily-rate
+# Expected: ECB reference rates recorded on 2026-12-09. CHF per unit = CHF/EUR / CUR/EUR.
+- skill: chf-daily-rate
+  lang: fr
+  # 2026-12-08: 0.9278 / 1.0846 = 0.8554306; 250 x 0.8554306 = 213.86
+  query: "Combien valent 250 dollars américains en francs au cours du 8 décembre 2026 ?"
+  extract: {currency: USD, date: "2026-12-08", amount: 250, direction: to_chf}
+  expect: {chf_per_unit: 0.855431, converted: 213.86, rate_date: "2026-12-08"}
+  answer: "Au cours du 8 décembre 2026 (1 USD = CHF {chf_per_unit}), 250 dollars valent CHF {converted}."
+
+- skill: chf-daily-rate
+  lang: de
+  # Sunday: no ECB rate, Friday 2026-12-04 is used: 0.9223 CHF per EUR
+  query: "Wie stand der Euro am Sonntag, 6. Dezember 2026, in Franken?"
+  extract: {currency: EUR, date: "2026-12-06"}
+  expect: {chf_per_unit: 0.9223, rate_date: "2026-12-04"}
+  answer: "Am Sonntag gibt es keinen EZB-Kurs; am Freitag davor kostete ein Euro CHF {chf_per_unit}."
+
+- skill: chf-daily-rate
+  lang: it
+  # 2026-12-08: 0.9278 / 0.8349 = 1.1112708; 1000 / 1.1112708 = 899.87 GBP
+  query: "Quante sterline ottengo per 1'000 franchi al cambio dell'8 dicembre 2026?"
+  extract: {currency: GBP, date: "2026-12-08", amount: 1000, direction: from_chf}
+  expect: {chf_per_unit: 1.11127, converted: 899.87}
+  answer: "Con il cambio dell'8 dicembre 2026, 1'000 franchi valgono {converted} sterline."
+
+- skill: chf-daily-rate
+  lang: en
+  # 2026-12-08: 0.9278 / 174.25 = 0.00532453; 10,000 x 0.00532453 = 53.25
+  query: "How many Swiss francs is 10,000 yen at the exchange rate of 8 December 2026?"
+  extract: {currency: JPY, date: "2026-12-08", amount: 10000, direction: to_chf}
+  expect: {chf_per_unit: 0.00532453, converted: 53.25}
+  answer: "At the rate of 8 December 2026, 10,000 yen are CHF {converted}."
+
 # ----------------------------------------------------------------- swiss-law-lookup
 - skill: swiss-law-lookup
   lang: fr
@@ -1353,6 +1387,70 @@
   expect: {places.0.commune: Brugg, places.0.canton: AG, places.1.kind: former_commune}
   answer: "Villnachern is today part of the commune of Brugg in the canton of Aargau (BFS number 4095)."
 
+# ----------------------------------------------------------------- unit-converter
+- skill: unit-converter
+  lang: fr
+  query: "Ma voiture consomme 6,5 litres aux 100 km. Ça fait combien de km par litre ?"
+  extract: {operation: convert, value: 6.5, from_unit: litres aux 100 km, to_unit: km/L}
+  # 100 / 6.5 = 15.384615...
+  expect: {magnitude: 15.384615384615385, unit: km/L, from_unit: L/100km}
+  answer: "Votre voiture fait {magnitude} km par litre."
+
+- skill: unit-converter
+  lang: de
+  query: "Mein Heizlüfter hat 2 kW und läuft 6 Stunden pro Tag, 30 Tage lang. Wie viele kWh verbraucht er und was kostet das bei 0.30 Franken pro kWh?"
+  extract: {operation: energy_use, power: {value: 2, unit: kW}, hours_per_day: 6, days: 30, price_per_kwh: 0.30}
+  # 2 kW x 6 h = 12 kWh pro Tag; x 30 = 360 kWh; x 0.30 = 108 Franken
+  expect: {energy_kwh: 360, kwh_per_day: 12, cost: 108}
+  answer: "Der Heizlüfter verbraucht {energy_kwh} kWh ({kwh_per_day} kWh pro Tag), das kostet CHF {cost}."
+
+- skill: unit-converter
+  lang: it
+  query: "Una ricetta per 4 persone richiede 250 g di farina e 3 uova. Quanto serve per 6 persone?"
+  extract: {operation: recipe, ingredients: [{name: farina, value: 250, unit: g}, {name: uova, value: 3}], servings: 4, target_servings: 6}
+  # factor 6 / 4 = 1.5: 375 g of flour, 4.5 eggs
+  expect: {factor: 1.5, ingredients.0.scaled: 375, ingredients.0.scaled_unit: g, ingredients.1.scaled: 4.5}
+  answer: "Per 6 persone servono 375 g di farina e 4.5 uova."
+
+- skill: unit-converter
+  lang: en
+  query: "How many kilometres is a marathon of 26.2 miles?"
+  extract: {operation: convert, value: 26.2, from_unit: miles, to_unit: km}
+  # 26.2 x 1.609344 = 42.1648128
+  expect: {magnitude: 42.1648128, unit: km}
+  answer: "26.2 miles are {magnitude} km."
+
+# ----------------------------------------------------------------- iban-check
+- skill: iban-check
+  lang: fr
+  query: "Cet IBAN est-il valable : CH56 0483 5012 3456 7800 9 ? De quelle banque s'agit-il ?"
+  extract: {operation: iban, iban: CH56 0483 5012 3456 7800 9}
+  # mod 97 of 048350123456780091217 56 -> 1; IID 04835 is UBS (formerly Credit Suisse) in the SIX bank master
+  expect: {valid: true, bank_code: "04835", qr_iban: false, bank.short_name: UBS Switzerland AG}
+  answer: "Oui, l'IBAN CH56 0483 5012 3456 7800 9 est valable ; il appartient à UBS Switzerland AG. Cela ne prouve pas que le compte existe."
+
+- skill: iban-check
+  lang: de
+  query: "Welche Bank hat die Clearingnummer 9000?"
+  extract: {operation: clearing, clearing: "9000"}
+  expect: {valid: true, input: "09000", bank.name: PostFinance AG}
+  answer: "Die Clearingnummer 9000 gehört der PostFinance AG."
+
+- skill: iban-check
+  lang: it
+  query: "Il codice BIC POFICHBEXXX è valido? Di quale banca è?"
+  extract: {operation: bic, bic: POFICHBEXXX}
+  expect: {valid: true, country: CH, banks.0.name: PostFinance AG}
+  answer: "Sì, POFICHBEXXX è un BIC valido della PostFinance AG."
+
+- skill: iban-check
+  lang: en
+  # Last digit changed: the mod-97 check no longer holds.
+  query: "Is CH56 0483 5012 3456 7800 8 a valid IBAN?"
+  extract: {operation: iban, iban: CH56 0483 5012 3456 7800 8}
+  expect: {valid: false, input: CH5604835012345678008}
+  answer: "No, this IBAN is not valid: the check digits do not match. Ask the account holder for the correct IBAN."
+
 # ----------------------------------------------------------------- swiss-annual-accounts, swiss-closing-review
 # Trial balances written by hand; every total checked by summing the rows (debit positive).
 - skill: swiss-annual-accounts
@@ -1822,6 +1920,121 @@
   expect: {all_ok: true, expected_alv: 135.85, alv_monthly_ceiling: 12350}
   answer: "The payslip is right: ALV CHF {expected_alv}."
 
+# ----------------------------------------------------------------- lab-solutions
+- skill: lab-solutions
+  lang: fr
+  query: "Combien de grammes de NaCl faut-il peser pour préparer 500 mL d'une solution à 0,15 M ?"
+  extract: {operation: molarity, formula: NaCl, concentration: {value: 0.15, unit: M}, volume: {value: 500, unit: mL}}
+  expect: {magnitude: 4.383, unit: g, molar_mass: 58.44, quantity: mass}
+  answer: "Il faut peser {compute.magnitude} g de NaCl (masse molaire {molar_mass} g/mol)."
+
+- skill: lab-solutions
+  lang: de
+  query: "Ich habe einen 10x Puffer und brauche 50 mL 1x Puffer. Wie viel Stammlösung muss ich verdünnen?"
+  extract: {operation: dilution, c1: {value: 10, unit: x}, c2: {value: 1, unit: x}, v2: {value: 50, unit: mL}}
+  expect: {magnitude: 5, unit: mL, rows.4.name: solvent, rows.4.magnitude: 45}
+  answer: "Nehmen Sie {compute.magnitude} mL Stammlösung und ergänzen Sie mit {solvent.magnitude} mL Wasser."
+
+- skill: lab-solutions
+  lang: it
+  query: "Prepara un master mix PCR per 10 reazioni da 20 µL con il 10 % di eccesso: tampone 10x da portare a 1x e dNTP 10 mM da portare a 0,2 mM."
+  extract: {operation: master_mix, reactions: 10, excess_percent: 10, reaction_volume: {value: 20, unit: µL}, components: [{name: tampone, stock: {value: 10, unit: x}, final: {value: 1, unit: x}}, {name: dNTP, stock: {value: 10, unit: mM}, final: {value: 0.2, unit: mM}}]}
+  expect: {magnitude: 220, unit: µL, rows.0.in_mix: 22, rows.1.in_mix: 4.4, rows.2.name: water, rows.2.in_mix: 193.6}
+  answer: "Mescola {tampone.in_mix} µL di tampone, {dntp.in_mix} µL di dNTP e {water.in_mix} µL di acqua: {compute.magnitude} µL in totale."
+
+- skill: lab-solutions
+  lang: en
+  query: "What is the pH of an acetate buffer with 30 mM acetate and 20 mM acetic acid if the pKa is 4.76?"
+  extract: {operation: buffer, pka: 4.76, base: {value: 30, unit: mM}, acid: {value: 20, unit: mM}}
+  expect: {magnitude: 4.936091259055681, quantity: ph, rows.1.magnitude: 1.5}
+  answer: "The pH is {compute.magnitude}, since the ratio of acetate to acetic acid is {ratio.magnitude}."
+
+# ----------------------------------------------------------------- dna-sequence
+- skill: dna-sequence
+  lang: en
+  query: "What is the GC content of the DNA sequence ATGCGCGTAA?"
+  extract: {operation: gc_content, sequence: ATGCGCGTAA}
+  expect: {magnitude: 50, unit: "%", length: 10, counts.G: 3, counts.C: 2}
+  answer: "The GC content is {compute.magnitude} % over {length} bases."
+
+- skill: dna-sequence
+  lang: fr
+  query: "Donne le complément inverse de la séquence d'ADN ATGCCGTTA."
+  extract: {operation: reverse_complement, sequence: ATGCCGTTA}
+  expect: {sequence: TAACGGCAT, length: 9}
+  answer: "Le complément inverse des {length} bases est TAACGGCAT."
+
+- skill: dna-sequence
+  lang: de
+  query: "Übersetze die DNA-Sequenz ATGGCCTTTTAA in eine Aminosäuresequenz."
+  extract: {operation: translate, sequence: ATGGCCTTTTAA}
+  expect: {sequence: "MAF*", magnitude: 4}
+  answer: "Die Sequenz ergibt MAF, danach folgt ein Stoppcodon."
+
+- skill: dna-sequence
+  lang: it
+  query: "Calcola la temperatura di fusione Tm del primer AGCGGATAACAATTTCACACAGGA."
+  extract: {operation: tm, sequence: AGCGGATAACAATTTCACACAGGA}
+  expect: {length: 24, rows.1.name: tm_wallace, rows.1.magnitude: 68, rows.2.magnitude: 53.966666666666676, unit: "°C"}
+  answer: "La Tm stimata con il modello nearest-neighbour è di {compute.magnitude} °C; la regola di Wallace dà {tm_wallace.magnitude} °C."
+
+# ----------------------------------------------------------------- linear-algebra
+- skill: linear-algebra
+  lang: fr
+  query: "Calcule le déterminant de la matrice [[2, 0, 1], [1, 3, 2], [1, 1, 4]]."
+  extract: {operation: determinant, a: ["2 0 1", "1 3 2", "1 1 4"]}
+  expect: {exact: "18", decimal: 18}
+  answer: "Le déterminant vaut {decimal}."
+
+- skill: linear-algebra
+  lang: de
+  query: "Löse A x = b mit der Matrix A = [[2, 1], [1, -1]] und b = [5, 1] mit dem Gauss-Verfahren."
+  extract: {operation: solve, a: ["2 1", "1 -1"], b: ["5", "1"]}
+  expect: {status: unique, solution.0.exact: "2", solution.1.exact: "1"}
+  answer: "Die Lösung ist eindeutig: x1 = {x1.decimal} und x2 = {x2.decimal}."
+
+- skill: linear-algebra
+  lang: it
+  query: "Calcola la matrice inversa di [[4, 7], [2, 6]]."
+  extract: {operation: inverse, a: ["4 7", "2 6"]}
+  expect: {matrix: [["3/5", "-7/10"], ["-1/5", "2/5"]]}
+  answer: "L'inversa è [[3/5, -7/10], [-1/5, 2/5]]."
+
+- skill: linear-algebra
+  lang: en
+  query: "Find the eigenvalues of the matrix [[2, 1], [1, 2]]."
+  extract: {operation: eigenvalues, a: ["2 1", "1 2"]}
+  expect: {eigenvalues.0.exact: "3", eigenvalues.1.exact: "1", eigenvalues.0.multiplicity: 1}
+  answer: "The eigenvalues are {eigenvalues.0.real} and {eigenvalues.1.real}."
+
+# ----------------------------------------------------------------- measurement-uncertainty
+- skill: measurement-uncertainty
+  lang: en
+  query: "I measured g five times: 9.78, 9.82, 9.81, 9.79 and 9.85 m/s². Give the mean with its standard error."
+  extract: {operation: repeated, values: [9.78, 9.82, 9.81, 9.79, 9.85], unit: m/s²}
+  expect: {magnitude: 9.81, text: "9.810 ± 0.012 m/s²", n: 5, std_error: 0.012247448713915889}
+  answer: "Over {n} measurements, g = 9.810 ± 0.012 m/s² (standard error)."
+
+- skill: measurement-uncertainty
+  lang: fr
+  query: "Arrondis 0,0045678 à 3 chiffres significatifs."
+  extract: {operation: significant_figures, number: "0,0045678", figures: 3}
+  expect: {magnitude: 0.00457, text: "0.00457", figures: 3}
+  answer: "Arrondi à {figures} chiffres significatifs : 0.00457."
+
+- skill: measurement-uncertainty
+  lang: de
+  query: "Pendellänge L = 1,00 ± 0,002 m und Periode T = 2,01 ± 0,005 s. Berechne g = 4π²L/T² mit Fehlerfortpflanzung."
+  extract: {operation: propagate, expression: "4*pi^2*L/T^2", variables: {L: {value: 1.0, uncertainty: 0.002}, T: {value: 2.01, uncertainty: 0.005}}, unit: m/s²}
+  expect: {magnitude: 9.77164367326488, text: "9.772 ± 0.052 m/s²", uncertainty: 0.05239629925372895}
+  answer: "g = 9.772 ± 0.052 m/s²; den grössten Beitrag liefert die Periode T."
+
+- skill: measurement-uncertainty
+  lang: it
+  query: "Quante cifre significative ha il numero 0,004500?"
+  extract: {operation: significant_figures, number: "0,004500"}
+  expect: {figures: 4}
+  answer: "Il numero ha {figures} cifre significative."
 # ----------------------------------------------------------------- swiss-vat-return
 # Rates since 2024: 8.1 %, 2.6 %. 299 = 200 - 289; 479 = 400 + 405 + 410 - 415 - 420.
 - skill: swiss-vat-return
@@ -1890,3 +2103,952 @@
   extract: {year_end: "2026-06-30", booked_turnover: 812000, declared_turnover: [400000, 410000]}
   expect: {result: 2000, correction_deadline: "2026-12-27"}
   answer: "The difference is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-shareholder-loan-interest
+# ESTV circular 2-218-DV-2026 (safe harbour 2026).
+- skill: swiss-shareholder-loan-interest
+  lang: fr
+  # minimum 3/4 % of 200,000 = 1,500; charged 0.25 % = 500 -> hidden distribution 1,000
+  query: "Notre SA a prêté 200 000 francs à son actionnaire en 2026 au taux de 0,25 %, financé par fonds propres. Quelle prestation appréciable en argent par rapport au taux admis ?"
+  extract: {year: 2026, loan: to_shareholder, amount: 200000, rate_charged: 0.0025}
+  expect: {result: 1000, interest: 1500, withholding_tax: 350}
+  answer: "La prestation appréciable en argent est de CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: de
+  # 1,000,000 x 3.5 % + 500,000 x 1.5 % = 35,000 + 7,500 = 42,500
+  query: "Ein Aktionär gewährt unserer Handels-AG 2026 einen Betriebskredit von 1,5 Mio. Franken. Welcher steuerlich anerkannte Höchstzins gilt?"
+  extract: {year: 2026, loan: operating_trading, amount: 1500000}
+  expect: {result: 42500, limit: maximum}
+  answer: "Der Höchstzins beträgt CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: it
+  # 2/3 x 900,000 = 600,000 at 1.25 % = 7,500; 200,000 at 2 % = 4,000 -> 11,500;
+  # charged 2 % x 800,000 = 16,000 -> excess 4,500
+  query: "Prestito ipotecario dell'azionista di 800'000 franchi su una casa d'abitazione con valore venale di 900'000, nel 2026 al 2 %: quale eccedenza rispetto ai tassi d'interesse ammessi?"
+  extract: {year: 2026, loan: real_estate_housing, amount: 800000, market_value: 900000, rate_charged: 0.02}
+  expect: {result: 4500, interest: 11500}
+  answer: "L'eccedenza è di CHF {result}."
+
+- skill: swiss-shareholder-loan-interest
+  lang: en
+  # 600,000 x 3 % x 6/12 = 9,000
+  query: "A shareholder lends CHF 600,000 to our holding company for 6 months in 2026. What is the safe harbour maximum interest?"
+  extract: {year: 2026, loan: operating_holding, amount: 600000, months: 6}
+  expect: {result: 9000}
+  answer: "The maximum interest is CHF {result}."
+
+# ----------------------------------------------------------------- swiss-gaap-fer-size
+# fer.ch: core FER when two of 10 m, 20 m, 50 jobs are not exceeded in two successive years.
+- skill: swiss-gaap-fer-size
+  lang: fr
+  # each year only total assets 12 m > 10 m: one criterion -> allowed
+  query: "Pouvons-nous appliquer les Swiss GAAP RPC fondamentales ? Les deux dernières années : total du bilan 12 millions, chiffre d'affaires 15 millions, 40 emplois à plein temps."
+  extract: {previous_year: {balance_sheet_total: 12000000, revenue: 15000000, full_time_jobs: 40}, last_year: {balance_sheet_total: 12000000, revenue: 15000000, full_time_jobs: 40}}
+  expect: {result: 1, criteria_exceeded_last: 1}
+  answer: "Oui, les RPC fondamentales sont autorisées."
+
+- skill: swiss-gaap-fer-size
+  lang: de
+  # all three exceeded in both years -> not allowed
+  query: "Dürfen wir nur die Kern-FER anwenden? Im Vorjahr hatten wir eine Bilanzsumme von 25 Mio., einen Umsatz von 30 Mio. und 60 Vollzeitstellen; im letzten Jahr eine Bilanzsumme von 26 Mio., einen Umsatz von 32 Mio. und 55 Vollzeitstellen."
+  extract: {previous_year: {balance_sheet_total: 25000000, revenue: 30000000, full_time_jobs: 60}, last_year: {balance_sheet_total: 26000000, revenue: 32000000, full_time_jobs: 55}}
+  expect: {result: 0, criteria_exceeded_previous: 3}
+  answer: "Nein, die Kern-FER allein genügen nicht."
+
+- skill: swiss-gaap-fer-size
+  lang: it
+  # revenue only exceeded (22 m, 25 m > 20 m): one criterion each year -> allowed
+  query: "Possiamo applicare le Swiss GAAP FER fondamentali? Esercizio precedente: totale di bilancio 8 milioni, cifra d'affari 22 milioni, 45 posti a tempo pieno; ultimo esercizio: 9 milioni, 25 milioni, 48 posti."
+  extract: {previous_year: {balance_sheet_total: 8000000, revenue: 22000000, full_time_jobs: 45}, last_year: {balance_sheet_total: 9000000, revenue: 25000000, full_time_jobs: 48}}
+  expect: {result: 1}
+  answer: "Sì, le FER fondamentali sono ammesse."
+
+- skill: swiss-gaap-fer-size
+  lang: en
+  # listed: never core FER alone
+  query: "Can a listed company apply only the core FER? Total assets 5 million, revenue 8 million, 30 full-time jobs in both years."
+  extract: {previous_year: {balance_sheet_total: 5000000, revenue: 8000000, full_time_jobs: 30}, last_year: {balance_sheet_total: 5000000, revenue: 8000000, full_time_jobs: 30}, listed: true}
+  expect: {result: 0, criteria_exceeded_last: 0}
+  answer: "No, a listed company cannot keep to the core FER."
+
+# ----------------------------------------------------------------- swiss-payroll-reconciliation
+# 2026 rates: AHV/IV/EO 2 x 5.3 % = 10.6 %, ALV 2 x 1.1 % = 2.2 %.
+- skill: swiss-payroll-reconciliation
+  lang: fr
+  # 520,000 - 500,000 = 20,000
+  query: "Concordance des salaires 2026 : salaires bruts comptabilisés 520 000, salaires AVS déclarés 500 000. Quel écart ?"
+  extract: {year: 2026, booked_wages: 520000, ahv_wages: 500000}
+  expect: {result: 20000, expected_contributions: 53000}
+  answer: "L'écart de salaires est de CHF {result}."
+
+- skill: swiss-payroll-reconciliation
+  lang: de
+  # 300,000 x 10.6 % + 300,000 x 2.2 % = 31,800 + 6,600 = 38,400 -> no difference
+  query: "Lohnabstimmung 2026: verbuchte Löhne 300'000, deklarierte AHV-Löhne 300'000, ALV-Löhne 300'000, verbuchte Beiträge 38'400. Stimmen die Beiträge?"
+  extract: {year: 2026, booked_wages: 300000, ahv_wages: 300000, alv_wages: 300000, booked_contributions: 38400}
+  expect: {result: 0, expected_contributions: 38400, contribution_difference: 0}
+  answer: "Erwartet sind CHF {expected_contributions} Beiträge."
+
+- skill: swiss-payroll-reconciliation
+  lang: it
+  # 410,000 - 400,000 = 10,000
+  query: "Riconciliazione dei salari 2026: salari contabilizzati 410'000, salari AVS dichiarati 400'000. Differenza?"
+  extract: {year: 2026, booked_wages: 410000, ahv_wages: 400000}
+  expect: {result: 10000}
+  answer: "La differenza salariale è di CHF {result}."
+
+- skill: swiss-payroll-reconciliation
+  lang: en
+  # 250,000 x 12.8 % = 32,000; booked 33,000 -> 1,000
+  query: "Payroll reconciliation 2026: booked wages 250,000, AHV wages declared 250,000, ALV wages 250,000, contributions booked 33,000. What is the contributions difference?"
+  extract: {year: 2026, booked_wages: 250000, ahv_wages: 250000, alv_wages: 250000, booked_contributions: 33000}
+  expect: {result: 0, expected_contributions: 32000, contribution_difference: 1000}
+  answer: "The contributions difference is CHF {contribution_difference}."
+
+# ----------------------------------------------------------------- probability
+- skill: probability
+  lang: fr
+  query: "Une pièce équilibrée (probabilité 0,5) est lancée 10 fois. Quelle est la probabilité d'obtenir au moins 8 fois pile ?"
+  extract: {operation: binomial, n: 10, p: 0.5, event: at_least, k: 8}
+  expect: {probability: 0.0546875, event: "X ≥ 8"}
+  answer: "La probabilité est de {compute.probability}, soit {compute.percent} %."
+
+- skill: probability
+  lang: de
+  query: "Wie viele Kombinationen gibt es, beim Lotto 6 aus 45 Zahlen zu ziehen?"
+  extract: {operation: combinatorics, kind: combinations, n: 45, k: 6}
+  expect: {exact: "8145060", count: 8145060}
+  answer: "Es gibt {compute.count} Kombinationen."
+
+- skill: probability
+  lang: it
+  query: "I punteggi QI seguono una distribuzione normale con media 100 e deviazione standard 15. Qual è la probabilità di superare 130?"
+  extract: {operation: normal, mean: 100, sd: 15, event: above, x: 130}
+  expect: {probability: 0.022750131948179205, z: 2}
+  answer: "Con z = {compute.z}, la probabilità è {compute.percent} %."
+
+- skill: probability
+  lang: en
+  query: "A call centre receives on average 3 calls per minute (Poisson). What is the probability of at most 2 calls in a minute?"
+  extract: {operation: poisson, rate: 3, event: at_most, k: 2}
+  expect: {probability: 0.42319008112684353, expected: 3}
+  answer: "The probability is {compute.probability}."
+
+# ----------------------------------------------------------------- enzyme-kinetics
+- skill: enzyme-kinetics
+  lang: en
+  query: "Michaelis-Menten: substrate 1, 2, 4 and 10 mM give initial rates of 4, 6, 8 and 10 µmol/min. What are Km and Vmax?"
+  extract: {operation: michaelis_menten, substrate: [1, 2, 4, 10], rate: [4, 6, 8, 10], substrate_unit: mM, rate_unit: µmol/min}
+  expect: {km: 2, vmax: 12, n: 4}
+  answer: "Km is {compute.km} mM and Vmax is {compute.vmax} µmol/min."
+
+- skill: enzyme-kinetics
+  lang: fr
+  query: "Une culture bactérienne a une DO600 de 0,1 à t = 0 h et de 0,8 à t = 3 h. Quel est son temps de doublement ?"
+  extract: {operation: growth, times: [0, 3], values: [0.1, 0.8], time_unit: h}
+  expect: {doubling_time: 1, generations: 3, growth_rate: 0.6931471805599453}
+  answer: "Le temps de doublement est de {compute.doubling_time} h, soit {compute.generations} générations en 3 h."
+
+- skill: enzyme-kinetics
+  lang: de
+  query: "Hefekultur, Zellen pro mL: 0 h: 1000, 2 h: 2000, 4 h: 4000, 6 h: 8000. Wie gross ist die Verdopplungszeit?"
+  extract: {operation: growth, times: [0, 2, 4, 6], values: [1000, 2000, 4000, 8000], time_unit: h}
+  expect: {doubling_time: 2, generations: 3}
+  answer: "Die Verdopplungszeit beträgt {compute.doubling_time} h."
+
+- skill: enzyme-kinetics
+  lang: it
+  query: "Cinetica enzimatica: con substrato 0,5, 1, 2 e 5 mM le velocità iniziali sono 2, 3, 4 e 5 µmol/min. Calcola Km e Vmax."
+  extract: {operation: michaelis_menten, substrate: [0.5, 1, 2, 5], rate: [2, 3, 4, 5], substrate_unit: mM, rate_unit: µmol/min}
+  expect: {km: 1, vmax: 6}
+  answer: "Km = {compute.km} mM e Vmax = {compute.vmax} µmol/min."
+
+# ----------------------------------------------------------------- audit-analytical-review, audit-journal-tests, audit-sample
+# Worked out by hand; journal: 7.3.2026 is a Saturday.
+# changes >= 10,000: 1020 +10,000, 1100 +20,000, 3400 -20,000, 4000 +10,000, 5000 -10,000; current ratio 80,000 / 20,000
+- skill: audit-analytical-review
+  lang: fr
+  query: 'Revue analytique de cette balance avec un seuil de 10 000 francs pour les variations :
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 10000
+  expect:
+    result: 5
+    ratios.current_ratio: 4.0
+    ratios.days_sales_outstanding: 54.75
+  answer: 'Comptes à examiner : {result}.'
+
+# changes >= 20,000: 1100 +20,000 and 3400 -20,000
+- skill: audit-analytical-review
+  lang: de
+  query: 'Analytische Prüfung dieser Saldenliste, Wesentlichkeitsschwelle 20''000 Franken für Veränderungen:
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 20000
+  expect:
+    result: 2
+    variations.0.change: 20000
+  answer: Zu prüfen sind {result} Konten.
+
+# >= 10,000 and >= 25 %: 1020 (10,000 / 40,000) and 1100 (20,000 / 10,000)
+- skill: audit-analytical-review
+  lang: it
+  query: 'Revisione analitica di questo bilancio di verifica: soglia 10''000 franchi e almeno il 25 % del saldo precedente.
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 10000
+    threshold_share: 0.25
+  expect:
+    result: 2
+  answer: 'Conti da esaminare: {result}.'
+
+# >= 15,000: 1100 and 3400; equity (50,000 + profit 10,000) / total assets 80,000 = 0.75
+- skill: audit-analytical-review
+  lang: en
+  query: 'Analytical review of this trial balance, threshold CHF 15,000 for changes:
+
+    Konto;Bezeichnung;Saldo;Vorjahr
+
+    1020;Bank;50000;40000
+
+    1100;Debitoren;30000;10000
+
+    2000;Kreditoren;-20000;-15000
+
+    2800;Aktienkapital;-50000;-50000
+
+    3400;Erlös;-200000;-180000
+
+    4000;Material;80000;70000
+
+    5000;Personal;90000;100000
+
+    6000;Raum;20000;25000'
+  extract:
+    text: 'Konto;Bezeichnung;Saldo;Vorjahr
+
+      1020;Bank;50000;40000
+
+      1100;Debitoren;30000;10000
+
+      2000;Kreditoren;-20000;-15000
+
+      2800;Aktienkapital;-50000;-50000
+
+      3400;Erlös;-200000;-180000
+
+      4000;Material;80000;70000
+
+      5000;Personal;90000;100000
+
+      6000;Raum;20000;25000'
+    threshold: 15000
+  expect:
+    result: 2
+    ratios.equity_ratio: 0.75
+  answer: '{result} accounts to look at.'
+
+# rows 3 (Saturday 7.3.2026, round), 4 and 5 (duplicates, round), 7 (after year end), 8 (9,500 just below 10,000)
+- skill: audit-journal-tests
+  lang: fr
+  query: 'Tests du journal pour l''exercice clos le 31.12.2026, limite de visa 10 000 :
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    year_end: '2026-12-31'
+    approval_limit: 10000
+  expect:
+    result: 5
+    tests.0.count: 2
+  answer: '{result} écritures signalées.'
+
+# rows 3, 4, 5: 5,000 each, 3 Saturday, 4 and 5 duplicates
+- skill: audit-journal-tests
+  lang: de
+  query: 'Prüfe dieses Buchungsjournal auf Duplikate und runde Beträge:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+  expect:
+    result: 3
+    tests.1.count: 3
+  answer: '{result} Buchungen sind markiert.'
+
+# multiples of 100: 5,000 x 3, 300, 9,500; plus Saturday and duplicates -> rows 3, 4, 5, 7, 8
+- skill: audit-journal-tests
+  lang: it
+  query: 'Test del giornale, importi tondi a multipli di 100:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    round_unit: 100
+  expect:
+    result: 5
+    tests.1.count: 5
+  answer: 'Registrazioni segnalate: {result}.'
+
+# rows 3, 4, 5 (round, Saturday, duplicates) and 7 (5.1.2027, after the year end)
+- skill: audit-journal-tests
+  lang: en
+  query: 'Run journal tests on this ledger export, year end 31.12.2026:
+
+    Datum;Beleg;Konto;Betrag;Text
+
+    2026-03-02;1;3400;1250.40;Rechnung A
+
+    2026-03-07;2;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-09;3;6000;5000.00;Miete
+
+    2026-03-10;5;4000;980.00;Material
+
+    2027-01-05;6;6000;300.00;Nachtrag
+
+    2026-03-11;7;4000;9500.00;Material'
+  extract:
+    text: 'Datum;Beleg;Konto;Betrag;Text
+
+      2026-03-02;1;3400;1250.40;Rechnung A
+
+      2026-03-07;2;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-09;3;6000;5000.00;Miete
+
+      2026-03-10;5;4000;980.00;Material
+
+      2027-01-05;6;6000;300.00;Nachtrag
+
+      2026-03-11;7;4000;9500.00;Material'
+    year_end: '2026-12-31'
+  expect:
+    result: 4
+    tests.4.count: 1
+  answer: '{result} entries are flagged.'
+
+# 100,000 x 3 / 30,000 = 10 > 4 items -> 4, interval 25,000; seed 1 start 3,359.11: points in A (2) and B (2)
+- skill: audit-sample
+  lang: fr
+  query: 'Échantillon en unités monétaires sur ces débiteurs, erreur tolérable 30 000, confiance 95 % :
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 30000
+    confidence: 95
+  expect:
+    result: 2
+    sample_size: 4
+    interval: 25000
+  answer: 'Postes sélectionnés : {result}.'
+
+# ceil(100,000 x 2.31 / 80,000) = 3, interval 33,333.33, start 4,478.81: points 4,479, 37,812 (A), 71,146 (B)
+- skill: audit-sample
+  lang: de
+  query: 'Monetary Unit Sampling auf dieser Debitorenliste, tolerierbarer Fehler 80''000, Konfidenz 90 %:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 80000
+    confidence: 90
+  expect:
+    result: 2
+    sample_size: 3
+  answer: 'Ausgewählt: {result} Posten.'
+
+# 6 > 4 items -> 4, interval 25,000, start 8,095.82: points 8,096 and 33,096 (A), 58,096 (B), 83,096 (C)
+- skill: audit-sample
+  lang: it
+  query: 'Campione per unità monetaria su questi debitori, errore tollerabile 50''000, seme 7:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 50000
+    seed: 7
+  expect:
+    result: 3
+    sample_size: 4
+  answer: 'Voci selezionate: {result}.'
+
+# ceil(3) = 3, interval 33,333.33, start 4,478.81: A and B
+- skill: audit-sample
+  lang: en
+  query: 'Monetary unit sample of these receivables, tolerable misstatement CHF 100,000, 95 % confidence:
+
+    Debitor;Saldo
+
+    A;50000
+
+    B;30000
+
+    C;15000
+
+    D;5000'
+  extract:
+    text: 'Debitor;Saldo
+
+      A;50000
+
+      B;30000
+
+      C;15000
+
+      D;5000'
+    tolerable_misstatement: 100000
+    confidence: 95
+  expect:
+    result: 2
+    sample_size: 3
+  answer: '{result} items are selected.'
+
+
+- skill: probability
+  lang: fr
+  # Student table: t(0.975; 10 df) = 2.228
+  query: "Quel est le quantile 0,975 de la loi de Student à 10 degrés de liberté ?"
+  extract: {operation: student_t, df: 10, event: quantile, probability: 0.975}
+  expect: {quantile: 2.228138851986274}
+  answer: "Le quantile vaut {compute.quantile}."
+
+# ----------------------------------------------------------------- differential-equations
+- skill: differential-equations
+  lang: fr
+  # r^2 + 3r + 2 = 0: r = -1, -2; y = A e^-x + B e^-2x, A + B = 1, -A - 2B = 0: A = 2, B = -1
+  query: "Résous l'équation différentielle y'' + 3y' + 2y = 0 avec y(0) = 1 et y'(0) = 0."
+  extract: {equation: "y'' + 3y' + 2y = 0", conditions: ["y(0) = 1", "y'(0) = 0"]}
+  expect: {solutions: ["y = (2 - exp(-x))*exp(-x)"], order: 2}
+  answer: "La solution est y = 2e^(-x) - e^(-2x)."
+
+- skill: differential-equations
+  lang: de
+  # y = 5 e^(-2t); y(1) = 5 e^-2 = 0.676676...
+  query: "Löse die Differentialgleichung dy/dt = -2y mit y(0) = 5. Wie gross ist y bei t = 1?"
+  extract: {equation: "dy/dt = -2y", variable: t, conditions: ["y(0) = 5"], at: "1"}
+  expect: {solutions: ["y = 5*exp(-2*t)"], y_at: 0.6766764161830635}
+  answer: "Die Lösung ist y = 5e^(-2t); bei t = 1 gilt y = {compute.y_at}."
+
+- skill: differential-equations
+  lang: it
+  # r^2 + 4 = 0: y = A cos 2x + B sin 2x; A = 0, 2B = 2
+  query: "Risolvi l'equazione differenziale y'' + 4y = 0 con y(0) = 0 e y'(0) = 2."
+  extract: {equation: "y'' + 4y = 0", conditions: ["y(0) = 0", "y'(0) = 2"]}
+  expect: {solutions: ["y = sin(2*x)"]}
+  answer: "La soluzione è y = sin(2x)."
+
+- skill: differential-equations
+  lang: en
+  # logistic: N = 1000 / (1 + 99 e^(-0.3t)); N(10) = 1000 e^3 / (e^3 + 99) = 168.6648
+  query: "Solve the logistic equation dN/dt = 0.3N(1 - N/1000) with N(0) = 10 and give N at t = 10."
+  extract: {equation: "dN/dt = 0.3N(1 - N/1000)", function: N, variable: t, conditions: ["N(0) = 10"], at: "10"}
+  expect: {y_at: 168.66478870682}
+  answer: "At t = 10, N = {compute.y_at}."
+
+# ----------------------------------------------------------------- swiss-capital-loss
+- skill: swiss-capital-loss
+  lang: fr
+  # equity 500000 - 420000 = 80000 < (200000 + 20000) / 2 = 110000: shortfall 30000
+  query: "Notre SA a un capital-actions de 200'000 francs et une réserve légale issue du bénéfice de 20'000. Les actifs font 500'000 et les dettes 420'000. Avons-nous une perte de capital ?"
+  extract: {legal_form: ag, share_capital: 200000, statutory_retained_earnings: 20000, assets: 500000, liabilities: 420000}
+  expect: {capital_loss: true, capital_loss_shortfall: 30000, over_indebted: false}
+  answer: "Oui, il y a une perte de capital au sens de l'art. 725a CO."
+- skill: swiss-capital-loss
+  lang: de
+  # equity 150000 - 170000 = -20000: over-indebted by 20000
+  query: "Unsere GmbH hat 40'000 Franken Stammkapital, Aktiven von 150'000 und Fremdkapital von 170'000. Sind wir überschuldet?"
+  extract: {legal_form: gmbh, share_capital: 40000, assets: 150000, liabilities: 170000}
+  expect: {over_indebted: true, over_indebtedness: 20000, capital_loss: true}
+  answer: "Ja, die Gesellschaft ist im Sinne von Art. 725b OR überschuldet."
+- skill: swiss-capital-loss
+  lang: it
+  # equity 600000 - 520000 = 80000 >= (100000 + 20000) / 2 = 60000: no capital loss
+  query: "La nostra SA ha un capitale azionario di 100'000 franchi e una riserva legale da capitale di 20'000; attivi 600'000, debiti 520'000. C'è una perdita di capitale?"
+  extract: {legal_form: ag, share_capital: 100000, statutory_capital_reserve: 20000, assets: 600000, liabilities: 520000}
+  expect: {capital_loss: false, capital_loss_shortfall: 0, equity: 80000}
+  answer: "No, non c'è una perdita di capitale."
+- skill: swiss-capital-loss
+  lang: en
+  # equity 2000000 - 1750000 = 250000 < (500000 + 100000) / 2 = 300000: shortfall 50000
+  query: "Our AG has share capital of CHF 500,000 and statutory retained earnings of CHF 100,000. Total assets are CHF 2,000,000 and debts CHF 1,750,000. Do we have a capital loss?"
+  extract: {legal_form: ag, share_capital: 500000, statutory_retained_earnings: 100000, assets: 2000000, liabilities: 1750000}
+  expect: {capital_loss: true, capital_loss_shortfall: 50000}
+  answer: "Yes, the company has a capital loss under art. 725a CO."
+- skill: swiss-closing-prereview
+  lang: fr
+  query: 'Fais la pré-révision du dossier de bouclement 2026 de ce client. Chiffres d''affaires déclarés
+    à l''AFC : 50000, 48000, 51000 et 47000. Salaires AVS déclarés : 120000. Balance :
+
+    Compte;Libellé;Solde
+
+    1020;Banque;20000
+
+    1100;Créances clients;15000
+
+    1500;Machines;120000
+
+    2000;Dettes fournisseurs;-5000
+
+    2800;Capital-actions;-100000
+
+    2970;Bénéfice reporté;-10000
+
+    3200;Ventes;-200000
+
+    5000;Salaires;120000
+
+    6000;Loyers;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Compte;Libellé;Solde
+
+      1020;Banque;20000
+
+      1100;Créances clients;15000
+
+      1500;Machines;120000
+
+      2000;Dettes fournisseurs;-5000
+
+      2800;Capital-actions;-100000
+
+      2970;Bénéfice reporté;-10000
+
+      3200;Ventes;-200000
+
+      5000;Salaires;120000
+
+      6000;Loyers;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Un écart de chiffre d'affaires TVA est à vérifier ; la question pour le client est prête.
+- skill: swiss-closing-prereview
+  lang: de
+  query: 'Mach die Vorprüfung des Abschlussdossiers 2026 dieses Kunden. Der ESTV deklarierte Umsätze:
+    50000, 48000, 51000 und 47000. Gemeldete AHV-Löhne: 120000. Saldenliste:
+
+    Konto;Bezeichnung;Saldo
+
+    1020;Bank;20000
+
+    1100;Debitoren;15000
+
+    1500;Maschinen;120000
+
+    2000;Kreditoren;-5000
+
+    2800;Aktienkapital;-100000
+
+    2970;Gewinnvortrag;-10000
+
+    3200;Warenertrag;-200000
+
+    5000;Lohnaufwand;120000
+
+    6000;Raumaufwand;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Konto;Bezeichnung;Saldo
+
+      1020;Bank;20000
+
+      1100;Debitoren;15000
+
+      1500;Maschinen;120000
+
+      2000;Kreditoren;-5000
+
+      2800;Aktienkapital;-100000
+
+      2970;Gewinnvortrag;-10000
+
+      3200;Warenertrag;-200000
+
+      5000;Lohnaufwand;120000
+
+      6000;Raumaufwand;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Eine MWST-Umsatzdifferenz ist zu prüfen; die Frage an den Kunden ist bereit.
+- skill: swiss-closing-prereview
+  lang: it
+  query: 'Fai la pre-revisione del dossier di chiusura 2026 di questo cliente. Cifre d''affari dichiarate
+    all''AFC: 50000, 48000, 51000 e 47000. Salari AVS dichiarati: 120000. Bilancio di verifica:
+
+    Conto;Descrizione;Saldo
+
+    1020;Banca;20000
+
+    1100;Crediti clienti;15000
+
+    1500;Macchine;120000
+
+    2000;Debiti fornitori;-5000
+
+    2800;Capitale azionario;-100000
+
+    2970;Utile riportato;-10000
+
+    3200;Ricavi merci;-200000
+
+    5000;Salari;120000
+
+    6000;Affitti;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Conto;Descrizione;Saldo
+
+      1020;Banca;20000
+
+      1100;Crediti clienti;15000
+
+      1500;Macchine;120000
+
+      2000;Debiti fornitori;-5000
+
+      2800;Capitale azionario;-100000
+
+      2970;Utile riportato;-10000
+
+      3200;Ricavi merci;-200000
+
+      5000;Salari;120000
+
+      6000;Affitti;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Una differenza della cifra d'affari IVA è da verificare; la domanda per il cliente è pronta.
+- skill: swiss-closing-prereview
+  lang: en
+  query: 'Run the pre-review of this client''s closing file for 2026. Turnover declared to the ESTV: 50000,
+    48000, 51000 and 47000. AHV wages declared: 120000. Trial balance:
+
+    Account;Label;Balance
+
+    1020;Bank;20000
+
+    1100;Trade receivables;15000
+
+    1500;Machinery;120000
+
+    2000;Trade payables;-5000
+
+    2800;Share capital;-100000
+
+    2970;Retained earnings;-10000
+
+    3200;Sales;-200000
+
+    5000;Wages;120000
+
+    6000;Rent;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Account;Label;Balance
+
+      1020;Bank;20000
+
+      1100;Trade receivables;15000
+
+      1500;Machinery;120000
+
+      2000;Trade payables;-5000
+
+      2800;Share capital;-100000
+
+      2970;Retained earnings;-10000
+
+      3200;Sales;-200000
+
+      5000;Wages;120000
+
+      6000;Rent;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: A VAT turnover difference needs checking; the question for the client is ready.

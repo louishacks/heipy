@@ -1,6 +1,6 @@
 # Ecosystem Review — Phase 0
 
-Status: draft for review · Date: 2026-12-06 · Project name: **Peritus** (formerly *Apertus Skills*)
+Status: draft for review · Date: 2026-12-06 · Project name: **Heipy** (formerly *Apertus Skills*)
 
 This document records what was verified about the ecosystem before any implementation.
 Every claim carries a confidence level:
@@ -221,7 +221,7 @@ All are compatible with an **Apache-2.0** project licence.
 
 ## 8. Open verifications (to close at the start of Phase 1/3)
 
-**Update 2026-12-07 — closed by a live `peritus probe`** (see [models.md](models.md#measured-results)):
+**Update 2026-12-07 — closed by a live `heipy probe`** (see [models.md](models.md#measured-results)):
 item 2 (base URL, model id `swiss-ai/Apertus-v1.5-70B`, `json_schema` and `tools` both work with
 Apertus on Infomaniak). Infomaniak serves 10 models on that product, and no Apertus 8B.
 Still open: 1, 3 (whether thinking mode is on is not observable from the probe), 4–7.

@@ -1,0 +1,45 @@
+fr:
+  title: Tests du journal (doublons, montants ronds, Benford)
+  description: Doublons, montants ronds, écritures le week-end ou après la clôture, numéros de pièce manquants, montants juste sous la limite de visa et loi de Benford sur un export du journal.
+  fields:
+    text:
+      label: Journal (CSV)
+      description: 'Une ligne par écriture : date, compte, montant (ou débit et crédit), texte, pièce.'
+    date_column: Colonne de la date
+    account_column: Colonne du compte
+    amount_column: Colonne du montant
+    text_column: Colonne du texte
+    voucher_column: Colonne de la pièce
+    year_end: Date de clôture de l'exercice
+    round_unit: Unité des montants ronds
+    approval_limit: Limite de visa
+de:
+  title: Journalprüfung (Duplikate, runde Beträge, Benford)
+  description: Duplikate, runde Beträge, Buchungen am Wochenende oder nach dem Abschluss, fehlende Belegnummern, Beträge knapp unter der Visumsgrenze und Benford-Gesetz auf einem Journalexport.
+  fields:
+    text:
+      label: Journal (CSV)
+      description: 'Eine Zeile pro Buchung: Datum, Konto, Betrag (oder Soll und Haben), Text, Beleg.'
+    date_column: Spalte Datum
+    account_column: Spalte Konto
+    amount_column: Spalte Betrag
+    text_column: Spalte Text
+    voucher_column: Spalte Beleg
+    year_end: Abschlussdatum des Geschäftsjahres
+    round_unit: Einheit der runden Beträge
+    approval_limit: Visumsgrenze
+it:
+  title: Test del giornale (duplicati, importi tondi, Benford)
+  description: Duplicati, importi tondi, registrazioni nel fine settimana o dopo la chiusura, numeri di giustificativo mancanti, importi appena sotto il limite di firma e legge di Benford su un'esportazione del giornale.
+  fields:
+    text:
+      label: Giornale (CSV)
+      description: 'Una riga per registrazione: data, conto, importo (o dare e avere), testo, giustificativo.'
+    date_column: Colonna data
+    account_column: Colonna conto
+    amount_column: Colonna importo
+    text_column: Colonna testo
+    voucher_column: Colonna giustificativo
+    year_end: Data di chiusura dell'esercizio
+    round_unit: Unità degli importi tondi
+    approval_limit: Limite di firma

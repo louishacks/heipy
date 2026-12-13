@@ -1,6 +1,6 @@
 # Swiss data through MCP
 
-Peritus does not reimplement Swiss data APIs. It calls existing MCP servers, run locally
+Heipy does not reimplement Swiss data APIs. It calls existing MCP servers, run locally
 over stdio at a pinned version, and calls an official API directly only for series these
 servers cannot deliver (decision of 2026-12-07):
 
@@ -12,10 +12,10 @@ servers cannot deliver (decision of 2026-12-07):
 Both are MIT-licensed. Install them with the optional extra:
 
 ```bash
-pip install 'peritus[swissdata]'   # or: uv sync --extra swissdata
+pip install 'heipy[swissdata]'   # or: uv sync --extra swissdata
 ```
 
-Peritus refuses to start a server whose installed version differs from the pin.
+Heipy refuses to start a server whose installed version differs from the pin.
 
 Direct API calls (`DataGateway.fetch_json`) are limited to allow-listed base URLs
 (currently `https://data.snb.ch/api`), GET only, JSON only, no redirects, 30 s timeout and
@@ -24,7 +24,7 @@ Direct API calls (`DataGateway.fetch_json`) are limited to allow-listed base URL
 ## How a skill gets data
 
 Skills never call an MCP server. A registered tool (for example `bfs.population`) calls
-one MCP tool through `DataGateway` (`src/peritus/tools/gateway.py`), checks the reply,
+one MCP tool through `DataGateway` (`src/heipy/tools/gateway.py`), checks the reply,
 normalises it and attaches a `Source` (URL, institution, dataset id, retrieval date,
 period, units, licence). Its values are labelled `retrieved`; anything derived from them
 is computed by another tool and labelled `computed`.
@@ -34,19 +34,19 @@ The server subprocess receives only the default safe environment variables of th
 
 ## Live, record and replay
 
-| `PERITUS_MCP_MODE` | Behaviour |
+| `HEIPY_MCP_MODE` | Behaviour |
 |---|---|
 | `live` (default) | Call the server. |
 | `record` | Call the server and save the reply. |
 | `replay` | Never start a server: answer from recordings, or fail with a clear error. |
 
 Recordings are JSON files under `recordings/<server>/<tool>-<key>.json` (or
-`PERITUS_RECORDINGS_DIR`), where the key is a hash of the server, the tool and the
+`HEIPY_RECORDINGS_DIR`), where the key is a hash of the server, the tool and the
 arguments. Each file stores the server version, the arguments, the time of the call and
 the reply. The time of the call becomes the `retrieved_at` of the source, also in replay.
 
 Tests and benchmarks run in `replay`, so they are offline and reproducible. To refresh a
-recording, run the same request with `PERITUS_MCP_MODE=record`.
+recording, run the same request with `HEIPY_MCP_MODE=record`.
 
 ## Tools
 
@@ -79,9 +79,9 @@ adjusted quarters can differ slightly from the official annual national accounts
   no datasets for prices, national accounts or money (themes 04, 05, 12). CPI therefore comes
   from the SNB portal, which republishes the BFS index.
 - `snb_get_cube_data` has no dimension filter and cuts its JSON at 8000 characters, so
-  long ranges come back as invalid JSON. Peritus asks for two-year windows and fails clearly
+  long ranges come back as invalid JSON. Heipy asks for two-year windows and fails clearly
   if a reply is still truncated. GDP (cube `gdpap`, 30 series) never fits.
-- swiss-snb-mcp validates inputs in strict mode and rejects `"lang": "de"`; Peritus does
+- swiss-snb-mcp validates inputs in strict mode and rejects `"lang": "de"`; Heipy does
   not send `lang` and uses the server's default (German labels).
 - Neither server provides unemployment figures; the BFS PxWeb API has no ILO unemployment
   table either. The SECO rate is taken from SNB cube `amarbma`.

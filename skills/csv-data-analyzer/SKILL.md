@@ -1,6 +1,6 @@
 ---
 name: csv-data-analyzer
-description: Ask questions of a CSV or Excel table, deterministically - profile (column types, statistics, missing values, duplicates, correlations), totals per client, category, month, quarter or year (sum, count, mean, min, max, with filters), duplicate rows, and the comparison of two files by key. Understands Swiss formats (semicolons, decimal commas, 1'234.50, 31.12.2026). Use when someone wants to check, sum up or compare a file or a table.
+description: Ask questions of a CSV or Excel table, deterministically - profile (column types, statistics, missing values, duplicates, correlations), totals per client, category, month, quarter or year (sum, count, mean, min, max, with filters), duplicate rows, and the comparison of two files by key. Understands Swiss formats (semicolons, decimal commas, 1'234.50, 31.12.2026). Use when someone wants to check, sum up or compare a file or a table; for the inflows, outflows and net of a bank or accounting export, use accounting-export-summary.
 license: Apache-2.0
 metadata:
   title: CSV and Excel Analyzer
@@ -13,7 +13,7 @@ metadata:
 # CSV and Excel Analyzer
 
 The table is read and computed by Python; you never write a query or code. Only files
-inside the data directory (`PERITUS_DATA_DIR`, default: the working directory) with a .csv,
+inside the data directory (`HEIPY_DATA_DIR`, default: the working directory) with a .csv,
 .tsv, .txt, .xlsx or .xlsm suffix are read. An Excel sheet is read from the values Excel
 saved: formulas are not computed again and macros are never run.
 

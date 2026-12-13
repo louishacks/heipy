@@ -48,7 +48,18 @@
         "power",
         "pressure",
         "density",
-        "heat"
+        "heat",
+        "ideal_gas",
+        "wave_speed",
+        "frequency",
+        "photon_energy",
+        "photon_wavelength",
+        "momentum",
+        "gravitation",
+        "coulomb",
+        "centripetal",
+        "charge",
+        "hooke"
       ],
       "title": "Formula",
       "type": "string"

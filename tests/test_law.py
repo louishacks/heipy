@@ -11,14 +11,14 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, ValueKind, law
-from peritus.errors import ToolError
-from peritus.grounding import unsupported_numbers
-from peritus.tools import default_registry
-from peritus.tools.law import ArticleInput, ArticleOutput, get_article
+from heipy import Runtime, SkillRegistry, ValueKind, law
+from heipy.errors import ToolError
+from heipy.grounding import unsupported_numbers
+from heipy.tools import default_registry
+from heipy.tools.law import ArticleInput, ArticleOutput, get_article
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "src" / "peritus" / "data" / "law"
+DATA = ROOT / "src" / "heipy" / "data" / "law"
 SKILL = ROOT / "skills" / "swiss-law-lookup"
 
 

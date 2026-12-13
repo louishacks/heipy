@@ -9,7 +9,7 @@ terraform {
 }
 
 # Credentials come from the environment (an application credential limited to the
-# Peritus project, see docs/deploy-infomaniak.md), never from this directory:
+# Heipy project, see docs/deploy-infomaniak.md), never from this directory:
 #   OS_AUTH_TYPE=v3applicationcredential
 #   OS_AUTH_URL=https://api.pub1.infomaniak.cloud/identity/v3
 #   OS_APPLICATION_CREDENTIAL_ID=...  OS_APPLICATION_CREDENTIAL_SECRET=...

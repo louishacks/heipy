@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry
-from peritus.bench import resolve
-from peritus.tools import default_registry
+from heipy import Runtime, SkillRegistry
+from heipy.bench import resolve
+from heipy.tools import default_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 T = {

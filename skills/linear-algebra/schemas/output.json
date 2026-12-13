@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "Component": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "exact": {
+          "title": "Exact",
+          "type": "string"
+        },
+        "decimal": {
+          "title": "Decimal",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "exact",
+        "decimal"
+      ],
+      "title": "Component",
+      "type": "object"
+    },
+    "Eigenvalue": {
+      "properties": {
+        "exact": {
+          "title": "Exact",
+          "type": "string"
+        },
+        "real": {
+          "title": "Real",
+          "type": "number"
+        },
+        "imaginary": {
+          "title": "Imaginary",
+          "type": "number"
+        },
+        "multiplicity": {
+          "title": "Multiplicity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "exact",
+        "real",
+        "imaginary",
+        "multiplicity"
+      ],
+      "title": "Eigenvalue",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "operation": {
+      "title": "Operation",
+      "type": "string"
+    },
+    "rows": {
+      "title": "Rows",
+      "type": "integer"
+    },
+    "columns": {
+      "title": "Columns",
+      "type": "integer"
+    },
+    "exact": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Determinant or rank, exact.",
+      "title": "Exact"
+    },
+    "decimal": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The same as a decimal.",
+      "title": "Decimal"
+    },
+    "matrix": {
+      "anyOf": [
+        {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Resulting matrix, exact.",
+      "title": "Matrix"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "solve: unique, none or infinite.",
+      "title": "Status"
+    },
+    "solution": {
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "title": "Solution",
+      "type": "array"
+    },
+    "free_variables": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Free Variables",
+      "type": "array"
+    },
+    "general_solution": {
+      "items": {
+        "type": "string"
+      },
+      "title": "General Solution",
+      "type": "array"
+    },
+    "polynomial": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Polynomial"
+    },
+    "eigenvalues": {
+      "items": {
+        "$ref": "#/$defs/Eigenvalue"
+      },
+      "title": "Eigenvalues",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "operation",
+    "rows",
+    "columns"
+  ],
+  "title": "LinalgResult",
+  "type": "object"
+}

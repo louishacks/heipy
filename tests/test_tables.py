@@ -11,12 +11,12 @@ from typing import Any
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, readers
-from peritus.documents import deterministic_fill, read_document
-from peritus.errors import InputValidationError, ToolError
-from peritus.models import MockAdapter
-from peritus.tools import default_registry
-from peritus.tools.tables import AnalyzeInput, TableResult, VerifyInput, analyze, verify
+from heipy import Runtime, SkillRegistry, readers
+from heipy.documents import deterministic_fill, read_document
+from heipy.errors import InputValidationError, ToolError
+from heipy.models import MockAdapter
+from heipy.tools import default_registry
+from heipy.tools.tables import AnalyzeInput, TableResult, VerifyInput, analyze, verify
 
 openpyxl = pytest.importorskip("openpyxl")
 pytest.importorskip("duckdb")
@@ -151,7 +151,7 @@ def test_names_and_values_never_reach_the_sql() -> None:
     )
     assert r.total == 1.0 and r.groups[0].keys == {hostile: hostile}
     # The worker cannot reach the file system either.
-    from peritus.tools import tables
+    from heipy.tools import tables
 
     with pytest.raises(ToolError):
         tables._query("SELECT * FROM read_csv('/etc/hostname')", [], {"t": {"a": [1]}})
@@ -204,7 +204,7 @@ def test_excel_sheet_becomes_a_table() -> None:
 
 
 def test_excel_from_the_data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PERITUS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HEIPY_DATA_DIR", str(tmp_path))
     (tmp_path / "v.xlsx").write_bytes(xlsx(["Client", "Montant"], ["A", 10], ["A", 2.5]))
     r = run(operation="totals", path="v.xlsx", value_column="Montant", group_by=["Client"])
     assert r.groups[0].value == 12.5

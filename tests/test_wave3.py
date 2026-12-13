@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from peritus import Runtime, SkillRegistry, documents
-from peritus.errors import ToolError
-from peritus.tools import business, default_registry, ledger, payroll, sme
+from heipy import Runtime, SkillRegistry, documents
+from heipy.errors import ToolError
+from heipy.tools import business, default_registry, ledger, payroll, sme
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = SkillRegistry.discover(ROOT / "skills")
@@ -117,8 +117,11 @@ def test_residential_building_with_land_is_one_and_a_half_percent() -> None:
 def test_depreciation_needs_one_rate() -> None:
     with pytest.raises(ValueError):
         business.DepreciationRequest(cost=1, years=1)
-    with pytest.raises(ValueError):
-        business.DepreciationRequest(cost=1, years=1, rate=0.1, category="motor_vehicles")
+    # The person's own rate wins over the category's normal rate, a useful life over both.
+    both = business.DepreciationRequest(cost=1, years=1, rate=0.1, category="motor_vehicles")
+    assert both.rate == 0.1 and both.category is None
+    life = business.DepreciationRequest(cost=1, years=1, rate=0.1, useful_life=5)
+    assert life.rate is None and life.method == "straight_line"
 
 
 # --------------------------------------------------------------------------- break-even
@@ -226,7 +229,7 @@ def test_legal_forms(
 
 
 def test_legal_form_articles_exist_in_the_code_snapshot() -> None:
-    from peritus.law import article
+    from heipy.law import article
 
     req = sme.LegalFormRequest(founders=2)
     for form in sme.legal_forms(req).forms:

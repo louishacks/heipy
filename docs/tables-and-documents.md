@@ -26,7 +26,7 @@ How it stays safe and exact:
   written in the other convention (`300,00` in a column of `1'250.50`) is not a number:
   it is left out and counted, never read as 30000.
 - **Exact sums.** Amounts are summed as `DECIMAL(38, 10)`.
-- **Sandbox.** DuckDB runs in a worker process (`peritus.sandbox`) killed after 30 s, with a
+- **Sandbox.** DuckDB runs in a worker process (`heipy.sandbox`) killed after 30 s, with a
   capped address space (POSIX), its own memory limit, no file system or network
   (`enable_external_access = false`, no extensions) and a locked configuration.
 - **Independent recount.** `tables.verify` filters, adds up and matches keys again in plain
@@ -40,7 +40,7 @@ first five rows, and names the operation and the columns. A 10,000-row file cost
 tokens as a 5-row one and never leaves the server except for those rows. Without a question,
 Python alone profiles the file.
 
-## Excel (`peritus.readers`, extra `tables`)
+## Excel (`heipy.readers`, extra `tables`)
 
 An .xlsx or .xlsm file is read with openpyxl in read-only mode, from the values Excel saved:
 formulas are not computed again (a formula never opened in Excel reads as empty), macros
@@ -53,7 +53,7 @@ An uploaded sheet reaches any skill that reads CSV (`documents: {csv: text}`), f
 `accounting-export-summary`. On the command line, `path` may name an .xlsx file in the data
 directory.
 
-## PDF (`peritus.readers`, extra `documents`)
+## PDF (`heipy.readers`, extra `documents`)
 
 pdfplumber extracts the text layer of each page and the tables drawn with ruling lines, in
 the same worker (30 s, 1 GB). Scripts, forms, attachments and images are ignored; nothing is

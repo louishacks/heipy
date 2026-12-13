@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fictitious statement for the Heipy demo file (not a real account). -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>DEMO-2026-12</MsgId><CreDtTm>2027-01-01T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>DEMO-STMT-2026-12</Id>
+      <FrToDt><FrDtTm>2026-12-01T00:00:00</FrDtTm><ToDtTm>2026-12-31T23:59:59</ToDtTm></FrToDt>
+      <Acct><Id><IBAN>CH9300762011623852957</IBAN></Id><Ccy>CHF</Ccy></Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="CHF">93300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-11-30</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="CHF">86510.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-12-31</Dt></Dt>
+      </Bal>
+      <Ntry>
+        <Amt Ccy="CHF">1450.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-15</Dt></BookgDt><AcctSvcrRef>D-1215</AcctSvcrRef>
+        <NtryDtls><TxDtls><Amt Ccy="CHF">1450.00</Amt><RmtInf><Ustrd>Facture télécom décembre</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">7500.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-24</Dt></BookgDt><AcctSvcrRef>D-1224</AcctSvcrRef>
+        <NtryDtls><TxDtls><Amt Ccy="CHF">7500.00</Amt><RmtInf><Ustrd>Prime fin d'année</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="CHF">2160.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-12-31</Dt></BookgDt><AcctSvcrRef>D-1231</AcctSvcrRef>
+        <NtryDtls><TxDtls><Amt Ccy="CHF">2160.00</Amt>
+          <RltdPties><Dbtr><Pty><Nm>Bureau Alpha</Nm></Pty></Dbtr></RltdPties>
+          <RmtInf><Ustrd>Facture 2026-131</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

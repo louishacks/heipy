@@ -1,0 +1,1 @@
+{"text": "Datum;Beleg;Konto;Betrag;Text\n2026-03-02;1;3400;1250.40;Rechnung A\n2026-03-07;2;6000;5000.00;Miete\n2026-03-09;3;6000;5000.00;Miete\n2026-03-09;3;6000;5000.00;Miete\n2026-03-10;5;4000;980.00;Material\n2027-01-05;6;6000;300.00;Nachtrag\n2026-03-11;7;4000;9500.00;Material\n", "year_end": "2026-12-31", "approval_limit": 10000}

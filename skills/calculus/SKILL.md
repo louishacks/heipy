@@ -12,7 +12,7 @@ metadata:
 
 # Derivatives, Integrals and Limits
 
-The function is read by Peritus's own parser (never evaluated as code) and SymPy
+The function is read by Heipy's own parser (never evaluated as code) and SymPy
 computes the result in a time-limited worker. mpmath then checks it numerically:
 derivatives against numerical differentiation, integrals against quadrature, limits
 against extrapolation. When you explain a result:

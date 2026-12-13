@@ -2,7 +2,7 @@
 goal and loan instalment, rent or buy, family allowances).
 
 Written on 2026-12-07, after the code of these skills (unlike tasks-wave2.jsonl) and
-before any live run. Expected values never come from Peritus code: annuity formulas are
+before any live run. Expected values never come from Heipy code: annuity formulas are
 written out below, family allowances are typed from the OFAS table "Genres et montants
 des allocations familiales 2026" (state 2025-12-12).
 

@@ -5,17 +5,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from peritus import Runtime, SkillRegistry, encryption
-from peritus.api import create_app
-from peritus.documents import MAX_COLUMNS, read_document, safe_name
-from peritus.errors import InputValidationError
-from peritus.security import (
+from heipy import Runtime, SkillRegistry, encryption
+from heipy.api import create_app
+from heipy.documents import MAX_COLUMNS, read_document, safe_name
+from heipy.errors import InputValidationError
+from heipy.security import (
     RateLimiter,
     SecuritySettings,
     check_key,
     privacy_info,
 )
-from peritus.tools import default_registry
+from heipy.tools import default_registry
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 KEY = "k" * 32
@@ -37,10 +37,10 @@ def test_settings_default_to_local_use() -> None:
 def test_settings_from_env() -> None:
     s = SecuritySettings.from_env(
         {
-            "PERITUS_API_KEYS": f"{KEY}, {'z' * 30}",
-            "PERITUS_API_RATE_LIMIT": "5",
-            "PERITUS_API_MODEL_RATE_LIMIT": "0",
-            "PERITUS_API_KEEP_TRACES": "true",
+            "HEIPY_API_KEYS": f"{KEY}, {'z' * 30}",
+            "HEIPY_API_RATE_LIMIT": "5",
+            "HEIPY_API_MODEL_RATE_LIMIT": "0",
+            "HEIPY_API_KEEP_TRACES": "true",
         }
     )
     assert s.api_keys == (KEY, "z" * 30) and s.rate_limit_per_minute == 5
@@ -50,9 +50,9 @@ def test_settings_from_env() -> None:
 @pytest.mark.parametrize(
     "env",
     [
-        {"PERITUS_API_KEYS": "short"},
-        {"PERITUS_API_RATE_LIMIT": "ten"},
-        {"PERITUS_API_RATE_LIMIT": "-1"},
+        {"HEIPY_API_KEYS": "short"},
+        {"HEIPY_API_RATE_LIMIT": "ten"},
+        {"HEIPY_API_RATE_LIMIT": "-1"},
     ],
 )
 def test_settings_refuse_weak_or_invalid_values(env: dict[str, str]) -> None:
@@ -196,7 +196,7 @@ def test_privacy_route_reports_what_is_kept() -> None:
         "MODEL_BASE_URL": "https://api.infomaniak.com/2/ai/1/openai/v1",
         "MODEL_API_KEY": KEY,
         "MODEL_DATA_LOCATION": "CH",
-        "PERITUS_OPERATOR": "Example Sàrl",
+        "HEIPY_OPERATOR": "Example Sàrl",
     }
     settings = SecuritySettings()
     info = privacy_info(env, settings)
@@ -210,17 +210,17 @@ def test_privacy_route_reports_what_is_kept() -> None:
 
 
 def test_api_from_env_keeps_no_traces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from peritus import api
+    from heipy import api
 
     traces = tmp_path / "traces"
     monkeypatch.chdir(tmp_path)
     for key, value in {
-        "PERITUS_SKILLS_DIR": str(SKILLS),
-        "PERITUS_TRACES_DIR": str(traces),
+        "HEIPY_SKILLS_DIR": str(SKILLS),
+        "HEIPY_TRACES_DIR": str(traces),
         "MODEL_PROVIDER": "none",
     }.items():
         monkeypatch.setenv(key, value)
-    monkeypatch.delenv("PERITUS_API_KEEP_TRACES", raising=False)
+    monkeypatch.delenv("HEIPY_API_KEEP_TRACES", raising=False)
     body = {
         "operation": "add_vat",
         "values": {"amount": 100, "date": "2026-06-30"},
@@ -229,10 +229,10 @@ def test_api_from_env_keeps_no_traces(tmp_path: Path, monkeypatch: pytest.Monkey
     r = TestClient(api._app_from_env()).post("/skills/swiss-vat/run", json=body)
     assert r.status_code == 200, r.text
     assert not traces.exists()
-    monkeypatch.setenv("PERITUS_API_KEEP_TRACES", "1")  # the operator opts in...
-    with pytest.raises(ValueError, match="PERITUS_TRACES_KEY"):
+    monkeypatch.setenv("HEIPY_API_KEEP_TRACES", "1")  # the operator opts in...
+    with pytest.raises(ValueError, match="HEIPY_TRACES_KEY"):
         api._app_from_env()  # ...but traces are only kept encrypted
-    monkeypatch.setenv("PERITUS_TRACES_KEY", encryption.new_key())
+    monkeypatch.setenv("HEIPY_TRACES_KEY", encryption.new_key())
     TestClient(api._app_from_env()).post("/skills/swiss-vat/run", json=body)
     saved = list(traces.iterdir())
     assert saved and all(p.name.endswith(".json.enc") for p in saved)
@@ -327,7 +327,7 @@ class FakeRedis:
 
 
 async def test_redis_limiter_fixed_window() -> None:
-    from peritus.security import RedisRateLimiter
+    from heipy.security import RedisRateLimiter
 
     now = [120.0]
     redis = FakeRedis()
@@ -343,7 +343,7 @@ async def test_redis_limiter_fixed_window() -> None:
 
 
 async def test_redis_limiter_fails_open() -> None:
-    from peritus.security import RedisRateLimiter
+    from heipy.security import RedisRateLimiter
 
     limiter = RedisRateLimiter(FakeRedis(fail=True))
     assert await limiter.check("all", "a", 1) is None
@@ -351,7 +351,7 @@ async def test_redis_limiter_fails_open() -> None:
 
 
 def test_shared_limiter_in_the_app() -> None:
-    from peritus.security import RedisRateLimiter
+    from heipy.security import RedisRateLimiter
 
     redis = FakeRedis()
     rt = Runtime(SkillRegistry.discover(SKILLS), default_registry(), None, retry_delay_s=0)
@@ -365,14 +365,14 @@ def test_shared_limiter_in_the_app() -> None:
 
 
 def test_redis_url_is_read_but_never_shown() -> None:
-    s = SecuritySettings.from_env({"PERITUS_API_RATE_LIMIT_REDIS_URL": "rediss://:pw@host:6379/0"})
+    s = SecuritySettings.from_env({"HEIPY_API_RATE_LIMIT_REDIS_URL": "rediss://:pw@host:6379/0"})
     assert s.redis_url == "rediss://:pw@host:6379/0" and "pw" not in repr(s)
     assert "pw" not in str(privacy_info({}, s))
 
 
 def test_redis_limiter_from_url() -> None:
     pytest.importorskip("redis")
-    from peritus.security import RedisRateLimiter
+    from heipy.security import RedisRateLimiter
 
     limiter = RedisRateLimiter.from_url("redis://localhost:6379/0")  # connects lazily
     assert limiter.window_s == 60

@@ -1,0 +1,92 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "operation": {
+      "enum": [
+        "gc_content",
+        "reverse_complement",
+        "transcribe",
+        "translate",
+        "orfs",
+        "molecular_weight",
+        "tm"
+      ],
+      "title": "Operation",
+      "type": "string"
+    },
+    "sequence": {
+      "description": "The sequence as given (FASTA header, spaces and numbers are ignored).",
+      "maxLength": 40000,
+      "title": "Sequence",
+      "type": "string"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "dna",
+            "rna",
+            "protein"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "dna, rna or protein; default: guessed.",
+      "title": "Kind"
+    },
+    "frame": {
+      "default": 1,
+      "description": "Reading frame 1-3, or -1 to -3 on the reverse complement.",
+      "maximum": 3,
+      "minimum": -3,
+      "title": "Frame",
+      "type": "integer"
+    },
+    "to_stop": {
+      "default": false,
+      "description": "Translate only up to the first stop.",
+      "title": "To Stop",
+      "type": "boolean"
+    },
+    "double_stranded": {
+      "default": false,
+      "description": "Molecular weight of the duplex.",
+      "title": "Double Stranded",
+      "type": "boolean"
+    },
+    "min_protein_length": {
+      "default": 30,
+      "description": "Shortest ORF, in amino acids.",
+      "maximum": 2000,
+      "minimum": 5,
+      "title": "Min Protein Length",
+      "type": "integer"
+    },
+    "sodium_mm": {
+      "default": 50,
+      "description": "Na+ in mM (Tm).",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "title": "Sodium Mm",
+      "type": "number"
+    },
+    "oligo_nm": {
+      "default": 250,
+      "description": "Primer concentration in nM (Tm).",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000,
+      "title": "Oligo Nm",
+      "type": "number"
+    }
+  },
+  "required": [
+    "operation",
+    "sequence"
+  ],
+  "title": "SequenceInput",
+  "type": "object"
+}
