@@ -29,3 +29,9 @@
 .pr-export { margin: 1.5rem 0; display: grid; gap: .75rem; max-width: 40rem; }
 .pr-export .hint { margin: 0; }
 .pr-export-buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
+.pr-review { min-width: 11rem; }
+.pr-review input[type="checkbox"] { margin-right: .4rem; }
+.pr-comment { width: 100%; margin-top: .35rem; }
+.pr-reminder, .pr-mail { display: grid; gap: .75rem; }
+.pr-reminder h3 { margin-bottom: 0; }
+.pr-mail textarea { width: 100%; font: inherit; }

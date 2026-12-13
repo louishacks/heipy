@@ -157,7 +157,7 @@ async function run(event) {
       const detail = json && typeof json.detail === "string" ? json.detail : res.statusText;
       throw new Error(t("pr.error", { message: detail }));
     }
-    state.last = { values: body.values, note: (json.result || {}).answer || null };
+    state.last = { values: body.values, note: (json.result || {}).answer || null, reviews: {} };
     render(json);
   } catch (err) {
     showError(err.message || t("error.generic"));
@@ -206,6 +206,7 @@ function render(response) {
       ),
       h("td", { class: "pr-num" }, f.count !== null && f.count !== undefined ? String(f.count) : money(f.amount)),
       h("td", { class: "hint" }, say(f.source)),
+      reviewCell(f.id),
     ),
   );
   out.append(
@@ -216,10 +217,11 @@ function render(response) {
       h(
         "table",
         { class: "pr-table" },
-        h("thead", {}, h("tr", {}, ["pr.col_id", "pr.col_area", "pr.col_finding", "pr.col_amount", "pr.col_source"].map((k) => h("th", { scope: "col" }, t(k))))),
+        h("thead", {}, h("tr", {}, ["pr.col_id", "pr.col_area", "pr.col_finding", "pr.col_amount", "pr.col_source", "pr.col_done"].map((k) => h("th", { scope: "col" }, t(k))))),
         h("tbody", {}, rows),
       ),
     ),
+    h("p", { class: "hint" }, t("pr.review_hint")),
   );
 
   const questions = (data.questions || []).map((q) => `${q.finding} · ${say(q.text)}`);
@@ -252,6 +254,40 @@ function render(response) {
   out.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// The reviewer's tick and comment per finding; sent with the export and the reminder.
+function reviewCell(id) {
+  const review = () => (state.last.reviews[id] ||= { done: false, comment: null });
+  const box = h("input", { type: "checkbox", "aria-label": t("pr.done_label", { id }) });
+  box.addEventListener("change", () => {
+    review().done = box.checked;
+  });
+  const comment = h("input", {
+    type: "text",
+    class: "pr-comment",
+    maxlength: "1000",
+    autocomplete: "off",
+    placeholder: t("pr.comment_placeholder"),
+    "aria-label": t("pr.comment_label", { id }),
+  });
+  comment.addEventListener("input", () => {
+    review().comment = comment.value.trim() || null;
+  });
+  return h("td", { class: "pr-review" }, box, comment);
+}
+
+function exportBody(client) {
+  const body = { values: state.last.values, lang: state.lang, note: state.last.note, reviews: state.last.reviews };
+  if (client) body.client = client;
+  return body;
+}
+
+function authHeaders() {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const key = session().getItem(API_KEY);
+  if (key) headers.set("Authorization", `Bearer ${key}`);
+  return headers;
+}
+
 // The server computes the findings again from the same documents and sends the file
 // straight back; only the note (the model's text) travels as given.
 function exportBox() {
@@ -270,17 +306,79 @@ function exportBox() {
     h("div", { class: "pr-field" }, h("label", { for: "pr-client" }, t("pr.client")), client),
     h("div", { class: "pr-export-buttons" }, button("pdf", "pr.export_pdf"), button("xlsx", "pr.export_xlsx")),
     error,
+    reminderBox(client),
+  );
+}
+
+// The reminder email is shown for reading and editing; it leaves only through the
+// person's own mail app or clipboard.
+function reminderBox(client) {
+  const subject = h("input", { id: "pr-mail-subject", type: "text", autocomplete: "off" });
+  const body = h("textarea", { id: "pr-mail-body", rows: "14" });
+  const open = h("a", { class: "button" }, t("pr.reminder_open"));
+  const copy = h("button", { type: "button" }, t("pr.reminder_copy"));
+  const error = h("p", { class: "pr-error", role: "alert" });
+  const result = h(
+    "div",
+    { class: "pr-mail", hidden: true },
+    h("div", { class: "pr-field" }, h("label", { for: "pr-mail-subject" }, t("pr.reminder_subject")), subject),
+    h("div", { class: "pr-field" }, h("label", { for: "pr-mail-body" }, t("pr.reminder_body")), body),
+    h("div", { class: "pr-export-buttons" }, open, copy),
+  );
+  const link = () => {
+    open.setAttribute("href", `mailto:?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(body.value)}`);
+  };
+  subject.addEventListener("input", link);
+  body.addEventListener("input", link);
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${subject.value}\n\n${body.value}`);
+      copy.textContent = t("pr.copied");
+    } catch {
+      /* clipboard refused: the text stays on screen */
+    }
+  });
+  const make = h("button", { type: "button" }, t("pr.reminder_make"));
+  make.addEventListener("click", async () => {
+    if (!state.last) return;
+    error.textContent = "";
+    make.disabled = true;
+    try {
+      const res = await fetch("/prereview/reminder", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(exportBody(client.value.trim())),
+      });
+      if (res.status === 401) throw new Error(t("pr.auth"));
+      if (!res.ok) throw new Error(t("pr.export_error"));
+      const mail = await res.json();
+      subject.value = mail.subject;
+      body.value = mail.body;
+      copy.textContent = t("pr.reminder_copy");
+      link();
+      result.hidden = false;
+    } catch (err) {
+      error.textContent = err.message || t("pr.export_error");
+    } finally {
+      make.disabled = false;
+    }
+  });
+  return h(
+    "div",
+    { class: "pr-reminder" },
+    h("h3", {}, t("pr.reminder")),
+    h("p", { class: "hint" }, t("pr.reminder_hint")),
+    h("div", { class: "pr-export-buttons" }, make),
+    error,
+    result,
   );
 }
 
 async function download(format, client, button, error) {
   if (!state.last) return;
   error.textContent = "";
-  const headers = new Headers({ "Content-Type": "application/json" });
-  const key = session().getItem(API_KEY);
-  if (key) headers.set("Authorization", `Bearer ${key}`);
-  const body = { values: state.last.values, lang: state.lang, note: state.last.note };
-  if (client) body.client = client;
+  const headers = authHeaders();
+  const body = exportBody(client);
   button.disabled = true;
   try {
     const res = await fetch(`/prereview/export?format=${format}`, { method: "POST", headers, body: JSON.stringify(body) });

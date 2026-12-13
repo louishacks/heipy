@@ -12,7 +12,8 @@ of each phase is in the git log and in the linked docs.
   check of a client at once, journal lines with the same amount as each difference, questions
   for the client, review note; fictitious demo file), with the bank reconciliation camt.053 ↔
   ledger and an export as a PDF note to sign and an Excel workbook (computed again, nothing
-  kept). Next: test on real anonymised Bexio and
+  kept); findings ticked and commented by the reviewer go into both files, and a
+  reminder email to the client lists the missing documents and the open questions. Next: test on real anonymised Bexio and
   Abacus exports, one live run with Apertus, then answering a client's question end to end and
   the annual client meeting brief.
 - **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,

@@ -23,6 +23,7 @@ from fastapi.testclient import TestClient
 
 from heipy import Runtime, SkillRegistry, dossier_export, phrases
 from heipy.api import WEB_DIR, create_app
+from heipy.errors import ToolError
 from heipy.tools import default_registry, dossier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -274,3 +275,83 @@ def test_export_through_the_api_keeps_nothing() -> None:
     assert c.post("/prereview/export?format=doc", json=body).status_code == 422
     body["values"]["trial_balance"] = "nothing useful"
     assert c.post("/prereview/export?format=pdf", json=body).status_code == 422
+
+
+# ------------------------------------------------------------- reviews and reminder
+
+
+def test_reviews_are_printed_in_the_pdf_and_the_workbook() -> None:
+    from openpyxl import load_workbook
+    from pypdf import PdfReader
+
+    reviews = {"F2": dossier_export.Review(done=True, comment="Encaissement du 05.01.2027 vu")}
+    req = dossier_export.ExportRequest(values=demo(), lang="fr", reviews=reviews)
+    result = dossier_export.compute(req)
+    pdf = dossier_export.pdf(req, result)
+    text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
+    assert f"Constats traités : 1 sur {len(result.findings)}" in text
+    assert "Encaissement du 05.01.2027 vu" in text
+    wb = load_workbook(io.BytesIO(dossier_export.xlsx(req, result)))
+    rows = {row[0]: row for row in wb["Constats"].iter_rows(min_row=2, values_only=True)}
+    assert rows["F2"][-2:] == ("Traité", "Encaissement du 05.01.2027 vu")
+    assert rows["F1"][-2] == "Ouvert"
+
+
+def test_reviews_with_an_unknown_finding_are_refused() -> None:
+    req = dossier_export.ExportRequest(
+        values=demo(), reviews={"F99": dossier_export.Review(done=True)}
+    )
+    with pytest.raises(ToolError, match="F99"):
+        dossier_export.compute(req)
+
+
+def test_reminder_lists_open_questions_only() -> None:
+    req = dossier_export.ExportRequest(values=demo(), lang="fr", client="Exemple SA")
+    full = dossier_export.reminder(req)
+    assert full.subject == "Exemple SA · Bouclement 2026 : documents et questions"
+    assert full.missing == []  # the demo gives every document
+    assert full.questions == 4
+    assert full.body.startswith("Bonjour,")
+    assert "1. Le relevé bancaire indique CHF 2'160.00 le 31.12.2026" in full.body
+    assert full.body.endswith("Meilleures salutations")
+    req.reviews = {"F2": dossier_export.Review(done=True)}
+    assert dossier_export.reminder(req).questions == 3
+
+
+def test_reminder_asks_for_the_missing_documents() -> None:
+    values = dossier.DossierRequest(
+        year_end="2026-12-31", trial_balance=(DEMO / "balance-2026.csv").read_text()
+    )
+    mail = dossier_export.reminder(dossier_export.ExportRequest(values=values, lang="de"))
+    assert mail.missing == [
+        "Kontoauszug per 31.12.2026 (camt.053-Datei Ihrer Bank)",
+        "MWST-Abrechnungen des Geschäftsjahres (Ziffer 200 jeder Abrechnung)",
+        "AHV-Jahreslohnbescheinigung",
+        "Export des Journals des Geschäftsjahres (CSV)",
+    ]
+    assert "Bitte senden Sie uns:\n- Kontoauszug per 31.12.2026" in mail.body
+
+
+def test_reminder_when_nothing_is_missing() -> None:
+    reviews = {
+        q.finding: dossier_export.Review(done=True) for q in dossier.prereview(demo()).questions
+    }
+    mail = dossier_export.reminder(
+        dossier_export.ExportRequest(values=demo(), lang="it", reviews=reviews)
+    )
+    assert mail.questions == 0
+    assert "Abbiamo ricevuto tutti gli elementi" in mail.body
+
+
+def test_reminder_through_the_api() -> None:
+    body = {
+        "values": json.loads(demo().model_dump_json()),
+        "lang": "en",
+        "reviews": {"F2": {"done": True}},
+    }
+    res = _client().post("/prereview/reminder", json=body)
+    assert res.status_code == 200
+    assert res.json()["subject"] == "2026 closing: documents and questions"
+    assert res.json()["questions"] == 3
+    body["reviews"] = {"F42": {"done": True}}
+    assert _client().post("/prereview/reminder", json=body).status_code == 422
