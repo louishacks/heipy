@@ -6,6 +6,19 @@ of each phase is in the git log and in the linked docs.
 
 ## Next
 
+- **Heipy for fiduciaries.** Move from single calculators to whole client files: the model
+  links computed findings, explains them and words what goes to the client. First journey done
+  as a prototype: `swiss-closing-prereview` and the page `/{lang}/prereview` (every closing
+  check of a client at once, journal lines with the same amount as each difference, questions
+  for the client, review note; fictitious demo file), with the bank reconciliation camt.053 ↔
+  ledger and an export as a PDF note to sign and an Excel workbook (computed again, nothing
+  kept); findings ticked and commented by the reviewer go into both files, and a
+  reminder email to the client lists the missing documents and the open questions. A dropped
+  ZIP or folder is sorted by client and year; findings show at once (the note follows), open
+  the document lines they come from, and can be explained in one click (recomputed, kept in a
+  client file on the reviewer's side). Next: test on real anonymised Bexio and
+  Abacus exports, one live run with Apertus, then answering a client's question end to end and
+  the annual client meeting brief.
 - **Accounting for accounting firms.** Trial balance import (Bexio, Abacus), double entry,
   closing checks and entries, profit allocation, VAT and payroll reconciliation, in four lots;
   [docs/accounting-plan.md](docs/accounting-plan.md). Lot 0 done: uncovered bookkeeping
@@ -55,6 +68,17 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Runtime hardening** ([docs/models.md](docs/models.md)): JSON replies with small syntax
+  slips are repaired locally (`json-repair`, only for complete replies and only if no number
+  changes) instead of a paid correction round; daily spending cap `MODEL_BUDGET_DAILY` next to
+  `MODEL_BUDGET`, with a ledger read incrementally and shared by the API workers; ruff's
+  security (`S`) and async (`ASYNC`) rules in CI.
+- **Home page and pages about the project** (`landing.py`, `contact.py`): the home page in eight
+  sections around "The 200% Swiss AI" (examples, how it works with the benchmark headline read
+  from committed results, skill families, mission and vision, six "by Design" commitments,
+  audiences, how to join, independence note); the full catalogue moves to `/{lang}/skills/`;
+  manifesto, business (free and Business plans), research and education, developers, support,
+  roadmap and FAQ pages in four languages; a contact form forwarded by SMTP, nothing stored.
 - **Deployment on Infomaniak** ([docs/deploy-infomaniak.md](docs/deploy-infomaniak.md)):
   Docker image, Compose stack (Caddy TLS, Heipy, Redis on a unix socket, no ports but 80/443,
   read-only containers), OpenTofu for the Public Cloud instance, a Debian setup script
@@ -115,8 +139,14 @@ of each phase is in the git log and in the linked docs.
   sources, formulas, test cases), checks it and runs its tests live, then opens a GitHub pull
   request; primitive `formula.evaluate`/`formula.verify`; CI without network for
   `skills/community/`; trust levels (community, verified, official) with badges, owner and
-  review date, automatic withdrawal of stale community skills. Next: Python in a WebAssembly
-  sandbox (V2), ratings and reports on the catalogue.
+  review date, automatic withdrawal of stale community skills.
+  Skill Creator 2: step kinds `condition` (if/then/otherwise), `brackets` (progressive or
+  step scales), `lookup` (value per option, canton or postcode), `date` (days, months,
+  years, working days, adding to a date), rounding to 5 centimes, conditional messages, a
+  result sentence and a chosen main result; one language is enough to propose (translations
+  at review); a guided no-code editor in eight steps with templates, a formula builder and a
+  live "Try it" panel (`POST /community/preview`); accessibility check of the whole flow in
+  CI. Next: Python in a WebAssembly sandbox (V2), ratings and reports on the catalogue.
 
 - **Phase 0, research and architecture**: [ecosystem review](docs/ecosystem-review.md),
   [proposal](docs/phase-0-proposal.md).

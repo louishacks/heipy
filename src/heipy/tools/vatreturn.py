@@ -80,7 +80,9 @@ class VatReturnRequest(BaseModel):
         default=0, description="Figure 383: services from abroad, taxed at the normal rate."
     )
     input_materials: Amount = Field(
-        default=0, description="Figure 400: input tax on materials and services."
+        default=0,
+        description="Figure 400: input tax (impôt préalable, Vorsteuer, imposta precedente) on "
+        "materials and services; a single input tax amount goes here.",
     )
     input_investments: Amount = Field(
         default=0, description="Figure 405: input tax on investments and other costs."

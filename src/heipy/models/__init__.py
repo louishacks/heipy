@@ -34,15 +34,21 @@ def pricing_from_env(env: Mapping[str, str]) -> Pricing | None:
 
 
 def budget_from_env(env: Mapping[str, str], pricing: Pricing | None) -> Budget | None:
-    limit = env.get("MODEL_BUDGET")
-    if not limit:
+    total, daily = env.get("MODEL_BUDGET"), env.get("MODEL_BUDGET_DAILY")
+    if not total and not daily:
         return None
     if pricing is None:
         raise ModelError(
-            "MODEL_BUDGET needs MODEL_PRICE_INPUT_PER_MTOK and MODEL_PRICE_OUTPUT_PER_MTOK"
+            "MODEL_BUDGET and MODEL_BUDGET_DAILY need MODEL_PRICE_INPUT_PER_MTOK and "
+            "MODEL_PRICE_OUTPUT_PER_MTOK"
         )
     ledger = Path(env.get("MODEL_USAGE_LEDGER") or ".heipy/usage.jsonl")
-    return Budget(float(limit), pricing.currency, ledger)
+    return Budget(
+        float(total) if total else None,
+        pricing.currency,
+        ledger,
+        daily_limit=float(daily) if daily else None,
+    )
 
 
 def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | None:
@@ -50,7 +56,8 @@ def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | Non
 
     MODEL_PROVIDER: "none" (default, deterministic only), "mock", "infomaniak",
     "openai-compatible" or "anthropic". Infomaniak and openai-compatible need
-    MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID; anthropic needs MODEL_ID and a key
+    MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID, and send MODEL_SEED and
+    MODEL_REASONING_EFFORT with every request when they are set; anthropic needs MODEL_ID and a key
     (ANTHROPIC_API_KEY or an `ant auth login` profile), and reads MODEL_EFFORT.
     """
     env = os.environ if env is None else env
@@ -67,6 +74,12 @@ def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | Non
         mode = env.get("MODEL_STRUCTURED_OUTPUT", "prompt").strip().lower()
         if mode not in ("prompt", "json_schema"):
             raise ModelError("MODEL_STRUCTURED_OUTPUT must be 'prompt' or 'json_schema'")
+        seed_text = env.get("MODEL_SEED", "").strip()
+        if seed_text and not seed_text.lstrip("-").isdigit():
+            raise ModelError("MODEL_SEED must be a whole number")
+        reasoning = env.get("MODEL_REASONING_EFFORT", "").strip().lower() or None
+        if reasoning not in (None, "none", "low", "medium", "high"):
+            raise ModelError("MODEL_REASONING_EFFORT must be none, low, medium or high")
         return OpenAICompatAdapter(
             base_url=env["MODEL_BASE_URL"],
             api_key=env["MODEL_API_KEY"],
@@ -76,6 +89,8 @@ def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | Non
             budget=budget_from_env(env, pricing),
             timeout_s=float(env.get("MODEL_TIMEOUT_S") or 120),
             provider=provider,
+            seed=int(seed_text) if seed_text else None,
+            reasoning_effort=reasoning,
         )
     if provider == "anthropic":
         if not env.get("MODEL_ID"):

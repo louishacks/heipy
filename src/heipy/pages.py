@@ -112,6 +112,18 @@ def index_path(lang: str) -> str:
     return f"/{lang}/"
 
 
+def catalog_path(lang: str) -> str:
+    return f"/{lang}/skills/"
+
+
+# Pages of text about the project (heipy.landing), same slug in every language.
+INFO_PAGES = ("manifesto", "business", "research", "developers", "support", "roadmap", "faq")
+
+
+def info_path(lang: str, slug: str) -> str:
+    return f"/{lang}/{slug}"
+
+
 def skill_path(lang: str, name: str) -> str:
     return f"/{lang}/skills/{name}"
 
@@ -122,6 +134,10 @@ def journey_path(lang: str, journey_id: str) -> str:
 
 def creator_path(lang: str) -> str:
     return f"/{lang}/create"
+
+
+def prereview_path(lang: str) -> str:
+    return f"/{lang}/prereview"
 
 
 def benchmarks_path(lang: str) -> str:
@@ -170,6 +186,7 @@ def _page(
     jsonld: dict[str, Any] | None = None,
     script: bool = False,
     script_src: str = "/static/app.js",
+    stylesheet: str | None = None,
 ) -> str:
     """A whole page: head (title, description, canonical, hreflang), header with the
     language links, `main`, footer. `alternates` maps each language to its path."""
@@ -209,7 +226,7 @@ def _page(
   <meta property="og:url" content="{_e(base + path)}">
   <meta property="og:locale" content="{lang}_CH">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">{head_script}
+  <link rel="stylesheet" href="/static/style.css">{f'<link rel="stylesheet" href="{stylesheet}">' if stylesheet else ""}{head_script}
   {_jsonld(jsonld) if jsonld else ""}
 </head>
 <body>
@@ -217,7 +234,7 @@ def _page(
   <header class="top">
     <div class="wrap top-row">
       <a class="brand" href="{index_path(lang)}">
-        <img src="/static/favicon.svg" alt="" width="28" height="28">
+        <img class="brand-mascot" src="/static/mascot.webp" alt="" width="36" height="36">
         <span class="brand-name">Heipy</span>
         <span class="brand-tag">{_e(t(lang, "brand.tagline"))}</span>
       </a>
@@ -235,7 +252,8 @@ def _page(
     <div class="wrap">
       <p id="privacy">{_e(t(lang, "privacy.default"))}</p>
       <p>{_e(t(lang, "foot.independent"))}</p>
-      <p class="foot-links"><a href="{index_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a> · <a href="{benchmarks_path(lang)}">{_e(t(lang, "bench.link"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
+      <nav class="foot-nav" aria-label="{_e(t(lang, "land.nav.label"))}"><ul>{"".join(f'<li><a href="{info_path(lang, slug)}">{_e(t(lang, "land.nav." + slug))}</a></li>' for slug in INFO_PAGES)}</ul></nav>
+      <p class="foot-links"><a href="{catalog_path(lang)}">{_e(t(lang, "foot.pages"))}</a> · <a href="/">{_e(t(lang, "foot.playground"))}</a> · <a href="{creator_path(lang)}">{_e(t(lang, "creator.link"))}</a> · <a href="{benchmarks_path(lang)}">{_e(t(lang, "bench.link"))}</a> · <a href="/docs">{_e(t(lang, "foot.api"))}</a></p>
     </div>
   </footer>
   {_key_dialog(lang) if script and script_src.endswith("/app.js") else ""}
@@ -317,8 +335,8 @@ def _link(href: str, title: str, text: str, badge: str = "") -> str:
     )
 
 
-def index_page(site: Site, lang: str, base: str) -> str:
-    """Every skill by category, and the journeys: what search engines crawl first."""
+def catalog_page(site: Site, lang: str, base: str) -> str:
+    """Every skill by audience and category, the journeys and the letters."""
     entries = site.entries(lang)
     journey_cards = "".join(
         _card(
@@ -363,27 +381,19 @@ def index_page(site: Site, lang: str, base: str) -> str:
               t(lang, f"letters.{name}.desc"))
         for name in letter_templates.TEMPLATES
     )  # fmt: skip
-    title = t(lang, "page.home_title")
-    main = f"""<section class="hero">
-  <h1>{_e(title)}</h1>
-  <p class="lead">{_e(t(lang, "page.home_lead"))}</p>
-  <form class="ask" action="/" method="get">
-    <input type="hidden" name="lang" value="{lang}">
-    <label for="ask-input" class="ask-label">{_e(t(lang, "page.ask_label"))}</label>
-    <div class="ask-row">
-      <textarea id="ask-input" name="q" rows="2" maxlength="4000" required aria-describedby="ask-hint" placeholder="{_e(t(lang, "home.placeholder"))}"></textarea>
-      <button type="submit" class="primary">{_e(t(lang, "page.ask_button"))}</button>
-    </div>
-    <p id="ask-hint" class="hint">{_e(t(lang, "page.ask_hint"))}</p>
-  </form>
-</section>
+    title = t(lang, "page.all_skills")
+    main = f"""<header class="skill-head">
+  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "land.nav.home"))}</a></p>
+  <h1>{_e(title)} <span class="count">({len(entries)})</span></h1>
+  <p class="lead">{_e(t(lang, "land.catalog.lead"))}</p>
+</header>
 <section class="library" aria-labelledby="journeys-title">
   <h2 id="journeys-title">{_e(t(lang, "journey.title"))}</h2>
   <p class="hint">{_e(t(lang, "journey.lead"))}</p>
   <ul class="cards">{journey_cards}</ul>
 </section>
 <section class="library" aria-labelledby="library-title">
-  <h2 id="library-title">{_e(t(lang, "page.all_skills"))} <span class="count">({len(entries)})</span></h2>
+  <h2 id="library-title">{_e(t(lang, "land.nav.skills"))}</h2>
   <nav class="jumps" aria-label="{_e(t(lang, "page.jump_label"))}"><ul>{"".join(jumps)}</ul></nav>
   <div class="filter" hidden>
     <label for="filter-input">{_e(t(lang, "page.filter_label"))}</label>
@@ -401,20 +411,20 @@ def index_page(site: Site, lang: str, base: str) -> str:
     return _page(
         lang,
         title=f"{title} · Heipy",
-        description=t(lang, "page.home_lead"),
+        description=t(lang, "land.catalog.lead"),
         main=main,
         base=base,
         script=True,
         script_src="/static/filter.js",
-        path=index_path(lang),
-        alternates=_same_in_every_lang(index_path),
+        path=catalog_path(lang),
+        alternates=_same_in_every_lang(catalog_path),
         jsonld={
             "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": "Heipy",
-            "url": base + index_path(lang),
+            "@type": "CollectionPage",
+            "name": title,
+            "url": base + catalog_path(lang),
             "inLanguage": lang,
-            "description": t(lang, "page.home_lead"),
+            "description": t(lang, "land.catalog.lead"),
         },
     )
 
@@ -547,7 +557,7 @@ def skill_page(
     )
     main = f"""{bar}
 <header class="skill-head">
-  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a> / {_e(category_label(lang, card.category))}</p>
+  <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a> / {_e(category_label(lang, card.category))}</p>
   <h1>{_e(card.title)}</h1>
   <p class="lead">{_e(card.description)}</p>
   {f'<p class="tags">{tags}</p>' if tags else ""}
@@ -595,18 +605,17 @@ def creator_page(lang: str, base: str) -> str:
     """The Skill Creator: a form that writes a community skill file (`heipy.community`),
     checks it on the server, runs its tests and opens a GitHub pull request."""
     title = t(lang, "creator.title")
-    steps = "".join(f"<li>{_e(t(lang, f'creator.how{i}'))}</li>" for i in range(1, 5))
-    main = f"""<header class="skill-head">
-  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+    promises = "".join(f"<li>{_e(t(lang, f'creator.promise{i}'))}</li>" for i in range(1, 4))
+    main = f"""<div class="cr-page">
+<header class="skill-head cr-hero">
+  <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "creator.lead"))}</p>
+  <ul class="cr-promises">{promises}</ul>
 </header>
-<section class="panel" aria-labelledby="creator-how">
-  <h2 id="creator-how">{_e(t(lang, "creator.how"))}</h2>
-  <ol>{steps}</ol>
-</section>
 <div id="creator" data-lang="{lang}">
   <noscript><p class="notice">{_e(t(lang, "creator.noscript"))}</p></noscript>
+</div>
 </div>"""
     return _page(
         lang,
@@ -618,6 +627,94 @@ def creator_page(lang: str, base: str) -> str:
         alternates=_same_in_every_lang(creator_path),
         script=True,
         script_src="/static/creator.js",
+        stylesheet="/static/creator.css",
+    )
+
+
+PREREVIEW_FORMS = ("ag", "gmbh", "cooperative", "sole_proprietorship", "partnership")
+
+
+def prereview_page(lang: str, base: str) -> str:
+    """Closing pre-review of a client file for fiduciaries: the documents are read in the
+    browser and sent to the `swiss-closing-prereview` skill (`static/prereview.js`)."""
+    title = t(lang, "pr.title")
+    promises = "".join(f"<li>{_e(t(lang, f'pr.promise{i}'))}</li>" for i in range(1, 4))
+    forms = "".join(
+        f'<option value="{f}">{_e(t(lang, "pr.form." + f))}</option>' for f in PREREVIEW_FORMS
+    )
+
+    def file_field(key: str, accept: str) -> str:
+        return f"""<div class="pr-field">
+    <label for="pr-{key}">{_e(t(lang, "pr." + key))}</label>
+    <input id="pr-{key}" name="{key}" type="file" accept="{accept}" aria-describedby="pr-{key}-hint">
+    <p class="hint" id="pr-{key}-hint">{_e(t(lang, "pr." + key + "_hint"))}</p>
+    <p class="pr-loaded" id="pr-{key}-loaded" aria-live="polite"></p>
+  </div>"""
+
+    main = f"""<div class="pr-page" id="prereview" data-lang="{lang}">
+<header class="skill-head">
+  <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+  <h1>{_e(title)}</h1>
+  <p class="lead">{_e(t(lang, "pr.lead"))}</p>
+  <ul class="pr-promises">{promises}</ul>
+</header>
+<section class="pr-demo">
+  <button type="button" id="pr-demo">{_e(t(lang, "pr.demo"))}</button>
+  <p class="hint">{_e(t(lang, "pr.demo_note"))}</p>
+</section>
+<section id="pr-drop" class="pr-drop" aria-labelledby="pr-drop-title">
+  <h2 id="pr-drop-title">{_e(t(lang, "pr.drop_title"))}</h2>
+  <p class="hint">{_e(t(lang, "pr.drop_hint"))}</p>
+  <div class="pr-export-buttons">
+    <input id="pr-drop-folder" class="pr-file-hidden" type="file" webkitdirectory multiple>
+    <label class="button" for="pr-drop-folder">{_e(t(lang, "pr.drop_folder"))}</label>
+    <input id="pr-drop-zip" class="pr-file-hidden" type="file" accept=".zip,application/zip">
+    <label class="button" for="pr-drop-zip">{_e(t(lang, "pr.drop_zip"))}</label>
+  </div>
+  <div id="pr-drop-result" aria-live="polite"></div>
+</section>
+<form id="pr-form" class="pr-form" novalidate>
+  <div class="pr-row">
+    <div class="pr-field">
+      <label for="pr-year_end">{_e(t(lang, "pr.year_end"))}</label>
+      <input id="pr-year_end" name="year_end" type="date" required value="2026-12-31">
+    </div>
+    <div class="pr-field">
+      <label for="pr-legal_form">{_e(t(lang, "pr.legal_form"))}</label>
+      <select id="pr-legal_form" name="legal_form"><option value="">{_e(t(lang, "pr.legal_auto"))}</option>{forms}</select>
+    </div>
+  </div>
+  {file_field("balance", ".csv,.tsv,.txt,text/csv")}
+  {file_field("journal", ".csv,.tsv,.txt,text/csv")}
+  {file_field("bank", ".xml,application/xml,text/xml")}
+  {file_field("dossier", ".json,application/json")}
+  <div class="pr-field">
+    <label for="pr-vat">{_e(t(lang, "pr.vat"))}</label>
+    <input id="pr-vat" name="vat" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-vat-hint">
+    <p class="hint" id="pr-vat-hint">{_e(t(lang, "pr.vat_hint"))}</p>
+  </div>
+  <div class="pr-field">
+    <label for="pr-ahv">{_e(t(lang, "pr.ahv"))}</label>
+    <input id="pr-ahv" name="ahv" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-ahv-hint">
+    <p class="hint" id="pr-ahv-hint">{_e(t(lang, "pr.ahv_hint"))}</p>
+  </div>
+  <p class="pr-error" id="pr-error" role="alert"></p>
+  <button type="submit" class="primary" id="pr-run">{_e(t(lang, "pr.run"))}</button>
+</form>
+<section id="pr-result" class="pr-result" aria-live="polite" hidden></section>
+<p class="hint">{_e(t(lang, "pr.disclaimer"))}</p>
+</div>"""
+    return _page(
+        lang,
+        title=f"{title} · Heipy",
+        description=t(lang, "pr.lead"),
+        main=main,
+        base=base,
+        path=prereview_path(lang),
+        alternates=_same_in_every_lang(prereview_path),
+        script=True,
+        script_src="/static/prereview.js",
+        stylesheet="/static/prereview.css",
     )
 
 
@@ -642,7 +739,7 @@ def journey_page(site: Site, lang: str, journey_id: str, base: str) -> str | Non
         )
     first = journey.steps[0].skill
     main = f"""<header class="skill-head">
-  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "journey.title"))}</a></p>
+  <p class="crumbs"><a href="{catalog_path(lang)}#journeys-title">{_e(t(lang, "journey.title"))}</a></p>
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(journeys.text(journey.intro, lang))}</p>
   <p><a class="button primary" href="{_e(skill_path(lang, first))}?journey={journey.id}">{_e(t(lang, "journey.start"))} →</a></p>
@@ -719,7 +816,8 @@ def not_found_page(lang: str, base: str) -> str:
     lang = lang if lang in LANGS else DEFAULT_LANG
     main = (
         f"<h1>{_e(t(lang, 'page.not_found'))}</h1>"
-        f'<p><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>'
+        f'<p><a href="{index_path(lang)}">{_e(t(lang, "land.nav.home"))}</a> · '
+        f'<a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>'
     )
     return _page(
         lang,
@@ -1088,7 +1186,7 @@ def benchmarks_page(board: scoreboard.Board, lang: str, base: str) -> str:
         else f'<p class="notice">{_e(t(lang, "bench.no_results"))}</p>'
     )
     main = f"""<header class="skill-head">
-  <p class="crumbs"><a href="{index_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
+  <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "bench.lead"))}</p>
   {head_note}
@@ -1143,7 +1241,11 @@ def sitemap(site: Site, base: str) -> str:
         for lang in LANGS:
             yield f"<url><loc>{_e(base + make(lang))}</loc>{alts}</url>"
 
-    urls: list[str] = [*url(index_path), *url(creator_path), *url(benchmarks_path)]
+    urls: list[str] = [*url(index_path), *url(catalog_path), *url(creator_path)]
+    urls += url(benchmarks_path)
+    urls += url(prereview_path)
+    for slug in INFO_PAGES:
+        urls += url(lambda lang, slug=slug: info_path(lang, slug))  # type: ignore[misc]
     for j in site.journeys:
         urls += url(lambda lang, j=j: journey_path(lang, j.id))  # type: ignore[misc]
     for e in site.entries(DEFAULT_LANG):
@@ -1166,7 +1268,7 @@ __all__ = [
     "Site",
     "creator_page",
     "embed_page",
-    "index_page",
+    "catalog_page",
     "journey_page",
     "not_found_page",
     "robots",

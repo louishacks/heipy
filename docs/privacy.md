@@ -23,6 +23,7 @@ needs a contract or terms that cover it.
 | Text sent to the model | Pre-fill (`/prefill`, `/prefill/document`), and the explanation of a result (`/skills/{name}/run` with `explain`, on by default when a model is configured) | No, but the model provider receives it. With `explain: false` a computation calls no model. See "What reaches the model" below. |
 | Client address and API key | Rate limiting | In memory for at most one minute, the key as a hash. Not written to disk. |
 | Share links (`/share`) | When the person creates one | No. The confirmed values are packed into the link itself (not encrypted: whoever has the link can read them); the web app keeps the token in the URL fragment, which browsers do not send to servers. |
+| Contact form (`/{lang}/contact`) | When the person sends a message | No. Forwarded by e-mail to `HEIPY_CONTACT_TO` (name, e-mail, optional organisation, message), then forgotten. The operator's mailbox keeps it: say so in the privacy notice. |
 | Usage ledger | Every paid model call | Time, model, token counts and cost only. No content. |
 
 The content can include data about third parties (employees in a payroll computation,

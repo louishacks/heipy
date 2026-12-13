@@ -18,6 +18,7 @@ def default_registry() -> ToolRegistry:
         company,
         conversion,
         data,
+        dossier,
         employment,
         family,
         finance,
@@ -91,6 +92,7 @@ def default_registry() -> ToolRegistry:
     ledger.register(registry)
     accounts.register(registry)
     closing.register(registry)
+    dossier.register(registry)
     prices.register(registry)
     bank.register(registry)
     orders.register(registry)

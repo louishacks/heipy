@@ -1,6 +1,6 @@
 ---
 name: csv-data-analyzer
-description: Ask questions of a CSV or Excel table, deterministically - profile (column types, statistics, missing values, duplicates, correlations), totals per client, category, month, quarter or year (sum, count, mean, min, max, with filters), duplicate rows, and the comparison of two files by key. Understands Swiss formats (semicolons, decimal commas, 1'234.50, 31.12.2026). Use when someone wants to check, sum up or compare a file or a table.
+description: Ask questions of a CSV or Excel table, deterministically - profile (column types, statistics, missing values, duplicates, correlations), totals per client, category, month, quarter or year (sum, count, mean, min, max, with filters), duplicate rows, and the comparison of two files by key. Understands Swiss formats (semicolons, decimal commas, 1'234.50, 31.12.2026). Use when someone wants to check, sum up or compare a file or a table; for the inflows, outflows and net of a bank or accounting export, use accounting-export-summary.
 license: Apache-2.0
 metadata:
   title: CSV and Excel Analyzer

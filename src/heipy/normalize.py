@@ -198,7 +198,7 @@ def _dotted(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     return {"kind": "date", "date": d} if d else None
 
 
-@_rule(rf"\b(\d{{1,2}})(?:er|\.)?\s+({_MONTH})\s+({_YEAR})\b")
+@_rule(rf"\b(\d{{1,2}})(?:er|\.|°|º)?\s+({_MONTH})\s+({_YEAR})\b")
 def _day_month_year(m: re.Match[str], ref: dt.date | None) -> dict[str, Any] | None:
     d = _safe_date(int(m[3]), MONTHS[m[2].lower()], int(m[1]))
     return {"kind": "date", "date": d} if d else None

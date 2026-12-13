@@ -490,7 +490,7 @@ def monetary_unit_sample(params: SampleRequest) -> SampleResult:
     size = math.ceil(population * factor / exact(p.tolerable_misstatement))
     size = max(1, min(size, len(items)))
     interval = population / size
-    start = Fraction(random.Random(p.seed).random()) * interval
+    start = Fraction(random.Random(p.seed).random()) * interval  # noqa: S311 - seeded audit sample
     picked: list[Picked] = []
     cumulative = Fraction(0)
     target = start
@@ -539,7 +539,7 @@ def verify_monetary_unit_sample(params: SampleVerifyInput) -> Verification:
     size = max(1, min(-(-num.numerator * den.denominator // (num.denominator * den.numerator)),
                       len(items)))  # fmt: skip
     interval = Fraction(str(total)) / size
-    start = Fraction(random.Random(p.seed).random()) * interval
+    start = Fraction(random.Random(p.seed).random()) * interval  # noqa: S311 - seeded audit sample
     bounds, low = {}, Fraction(0)
     for n, v, _ in items:
         bounds[n] = (low, low + Fraction(str(abs(v))))

@@ -23,7 +23,7 @@
           "type": "number"
         },
         "event": {
-          "description": "equal, at_most, less_than, at_least, more_than, between.",
+          "description": "equal, at_most, less_than, at_least, more_than, between. No success at all (aucun, kein, nessun, none) is equal with k = 0.",
           "enum": [
             "equal",
             "at_most",
@@ -291,6 +291,7 @@
           "type": "number"
         },
         "event": {
+          "description": "equal, at_most, less_than, at_least, more_than, between. No event at all (aucun, kein, nessun, none) is equal with k = 0.",
           "enum": [
             "equal",
             "at_most",
@@ -303,6 +304,7 @@
           "type": "string"
         },
         "k": {
+          "description": "Number of events (lower bound for between).",
           "maximum": 100000,
           "minimum": 0,
           "title": "K",

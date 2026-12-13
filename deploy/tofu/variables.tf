@@ -31,11 +31,19 @@ variable "network" {
 variable "deploy_ssh_public_key" {
   description = "Public half of the deploy key, for the `deploy` user (Docker, no sudo). The private half goes to the GitHub secret DEPLOY_SSH_KEY."
   type        = string
+  validation {
+    condition     = can(regex("^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) AAAA[0-9A-Za-z+/=]+( .*)?$", trimspace(var.deploy_ssh_public_key)))
+    error_message = "Give the whole public key line from the .pub file (\"ssh-ed25519 AAAA... comment\"), not its fingerprint."
+  }
 }
 
 variable "admin_ssh_public_key" {
   description = "Public half of the administrator's own key, for the `debian` user (sudo)."
   type        = string
+  validation {
+    condition     = can(regex("^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) AAAA[0-9A-Za-z+/=]+( .*)?$", trimspace(var.admin_ssh_public_key)))
+    error_message = "Give the whole public key line from the .pub file (\"ssh-ed25519 AAAA... comment\"), not its fingerprint."
+  }
 }
 
 variable "ssh_allowed_cidrs" {

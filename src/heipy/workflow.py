@@ -382,7 +382,7 @@ class WorkflowExecutor:
             elif name in tools:
                 try:
                     model = self.tools.get(tools[name]).output_model
-                except Exception:  # noqa: BLE001 - an unknown tool declares nothing
+                except Exception:  # noqa: BLE001, S112 - an unknown tool declares nothing
                     continue
                 units[name] = units_of(model.model_json_schema())
         return units

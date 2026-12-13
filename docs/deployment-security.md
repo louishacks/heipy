@@ -23,6 +23,7 @@ All optional, read from the environment or `.env` (see `.env.example`).
 | `HEIPY_API_PUBLIC_RUNS` | off | With keys set, the catalogue, runs, share links and calendar files work without a key (for public pages and widgets); such runs never call the model. |
 | `HEIPY_PUBLIC_URL` | empty | Public address used in canonical links and the sitemap. |
 | `MODEL_BUDGET` | empty | Spending cap for model calls. Set it on any public deployment with a paid model. |
+| `MODEL_BUDGET_DAILY` | empty | Spending cap per UTC day, so one day of abuse cannot use up `MODEL_BUDGET`. |
 | `HEIPY_OPERATOR`, `HEIPY_PRIVACY_CONTACT`, `HEIPY_HOSTING_LOCATION`, `MODEL_DATA_LOCATION` | empty | Declared by the operator and shown by `GET /privacy` (see [privacy.md](privacy.md)). |
 
 A client is identified by its API key when keys are configured, otherwise by its address.

@@ -2816,3 +2816,239 @@
   extract: {legal_form: ag, share_capital: 500000, statutory_retained_earnings: 100000, assets: 2000000, liabilities: 1750000}
   expect: {capital_loss: true, capital_loss_shortfall: 50000}
   answer: "Yes, the company has a capital loss under art. 725a CO."
+- skill: swiss-closing-prereview
+  lang: fr
+  query: 'Fais la pré-révision du dossier de bouclement 2026 de ce client. Chiffres d''affaires déclarés
+    à l''AFC : 50000, 48000, 51000 et 47000. Salaires AVS déclarés : 120000. Balance :
+
+    Compte;Libellé;Solde
+
+    1020;Banque;20000
+
+    1100;Créances clients;15000
+
+    1500;Machines;120000
+
+    2000;Dettes fournisseurs;-5000
+
+    2800;Capital-actions;-100000
+
+    2970;Bénéfice reporté;-10000
+
+    3200;Ventes;-200000
+
+    5000;Salaires;120000
+
+    6000;Loyers;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Compte;Libellé;Solde
+
+      1020;Banque;20000
+
+      1100;Créances clients;15000
+
+      1500;Machines;120000
+
+      2000;Dettes fournisseurs;-5000
+
+      2800;Capital-actions;-100000
+
+      2970;Bénéfice reporté;-10000
+
+      3200;Ventes;-200000
+
+      5000;Salaires;120000
+
+      6000;Loyers;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Un écart de chiffre d'affaires TVA est à vérifier ; la question pour le client est prête.
+- skill: swiss-closing-prereview
+  lang: de
+  query: 'Mach die Vorprüfung des Abschlussdossiers 2026 dieses Kunden. Der ESTV deklarierte Umsätze:
+    50000, 48000, 51000 und 47000. Gemeldete AHV-Löhne: 120000. Saldenliste:
+
+    Konto;Bezeichnung;Saldo
+
+    1020;Bank;20000
+
+    1100;Debitoren;15000
+
+    1500;Maschinen;120000
+
+    2000;Kreditoren;-5000
+
+    2800;Aktienkapital;-100000
+
+    2970;Gewinnvortrag;-10000
+
+    3200;Warenertrag;-200000
+
+    5000;Lohnaufwand;120000
+
+    6000;Raumaufwand;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Konto;Bezeichnung;Saldo
+
+      1020;Bank;20000
+
+      1100;Debitoren;15000
+
+      1500;Maschinen;120000
+
+      2000;Kreditoren;-5000
+
+      2800;Aktienkapital;-100000
+
+      2970;Gewinnvortrag;-10000
+
+      3200;Warenertrag;-200000
+
+      5000;Lohnaufwand;120000
+
+      6000;Raumaufwand;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Eine MWST-Umsatzdifferenz ist zu prüfen; die Frage an den Kunden ist bereit.
+- skill: swiss-closing-prereview
+  lang: it
+  query: 'Fai la pre-revisione del dossier di chiusura 2026 di questo cliente. Cifre d''affari dichiarate
+    all''AFC: 50000, 48000, 51000 e 47000. Salari AVS dichiarati: 120000. Bilancio di verifica:
+
+    Conto;Descrizione;Saldo
+
+    1020;Banca;20000
+
+    1100;Crediti clienti;15000
+
+    1500;Macchine;120000
+
+    2000;Debiti fornitori;-5000
+
+    2800;Capitale azionario;-100000
+
+    2970;Utile riportato;-10000
+
+    3200;Ricavi merci;-200000
+
+    5000;Salari;120000
+
+    6000;Affitti;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Conto;Descrizione;Saldo
+
+      1020;Banca;20000
+
+      1100;Crediti clienti;15000
+
+      1500;Macchine;120000
+
+      2000;Debiti fornitori;-5000
+
+      2800;Capitale azionario;-100000
+
+      2970;Utile riportato;-10000
+
+      3200;Ricavi merci;-200000
+
+      5000;Salari;120000
+
+      6000;Affitti;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: Una differenza della cifra d'affari IVA è da verificare; la domanda per il cliente è pronta.
+- skill: swiss-closing-prereview
+  lang: en
+  query: 'Run the pre-review of this client''s closing file for 2026. Turnover declared to the ESTV: 50000,
+    48000, 51000 and 47000. AHV wages declared: 120000. Trial balance:
+
+    Account;Label;Balance
+
+    1020;Bank;20000
+
+    1100;Trade receivables;15000
+
+    1500;Machinery;120000
+
+    2000;Trade payables;-5000
+
+    2800;Share capital;-100000
+
+    2970;Retained earnings;-10000
+
+    3200;Sales;-200000
+
+    5000;Wages;120000
+
+    6000;Rent;40000'
+  extract:
+    year_end: '2026-12-31'
+    trial_balance: 'Account;Label;Balance
+
+      1020;Bank;20000
+
+      1100;Trade receivables;15000
+
+      1500;Machinery;120000
+
+      2000;Trade payables;-5000
+
+      2800;Share capital;-100000
+
+      2970;Retained earnings;-10000
+
+      3200;Sales;-200000
+
+      5000;Wages;120000
+
+      6000;Rent;40000'
+    declared_turnover:
+    - 50000
+    - 48000
+    - 51000
+    - 47000
+    ahv_wages: 120000
+  expect:
+    critical: 0
+    warnings: 1
+    findings.0.check: vat_turnover_difference
+    findings.0.amount: 4000
+    booked_wages: 120000
+    questions.0.finding: F1
+  answer: A VAT turnover difference needs checking; the question for the client is ready.
