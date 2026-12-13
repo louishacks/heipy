@@ -1,9 +1,12 @@
-"""Closing pre-review as files: a PDF note to sign and an Excel workbook.
+"""Closing pre-review as files (a PDF note to sign, an Excel workbook) and a reminder email.
 
 The findings are computed again from the documents (`heipy.tools.dossier.prereview`, no
 model), so the files hold Python's figures, not what a browser sent back. Only the review
 note is taken as given: it was written by the model, and the files say so. Sentences are
 put in the reader's language with `heipy.phrases`, labels with the page's i18n strings.
+The reviewer's ticks and comments (`reviews`, by finding id) are printed as given. The
+reminder email lists the documents that were not given and the questions of the findings
+still open; the fiduciary reads it and sends it from their own mailbox.
 Nothing is written to disk: the bytes go straight back to the person.
 """
 
@@ -16,12 +19,25 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from heipy import phrases
+from heipy.errors import ToolError
 from heipy.pages import t
 from heipy.tools import dossier
 
 Lang = Literal["fr", "de", "it", "en"]
 ENCODING = "windows-1252"  # core PDF fonts
 MAX_NOTE = 20_000
+# Area not checked -> the document to ask the client for.
+MISSING = {
+    "bank": "pr.missing.bank",
+    "journal": "pr.missing.journal",
+    "vat": "pr.missing.vat",
+    "payroll": "pr.missing.payroll",
+}
+
+
+class Review(BaseModel):
+    done: bool = Field(default=False, description="The reviewer has dealt with the finding.")
+    comment: str | None = Field(default=None, max_length=1000)
 
 
 class ExportRequest(BaseModel):
@@ -29,6 +45,18 @@ class ExportRequest(BaseModel):
     lang: Lang = "fr"
     note: str | None = Field(default=None, max_length=MAX_NOTE, description="The model's note.")
     client: str | None = Field(default=None, max_length=200)
+    reviews: dict[str, Review] = Field(
+        default_factory=dict,
+        max_length=500,
+        description="Reviewer's tick and comment by finding id.",
+    )
+
+
+class Reminder(BaseModel):
+    subject: str
+    body: str
+    missing: list[str] = Field(description="Documents to ask for, in the request's language.")
+    questions: int = Field(description="Questions of the findings still open.")
 
 
 def _say(text: str, lang: str) -> str:
@@ -68,7 +96,45 @@ def _printable(text: str) -> str:
 
 
 def compute(req: ExportRequest) -> dossier.DossierResult:
-    return dossier.prereview(req.values)
+    result = dossier.prereview(req.values)
+    unknown = sorted(set(req.reviews) - {f.id for f in result.findings})
+    if unknown:
+        raise ToolError(f"Unknown finding id(s) in reviews: {', '.join(unknown)}")
+    return result
+
+
+def _review(req: ExportRequest, fid: str) -> Review:
+    return req.reviews.get(fid) or Review()
+
+
+def _status(req: ExportRequest, fid: str) -> str:
+    return t(req.lang, "pr.pdf.status_done" if _review(req, fid).done else "pr.pdf.status_open")
+
+
+def reminder(req: ExportRequest, result: dossier.DossierResult | None = None) -> Reminder:
+    """The email to the client: documents not given, then the open findings' questions."""
+    r = result or compute(req)
+    lang = req.lang
+    date = _date(r.year_end.isoformat())
+    missing = [t(lang, MISSING[a], date=date) for a in r.checks_skipped if a in MISSING]
+    questions = [q for q in r.questions if not _review(req, q.finding).done]
+    subject = t(lang, "pr.mail.subject", year=r.year_end.year)
+    if req.client:
+        subject = f"{req.client} · {subject}"
+    parts = [t(lang, "pr.mail.greeting")]
+    if not missing and not questions:
+        parts.append(t(lang, "pr.mail.complete", date=date))
+    else:
+        parts.append(t(lang, "pr.mail.intro", date=date))
+        if missing:
+            parts.append(t(lang, "pr.mail.missing") + "\n" + "\n".join(f"- {m}" for m in missing))
+        if questions:
+            listed = [f"{n}. {_say(q.text, lang)}" for n, q in enumerate(questions, 1)]
+            parts.append(t(lang, "pr.mail.questions") + "\n" + "\n".join(listed))
+    parts.append(t(lang, "pr.mail.closing"))
+    return Reminder(
+        subject=subject, body="\n\n".join(parts), missing=missing, questions=len(questions)
+    )
 
 
 def pdf(req: ExportRequest, result: dossier.DossierResult | None = None) -> bytes:
@@ -101,6 +167,8 @@ def pdf(req: ExportRequest, result: dossier.DossierResult | None = None) -> byte
     text(" · ".join(meta), 10)
     p.ln(2)
     text(_say(r.display, lang), 11, "B")
+    done = sum(_review(req, f.id).done for f in r.findings)
+    text(t(lang, "pr.pdf.progress", done=done, total=len(r.findings)))
     text(f"{t(lang, 'pr.checks_run')}: " + ", ".join(t(lang, f"pr.area.{a}") for a in r.checks_run))
     if r.checks_skipped:
         text(
@@ -117,7 +185,21 @@ def pdf(req: ExportRequest, result: dossier.DossierResult | None = None) -> byte
             text("   " + t(lang, "pr.lead_line", voucher=lead.voucher or "-", date=_date(str(lead.date or "")),
                              account=lead.account, amount=_money(lead.amount), text=lead.text), 9)  # fmt: skip
         text(f"{t(lang, 'pr.col_source')}: {_say(f.source, lang)}", 8)
+        rv = _review(req, f.id)
+        text(f"{t(lang, 'pr.xlsx.status')}: {_status(req, f.id)}", 9, "" if rv.done else "B")
+        if rv.comment:
+            text(f"{t(lang, 'pr.pdf.comment')}: {rv.comment}", 9, "I")
         p.ln(1)
+
+    if r.explained:
+        heading(t(lang, "pr.explained"))
+        for f in r.explained:
+            assert f.explanation is not None
+            text(f"{f.id} · {t(lang, f'pr.area.{f.area}')} · {_amount(f)}", 10, "B")
+            text(_say(f.message, lang))
+            reason = t(lang, f"pr.reason.{f.explanation.reason}")
+            text(f"{t(lang, 'pr.explanation')}: {reason}" + (f" ({f.explanation.comment})" if f.explanation.comment else ""), 9, "I")  # fmt: skip
+            p.ln(1)
 
     heading(t(lang, "pr.questions"))
     if r.questions:
@@ -197,6 +279,8 @@ def xlsx(req: ExportRequest, result: dossier.DossierResult | None = None) -> byt
                 "pr.xlsx.count",
                 "pr.xlsx.accounts",
                 "pr.col_source",
+                "pr.xlsx.status",
+                "pr.xlsx.comment",
             )
         ],  # fmt: skip
         [
@@ -209,11 +293,39 @@ def xlsx(req: ExportRequest, result: dossier.DossierResult | None = None) -> byt
                 f.count,
                 ", ".join(f.accounts),
                 _say(f.source, lang),
+                _status(req, f.id),
+                _review(req, f.id).comment or "",
             ]
             for f in r.findings
         ],  # fmt: skip
         first=True,
     )
+    if r.explained:
+        sheet(
+            t(lang, "pr.explained"),
+            [
+                t(lang, k)
+                for k in (
+                    "pr.col_id",
+                    "pr.col_area",
+                    "pr.col_finding",
+                    "pr.col_amount",
+                    "pr.explanation",
+                    "pr.xlsx.comment",
+                )
+            ],  # fmt: skip
+            [
+                [
+                    f.id,
+                    t(lang, f"pr.area.{f.area}"),
+                    _say(f.message, lang),
+                    None if f.count is not None else f.amount,
+                    t(lang, f"pr.reason.{f.explanation.reason}") if f.explanation else "",
+                    (f.explanation.comment or "") if f.explanation else "",
+                ]
+                for f in r.explained
+            ],  # fmt: skip
+        )
     sheet(
         t(lang, "pr.questions"),
         [t(lang, "pr.col_id"), t(lang, "pr.xlsx.question"), t(lang, "pr.xlsx.answer")],

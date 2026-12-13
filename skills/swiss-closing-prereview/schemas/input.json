@@ -1,4 +1,66 @@
 {
+  "$defs": {
+    "Explanation": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The finding's key.",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "shareholder_loan",
+            "closing_entry",
+            "next_period",
+            "not_duplicate",
+            "known_change",
+            "exempt_turnover",
+            "non_ahv_wages",
+            "other"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exempt turnover or wages outside AHV, for those reasons.",
+          "title": "Amount"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        }
+      },
+      "required": [
+        "key",
+        "reason"
+      ],
+      "title": "Explanation",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "year_end": {
@@ -100,6 +162,15 @@
       "default": null,
       "description": "AHV wages of the year declared to the compensation fund.",
       "title": "Ahv Wages"
+    },
+    "explanations": {
+      "description": "The reviewer's explanations, by key.",
+      "items": {
+        "$ref": "#/$defs/Explanation"
+      },
+      "maxItems": 200,
+      "title": "Explanations",
+      "type": "array"
     }
   },
   "required": [

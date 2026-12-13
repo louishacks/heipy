@@ -11,22 +11,29 @@ proof), and writes the questions to send to the client from fixed templates.
 
 The model only explains: it orders the findings, links them in words and words the note
 and the questions. Every amount, lead and question comes from here.
+
+Each finding carries a stable `key` and `refs` (the lines of the documents it comes from,
+for the page to show). The reviewer can explain a finding (`explanations`, by key): it then
+leaves the findings and the questions, or, for a VAT or wage difference explained by an
+amount (exempt turnover, wages outside AHV), the comparison is computed again without it.
 """
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import re
 from decimal import Decimal
 from fractions import Fraction
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from heipy.result import Source, ValueKind
 from heipy.rules import LenientDate
 from heipy.tools import accounts as acc
 from heipy.tools import audit, bank, company, vatreturn
-from heipy.tools.data import MAX_TEXT
+from heipy.tools.data import MAX_TEXT, _sniff_delimiter
 from heipy.tools.money import display, money
 from heipy.tools.registry import ToolRegistry
 from heipy.verify import EXACT, HALF_CENTIME, Verification, check, verification
@@ -38,6 +45,17 @@ DATE_GAP = 3  # matched lines further apart are listed
 LEAD_DAYS = 45  # journal entries this close to the year end can explain a difference
 MAX_LEADS = 3
 WAGES = (5000, 5699)  # SME chart: wage accounts, social charges (57xx) excluded
+MAX_REFS = 12
+Reason = Literal[
+    "shareholder_loan", "closing_entry", "next_period", "not_duplicate", "known_change",
+    "exempt_turnover", "non_ahv_wages", "other",
+]  # fmt: skip
+# Reasons that carry an amount, and the check whose comparison they change.
+AMOUNT_REASONS: dict[str, str] = {
+    "exempt_turnover": "vat_turnover_difference",
+    "non_ahv_wages": "wage_difference",
+}
+Document = Literal["trial_balance", "journal", "bank_statement"]
 
 AREA_OF_CHECK: dict[str, Area] = {
     "unbalanced": "balance",
@@ -76,6 +94,22 @@ JOURNAL_MESSAGES = {
 }
 
 
+class Explanation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(min_length=1, max_length=300, description="The finding's key.")
+    reason: Reason
+    amount: Amount | None = Field(
+        default=None, description="Exempt turnover or wages outside AHV, for those reasons."
+    )
+    comment: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _amount_when_needed(self) -> Explanation:
+        if (self.reason in AMOUNT_REASONS) != (self.amount is not None):
+            raise ValueError("an amount goes with exempt_turnover and non_ahv_wages only")
+        return self
+
+
 class DossierRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     year_end: LenientDate = Field(description="Last day of the financial year.")
@@ -102,6 +136,15 @@ class DossierRequest(BaseModel):
     ahv_wages: Amount | None = Field(
         default=None, description="AHV wages of the year declared to the compensation fund."
     )
+    explanations: list[Explanation] = Field(
+        default_factory=list, max_length=200, description="The reviewer's explanations, by key."
+    )
+
+
+class Ref(BaseModel):
+    document: Document
+    line: int = Field(description="First line in the document as given (1 = first line).")
+    end: int = Field(description="Last line, inclusive.")
 
 
 class Lead(BaseModel):
@@ -115,6 +158,7 @@ class Lead(BaseModel):
 
 class Item(BaseModel):
     id: str
+    key: str = Field(description="Stable across runs and years: what an explanation names.")
     area: Area
     check: str
     severity: Literal["critical", "warning", "info"]
@@ -129,6 +173,10 @@ class Item(BaseModel):
         description="Journal lines with the same amount, near the year end; lines sharing a "
         "voucher are the debit and credit sides of one entry."
     )
+    refs: list[Ref] = Field(default_factory=list, description="Where it comes from.")
+    explanation: Explanation | None = Field(
+        default=None, description="Explained findings only: the reviewer's explanation."
+    )
 
 
 class Question(BaseModel):
@@ -141,6 +189,7 @@ class BankLine(BaseModel):
     amount: float = Field(description="Into the account positive, out of it negative.")
     text: str
     voucher: str = Field(default="", description="Journal voucher; empty on the statement.")
+    row: int | None = Field(default=None, description="Journal row (header = 1).")
 
 
 class DateGap(BaseModel):
@@ -173,6 +222,12 @@ class DossierResult(BaseModel):
         description="Areas not checked because their document or figures were not given."
     )
     findings: list[Item]
+    explained: list[Item] = Field(
+        default_factory=list, description="Findings the reviewer explained: no question."
+    )
+    unused_explanations: list[str] = Field(
+        default_factory=list, description="Keys of explanations that matched no finding."
+    )
     critical: int
     warnings: int
     notes: int
@@ -234,7 +289,9 @@ def reconcile_bank(
     if closing:
         end = bank._text(closing[0], "Dt", "Dt") or end
     books = [
-        BankLine(date=e.date.isoformat(), amount=e.amount, text=e.text, voucher=e.voucher)
+        BankLine(
+            date=e.date.isoformat(), amount=e.amount, text=e.text, voucher=e.voucher, row=e.row
+        )
         for e in entries
         if e.account == account
         and e.date is not None
@@ -279,6 +336,67 @@ def _wages(rows: list[acc.Account]) -> Decimal:
     )
 
 
+def _offset(text: str) -> int:
+    """Lines before the first non-blank one: readers number rows of the stripped text."""
+    return text[: len(text) - len(text.lstrip())].count("\n")
+
+
+def _journal_ref(text: str, row: int) -> Ref:
+    line = row + _offset(text)
+    return Ref(document="journal", line=line, end=line)
+
+
+def _tb_lines(text: str, column: str) -> dict[str, int]:
+    """Account -> line of the trial balance as given."""
+    lines = text.splitlines()
+    first = next((i for i, x in enumerate(lines) if x.strip()), None)
+    if first is None:
+        return {}
+    delimiter = _sniff_delimiter(text[:20_000])
+    header = [h.strip() for h in next(csv.reader([lines[first]], delimiter=delimiter))]
+    if column not in header:
+        return {}
+    col = header.index(column)
+    found: dict[str, int] = {}
+    for i in range(first + 1, len(lines)):
+        cells = next(csv.reader([lines[i]], delimiter=delimiter), [])
+        if len(cells) > col and cells[col].strip():
+            found.setdefault(cells[col].strip(), i + 1)
+    return found
+
+
+BLOCK = re.compile(r"<(?:\w+:)?(Ntry|Bal)\b[^>]*>.*?</(?:\w+:)?\1>", re.DOTALL)
+
+
+def _blocks(xml: str) -> list[tuple[str, int, int, str]]:
+    """(Ntry or Bal, first line, last line, block text) of a camt.053 statement."""
+    return [
+        (m.group(1), xml.count("\n", 0, m.start()) + 1, xml.count("\n", 0, m.end()) + 1, m.group(0))
+        for m in BLOCK.finditer(xml)
+    ]
+
+
+def _statement_ref(xml: str, line: BankLine) -> Ref | None:
+    amount = f"{abs(Decimal(str(line.amount))):.2f}"
+    for tag, start, end, block in _blocks(xml):
+        amounts = {f"{Decimal(a):.2f}" for a in re.findall(r"Amt[^>]*>\s*([\d.]+)\s*<", block)}
+        if tag == "Ntry" and line.date in block and amount in amounts:
+            return Ref(document="bank_statement", line=start, end=end)
+    return None
+
+
+def _closing_ref(xml: str) -> Ref | None:
+    for tag, start, end, block in _blocks(xml):
+        if tag == "Bal" and "CLBD" in block:
+            return Ref(document="bank_statement", line=start, end=end)
+    return None
+
+
+def _key(f: acc.Finding, line: BankLine | None) -> str:
+    key = f"{f.check}|{','.join(f.accounts)}"
+    return f"{key}|{line.date}|{line.amount}" if line else key
+
+
 def prereview(params: DossierRequest) -> DossierResult:
     p = params
     review = acc.review(
@@ -291,6 +409,11 @@ def prereview(params: DossierRequest) -> DossierResult:
     )
     tb = acc.read(acc.TrialBalanceRequest(text=p.trial_balance))
     entries = audit.read_journal(audit.JournalRequest(text=p.journal)) if p.journal else []
+    tb_lines = _tb_lines(p.trial_balance, tb.columns.get("account", ""))
+    explained_by = {e.key: e for e in p.explanations if e.reason not in AMOUNT_REASONS}
+    amounts = {r: sum((Decimal(str(e.amount or 0)) for e in p.explanations if e.reason == r),
+                      Decimal(0)) for r in AMOUNT_REASONS}  # fmt: skip
+    refs_of: dict[int, list[Ref]] = {}  # finding -> lines it comes from
     run, skipped = ["balance"], []
     notes: list[str] = []
     sources: list[Source] = [acc.CO, acc.SME_CHART]
@@ -298,6 +421,9 @@ def prereview(params: DossierRequest) -> DossierResult:
     for f in review.findings:
         q = f.check if f.check in QUESTIONS else None
         raw.append((AREA_OF_CHECK.get(f.check, "balance"), f, q, None))
+        if f.check == "bank_difference" and p.bank_statement:
+            closing = _closing_ref(p.bank_statement)
+            refs_of[id(f)] = [closing] if closing else []
     reconciliation = None
     lines: dict[int, BankLine] = {}  # bank findings -> their statement or journal line
     if p.bank_statement:
@@ -313,6 +439,8 @@ def prereview(params: DossierRequest) -> DossierResult:
                     message=f"Statement {line.date}: {display(line.amount)} not found in the books ({line.text})"),
                     "bank_unbooked", None))  # fmt: skip
                 lines[id(finding)] = line
+                ref = _statement_ref(p.bank_statement, line)
+                refs_of[id(finding)] = [ref] if ref else []
             for line in reconciliation.not_on_statement:
                 raw.append(("bank", finding := acc.Finding(
                     check="bank_not_on_statement", severity="warning", accounts=[review.bank.account],
@@ -320,12 +448,24 @@ def prereview(params: DossierRequest) -> DossierResult:
                     message=f"Booked {line.date} (voucher {line.voucher}): {display(line.amount)} not on the statement ({line.text})"),
                     "bank_not_on_statement", None))  # fmt: skip
                 lines[id(finding)] = line
+                if p.journal and line.row:
+                    refs_of[id(finding)] = [_journal_ref(p.journal, line.row)]
             if reconciliation.date_gaps:
-                raw.append(("bank", acc.Finding(
+                raw.append(("bank", gap := acc.Finding(
                     check="bank_date_gaps", severity="info", accounts=[review.bank.account],
                     amount=0, source="camt.053 statement against the journal",
                     message=f"Bank: {len(reconciliation.date_gaps)} line(s) booked more than {DATE_GAP} days away from the statement date"),
                     None, len(reconciliation.date_gaps)))  # fmt: skip
+                gap_refs = [
+                    _statement_ref(p.bank_statement, g.statement) for g in reconciliation.date_gaps
+                ]
+                if p.journal:
+                    gap_refs += [
+                        _journal_ref(p.journal, g.ledger.row)
+                        for g in reconciliation.date_gaps
+                        if g.ledger.row
+                    ]
+                refs_of[id(gap)] = [r for r in gap_refs if r]
             if reconciliation.unexplained == 0 and review.bank.difference != 0:
                 notes.append("Bank: the lines missing on one side explain the whole difference with the statement.")  # fmt: skip
     else:
@@ -337,7 +477,10 @@ def prereview(params: DossierRequest) -> DossierResult:
         vat = vatreturn.vat_reconciliation(
             vatreturn.ReconciliationRequest(
                 year_end=p.year_end,
-                booked_turnover=max(review.figures.net_revenue, 0.0),
+                booked_turnover=max(
+                    money(Decimal(str(review.figures.net_revenue)) - amounts["exempt_turnover"]),
+                    0.0,
+                ),
                 declared_turnover=p.declared_turnover,
             )
         )
@@ -351,6 +494,8 @@ def prereview(params: DossierRequest) -> DossierResult:
                     amount=c.difference, source="LTVA art. 72",
                     message=f"Turnover in the books {display(c.booked)}, declared {display(c.declared)}: difference {display(c.difference)}"), key, None))  # fmt: skip
         notes.append(f"VAT: turnover booked = revenue accounts 3000 to 3899 ({display(review.figures.net_revenue)}), compared with figure 200 of the returns.")  # fmt: skip
+        if amounts["exempt_turnover"]:
+            notes.append(f"VAT: {display(float(amounts['exempt_turnover']))} of exempt or out-of-scope turnover, stated by the reviewer, left out of the comparison.")  # fmt: skip
     else:
         skipped.append("vat")
 
@@ -360,7 +505,7 @@ def prereview(params: DossierRequest) -> DossierResult:
         pay = company.payroll_reconciliation(
             company.PayrollReconciliationRequest(
                 year=max(p.year_end.year, 2025),
-                booked_wages=max(booked_wages, 0.0),
+                booked_wages=max(money(Decimal(str(booked_wages)) - amounts["non_ahv_wages"]), 0.0),
                 ahv_wages=p.ahv_wages,
             )
         )
@@ -373,6 +518,8 @@ def prereview(params: DossierRequest) -> DossierResult:
                 amount=pay.wage_difference, source="AVS/AHV annual wage statement",
                 message=f"Wages in the books {display(booked_wages)}, AHV wages declared {display(p.ahv_wages)}: difference {display(pay.wage_difference)}"), key, None))  # fmt: skip
         notes.append("Payroll: wages = accounts 5000 to 5699 of the SME chart; social charges (5700 and up) are left out.")  # fmt: skip
+        if amounts["non_ahv_wages"]:
+            notes.append(f"Payroll: {display(float(amounts['non_ahv_wages']))} of wages outside AHV, stated by the reviewer, left out of the comparison.")  # fmt: skip
     else:
         skipped.append("payroll")
 
@@ -385,29 +532,51 @@ def prereview(params: DossierRequest) -> DossierResult:
             severity: Literal["warning", "info"] = (
                 "warning" if t.test in {"duplicates", "after_year_end", "no_date"} else "info"
             )
-            raw.append(("journal", acc.Finding(
+            raw.append(("journal", jf := acc.Finding(
                 check=t.test, severity=severity, accounts=sorted({e.account for e in t.examples}),
                 amount=0, source="Journal entry tests",
                 message=JOURNAL_MESSAGES.get(t.test, "Journal: {n} line(s) flagged by the test " + t.test).format(n=t.count)),
                 t.test if t.test in QUESTIONS else None, t.count))  # fmt: skip
+            refs_of[id(jf)] = [_journal_ref(p.journal, e.row) for e in t.examples]
     else:
         skipped.append("journal")
 
     order = {"critical": 0, "warning": 1, "info": 2}
     raw.sort(key=lambda r: order[r[1].severity])
     findings: list[Item] = []
+    explained: list[Item] = []
+    used: set[str] = set()
+    keys: set[str] = set()
     questions: list[Question] = []
     statement_date = review.bank.statement_date if review.bank else None
-    for n, (area, f, qkey, count) in enumerate(raw, start=1):
-        fid = f"F{n}"
+    for area, f, qkey, count in raw:
+        key = _key(f, lines.get(id(f)))
+        n = 2
+        while key in keys:
+            key = f"{_key(f, lines.get(id(f)))}#{n}"
+            n += 1
+        keys.add(key)
         leads = (
             _leads(entries, f.amount, p.year_end)
             if area in {"bank", "vat", "payroll"} and entries
             else []
         )
-        findings.append(Item(id=fid, area=area, count=count, leads=leads, **f.model_dump()))
-        explained = reconciliation is not None and reconciliation.unexplained == 0
-        if qkey == "bank_difference" and explained:
+        refs = [Ref(document="trial_balance", line=tb_lines[a], end=tb_lines[a])
+                for a in f.accounts if a in tb_lines]  # fmt: skip
+        refs += refs_of.get(id(f), [])
+        if p.journal:
+            refs += [_journal_ref(p.journal, lead.row) for lead in leads]
+        item = Item(id="", key=key, area=area, count=count, leads=leads, refs=refs[:MAX_REFS],
+                    **f.model_dump())  # fmt: skip
+        if key in explained_by:
+            used.add(key)
+            explained.append(item.model_copy(update={"id": f"E{len(explained) + 1}",
+                                                     "explanation": explained_by[key]}))  # fmt: skip
+            continue
+        fid = f"F{len(findings) + 1}"
+        findings.append(item.model_copy(update={"id": fid}))
+        bank_explained = reconciliation is not None and reconciliation.unexplained == 0
+        if qkey == "bank_difference" and bank_explained:
             qkey = None  # the questions on the missing lines cover it
         if qkey is not None:
             bline = lines.get(id(f))
@@ -423,6 +592,8 @@ def prereview(params: DossierRequest) -> DossierResult:
     crit = sum(f.severity == "critical" for f in findings)
     warn = sum(f.severity == "warning" for f in findings)
     info = len(findings) - crit - warn
+    if explained:
+        notes.append(f"Reviewer: {len(explained)} finding(s) explained, left out of the findings and the questions.")  # fmt: skip
     if any(f.leads for f in findings):
         notes.append("A lead is a journal line with exactly the same amount as a difference, dated within 45 days of the year end: a pointer to check, not a proof.")  # fmt: skip
     notes.append("The pre-review prepares the file: it does not replace the review by the fiduciary nor an audit.")  # fmt: skip
@@ -433,6 +604,8 @@ def prereview(params: DossierRequest) -> DossierResult:
         checks_run=run,
         checks_skipped=skipped,
         findings=findings,
+        explained=explained,
+        unused_explanations=sorted(set(explained_by) - used),
         critical=crit,
         warnings=warn,
         notes=info,
