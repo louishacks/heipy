@@ -111,7 +111,7 @@ jobs:
           tofu_wrapper: false
       - name: Encryption settings for state and plan
         run: bash ../tofu-encryption.sh >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: heipy-tfplan
           path: deploy/tofu
