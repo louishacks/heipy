@@ -81,7 +81,7 @@ jobs:
             grep -E '^\s*[#~+-]|^Plan:|^No changes' plan.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: heipy-tfplan
           path: deploy/tofu/heipy.tfplan
