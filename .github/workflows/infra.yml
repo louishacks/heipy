@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
         with:
           tofu_wrapper: false
       - run: tofu fmt -check -recursive deploy/tofu
@@ -37,7 +37,7 @@ jobs:
             echo "AWS_SECRET_ACCESS_KEY=$(openssl rand -hex 20)"
             echo "TOFU_STATE_PASSPHRASE=$(openssl rand -hex 16)"
           } >> "$GITHUB_ENV"
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
         with:
           tofu_wrapper: false
       - name: Start an S3 server (SeaweedFS, accepts any key)

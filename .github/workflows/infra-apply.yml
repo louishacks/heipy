@@ -58,7 +58,7 @@ jobs:
       TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v7
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
         with:
           tofu_wrapper: false
       - name: Encryption settings for state and plan
@@ -106,7 +106,7 @@ jobs:
       TOFU_STATE_BUCKET: ${{ vars.TOFU_STATE_BUCKET }}
     steps:
       - uses: actions/checkout@v7
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
         with:
           tofu_wrapper: false
       - name: Encryption settings for state and plan
