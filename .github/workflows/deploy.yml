@@ -35,7 +35,7 @@ jobs:
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
       - run: docker build -t "heipy:${{ steps.tag.outputs.tag }}" .
       - run: docker save "heipy:${{ steps.tag.outputs.tag }}" | gzip -1 > heipy-image.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: heipy-image
           path: heipy-image.tar.gz
