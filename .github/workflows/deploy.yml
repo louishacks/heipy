@@ -50,7 +50,7 @@ jobs:
       url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: heipy-image
       - name: Release
@@ -76,7 +76,7 @@ jobs:
       url: https://${{ vars.HEIPY_DOMAIN }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: heipy-image
       - name: Release
