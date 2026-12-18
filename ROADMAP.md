@@ -68,6 +68,11 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Clearer for fiduciaries** (2026-12-18): the home page question box is drawn as a chat with
+  Heipy, with fiduciary example requests; a "For fiduciaries" band (closing pre-review, VAT,
+  payroll, closing, checks) comes right after it, and business examples come first. Skill pages
+  say what to write so that the form gets filled: required fields, other fields, and a complete
+  example request (`data/asks/asks.yaml`).
 - **Runtime hardening** ([docs/models.md](docs/models.md)): JSON replies with small syntax
   slips are repaired locally (`json-repair`, only for complete replies and only if no number
   changes) instead of a paid correction round; daily spending cap `MODEL_BUDGET_DAILY` next to

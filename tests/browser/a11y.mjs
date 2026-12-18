@@ -66,7 +66,7 @@ for (const [width, height, scheme] of [[1280, 860, "light"], [390, 844, "light"]
     await audit(page, `${width}px ${lang} contact sent`);
     await page.goto(`${BASE}/${lang}/`);
     await page.fill("#ask-input", QUESTION[lang]);
-    await page.click("form.ask button[type=submit]");
+    await page.click("form.chat button[type=submit]");
     await page.waitForSelector("#draft-title");
     await audit(page, `${width}px ${lang} draft`);
     await page.click("form.skill-form button.primary[type=submit]");
