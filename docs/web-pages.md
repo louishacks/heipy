@@ -10,7 +10,7 @@ skill's `translations.yaml`), the journeys file and the interface strings of the
 
 | URL | Page |
 |---|---|
-| `/{lang}/` | home page: slogan and question box, examples, how it works with the benchmark headline, skill families, mission and vision, six commitments, audiences, how to join (`landing.py`) |
+| `/{lang}/` | home page: slogan and the question box drawn as a chat with Heipy (fiduciary example requests), fiduciary work first (closing pre-review, VAT, payroll, closing, checks), examples, how it works with the benchmark headline, skill families, mission and vision, six commitments, audiences, how to join (`landing.py`) |
 | `/{lang}/skills/` | every skill by audience and category, the journeys and the letters |
 | `/{lang}/manifesto`, `/business`, `/research`, `/developers`, `/support`, `/roadmap`, `/faq` | pages about the project (`landing.py`); business, research and support carry the contact form |
 | `/{lang}/skills/{name}` | one skill: title, description, the calculator, what you need, how it is computed, journeys, related skills |
@@ -24,6 +24,14 @@ links to its three translations (`x-default`: English), Open Graph tags and JSON
 (`WebApplication`, `HowTo` for journeys, `WebSite` for the index). The calculator itself is the
 Playground's: `app.js` sees `<div id="app" data-skill=...>` and mounts the skill's form and result
 there (no second form renderer). Share links made on a skill page point to that page.
+
+What to write so that a form gets filled: above the "describe it in your own words" box, a skill
+page lists the labels of the form's required fields, then the other fields shown, and a complete
+example request with a button that copies it into the box. Examples come from
+`src/heipy/data/asks/asks.yaml` (one per skill and language, `catalog.ask_example`, served as
+`example` by `GET /skills/{name}`); each one is a query of `tests/data/e2e_cases.yaml`, so its
+routing and extraction are tested (`tests/test_asks.py`). Requests that paste a whole table are
+left out. The home page chat suggests the fiduciary ones (`landing.CHAT_SUGGESTIONS`).
 
 The only figure on the home page, Apertus with and without Heipy, is read from the committed
 benchmark summaries (`landing.bench_line`); with no committed run the line is left out.

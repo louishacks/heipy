@@ -1,0 +1,285 @@
+# One complete request per skill and language, shown on the skill's page as an example of
+# what to write so that every required field can be filled. Each text is a query of
+# tests/data/e2e_cases.yaml (checked by tests/test_asks.py), so its routing and extraction
+# are covered by the end-to-end tests. Requests that paste a whole table are left out.
+
+break-even:
+  fr: "Avec 120 000 francs de frais fixes, un prix de 80 francs et un coût variable de 50 francs par pièce, quel est mon seuil de rentabilité ?"
+  de: "Fixkosten 90'000 Franken, Preis 45 Franken, variable Kosten 15 Franken pro Stück: Break-even?"
+  it: "Costi fissi di 50'000 franchi, prezzo 25 franchi, costo variabile 10 franchi: quante unità per un utile di 10'000 franchi?"
+  en: "Fixed costs of CHF 200,000, a price of CHF 500 and a variable cost of CHF 300 per unit: what is the break-even point?"
+calculus:
+  fr: "Quelle est la dérivée de la fonction x³ - 2x + 5 ?"
+  de: "Berechne das Integral von x² zwischen 0 und 3."
+  it: "Calcola il limite di sin(x)/x per x che tende a 0."
+  en: "Find the antiderivative of 3x^2 + 1."
+car-cost:
+  fr: "Voiture achetée 30 000 francs, revendue 12 000 francs après 6 ans, 10 000 km par an, 7 litres aux 100 km à 1,90 franc le litre, assurance 1 000 francs, impôt 300 francs et entretien 800 francs par an : combien me coûte-t-elle par mois ?"
+  de: "Elektroauto für 50'000 Franken, Restwert 25'000 Franken nach 5 Jahren, 15'000 km pro Jahr, 18 kWh pro 100 km zu 0.25 Franken, Versicherung 1'200 und Unterhalt 400 Franken pro Jahr. Was kostet es im Monat?"
+  it: "Auto da 20'000 franchi, rivenduta a 8'000 dopo 4 anni, 12'000 km all'anno, 6 litri ogni 100 km a 1,80 franchi al litro, assicurazione 900, imposta 250 e manutenzione 700 franchi all'anno: quanto costa al mese?"
+  en: "A car bought for CHF 35,000 and sold for CHF 14,000 after 7 years, 8,000 km a year at 5.5 litres per 100 km and CHF 2.00 a litre, insurance CHF 1,100 and maintenance CHF 600 a year. What does it cost per month?"
+cash-flow-forecast:
+  fr: "Plan de trésorerie dès janvier 2027 : solde de départ 10 000 francs, ventes 15 000 francs par mois, salaires 12 000 francs par mois, loyer 2 000 francs par mois."
+  de: "Liquiditätsplan ab April 2027: Anfangsbestand 5'000 Franken, Einnahmen 8'000 Franken monatlich, Ausgaben 7'000 Franken monatlich, MWST 2'500 Franken vierteljährlich ab dem 3. Monat."
+  it: "Piano di liquidità da gennaio 2027, saldo iniziale 0 franchi: incassi 4'000 franchi al mese, affitto 1'500 franchi al mese, assicurazione 2'400 franchi una volta all'anno a gennaio."
+  en: "Cash-flow plan from July 2027: opening balance CHF 3,000, revenue CHF 6,000 a month and costs CHF 6,500 a month. Will I run out of cash?"
+chf-daily-rate:
+  fr: "Combien valent 250 dollars américains en francs au cours du 8 décembre 2026 ?"
+  de: "Wie stand der Euro am Sonntag, 6. Dezember 2026, in Franken?"
+  it: "Quante sterline ottengo per 1'000 franchi al cambio dell'8 dicembre 2026?"
+  en: "How many Swiss francs is 10,000 yen at the exchange rate of 8 December 2026?"
+chf-exchange-rates:
+  fr: "Comment a évolué le cours de l'euro en francs entre 2015 et 2025 ?"
+  de: "Wie hoch war der Jahresdurchschnitt des Euro in Franken im Jahr 2024?"
+  it: "Variazione del cambio euro-franco dal 2015 al 2025?"
+  en: "What was the average EUR to CHF rate in 2015?"
+differential-equations:
+  fr: "Résous l'équation différentielle y'' + 3y' + 2y = 0 avec y(0) = 1 et y'(0) = 0."
+  de: "Löse die Differentialgleichung dy/dt = -2y mit y(0) = 5. Wie gross ist y bei t = 1?"
+  it: "Risolvi l'equazione differenziale y'' + 4y = 0 con y(0) = 0 e y'(0) = 2."
+  en: "Solve the logistic equation dN/dt = 0.3N(1 - N/1000) with N(0) = 10 and give N at t = 10."
+dna-sequence:
+  fr: "Donne le complément inverse de la séquence d'ADN ATGCCGTTA."
+  de: "Übersetze die DNA-Sequenz ATGGCCTTTTAA in eine Aminosäuresequenz."
+  it: "Calcola la temperatura di fusione Tm del primer AGCGGATAACAATTTCACACAGGA."
+  en: "What is the GC content of the DNA sequence ATGCGCGTAA?"
+enzyme-kinetics:
+  fr: "Une culture bactérienne a une DO600 de 0,1 à t = 0 h et de 0,8 à t = 3 h. Quel est son temps de doublement ?"
+  de: "Hefekultur, Zellen pro mL: 0 h: 1000, 2 h: 2000, 4 h: 4000, 6 h: 8000. Wie gross ist die Verdopplungszeit?"
+  it: "Cinetica enzimatica: con substrato 0,5, 1, 2 e 5 mM le velocità iniziali sono 2, 3, 4 e 5 µmol/min. Calcola Km e Vmax."
+  en: "Michaelis-Menten: substrate 1, 2, 4 and 10 mM give initial rates of 4, 6, 8 and 10 µmol/min. What are Km and Vmax?"
+equation-solver:
+  fr: "Résous l'équation 2x² - 3x - 5 = 0."
+  de: "Löse das Gleichungssystem x + y = 10 und x - y = 2."
+  it: "Risolvi l'equazione 3(x - 2) = 2x + 4."
+  en: "Solve 1/(x - 1) = 2 for x."
+exact-calculator:
+  fr: "Combien font 15 % de 2 480 francs ?"
+  de: "Was ergibt (1'250.50 + 3'749.50) / 4?"
+  it: "Quanto fa il 7,5 % di 12'000 franchi?"
+  en: "Calculate 2^10 - 24."
+financial-calculator:
+  fr: "Combien vaudront 25 000 francs placés à 1,5 % par an pendant 8 ans ?"
+  de: "Ich spare 15 Jahre lang 300 Franken pro Monat zu 2,5 % Jahreszins. Wie viel habe ich am Ende?"
+  it: "Quanto varranno in potere d'acquisto 1'000 franchi tra 10 anni con un'inflazione del 2 % all'anno?"
+  en: "Revenue grew from CHF 1.2 million to CHF 1.8 million in 5 years. What is the CAGR?"
+iban-check:
+  fr: "Cet IBAN est-il valable : CH56 0483 5012 3456 7800 9 ? De quelle banque s'agit-il ?"
+  de: "Welche Bank hat die Clearingnummer 9000?"
+  it: "Il codice BIC POFICHBEXXX è valido? Di quale banca è?"
+  en: "Is CH56 0483 5012 3456 7800 8 a valid IBAN?"
+invoice-check:
+  fr: "Vérifie cette facture PDF du 15.03.2026 : sous-total CHF 1'000.00, TVA 8,1 % CHF 81.00, total CHF 1'081.00, IDE CHE-116.281.710 TVA."
+  de: "Prüfe diese PDF-Rechnung vom 10.02.2026: Zwischentotal 500.00, MWST 7,7 % 38.50, Total 538.50, UID CHE-116.281.710 MWST."
+  it: "Controlla questa fattura PDF del 20.01.2026: subtotale 200.00, IVA 2,6 % 5.20, totale 210.20, IDI CHE-116.281.710 IVA."
+  en: "Check this PDF invoice dated 2026-05-04: lines 600.00 and 400.00, subtotal 1,000.00, VAT 8.1% 81.00, total 1,081.00, VAT number CHE-116.281.710 MWST."
+lab-solutions:
+  fr: "Combien de grammes de NaCl faut-il peser pour préparer 500 mL d'une solution à 0,15 M ?"
+  de: "Ich habe einen 10x Puffer und brauche 50 mL 1x Puffer. Wie viel Stammlösung muss ich verdünnen?"
+  it: "Prepara un master mix PCR per 10 reazioni da 20 µL con il 10 % di eccesso: tampone 10x da portare a 1x e dNTP 10 mM da portare a 0,2 mM."
+  en: "What is the pH of an acetate buffer with 30 mM acetate and 20 mM acetic acid if the pKa is 4.76?"
+leasing-or-loan:
+  fr: "Leasing d'une voiture à 40 000 francs : acompte 4 000 francs, 450 francs par mois pendant 48 mois, valeur résiduelle 16 000 francs. Est-ce plus cher qu'un crédit à 5 % ?"
+  de: "Leasing für 30'000 Franken mit 3'000 Franken Anzahlung, 520 Franken pro Monat während 36 Monaten und 12'000 Franken Restwert, oder ein Kredit zu 4 %?"
+  it: "Leasing di un furgone da 50'000 franchi: acconto 5'000, 690 franchi al mese per 60 mesi, valore residuo 15'000. Conviene di più un prestito al 6 %?"
+  en: "A machine costs CHF 20,000. Leasing is CHF 800 a month for 24 months with a residual value of CHF 2,000. Is a loan at 3 % cheaper?"
+linear-algebra:
+  fr: "Calcule le déterminant de la matrice [[2, 0, 1], [1, 3, 2], [1, 1, 4]]."
+  de: "Löse A x = b mit der Matrix A = [[2, 1], [1, -1]] und b = [5, 1] mit dem Gauss-Verfahren."
+  it: "Calcola la matrice inversa di [[4, 7], [2, 6]]."
+  en: "Find the eigenvalues of the matrix [[2, 1], [1, 2]]."
+measurement-uncertainty:
+  fr: "Arrondis 0,0045678 à 3 chiffres significatifs."
+  de: "Pendellänge L = 1,00 ± 0,002 m und Periode T = 2,01 ± 0,005 s. Berechne g = 4π²L/T² mit Fehlerfortpflanzung."
+  it: "Quante cifre significative ha il numero 0,004500?"
+  en: "I measured g five times: 9.78, 9.82, 9.81, 9.79 and 9.85 m/s². Give the mean with its standard error."
+payslip-check:
+  fr: "Vérifie ma fiche de salaire PDF de 2026 : brut 6'000.00, AVS/AI/APG 318.00, AC 66.00, LPP 250.50, allocations familiales 215.00, net 5'580.50."
+  de: "Stimmt meine Lohnabrechnung (PDF, 2027)? Brutto 8'500.00, AHV/IV/EO 450.50, ALV 93.50, BVG 410.00, NBU 60.00, Netto 7'486.00."
+  it: "Controlla la mia busta paga PDF del 2026: lordo 5'000.00, AVS/AI/IPG 275.00, AD 55.00, netto 4'670.00."
+  en: "Check my payslip PDF for 2026: gross 15,000.00, AHV/IV/EO 795.00, ALV 135.85, net 14,069.15."
+physics-formulas:
+  fr: "Un objet tombe en chute libre pendant 3 s. Quelle distance parcourt-il ?"
+  de: "Ein Auto von 1200 kg hat eine kinetische Energie von 240 kJ. Wie schnell fährt es in km/h?"
+  it: "Una resistenza di 46 Ω è collegata a 230 V. Quale corrente scorre?"
+  en: "How much heat is needed to warm 2 kg of water by 80 °C if c = 4180 J/(kg K)?"
+probability:
+  fr: "Une pièce équilibrée (probabilité 0,5) est lancée 10 fois. Quelle est la probabilité d'obtenir au moins 8 fois pile ?"
+  de: "Wie viele Kombinationen gibt es, beim Lotto 6 aus 45 Zahlen zu ziehen?"
+  it: "I punteggi QI seguono una distribuzione normale con media 100 e deviazione standard 15. Qual è la probabilità di superare 130?"
+  en: "A call centre receives on average 3 calls per minute (Poisson). What is the probability of at most 2 calls in a minute?"
+rent-or-buy:
+  fr: "Vaut-il mieux louer ou acheter ? Appartement à 800 000 francs avec 160 000 francs de fonds propres, hypothèque à 2 %, loyer comparable 2 000 francs par mois, sur 10 ans."
+  de: "Mieten oder kaufen: Wohnung für 600'000 Franken, 150'000 Franken Eigenmittel, Hypothek zu 1,8 %, Miete 1'800 Franken im Monat, über 15 Jahre?"
+  it: "Affittare o comprare? Casa da 500'000 franchi, 100'000 franchi di fondi propri, ipoteca all'1,5 %, affitto 1'500 franchi al mese, su 8 anni."
+  en: "Rent or buy? A flat at CHF 1,200,000 with CHF 300,000 of equity, a mortgage at 2.5 %, equity that would earn 4 % elsewhere, a similar flat rents for CHF 3,000 a month, over 5 years."
+statistical-analysis:
+  fr: "Quelle est la moyenne et la médiane de ces délais de livraison : 3, 5, 4, 8 et 10 jours ?"
+  de: "Wie stark korrelieren Werbung (1, 2, 3, 4, 5) und Umsatz (2, 4, 5, 4, 5)?"
+  it: "Calcola la regressione lineare tra settimane (1, 2, 3, 4) e ordini (3, 5, 7, 9)."
+  en: "Is there a difference between group A (10, 12, 14) and group B (20, 22, 24)?"
+swiss-audit-requirement:
+  fr: "Ma Sàrl a un bilan de 3 millions, un chiffre d'affaires de 5 millions et 8 employés l'an passé, puis 3,2 millions, 5,5 millions et 9 employés cette année : faut-il un réviseur ?"
+  de: "Unsere AG hatte im Vorjahr 25 Mio. Bilanzsumme, 45 Mio. Umsatz und 100 Vollzeitstellen, letztes Jahr 22 Mio., 30 Mio. und 260 Stellen. Welche Revision?"
+  it: "La mia SA ha 12 milioni di bilancio, 18 milioni di cifra d'affari e 30 dipendenti, come l'anno prima con 11 milioni, 17 milioni e 28 dipendenti. Che revisione serve?"
+  en: "Our GmbH had a balance sheet of CHF 15 million, revenue of 50 million and 120 staff last year, and 14 million, 38 million and 110 staff the year before. Which audit applies?"
+swiss-capital-loss:
+  fr: "Notre SA a un capital-actions de 200'000 francs et une réserve légale issue du bénéfice de 20'000. Les actifs font 500'000 et les dettes 420'000. Avons-nous une perte de capital ?"
+  de: "Unsere GmbH hat 40'000 Franken Stammkapital, Aktiven von 150'000 und Fremdkapital von 170'000. Sind wir überschuldet?"
+  it: "La nostra SA ha un capitale azionario di 100'000 franchi e una riserva legale da capitale di 20'000; attivi 600'000, debiti 520'000. C'è una perdita di capitale?"
+  en: "Our AG has share capital of CHF 500,000 and statutory retained earnings of CHF 100,000. Total assets are CHF 2,000,000 and debts CHF 1,750,000. Do we have a capital loss?"
+swiss-closing-entries:
+  fr: "Prime d'assurance de 12 000 francs payée pour la période du 1.10.2026 au 30.9.2027 : quel actif transitoire au 31.12.2026 ?"
+  de: "Darlehenszinsen von 6000 Franken für 1.7.2026 bis 30.6.2027 werden nachschüssig bezahlt. Wie viel passive Rechnungsabgrenzung per 31.12.2026?"
+  it: "Crediti svizzeri 80'000 franchi al 5 %, crediti esteri 20'000 al 10 %, delcredere attuale 4'000: di quanto adeguare il delcredere?"
+  en: "Profit before tax is CHF 120,000 and our effective tax rate is 14 %. What tax provision do we book at year end?"
+swiss-commune-lookup:
+  fr: "Dans quelle commune et quel canton se trouve le NPA 1630 ?"
+  de: "Welche BFS-Nummer hat die Gemeinde Köniz?"
+  it: "In quale cantone si trova il comune di Mendrisio?"
+  en: "Villnachern merged with another commune: which commune is it part of today?"
+swiss-demographics:
+  fr: "Comment a évolué la population de Genève entre 2020 et 2024 ?"
+  de: "Wie stark ist die Bevölkerung der Schweiz von 2014 bis 2024 gewachsen?"
+  it: "Popolazione del Cantone di Ginevra dal 2020 al 2025?"
+  en: "How much has the population of Switzerland grown since 2010?"
+swiss-depreciation:
+  fr: "Combien puis-je amortir sur une camionnette achetée 50 000 francs, sur 3 ans ?"
+  de: "Abschreibung auf Büromöbeln für 40'000 Franken über 2 Jahre?"
+  it: "Ammortamento lineare di una macchina di produzione da 60'000 franchi su 4 anni?"
+  en: "How much can I depreciate on computers bought for CHF 8,000, over 2 years?"
+swiss-economic-indicators:
+  fr: "Quelle a été l'inflation en Suisse de 2020 à 2025 ?"
+  de: "Wie hoch war die Arbeitslosenquote der Schweiz von 2023 bis 2025?"
+  it: "Crescita del PIL reale svizzero tra il 2023 e il 2025?"
+  en: "Swiss nominal GDP growth from 2023 to 2025?"
+swiss-family-allowances:
+  fr: "Combien d'allocations familiales par mois dans le canton de Vaud en 2026 pour mes trois enfants de 17 ans (en apprentissage), 9 ans et 4 ans ?"
+  de: "Wie viel Kinderzulage bekomme ich 2026 in Zürich für zwei Kinder von 13 und 5 Jahren?"
+  it: "Quanti assegni familiari ricevo in Ticino nel 2026 per un figlio di 3 anni?"
+  en: "How much family allowance do I get in Bern in 2026 for a child of 10 and one of 16 who is an apprentice?"
+swiss-gaap-fer-size:
+  fr: "Pouvons-nous appliquer les Swiss GAAP RPC fondamentales ? Les deux dernières années : total du bilan 12 millions, chiffre d'affaires 15 millions, 40 emplois à plein temps."
+  de: "Dürfen wir nur die Kern-FER anwenden? Im Vorjahr hatten wir eine Bilanzsumme von 25 Mio., einen Umsatz von 30 Mio. und 60 Vollzeitstellen; im letzten Jahr eine Bilanzsumme von 26 Mio., einen Umsatz von 32 Mio. und 55 Vollzeitstellen."
+  it: "Possiamo applicare le Swiss GAAP FER fondamentali? Esercizio precedente: totale di bilancio 8 milioni, cifra d'affari 22 milioni, 45 posti a tempo pieno; ultimo esercizio: 9 milioni, 25 milioni, 48 posti."
+  en: "Can a listed company apply only the core FER? Total assets 5 million, revenue 8 million, 30 full-time jobs in both years."
+swiss-lamal-deductible:
+  fr: "Prime annuelle de 5 000 francs avec la franchise de 300 francs, ou de 3 700 francs avec la franchise de 2 500 francs. Je prévois 1 000 francs de frais médicaux. Quelle franchise choisir ?"
+  de: "Meine Prämie beträgt 420 Franken pro Monat mit Franchise 300 oder 350 Franken pro Monat mit Franchise 1'500. Ich erwarte 3'000 Franken Arztkosten. Welche Franchise lohnt sich?"
+  it: "Premio annuo di 4'500 franchi con franchigia 300 oppure 3'400 franchi con franchigia 2'500, senza spese mediche previste. Quale franchigia conviene?"
+  en: "For my child, the yearly premium is CHF 1,200 with a deductible of 0 or CHF 900 with a deductible of 600. We expect CHF 1,500 of medical costs. Which deductible is cheaper?"
+swiss-late-interest:
+  fr: "Mon client me doit 12 000 francs depuis le 1er mars 2026. Combien d'intérêts moratoires au 31 août 2026 ?"
+  de: "Verzugszins auf 8'000 Franken vom 1. Januar bis 31. Dezember 2026?"
+  it: "Interessi di mora su 5'000 franchi dal 1° aprile al 30 giugno 2026?"
+  en: "Late interest on CHF 20,000 at the agreed 8 % from 1 January to 30 June 2026, 30/360?"
+swiss-law-lookup:
+  fr: "Que dit l'article 335c du Code des obligations ?"
+  de: "Was steht in Art. 8 ZGB?"
+  it: "Cosa prevede l'art. 271 CO sulla disdetta?"
+  en: "What does article 41 of the Swiss Code of Obligations say?"
+swiss-legal-forms:
+  fr: "Je me lance seul avec 25 000 francs et un chiffre d'affaires prévu de 120 000 francs : quelles formes juridiques sont possibles ?"
+  de: "Wir gründen zu zweit mit 10'000 Franken Kapital. Welche Rechtsform ist möglich?"
+  it: "Siamo 3 fondatori con 100'000 franchi di capitale: quali forme giuridiche possiamo scegliere?"
+  en: "I am starting alone with CHF 60,000 and expect revenue of CHF 80,000. Sole proprietorship, GmbH or AG?"
+swiss-mortgage-affordability:
+  fr: "Pouvons-nous acheter une maison à 1 000 000 francs avec 250 000 francs de fonds propres et un revenu brut de 180 000 francs par an ?"
+  de: "Mit 300'000 Franken Eigenkapital und einem Bruttoeinkommen von 140'000 Franken pro Jahr: Wie teuer darf unser Haus höchstens sein?"
+  it: "Un appartamento da 600'000 franchi con 100'000 franchi di fondi propri e un reddito lordo di 100'000 franchi all'anno: è sostenibile?"
+  en: "With CHF 150,000 of equity and a gross household income of CHF 200,000 a year, what is the most expensive home we can buy?"
+swiss-notice-period:
+  fr: "Mon employeur me licencie : j'ai reçu la lettre le 15 janvier 2027, je travaille chez lui depuis le 1er mars 2022. Quel est mon dernier jour ?"
+  de: "Ich habe am 4. Januar 2027 angefangen und kündige selbst am 20. Januar 2027 in der Probezeit. Wann ist mein letzter Arbeitstag?"
+  it: "Sono stato licenziato il 29 gennaio 2027; lavoro per questa ditta dal 1° settembre 2015. Quando finisce il contratto?"
+  en: "I was dismissed on 29 January 2027 after working there since 1 June 2020, and I was ill from 10 February to 5 March 2027. When does my contract end?"
+swiss-parental-leave:
+  fr: "Je gagne 5 000 francs par mois : combien vais-je toucher pendant mon congé maternité ?"
+  de: "Wie viel Vaterschaftsentschädigung bekomme ich bei 9'000 Franken Monatslohn?"
+  it: "Quanto ricevo di indennità di maternità con un salario di 6'000 franchi al mese?"
+  en: "I am self-employed with an AHV income of CHF 90,000 a year. What paternity allowance do I get?"
+swiss-payment-order:
+  fr: "Prépare un fichier de paiement : Atelier Exemple Sàrl, compte CH5604835012345678009, payer le 2027-01-15 Fournisseur SA à Lausanne, IBAN CH9300762011623852957, CHF 1200.50, référence RF18539007547034"
+  de: "Erstelle einen Zahlungsauftrag: Beispiel GmbH, Konto CH5604835012345678009, am 2027-02-01 an Muster AG in Bern, QR-IBAN CH4431999123000889012, CHF 540, QR-Referenz 210000000003139471430009017"
+  it: "Prepara un ordine di pagamento: Esempio SA, conto CH5604835012345678009, il 2027-03-10 a Rossi Sagl a Lugano, IBAN CH9300762011623852957, CHF 350, comunicazione fattura 77"
+  en: "Make a payment file: Example Ltd, account CH5604835012345678009, on 2027-04-01 pay Supplier AG in Basel, IBAN CH9300762011623852957, CHF 75.25, message invoice 9"
+swiss-payroll:
+  fr: "Salaire mensuel brut de 6 500 francs, employé de 40 ans, en 2026 : quel est le salaire net ?"
+  de: "Bruttojahreslohn 120'000 Franken, Alter 50, Jahr 2026. Wie hoch ist der Nettolohn?"
+  it: "Stipendio annuo lordo di 52'000 franchi pagato in 13 mensilità, età 30 anni, anno 2026: quanto resta netto?"
+  en: "Gross annual salary of CHF 20,000 in 2026, employee aged 22. What is the net pay?"
+swiss-payroll-batch:
+  fr: "Fiches de salaire 2027 : Anna, 35 ans, 6 000 francs par mois ; Marc, 24 ans, 4 500 francs avec 13 salaires ; taux AANP 1,2 %."
+  de: "Lohnabrechnungen 2027 für Lena mit 5'000 Franken und Tom mit 4'000 Franken Monatslohn."
+  it: "Buste paga 2027 per Sara con 7'000 franchi e Luca con 3'000 franchi al mese."
+  en: "Payslips for 2027: Ann, Bob and Carl each earn CHF 5,000 a month."
+swiss-payroll-reconciliation:
+  fr: "Concordance des salaires 2026 : salaires bruts comptabilisés 520 000, salaires AVS déclarés 500 000. Quel écart ?"
+  de: "Lohnabstimmung 2026: verbuchte Löhne 300'000, deklarierte AHV-Löhne 300'000, ALV-Löhne 300'000, verbuchte Beiträge 38'400. Stimmen die Beiträge?"
+  it: "Riconciliazione dei salari 2026: salari contabilizzati 410'000, salari AVS dichiarati 400'000. Differenza?"
+  en: "Payroll reconciliation 2026: booked wages 250,000, AHV wages declared 250,000, ALV wages 250,000, contributions booked 33,000. What is the contributions difference?"
+swiss-pension-estimate:
+  fr: "Avec un revenu annuel moyen de 60 000 francs, quelle sera ma rente AVS en 2027 ?"
+  de: "Wie hoch ist meine AHV-Rente 2027 bei einem durchschnittlichen Jahreseinkommen von 40'000 Franken?"
+  it: "Sono una donna nata nel 1962: qual è la mia età di riferimento AVS?"
+  en: "What AHV pension would I get in 2027 with an average yearly income of CHF 100,000?"
+swiss-pillar-3a:
+  fr: "Je suis salarié avec une caisse de pension et je verse le maximum au 3e pilier en 2027. Mon taux marginal d'imposition est de 25 %. Combien d'impôts j'économise ?"
+  de: "Selbständig ohne Pensionskasse, Erwerbseinkommen 200'000 Franken im Jahr 2027, Grenzsteuersatz 35 %: Wie viel Steuern spare ich mit der Säule 3a?"
+  it: "Ho una cassa pensione e verso 5'000 franchi nel pilastro 3a nel 2027, con un'aliquota marginale del 28 %. Quanto risparmio di imposte?"
+  en: "I am self-employed with no pension fund and earn CHF 60,000 in 2027. My marginal tax rate is 20 %. How much tax do I save with the maximum pillar 3a payment?"
+swiss-profit-allocation:
+  fr: "Notre SA a un bénéfice de 80 000 francs, un capital-actions de 100 000 et une réserve légale issue du bénéfice de 10 000. Combien attribuer à la réserve légale si on verse un dividende brut de 40 000 ?"
+  de: "GmbH mit Jahresgewinn 30'000 Franken, Verlustvortrag 10'000, Stammkapital 20'000 und gesetzlicher Gewinnreserve 9'000: wie viel muss in die Gewinnreserve?"
+  it: "Vogliamo versare agli azionisti un dividendo netto di 65'000 franchi con l'imposta preventiva a carico della società: quanta imposta preventiva?"
+  en: "Our AG made a profit of CHF 50,000; share capital 100,000 and statutory retained earnings already 49,000. How much goes to the legal reserve, and what withholding tax on a 20,000 dividend?"
+swiss-purchasing-power:
+  fr: "Combien valent aujourd'hui 1000 francs de 2020, selon le pouvoir d'achat en 2025 ?"
+  de: "Wie viel Kaufkraft haben 5000 Franken aus dem Jahr 2020 im Jahr 2025 noch?"
+  it: "Quanto vale nel 2025 il potere d'acquisto di 2500 franchi del 2020?"
+  en: "What is a salary of 80000 francs from 2020 worth in 2025 in purchasing power?"
+swiss-qr-bill:
+  fr: "Crée une référence QR à partir de mon numéro de facture 21000000000313947143000901."
+  de: "Erstelle eine Creditor Reference (RF) für die Kundennummer 539007547034."
+  it: "Verifica questa fattura QR: conto CH44 3199 9123 0008 8901 2, riferimento 21 00000 00003 13947 14300 09017, importo 1'949.75 CHF, creditore Robert Schneider AG, Rue du Lac 1268, 2501 Biel."
+  en: "Check this QR-bill: account CH44 3199 9123 0008 8901 2, reference 21 00000 00003 13947 14300 09018, amount CHF 250, creditor Robert Schneider AG, Rue du Lac 1268, 2501 Biel."
+swiss-rent-adjustment:
+  fr: "Mon loyer net de 1 850 francs repose sur un taux de référence de 1,75 %. Quelle baisse puis-je demander au 1er décembre 2026 ?"
+  de: "Meine Nettomiete von 1'600 Franken basiert auf einem Referenzzinssatz von 1,25 %. Wie stark darf der Vermieter sie am 15. Januar 2024 erhöhen?"
+  it: "La mia pigione netta è di 2'000 franchi con un tasso di riferimento dell'1,5 %. Di quanto può scendere a fine ottobre 2025?"
+  en: "My net rent is CHF 1,500, based on a reference rate of 1.25 %. How much can my landlord raise it on 15 January 2024?"
+swiss-shareholder-loan-interest:
+  fr: "Notre SA a prêté 200 000 francs à son actionnaire en 2026 au taux de 0,25 %, financé par fonds propres. Quelle prestation appréciable en argent par rapport au taux admis ?"
+  de: "Ein Aktionär gewährt unserer Handels-AG 2026 einen Betriebskredit von 1,5 Mio. Franken. Welcher steuerlich anerkannte Höchstzins gilt?"
+  it: "Prestito ipotecario dell'azionista di 800'000 franchi su una casa d'abitazione con valore venale di 900'000, nel 2026 al 2 %: quale eccedenza rispetto ai tassi d'interesse ammessi?"
+  en: "A shareholder lends CHF 600,000 to our holding company for 6 months in 2026. What is the safe harbour maximum interest?"
+swiss-vacation-days:
+  fr: "Mon contrat prévoit 25 jours de vacances. J'ai été malade 3 mois en 2027 et j'ai déjà pris 10 jours. Combien m'en reste-t-il ?"
+  de: "Ich habe am 1. April 2027 angefangen. Wie viele Ferientage habe ich 2027 mindestens?"
+  it: "Ho 19 anni e lavoro 4 giorni alla settimana. Quanti giorni di vacanza mi spettano nel 2027?"
+  en: "I am 45 and work 5 days a week. What is my legal minimum of holiday days for 2027?"
+swiss-vat:
+  fr: "Combien de TVA contient une facture de 54,80 francs pour des livres, datée du 15 mars 2026 ?"
+  de: "Wie viel MWST kommt auf 1'000 Franken für eine Hotelübernachtung im Juni 2026?"
+  it: "Con una cifra d'affari di 85'000 franchi nel 2026 devo iscrivermi all'IVA?"
+  en: "Add VAT to a restaurant bill of CHF 120 net, dated 1 December 2023."
+swiss-vat-reconciliation:
+  fr: "Concordance TVA 2026 : chiffre d'affaires comptabilisé 1 000 000, chiffres d'affaires déclarés 240 000, 260 000, 250 000 et 245 000. Quel écart ?"
+  de: "MWST-Abstimmung 2026: verbuchte geschuldete MWST 81'000, deklarierte Steuer in den vier Abrechnungen 19'440, 21'060, 20'250 und 19'845. Differenz?"
+  it: "Riconciliazione IVA 2026: imposta precedente contabilizzata 30'000, dichiarata nei rendiconti 7'000, 8'000, 7'500 e 7'500. Ci sono differenze?"
+  en: "VAT reconciliation for the year ending 30 June 2026: booked turnover 812,000, the two semester returns declared 400,000 and 410,000. What is the difference?"
+swiss-vat-return:
+  fr: "Décompte TVA du 1er trimestre 2026 : chiffre 200 = 500 000, exportations 80 000, rabais 20 000, taux normal 350 000, taux réduit 50 000, impôt préalable 12 000 sur matières et 3 000 sur investissements, correction 500. Montant à payer ?"
+  de: "MWST-Abrechnung 2. Quartal 2026: Umsatz 200'000 alles zum Normalsatz, Vorsteuer Material 4'000 und Investitionen 1'200. Zu bezahlender Betrag?"
+  it: "Rendiconto IVA 3° trimestre 2026: cifra d'affari 108'100 IVA inclusa, tutta all'aliquota normale, imposta precedente 9'000. Importo da pagare o saldo a favore?"
+  en: "VAT return for Q4 2026: turnover CHF 150,000, of which 100,000 at the normal rate and 50,000 at the accommodation rate; input tax on materials 2,500. Amount payable?"
+swiss-working-days:
+  fr: "Combien de jours ouvrables y a-t-il dans le canton de Vaud du 1er au 31 mai 2027 ?"
+  de: "Welches Datum ist 10 Arbeitstage nach dem 20. Dezember 2027 im Kanton Zürich?"
+  it: "Quanti giorni lavorativi ci sono in Ticino dal 1° al 30 giugno 2027?"
+  en: "How many working days are there in Geneva from 1 to 30 September 2027?"
+unit-converter:
+  fr: "Ma voiture consomme 6,5 litres aux 100 km. Ça fait combien de km par litre ?"
+  de: "Mein Heizlüfter hat 2 kW und läuft 6 Stunden pro Tag, 30 Tage lang. Wie viele kWh verbraucht er und was kostet das bei 0.30 Franken pro kWh?"
+  it: "Una ricetta per 4 persone richiede 250 g di farina e 3 uova. Quanto serve per 6 persone?"
+  en: "How many kilometres is a marathon of 26.2 miles?"
