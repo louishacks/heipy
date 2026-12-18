@@ -73,6 +73,15 @@ def test_demo_file_findings_and_leads() -> None:
     assert not any(f.check == "voucher_gaps" for f in r.findings)
 
 
+def test_leads_stay_on_the_accounts_of_the_finding() -> None:
+    # AHV wages 405'000: wages 412'000 - 405'000 = 7'000, the amount of the depreciation
+    # of 31.12.2026 (voucher 1009, accounts 6800 and 1509). That entry books no wage
+    # account: it is no lead for the wage difference.
+    wages = by_check(dossier.prereview(demo(ahv_wages=405000)), "wage_difference")
+    assert wages.amount == 7000
+    assert wages.leads == []
+
+
 def test_bank_reconciliation() -> None:
     r = dossier.prereview(demo())
     b = r.bank_reconciliation

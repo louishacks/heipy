@@ -203,6 +203,18 @@ def test_excel_sheet_becomes_a_table() -> None:
     assert doc.kind == "xlsx" and doc.sheet == "Ventes" and doc.header[2] == "Montant"
 
 
+def test_excel_title_rows_before_the_header_are_skipped() -> None:
+    # An export with a title and the company above the header: the header is the first row
+    # filling more than half as many cells as the widest (here 4), so 1 or 2 cells is a title.
+    data = xlsx(["Saldenliste per 31.12.2026"], ["Muster AG", "Bern"], [None],
+                ["Konto", "Bezeichnung", "Saldo 2026", "Saldo 2025"],
+                [1020, "Bank", 10000, 35000], [2800, "Aktienkapital", -10000, -35000])  # fmt: skip
+    read = readers.read_xlsx(data, max_rows=100, max_columns=50)
+    assert read["header"] == ["Konto", "Bezeichnung", "Saldo 2026", "Saldo 2025"]
+    assert read["rows"] == [["1020", "Bank", "10000", "35000"],
+                            ["2800", "Aktienkapital", "-10000", "-35000"]]  # fmt: skip
+
+
 def test_excel_from_the_data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HEIPY_DATA_DIR", str(tmp_path))
     (tmp_path / "v.xlsx").write_bytes(xlsx(["Client", "Montant"], ["A", 10], ["A", 2.5]))

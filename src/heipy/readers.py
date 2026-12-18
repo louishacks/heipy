@@ -115,11 +115,43 @@ def _xlsx(payload: dict[str, Any]) -> dict[str, Any]:
         book.close()
 
 
+# Exports often start with a title ("Saldenliste per 31.12.2026", the company): the header
+# is the first of the leading rows that fills more than half as many cells as the widest.
+HEADER_SEARCH_ROWS = 30
+
+
+def _header_index(lead: list[list[str]]) -> int:
+    filled = [sum(1 for c in cells if c) for cells in lead]
+    widest = max(filled, default=0)
+    return next((i for i, n in enumerate(filled) if 2 * n > widest), 0)
+
+
 def _sheet(ws: Any, max_rows: int, max_columns: int) -> tuple[list[str], list[list[str]], bool]:
     header: list[str] = []
     rows: list[list[str]] = []
+    lead: list[list[str]] = []  # the first non-empty rows, until the header is known
     truncated = False
     blank_run = 0
+
+    def add(cells: list[str]) -> bool:
+        nonlocal truncated
+        if len(rows) >= max_rows:
+            truncated = True
+            return False
+        rows.append((cells + [""] * len(header))[: len(header)])
+        return True
+
+    def settle() -> bool:
+        nonlocal header
+        start = _header_index(lead)
+        cells = lead[start]
+        while cells and not cells[-1]:
+            cells.pop()
+        if len(cells) > max_columns:
+            raise ToolError(f"The sheet has more than {max_columns} columns")
+        header = cells
+        return all(add(c) for c in lead[start + 1 :])
+
     for raw in ws.iter_rows(values_only=True):
         cells = [cell_text(v) for v in raw[: max_columns + 1]]
         if not any(cells):
@@ -129,16 +161,16 @@ def _sheet(ws: Any, max_rows: int, max_columns: int) -> tuple[list[str], list[li
             continue
         blank_run = 0
         if not header:
-            while cells and not cells[-1]:
-                cells.pop()
-            if len(cells) > max_columns:
-                raise ToolError(f"The sheet has more than {max_columns} columns")
-            header = cells
+            lead.append(cells)
+            if len(lead) < HEADER_SEARCH_ROWS:
+                continue
+            if not settle():
+                break
             continue
-        if len(rows) >= max_rows:
-            truncated = True
+        if not add(cells):
             break
-        rows.append((cells + [""] * len(header))[: len(header)])
+    if not header and lead:
+        settle()
     return header, rows, truncated
 
 
