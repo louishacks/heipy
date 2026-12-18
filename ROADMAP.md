@@ -68,6 +68,11 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Model menu** (2026-12-18): the operator lists other models of the same provider in
+  `MODEL_CHOICES` (each with its own prices when a budget is set); `GET /models` lists them,
+  requests may pick one (`model`, refused unless listed), and the Playground header shows a
+  menu when there is more than one.
+
 - **Runtime hardening** ([docs/models.md](docs/models.md)): JSON replies with small syntax
   slips are repaired locally (`json-repair`, only for complete replies and only if no number
   changes) instead of a paid correction round; daily spending cap `MODEL_BUDGET_DAILY` next to

@@ -2,7 +2,7 @@
 //
 // Plain ES module, no build step and no dependency. It talks only to the Heipy HTTP API
 // on the same origin (see docs/library.md and docs/playground.md):
-//   GET /health, GET /skills, GET /skills/{name}, POST /prefill, POST /prefill/document,
+//   GET /health, GET /models, GET /skills, GET /skills/{name}, POST /prefill, POST /prefill/document,
 //   POST /skills/{name}/run, and GET /privacy when the server offers it.
 // Nothing is computed here: the browser shows forms, sends confirmed values and renders the
 // result. Every text from the server is inserted as text, never as HTML.
@@ -30,6 +30,9 @@ function safeStorage(name) {
 const session = typeof window !== "undefined" ? safeStorage("sessionStorage") : null;
 
 const PAGE = (typeof document !== "undefined" && document.getElementById("app")?.dataset) || null;
+const MODEL_KEY = "heipy.model"; // localStorage: the AI model picked in the header
+// Requests that call the model: they carry the picked model (GET /models lists the choices).
+const MODEL_ROUTES = /^\/(prefill(\/document)?|skills\/[^/?]+\/run|share\/open)$/;
 const CARRY_KEY = "heipy.journey."; // sessionStorage: values of the journey's earlier steps
 
 const state = {
@@ -37,6 +40,7 @@ const state = {
   dict: {},
   fallback: {},
   health: null,
+  models: null,
   skills: [],
   privacy: null,
   suggestions: null, // {query, cards, reason}
@@ -163,6 +167,11 @@ async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const key = session.getItem(API_KEY);
   if (key) headers.set("Authorization", `Bearer ${key}`);
+  const model = pickedModel();
+  if (model && MODEL_ROUTES.test(path)) {
+    if (options.json !== undefined) options = { ...options, json: { model, ...options.json } };
+    else if (options.body instanceof FormData && !options.body.has("model")) options.body.append("model", model);
+  }
   if (options.json !== undefined) {
     headers.set("Content-Type", "application/json");
     options = { ...options, method: options.method || "POST", body: JSON.stringify(options.json) };
@@ -1772,6 +1781,34 @@ function downloadJson(res) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ------------------------------------------------------------------ model choice
+
+function pickedModel() {
+  const saved = localStorage.getItem(MODEL_KEY);
+  const ids = (state.models && state.models.choices || []).map((c) => c.id);
+  return saved && ids.includes(saved) ? saved : null;
+}
+
+// The header's model menu, shown only when the server offers more than one model.
+function setupModelPick() {
+  const wrap = document.getElementById("model-pick");
+  const select = document.getElementById("model-select");
+  const choices = (state.models && state.models.choices) || [];
+  if (!wrap || !select || choices.length < 2) return;
+  const current = pickedModel() || state.models.default;
+  select.replaceChildren(...choices.map((c) => {
+    const option = h("option", { value: c.id }, c.label);
+    option.selected = c.id === current;
+    return option;
+  }));
+  select.addEventListener("change", () => {
+    if (select.value === state.models.default) localStorage.removeItem(MODEL_KEY);
+    else localStorage.setItem(MODEL_KEY, select.value);
+    announce(t("model.changed"));
+  });
+  wrap.hidden = false;
+}
+
 // ------------------------------------------------------------------ boot
 
 async function boot() {
@@ -1780,6 +1817,12 @@ async function boot() {
   } catch {
     state.health = null;
   }
+  try {
+    state.models = await api("/models");
+  } catch {
+    state.models = null;
+  }
+  setupModelPick();
   if (!PAGE) {
     // The library and letter cards: only the Playground's home shows them.
     try {
