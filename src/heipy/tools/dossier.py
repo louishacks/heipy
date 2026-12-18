@@ -244,16 +244,32 @@ class DossierResult(BaseModel):
     sources: list[Source]
 
 
-def _leads(entries: list[audit.Entry], amount: float, year_end: dt.date) -> list[Lead]:
+def _concerns(account: str, specs: list[str]) -> bool:
+    """Whether an account is one of the finding's accounts ("1020") or ranges ("5000-5699")."""
+    for spec in specs:
+        lo, _, hi = spec.partition("-")
+        if account == spec or (hi and account.isdigit() and int(lo) <= int(account) <= int(hi)):
+            return True
+    return False
+
+
+def _leads(
+    entries: list[audit.Entry], amount: float, year_end: dt.date, accounts: list[str]
+) -> list[Lead]:
+    """Journal lines of the same amount near the year end, on the finding's accounts or in a
+    voucher that books one of them: a line of the same amount elsewhere (a depreciation
+    for a wage difference) would be a false lead."""
     target = abs(Decimal(str(amount)))
     if target == 0:
         return []
+    vouchers = {e.voucher for e in entries if e.voucher and _concerns(e.account, accounts)}
     hits = [
         e
         for e in entries
         if abs(Decimal(str(e.amount))) == target
         and e.date is not None
         and abs((e.date - year_end).days) <= LEAD_DAYS
+        and (_concerns(e.account, accounts) or e.voucher in vouchers)
     ]
     hits.sort(key=lambda e: (abs((e.date - year_end).days) if e.date else 0, e.row))
     return [Lead(**e.model_dump()) for e in hits[:MAX_LEADS]]
@@ -557,7 +573,7 @@ def prereview(params: DossierRequest) -> DossierResult:
             n += 1
         keys.add(key)
         leads = (
-            _leads(entries, f.amount, p.year_end)
+            _leads(entries, f.amount, p.year_end, f.accounts)
             if area in {"bank", "vat", "payroll"} and entries
             else []
         )
