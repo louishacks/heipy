@@ -155,3 +155,42 @@ def test_prefill_document_errors() -> None:
         data={"skill": "swiss-vat"},
     )
     assert r.status_code == 503  # Python cannot read free text and no model is set
+
+
+def test_models_lists_choices_and_prefill_uses_the_picked_one() -> None:
+    reply = ["swiss-vat", json.dumps({"operation": "add_vat", "amount": 100, "date": "2026-01-01"})]
+    default, qwen = (
+        MockAdapter(list(reply), model_id="apertus"),
+        MockAdapter(list(reply), model_id="org/qwen"),
+    )
+    rt = Runtime(
+        SkillRegistry.discover(SKILLS),
+        default_registry(),
+        default,
+        retry_delay_s=0,
+        model_choices={"apertus": default, "org/qwen": qwen},
+    )
+    c = TestClient(create_app(rt))
+    assert c.get("/models").json() == {
+        "default": "apertus",
+        "choices": [{"id": "apertus", "label": "apertus"}, {"id": "org/qwen", "label": "qwen"}],
+    }
+    r = c.post("/prefill", json={"query": "TVA sur 100 francs le 1.1.2026", "model": "org/qwen"})
+    assert r.status_code == 200 and r.json()["skill"] == "swiss-vat"
+    assert qwen.requests and not default.requests
+    # A request can only name a model the server offers.
+    bad = c.post("/prefill", json={"query": "TVA sur 100", "model": "other/model"})
+    assert bad.status_code == 422
+    bad = c.post("/skills/swiss-vat/run", json={"values": {"amount": 1}, "model": "x"})
+    assert bad.status_code == 422
+    assert rt.model is default  # the shared runtime keeps its default
+
+
+def test_models_without_choices_lists_the_default_only() -> None:
+    c, _ = client([])
+    assert c.get("/models").json() == {
+        "default": "mock",
+        "choices": [{"id": "mock", "label": "mock"}],
+    }
+    c, _ = client()
+    assert c.get("/models").json() == {"default": None, "choices": []}

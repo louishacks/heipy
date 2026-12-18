@@ -4,7 +4,7 @@ import pytest
 from pydantic import BaseModel
 
 from heipy.errors import ModelError, StructuredOutputError
-from heipy.models import MockAdapter, Pricing, adapter_from_env
+from heipy.models import MockAdapter, Pricing, adapter_from_env, choices_from_env
 from heipy.models.base import Message, ModelRequest, ModelResponse, extract_json, was_cut
 from heipy.trace import Usage
 
@@ -93,6 +93,33 @@ def test_adapter_from_env() -> None:
         adapter_from_env({"MODEL_PROVIDER": "infomaniak"})
     with pytest.raises(ModelError, match="Unknown"):
         adapter_from_env({"MODEL_PROVIDER": "magic"})
+
+
+def test_choices_from_env() -> None:
+    base = {
+        "MODEL_PROVIDER": "infomaniak",
+        "MODEL_BASE_URL": "https://api.example.ch/v1",
+        "MODEL_API_KEY": "k",
+        "MODEL_ID": "swiss-ai/Apertus",
+        "MODEL_PRICE_INPUT_PER_MTOK": "0.7",
+        "MODEL_PRICE_OUTPUT_PER_MTOK": "2.5",
+    }
+    assert choices_from_env(base) == {}
+    assert choices_from_env({"MODEL_CHOICES": "a,b"}) == {}  # no model configured
+    choices = choices_from_env({**base, "MODEL_CHOICES": " org/qwen|0.5|1.5 , swiss-ai/Apertus, x"})
+    assert list(choices) == ["swiss-ai/Apertus", "org/qwen", "x"]
+    qwen = choices["org/qwen"]
+    assert qwen.model_id == "org/qwen" and qwen.pricing is not None
+    assert (qwen.pricing.input_per_million, qwen.pricing.output_per_million) == (0.5, 1.5)
+    assert choices["x"].pricing == choices["swiss-ai/Apertus"].pricing
+    with pytest.raises(ModelError, match="needs its prices"):
+        choices_from_env({**base, "MODEL_BUDGET": "10", "MODEL_CHOICES": "org/qwen"})
+    budgeted = choices_from_env({**base, "MODEL_BUDGET": "10", "MODEL_CHOICES": "q|1|2"})
+    assert list(budgeted) == ["swiss-ai/Apertus", "q"]
+    with pytest.raises(ModelError, match="must be 'id' or"):
+        choices_from_env({**base, "MODEL_CHOICES": "q|1"})
+    with pytest.raises(ModelError, match="must be numbers"):
+        choices_from_env({**base, "MODEL_CHOICES": "q|a|b"})
 
 
 def test_usage_add() -> None:

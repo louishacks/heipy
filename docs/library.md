@@ -100,13 +100,14 @@ uv run uvicorn heipy.api:app --no-access-log   # configured from .env, like the 
 | Method | Path | Does |
 |---|---|---|
 | GET | `/health` | skills loaded, model id or null |
+| GET | `/models` | `{default, choices: [{id, label}]}`: the models a request may pick (`MODEL_CHOICES`) |
 | GET | `/privacy` | what the server keeps, where content goes (model host, declared locations) |
 | GET | `/skills?category=&q=` | cards (q: keyword search) |
 | GET | `/skills/{name}` | card and forms |
 | GET | `/skills/{name}/form?operation=` | one form |
-| POST | `/prefill` | `{query, skill?}` -> draft (needs a model) |
-| POST | `/prefill/document` | multipart `file`, `instruction?`, `skill?`, `operation?` -> draft |
-| POST | `/skills/{name}/run` | `{values, operation?, as_typed=true, explain=true, request?, proposed?}` -> `{result, inputs, edits}` |
+| POST | `/prefill` | `{query, skill?, model?}` -> draft (needs a model) |
+| POST | `/prefill/document` | multipart `file`, `instruction?`, `skill?`, `operation?`, `model?` -> draft |
+| POST | `/skills/{name}/run` | `{values, operation?, as_typed=true, explain=true, request?, proposed?, model?}` -> `{result, inputs, edits}` |
 
 - Keys stay on the server. Each pre-fill costs model calls and is bound by the adapter's
   `MODEL_BUDGET`. Optional API keys (`HEIPY_API_KEYS`, 401 without one), per-client
@@ -115,5 +116,8 @@ uv run uvicorn heipy.api:app --no-access-log   # configured from .env, like the 
   public deployment.
 - Skills that read files on the server (`permissions.filesystem`) do not show their `path`
   input, and a run that sends one is refused (403): files come in as uploads.
+- `model` picks one of the ids that `GET /models` lists; any other id is refused (422), so a
+  request can never name a model the operator did not offer. Without it, `MODEL_ID` is used.
+  The Playground shows a model menu in its header when the server offers more than one.
 - `HEIPY_API_CORS_ORIGINS` (comma-separated) allows a browser front end on another origin.
 - Validation errors return 422 with `{"errors": [{path, message, validator}]}`.

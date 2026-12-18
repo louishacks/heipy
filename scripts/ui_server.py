@@ -51,9 +51,11 @@ def reply(request: ModelRequest) -> str:
 if __name__ == "__main__":  # the SymPy worker starts processes with "spawn"
     import uvicorn
 
+    # Two scripted "models", so the header's model menu shows and is checked too.
+    models = {i: MockAdapter(reply, model_id=i) for i in ("mock/apertus", "mock/other")}
     runtime = Runtime(
-        SkillRegistry.discover(ROOT / "skills"), default_registry(), MockAdapter(reply),
-        retry_delay_s=0,
+        SkillRegistry.discover(ROOT / "skills"), default_registry(), models["mock/apertus"],
+        retry_delay_s=0, model_choices=models,
     )  # fmt: skip
     security = SecuritySettings(
         rate_limit_per_minute=0,
