@@ -39,6 +39,11 @@ def test_quarter_by_figures() -> None:
     assert r.due_date == dt.date(2026, 5, 30)
     figures = {line.figure: line.amount for line in r.lines}
     assert figures["303"] == 28350 and figures["313"] == 1300 and figures["500"] == 15150
+    # Each figure filled in on the form is listed, in the form's order.
+    assert [line.figure for line in r.lines] == [
+        "200", "220", "235", "289", "299", "303", "313", "399", "400", "405", "415", "479", "500"
+    ]  # fmt: skip
+    assert (figures["220"], figures["235"], figures["415"]) == (80000, 20000, 500)
 
 
 def test_amounts_with_vat_and_a_credit() -> None:

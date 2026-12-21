@@ -503,8 +503,8 @@ a { color: var(--accent); }
 button, .button { border-radius: 999px; padding: .65rem 1.3rem; box-shadow: 0 1px 2px rgb(20 30 50 / .06); transition: transform .2s var(--ease), box-shadow .2s, background .2s, border-color .2s; }
 button:hover, .button:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line); }
 button:active, .button:active { transform: translateY(0); }
-button.primary, a.button.primary { background: linear-gradient(180deg, #e8262c, #b30f14); border-color: #b30f14; color: #fff; box-shadow: 0 6px 16px rgb(215 20 26 / .28); }
-button.primary:hover, a.button.primary:hover { filter: none; box-shadow: 0 10px 24px rgb(215 20 26 / .36); }
+button.primary, .button.primary { background: linear-gradient(180deg, #e8262c, #b30f14); border-color: #b30f14; color: #fff; box-shadow: 0 6px 16px rgb(215 20 26 / .28); }
+button.primary:hover, .button.primary:hover { filter: none; box-shadow: 0 10px 24px rgb(215 20 26 / .36); }
 .link-button { box-shadow: none; padding: 0; }
 .link-button:hover { transform: none; box-shadow: none; }
 input[type=text], input[type=search], input[type=date], input[type=password], input[type=email], select, textarea { border-radius: 14px; border-color: #9aa4b3; transition: border-color .2s, box-shadow .2s; }

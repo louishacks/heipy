@@ -21,6 +21,7 @@ The API exposes what a client needs to show the library, pre-fill a form and com
     POST /qr-bill/pdf                  QR-bill data (+ invoice header) -> A4 PDF with payment part
     POST /prereview/export?format=     closing pre-review -> PDF note to sign or Excel workbook
     POST /prereview/reminder           closing pre-review -> reminder email to the client (text)
+    POST /prereview/read               one Excel or PDF file -> its text (CSV for a sheet)
     POST /prereview/sort               paths + first characters of dropped files -> client files
     POST /calendar                     deadlines -> .ics file
     GET  /community/example            a complete community skill draft (Skill Creator)
@@ -507,6 +508,16 @@ def create_app(
             media_type=media,
             headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
+
+    @api.post("/prereview/read")
+    async def prereview_read(file: Annotated[UploadFile, File()]) -> dict[str, str]:
+        """An Excel or PDF file as text, for the page to sort and check. Nothing is kept."""
+        data = await file.read(MAX_UPLOAD + 1)
+        try:
+            text = await run_in_threadpool(dossier_files.open_file, file.filename or "upload", data)
+        except (ValueError, InputValidationError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"text": text}
 
     @api.post("/prereview/sort")
     def prereview_sort(req: dossier_files.SortRequest) -> dossier_files.SortResult:

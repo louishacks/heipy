@@ -602,6 +602,12 @@
     "figures": {
       "$ref": "#/$defs/Figures"
     },
+    "journal_lines": {
+      "default": 0,
+      "description": "Rows read in the journal.",
+      "title": "Journal Lines",
+      "type": "integer"
+    },
     "checks_run": {
       "items": {
         "type": "string"

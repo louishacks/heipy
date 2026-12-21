@@ -72,6 +72,12 @@ of each phase is in the git log and in the linked docs.
   `MODEL_CHOICES` (each with its own prices when a budget is set); `GET /models` lists them,
   requests may pick one (`model`, refused unless listed), and the Playground header shows a
   menu when there is more than one.
+- **Client file in one drop** (2026-12-21): the pre-review page takes the ZIP or folder as it is,
+  Excel and PDF included (`POST /prereview/read`), reads figure 200 of the VAT returns and the
+  total of the AHV wage statement, and runs at once. Findings are cards with the documents as
+  tables side by side; journals with a debit and a credit account per row are read. The demo
+  is one full fictitious year (`scripts/make_demo_dossier.py`) whose planted errors must all
+  be found (`tests/test_demo_dossier.py`).
 - **Clearer for fiduciaries** (2026-12-18): the home page question box is drawn as a chat with
   Heipy, with fiduciary example requests; a "For fiduciaries" band (closing pre-review, VAT,
   payroll, closing, checks) comes right after it, and business examples come first. Skill pages

@@ -190,12 +190,25 @@ def vat_return(params: VatReturnRequest) -> VatReturnResult:
     )  # fmt: skip
     net = tax_due - input_tax
     payable, credit = _money(max(net, Fraction(0))), _money(max(-net, Fraction(0)))
+    # Every figure of the form that is filled in, not only the totals.
+    deduction_figures = {
+        "220": p.exempt,
+        "221": p.abroad,
+        "225": p.notification,
+        "230": p.excluded,
+        "235": p.reductions,
+        "280": p.other_deductions,
+    }
+    input_figures = {"400": p.input_materials, "405": p.input_investments, "410": p.relief,
+                     "415": p.input_corrections, "420": p.input_reductions}  # fmt: skip
     lines = [
         Line(figure="200", amount=p.turnover),
+        *(Line(figure=f, amount=a) for f, a in deduction_figures.items() if a),
         Line(figure="289", amount=_money(deductions)),
         Line(figure="299", amount=_money(taxable)),
         *(Line(figure=f, base=bases[f], amount=taxes[f]) for f in taxes if bases[f]),
         Line(figure="399", amount=_money(tax_due)),
+        *(Line(figure=f, amount=a) for f, a in input_figures.items() if a),
         Line(figure="479", amount=_money(input_tax)),
         Line(figure="500" if net >= 0 else "510", amount=payable if net >= 0 else credit),
     ]

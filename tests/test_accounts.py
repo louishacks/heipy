@@ -82,6 +82,24 @@ def test_year_columns_pick_current_and_prior() -> None:
     assert r.figures.total_assets == 20 and r.prior_figures and r.prior_figures.total_assets == 10
 
 
+@pytest.mark.parametrize(
+    ("current", "prior"),
+    [("Solde 31.12.2026", "Solde 31.12.2025"), ("Saldo per 31/12/2026", "Saldo per 31/12/2025")],
+)
+def test_year_columns_with_a_closing_date(current: str, prior: str) -> None:
+    # Exports often date the balance columns; the year ends the header.
+    text = f"Compte;Libellé;{current};{prior}\n1020;Banque;20;10\n2800;Capital;-20;-10"
+    r = A.annual_accounts(A.TrialBalanceRequest(text=text))
+    assert (r.columns["balance"], r.columns["prior"]) == (current, prior)
+    assert r.figures.total_assets == 20 and r.prior_figures and r.prior_figures.total_assets == 10
+
+
+def test_title_lines_above_the_header_are_skipped() -> None:
+    text = "Saldenliste per 31.12.2026;;\nMuster AG;;\n\nKonto;Bezeichnung;Saldo\n1020;Bank;20\n2800;AK;-20"
+    r = A.annual_accounts(A.TrialBalanceRequest(text=text))
+    assert r.columns["account"] == "Konto" and r.figures.total_assets == 20
+
+
 def test_capital_loss_and_over_indebtedness() -> None:
     # equity 100'000 - 60'000 - 19'000 = 21'000 < (100'000 + 0) / 2: shortfall 29'000
     text = "Compte;Libellé;Solde\n1020;Banque;18000\n1100;Créances;7000\n2000;Dettes;-4000\n2800;Capital-actions;-100000\n2970;Perte reportée;60000\n3400;Produits;-30000\n5000;Personnel;49000"

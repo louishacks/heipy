@@ -192,6 +192,12 @@ JOURNAL_NAMES: dict[str, set[str]] = {
                 "n° pièce", "justificatif", "giustificativo", "documento", "voucher",
                 "document", "reference", "référence", "referenz"},
 }  # fmt: skip
+# One row per entry, a debit and a credit account (Bexio, Abacus...). "Soll" and "Haben" next
+# to an amount column are accounts too, when no column names a single account.
+DEBIT_ACCOUNT = {"soll konto", "konto soll", "sollkonto", "soll-konto", "compte débit",
+                 "compte debit", "débit compte", "conto dare", "debit account"}  # fmt: skip
+CREDIT_ACCOUNT = {"haben konto", "konto haben", "habenkonto", "haben-konto", "compte crédit",
+                  "compte credit", "crédit compte", "conto avere", "credit account"}  # fmt: skip
 DATE_FORMATS = ("%Y-%m-%d", "%d.%m.%Y", "%d.%m.%y", "%d/%m/%Y")
 # Nigrini (2012), first digits: close, acceptable, marginal conformity; above: none.
 NIGRINI = ((0.006, "close"), (0.012, "acceptable"), (0.015, "marginal"))
@@ -269,13 +275,25 @@ def _journal_columns(header: list[str], p: JournalRequest) -> dict[str, int]:
                 raise ToolError(f"Column '{name}' not found; columns: {', '.join(header)}")
             found[role] = header.index(name)
     norm = [_norm(h) for h in header]
+    if "account" not in found:
+        pair = [next((i for i, h in enumerate(norm) if h in names), None)
+                for names in (DEBIT_ACCOUNT, CREDIT_ACCOUNT)]  # fmt: skip
+        if pair[0] is not None and pair[1] is not None:
+            found["debit_account"], found["credit_account"] = pair[0], pair[1]
     for role, names in JOURNAL_NAMES.items():
+        if role == "account" and "debit_account" in found:
+            continue
         if role not in found:
             hits = [i for i, h in enumerate(norm) if h in names and i not in found.values()]
             if hits:
                 found[role] = hits[0]
     if "amount" not in found and not ("debit" in found and "credit" in found):
         raise ToolError("No amount column (or debit and credit columns) found; give it")
+    if {"amount", "debit", "credit"} <= found.keys() and not {
+        "account",
+        "debit_account",
+    } & found.keys():
+        found["debit_account"], found["credit_account"] = found.pop("debit"), found.pop("credit")
     if "date" not in found:
         raise ToolError(f"No date column found; give date_column ({', '.join(header)})")
     return found
@@ -303,12 +321,17 @@ def read_journal(p: JournalRequest) -> list[Entry]:
             value = None if d is None and c is None else (d or Decimal(0)) - (c or Decimal(0))
         if value is None:
             continue
-        out.append(Entry(
-            row=n, date=_date(r[col["date"]]), amount=float(value),
-            account=r[col["account"]].strip() if "account" in col else "",
+        if "debit_account" in col:
+            sides = [(r[col["debit_account"]].strip(), value),
+                     (r[col["credit_account"]].strip(), -value)]  # fmt: skip
+            sides = [(a, v) for a, v in sides if a]
+        else:
+            sides = [(r[col["account"]].strip() if "account" in col else "", value)]
+        out += [Entry(
+            row=n, date=_date(r[col["date"]]), amount=float(v), account=a,
             text=r[col["text"]].strip() if "text" in col else "",
             voucher=r[col["voucher"]].strip() if "voucher" in col else "",
-        ))  # fmt: skip
+        ) for a, v in sides]  # fmt: skip
     if not out:
         raise ToolError("No row has an amount")
     return out

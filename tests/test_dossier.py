@@ -1,6 +1,6 @@
 """Closing pre-review of a client file (`heipy.tools.dossier`, skill swiss-closing-prereview).
 
-Expected values are written out by hand from the demo file in `web/static/demo/`:
+Expected values are written out by hand from the small file in `tests/data/prereview/`:
 bank 84'350 in the books against 86'510 on the camt.053 statement (difference 2'160, the
 customer payment booked on 05.01.2027); turnover 1'250'000 booked against 298'400 +
 312'600 + 305'200 + 325'600 = 1'241'800 declared (difference 8'200, invoice 2026-118 of
@@ -22,13 +22,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from heipy import Runtime, SkillRegistry, dossier_export, dossier_files, phrases
-from heipy.api import WEB_DIR, create_app
+from heipy.api import create_app
 from heipy.errors import ToolError
 from heipy.tools import default_registry, dossier
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "swiss-closing-prereview"
-DEMO = WEB_DIR / "static" / "demo"
+DEMO = ROOT / "tests" / "data" / "prereview"
 
 
 def demo(**changes: object) -> dossier.DossierRequest:
@@ -41,7 +41,7 @@ def by_check(result: dossier.DossierResult, name: str) -> dossier.Item:
     return next(f for f in result.findings if f.check == name)
 
 
-def test_example_is_the_demo_file_of_the_page() -> None:
+def test_example_is_the_small_test_file() -> None:
     ex = json.loads((SKILL / "examples" / "demo.json").read_text())
     assert ex["trial_balance"] == (DEMO / "balance-2026.csv").read_text()
     assert ex["journal"] == (DEMO / "journal-2026.csv").read_text()
@@ -71,6 +71,15 @@ def test_demo_file_findings_and_leads() -> None:
     assert (duplicates.amount, duplicates.count) == (0, 4)
     assert by_check(r, "after_year_end").count == 2
     assert not any(f.check == "voucher_gaps" for f in r.findings)
+
+
+def test_leads_stay_on_the_accounts_of_the_finding() -> None:
+    # AHV wages 405'000: wages 412'000 - 405'000 = 7'000, the amount of the depreciation
+    # of 31.12.2026 (voucher 1009, accounts 6800 and 1509). That entry books no wage
+    # account: it is no lead for the wage difference.
+    wages = by_check(dossier.prereview(demo(ahv_wages=405000)), "wage_difference")
+    assert wages.amount == 7000
+    assert wages.leads == []
 
 
 def test_bank_reconciliation() -> None:
@@ -109,11 +118,10 @@ def test_bank_line_booked_but_not_on_the_statement() -> None:
 
 def test_questions_for_the_client() -> None:
     r = dossier.prereview(demo())
-    assert [q.finding for q in r.questions] == ["F2", "F3", "F4", "F5"]
-    assert "CHF 2'160.00 on 2026-12-31 (Bureau Alpha Facture 2026-131)" in r.questions[0].text
-    assert "8'200.00 higher than the turnover declared" in r.questions[1].text
-    assert "7'500.00 higher than the AHV wages" in r.questions[2].text
-    assert r.questions[3].text.startswith("4 journal lines look like duplicates")
+    assert [q.finding for q in r.questions] == ["F3", "F4", "F5"]  # F2 is booked in January
+    assert "8'200.00 higher than the turnover declared" in r.questions[0].text
+    assert "7'500.00 higher than the AHV wages" in r.questions[1].text
+    assert r.questions[2].text.startswith("4 journal lines look like duplicates")
 
 
 def test_questions_lower_side() -> None:
@@ -160,7 +168,9 @@ def test_every_sentence_has_a_template(lang: str) -> None:
 
 
 def test_french_question_gives_the_date_in_swiss_format() -> None:
-    q = dossier.prereview(demo()).questions[0].text
+    q = dossier.QUESTIONS["bank_unbooked"].format(
+        amount="CHF 2'160.00", date="2026-12-31", text="Bureau Alpha Facture 2026-131"
+    )
     assert phrases.translate(q, "fr") == (
         "Le relevé bancaire indique CHF 2'160.00 le 31.12.2026 (Bureau Alpha Facture "
         "2026-131), absent de la comptabilité. De quel paiement s'agit-il, et à quelle facture "
@@ -193,8 +203,7 @@ def test_page_in_every_language(lang: str) -> None:
 def test_page_is_in_the_sitemap_and_demo_files_are_served() -> None:
     c = _client()
     assert "https://heipy.example/fr/prereview" in c.get("/sitemap.xml").text
-    for name in ("balance-2026.csv", "journal-2026.csv", "releve-camt053-2026-12.xml"):
-        assert c.get(f"/static/demo/{name}").status_code == 200
+    assert c.get("/static/demo/menuiserie-exemple-sa.zip").status_code == 200
 
 
 def test_run_through_the_api_without_a_model() -> None:
@@ -209,7 +218,7 @@ def test_run_through_the_api_without_a_model() -> None:
     assert body["result"]["answer"] is None
     fr = body["phrases"]["fr"]
     assert fr[body["result"]["data"]["display"]] == (
-        "1 constat(s) critique(s), 5 avertissement(s), 4 question(s) pour le client"
+        "1 constat(s) critique(s), 5 avertissement(s), 3 question(s) pour le client"
     )
 
 
@@ -310,12 +319,12 @@ def test_reminder_lists_open_questions_only() -> None:
     full = dossier_export.reminder(req)
     assert full.subject == "Exemple SA · Bouclement 2026 : documents et questions"
     assert full.missing == []  # the demo gives every document
-    assert full.questions == 4
+    assert full.questions == 3
     assert full.body.startswith("Bonjour,")
-    assert "1. Le relevé bancaire indique CHF 2'160.00 le 31.12.2026" in full.body
+    assert "1. Le chiffre d'affaires comptabilisé dépasse de CHF 8'200.00" in full.body
     assert full.body.endswith("Meilleures salutations")
-    req.reviews = {"F2": dossier_export.Review(done=True)}
-    assert dossier_export.reminder(req).questions == 3
+    req.reviews = {"F3": dossier_export.Review(done=True)}
+    assert dossier_export.reminder(req).questions == 2
 
 
 def test_reminder_asks_for_the_missing_documents() -> None:
@@ -347,12 +356,12 @@ def test_reminder_through_the_api() -> None:
     body = {
         "values": json.loads(demo().model_dump_json()),
         "lang": "en",
-        "reviews": {"F2": {"done": True}},
+        "reviews": {"F3": {"done": True}},
     }
     res = _client().post("/prereview/reminder", json=body)
     assert res.status_code == 200
     assert res.json()["subject"] == "2026 closing: documents and questions"
-    assert res.json()["questions"] == 3
+    assert res.json()["questions"] == 2
     body["reviews"] = {"F42": {"done": True}}
     assert _client().post("/prereview/reminder", json=body).status_code == 422
 
@@ -392,7 +401,7 @@ def test_explained_finding_leaves_findings_and_questions() -> None:
     assert [
         (e.id, e.check, e.explanation.reason if e.explanation else None) for e in r.explained
     ] == [("E1", "duplicates", "not_duplicate")]
-    assert len(r.questions) == 3
+    assert len(r.questions) == 2
     assert (
         "Reviewer: 1 finding(s) explained, left out of the findings and the questions."
         in r.assumptions
@@ -501,5 +510,80 @@ def test_sort_files_without_folders() -> None:
     r = _client().post("/prereview/sort", json={"files": files})
     assert r.status_code == 200
     assert r.json()["groups"] == [
-        {"client": "", "year": 2026, "files": {"trial_balance": "balance 2026.csv"}, "extra": []}
+        {
+            "client": "",
+            "year": 2026,
+            "files": {"trial_balance": "balance 2026.csv"},
+            "extra": [],
+            "vat_returns": [],
+            "ahv_wages": None,
+        }
     ]
+
+
+def test_question_when_the_missing_line_is_not_booked_later() -> None:
+    journal = "\n".join(
+        x for x in (DEMO / "journal-2026.csv").read_text().splitlines() if "2027-01-05" not in x
+    )
+    r = dossier.prereview(demo(journal=journal))
+    fid = by_check(r, "bank_unbooked").id
+    q = next(q.text for q in r.questions if q.finding == fid)
+    assert "CHF 2'160.00 on 2026-12-31 (Bureau Alpha Facture 2026-131)" in q
+
+
+@pytest.mark.parametrize(
+    ("line", "amount"),
+    [
+        ("200 Total des contre-prestations 298'400.00", 298400.0),
+        ("Total der Entgelte 200 298’400.50", 298400.5),
+        ("200 Totale delle controprestazioni CHF 1000", 1000.0),
+        ("200 Total (art. 39) 298 400.00", None),  # spaces: 39'298'400 or 298'400?
+        ("Total 200", None),
+        ("Chiffre 205 Prestations 298'400.00", None),
+        ("Total 1'200 298'400.00", None),  # 1'200 is not figure 200
+    ],
+)
+def test_figure_200_of_a_vat_return(line: str, amount: float | None) -> None:
+    text = f"Décompte TVA\nPériode : 01.01.2026 - 31.03.2026\n{line}\n"
+    f = dossier_files.vat_return("t1.pdf", text)
+    assert (f.amount if f else None) == amount
+    if f:
+        assert (f.period, f.line) == ("01.01.2026 - 31.03.2026", line)
+
+
+def test_two_different_figures_200_are_not_guessed() -> None:
+    text = "TVA\n200 Total 100.00\n200 Total 120.00"
+    assert dossier_files.vat_return("t1.pdf", text) is None
+    assert dossier_files.vat_return("bail.pdf", "200 Loyer 1'000.00") is None
+
+
+def test_ahv_total_is_the_wages_not_the_contributions() -> None:
+    text = "Total des cotisations AVS sur salaires 47'674.00\nTotal des salaires AVS 449'800.00"
+    f = dossier_files.ahv_statement("avs.pdf", text)
+    assert f is not None and f.amount == 449800
+    assert dossier_files.ahv_statement("avs.pdf", "Total cotisations AVS salaires 900.00") is None
+
+
+def test_sort_groups_returns_and_ignores_type_folders() -> None:
+    def pdf(period: str, amount: str) -> str:
+        return f"Décompte TVA\n{period}\n200 Total {amount}"
+
+    q1, q2 = "01.01.2026 - 31.03.2026", "01.04.2026 - 30.06.2026"
+    files = [
+        {"path": "Alpha SA/01 Compta/balance 2026.csv", "head": _head("balance-2026.csv")},
+        {"path": "Alpha SA/TVA/b.pdf", "head": pdf(q2, "200.00")},
+        {"path": "Alpha SA/TVA/a.pdf", "head": pdf(q1, "100.00")},
+        {"path": "Alpha SA/TVA/a copie.pdf", "head": pdf(q1, "100.00")},
+        {"path": "Alpha SA/Divers/bail.pdf", "head": "Contrat de bail"},
+    ]
+    r = dossier_files.sort(dossier_files.SortRequest.model_validate({"files": files}))
+    (g,) = r.groups
+    assert (g.client, g.year) == ("Alpha SA", 2026)
+    assert [v.amount for v in g.vat_returns] == [100, 200]  # in period order, once each
+    assert g.extra == ["Alpha SA/TVA/a copie.pdf"]
+    assert r.unknown == ["Alpha SA/Divers/bail.pdf"]
+
+
+def test_read_refuses_what_is_not_a_document() -> None:
+    bad = {"file": ("x.xlsx", b"not a workbook")}
+    assert _client().post("/prereview/read", files=bad).status_code == 422
