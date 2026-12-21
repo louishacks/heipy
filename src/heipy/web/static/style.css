@@ -751,6 +751,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .chat-head { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
 .chat-avatar { border-radius: 50%; background: var(--surface); border: 1px solid var(--line); flex: none; }
 .chat-title { font-size: 1.02rem; margin: 0; }
+.chat-model { margin-left: auto; }
 .chat-status { margin: 0; font-size: .82rem; color: var(--ink-2); display: flex; align-items: center; gap: .35rem; }
 .chat-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #1f9d55; flex: none; }
 .chat-log { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1rem .25rem; }

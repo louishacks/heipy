@@ -173,6 +173,8 @@ def test_home_question_box_is_a_chat_with_fiduciary_examples() -> None:
     assert 'data-ask="Décompte TVA du 1er trimestre 2026' in html
     assert html.index('id="fid-title"') < html.index('id="examples-title"')
     assert "/fr/prereview" in html
+    # The model menu waits, hidden, for home.js to fill it from GET /models.
+    assert '<label class="model-pick chat-model" id="model-pick" hidden><span>Modèle IA' in html
 
 
 def test_skill_api_gives_an_example_request() -> None:

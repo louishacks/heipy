@@ -22,6 +22,43 @@ if (chat) {
   }
 }
 
+// The model menu, shown only when the server offers more than one model (GET /models). The
+// choice is kept in localStorage ("heipy.model"), where the Playground reads it for the
+// requests that call the model.
+const pick = document.getElementById("model-pick");
+if (pick) {
+  const select = pick.querySelector("select");
+  fetch("/models")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((models) => {
+      if (!models || models.choices.length < 2) return;
+      let saved = null;
+      try {
+        saved = localStorage.getItem("heipy.model");
+      } catch {
+        /* storage blocked: the default model is used */
+      }
+      const current = models.choices.some((c) => c.id === saved) ? saved : models.default;
+      for (const c of models.choices) {
+        const option = document.createElement("option");
+        option.value = c.id;
+        option.textContent = c.label;
+        option.selected = c.id === current;
+        select.append(option);
+      }
+      select.addEventListener("change", () => {
+        try {
+          if (select.value === models.default) localStorage.removeItem("heipy.model");
+          else localStorage.setItem("heipy.model", select.value);
+        } catch {
+          /* storage blocked */
+        }
+      });
+      pick.hidden = false;
+    })
+    .catch(() => {});
+}
+
 // The examples slider: arrows. Without them the list still scrolls.
 const list = document.querySelector(".ex-grid");
 const nav = document.querySelector(".ex-nav");
