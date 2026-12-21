@@ -324,6 +324,8 @@ def _chat(site: Site, lang: str) -> str:
       <img class="chat-avatar" src="/static/mascot.webp" alt="" width="40" height="40">
       <div><h2 id="chat-title" class="chat-title">{_e(t(lang, "land.chat.title"))}</h2>
       <p class="chat-status">{_e(t(lang, "land.chat.status"))}</p></div>
+      <label class="model-pick chat-model" id="model-pick" hidden><span>{_e(t(lang, "model.label"))}</span>
+        <select id="model-select"></select></label>
     </div>
     <div class="chat-log">
       <p class="msg msg-bot">{_e(t(lang, "land.chat.hello"))}</p>
