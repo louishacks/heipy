@@ -546,7 +546,7 @@ async function renderSkill(main, route) {
   main.replaceChildren(
     PAGE ? "" : head,
     carriedNotice(form, values),
-    draft && draft.status === "columns" ? renderColumnsCard(card, form, draft) : draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : renderSkillAsk(card, shared),
+    draft && draft.status === "columns" ? renderColumnsCard(card, form, draft) : draft ? renderDraftCard(draft, form, formEl.querySelector("details.advanced") !== null) : renderSkillAsk(card, shared, form, formEl),
     shared ? h("p", { class: "notice" }, t("share.opened", { date: fmtDate(shared.shared_on) })) : "",
     h(
       "section",
@@ -565,11 +565,11 @@ async function renderSkill(main, route) {
 
 // "Describe it in your own words" on a calculator's page: the same pre-filled card as on
 // the home page, for people who arrive on the page from a search engine.
-function renderSkillAsk(card, shared) {
+function renderSkillAsk(card, shared, form, formEl) {
   if (!state.health || !state.health.model || shared || state.result || (PAGE && PAGE.embed)) return "";
-  const input = h("textarea", { id: "skill-ask-input", rows: 2, maxlength: 4000, "aria-describedby": "skill-ask-hint" });
+  const input = h("textarea", { id: "skill-ask-input", rows: 2, maxlength: 4000, "aria-describedby": "skill-ask-guide skill-ask-hint" });
   const out = h("div", { "aria-live": "polite" });
-  const form = h(
+  const askForm = h(
     "form",
     {
       class: "panel skill-ask",
@@ -577,7 +577,7 @@ function renderSkillAsk(card, shared) {
         e.preventDefault();
         const query = input.value.trim();
         if (!query || state.busy) return;
-        await withBusy(e.submitter || form.querySelector("button"), async () => {
+        await withBusy(e.submitter || askForm.querySelector("button"), async () => {
           const draft = await api("/prefill", { json: { query, skill: card.name } });
           if (draft.status === "no_match" || !draft.skill) {
             out.replaceChildren(h("p", { class: "notice" }, t("home.no_match")));
@@ -594,11 +594,42 @@ function renderSkillAsk(card, shared) {
       },
     },
     h("label", { for: "skill-ask-input", class: "ask-label" }, t("skill.ask_title")),
+    askGuide(form, formEl, input),
     h("div", { class: "ask-row" }, input, h("button", { type: "submit", class: "primary" }, t("skill.ask_button"))),
     h("p", { id: "skill-ask-hint", class: "hint" }, t("skill.ask_hint")),
     out,
   );
-  return form;
+  return askForm;
+}
+
+// What to write so that the form gets filled: the labels of its required fields, the other
+// fields shown (not folded), and a complete example request when the skill has one.
+function askGuide(form, formEl, input) {
+  const folded = new Set([...formEl.querySelectorAll("details.advanced [name]")].map((el) => el.name));
+  const required = form.fields.filter((f) => f.required);
+  const optional = form.fields.filter((f) => !f.required && !folded.has(f.name));
+  // A table or group names what each row needs: "Employees (name, gross salary, age)".
+  const label = (f) => {
+    if (!f.fields || !f.fields.length) return f.label;
+    const subs = f.fields.filter((s) => s.required);
+    return `${f.label} (${(subs.length ? subs : f.fields.slice(0, 3)).map((s) => (/^.[a-zà-ÿ]/.test(s.label) ? s.label[0].toLowerCase() + s.label.slice(1) : s.label)).join(", ")})`;
+  };
+  const chips = (fields) => h("ul", { class: "need-chips" }, fields.map((f) => h("li", {}, label(f))));
+  const example = state.skill.example;
+  return h(
+    "div",
+    { class: "ask-guide", id: "skill-ask-guide" },
+    required.length ? h("div", { class: "need-row" }, h("p", {}, t("skill.ask_needs")), chips(required)) : null,
+    optional.length ? h("div", { class: "need-row" }, h("p", {}, t("skill.ask_optional")), chips(optional)) : null,
+    example
+      ? h(
+          "div",
+          { class: "ask-example" },
+          h("p", {}, h("span", { class: "ask-example-label" }, t("skill.ask_example")), " ", h("q", {}, example)),
+          h("button", { type: "button", class: "ghost small", onclick: () => { input.value = example; input.focus(); } }, t("skill.ask_use_example")),
+        )
+      : null,
+  );
 }
 
 // ------------------------------------------------------------------ journeys

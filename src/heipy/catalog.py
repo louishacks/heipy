@@ -16,8 +16,11 @@ from __future__ import annotations
 import copy
 import re
 from decimal import Decimal, InvalidOperation
+from functools import cache
+from pathlib import Path
 from typing import Any, Literal
 
+import yaml
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
@@ -38,6 +41,7 @@ FieldType = Literal[
     "map",
 ]
 OPERATION = "operation"
+ASKS_FILE = Path(__file__).parent / "data" / "asks" / "asks.yaml"
 _WORD = re.compile(r"[a-zà-ÿ0-9]+", re.I)
 
 
@@ -344,6 +348,17 @@ def localize_card(skill: Skill, value: SkillCard, lang: str | None) -> SkillCard
         return value
     update = {k: v for k, v in (("title", tr.title), ("description", tr.description)) if v}
     return value.model_copy(update=update)
+
+
+@cache
+def _asks() -> dict[str, dict[str, str]]:
+    return yaml.safe_load(ASKS_FILE.read_text(encoding="utf-8")) or {}
+
+
+def ask_example(name: str, lang: str | None) -> str | None:
+    """A complete request for the skill in `lang` (`data/asks/asks.yaml`), shown as an example
+    of what to write so that the form is filled. None when the skill has none."""
+    return _asks().get(name, {}).get(lang or "en")
 
 
 def localize_form(skill: Skill, value: Form, lang: str | None) -> Form:

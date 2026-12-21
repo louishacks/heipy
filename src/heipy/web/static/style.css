@@ -745,3 +745,46 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 }
 @keyframes heipy-from-left { from { opacity: 0; transform: translateX(-40px); } }
 @keyframes heipy-from-right { from { opacity: 0; transform: translateX(40px); } }
+
+/* Home: the question box drawn as a chat with Heipy */
+.chat { margin-top: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 32px rgb(20 30 50 / .10); overflow: hidden; }
+.chat-head { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+.chat-avatar { border-radius: 50%; background: var(--surface); border: 1px solid var(--line); flex: none; }
+.chat-title { font-size: 1.02rem; margin: 0; }
+.chat-status { margin: 0; font-size: .82rem; color: var(--ink-2); display: flex; align-items: center; gap: .35rem; }
+.chat-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #1f9d55; flex: none; }
+.chat-log { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1rem .25rem; }
+.msg { margin: 0; max-width: 92%; padding: .6rem .85rem; border-radius: 16px; line-height: 1.45; font-size: .97rem; }
+.msg-bot { align-self: flex-start; background: var(--accent-soft); color: var(--ink); border-bottom-left-radius: 4px; }
+.chat-try { padding: .4rem 1rem 0; }
+.chat-try > p { margin: 0 0 .35rem; font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+.chat-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; }
+.chat-chip { display: inline-flex; align-items: center; min-height: 36px; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: .9rem; font-weight: 500; text-decoration: none; }
+.chat-chip:hover, .chat-chip:focus-visible { border-color: var(--red); color: var(--red-2); }
+.chat-compose { display: flex; gap: .5rem; align-items: flex-end; margin: .8rem 1rem 0; padding: .4rem; border: 1px solid #8d948f; border-radius: 14px; background: var(--surface); }
+.chat-compose:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.chat-compose textarea { border: 0; box-shadow: none; min-height: 48px; padding: .45rem .5rem; font-size: 1.02rem; resize: none; }
+.chat-compose textarea:focus { outline: none; }
+.chat-send { flex: none; display: inline-flex; align-items: center; gap: .4rem; border-radius: 10px; }
+.chat .hint { margin: .4rem 1rem .9rem; font-size: .82rem; }
+
+/* Home: fiduciary work first */
+.fid-flagship { display: grid; gap: .4rem; justify-items: start; padding: 1.25rem 1.4rem; margin: 1rem 0 1.25rem; border-radius: var(--radius); background: linear-gradient(120deg, var(--red-soft), var(--surface) 70%); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.fid-flagship .card-title { font-size: 1.25rem; font-weight: 700; }
+.fid-flagship .card-desc { max-width: 52rem; color: var(--ink-2); }
+.fid-flagship:hover { border-color: var(--red); }
+.fid-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+.fid-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }
+.fid-group h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-size: 1.05rem; }
+.fid-ico { color: var(--red); display: inline-flex; }
+.fid-group ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
+
+/* Skill page: what to write so that the form gets filled */
+.ask-guide { display: grid; gap: .45rem; margin: 0 0 .7rem; font-size: .92rem; }
+.need-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .5rem; }
+.need-row > p { margin: 0; color: var(--ink-2); font-weight: 600; }
+.need-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; }
+.need-chips li { padding: .1rem .6rem; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+.ask-example { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .55rem .75rem; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 6px; }
+.ask-example p { margin: 0; flex: 1 1 24rem; }
+.ask-example-label { font-weight: 600; color: var(--ink-2); }

@@ -275,6 +275,7 @@ def create_app(
         skill = skill_or_404(name)
         return {
             "card": _dump(catalog.localize_card(skill, catalog.card(skill), lang)),
+            "example": catalog.ask_example(skill.name, lang),
             "forms": [
                 _dump(_public_form(skill, catalog.localize_form(skill, f, lang)))
                 for f in catalog.forms(skill)

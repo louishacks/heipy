@@ -1,4 +1,28 @@
-// Home page: arrows for the examples slider. Without it the list still scrolls.
+// Home page. The chat box: Enter sends, Shift+Enter adds a line, and a suggestion fills the
+// box so the person sees a complete request before sending it. Without this script the box
+// is a plain form and each suggestion a link that sends its request.
+const chat = document.querySelector("form.chat");
+if (chat) {
+  const input = chat.querySelector("textarea");
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (input.value.trim()) chat.requestSubmit();
+    }
+  });
+  for (const chip of chat.querySelectorAll("a[data-ask]")) {
+    chip.addEventListener("click", (e) => {
+      e.preventDefault();
+      input.value = chip.dataset.ask;
+      input.style.height = "auto";
+      input.style.height = `${input.scrollHeight + 2}px`;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  }
+}
+
+// The examples slider: arrows. Without them the list still scrolls.
 const list = document.querySelector(".ex-grid");
 const nav = document.querySelector(".ex-nav");
 
