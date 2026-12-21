@@ -118,3 +118,16 @@ def test_schemas_match_the_models() -> None:
         folder = ROOT / "skills" / skill / "schemas"
         assert json.loads((folder / "input.json").read_text()) == inp.model_json_schema()
         assert json.loads((folder / "output.json").read_text()) == out.model_json_schema()
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["Pièce;Date;Compte débit;Compte crédit;Montant;Libellé", "Beleg;Datum;Soll;Haben;Betrag;Text"],
+)
+def test_journal_with_a_debit_and_a_credit_account(header: str) -> None:
+    """One row per entry: both sides are read, the debit positive."""
+    text = f"{header}\n1;05.01.2026;6000;1020;1'800.00;Loyer\n2;06.01.2026;6500;;50.00;Divers"
+    got = [
+        (e.row, e.account, e.amount) for e in audit.read_journal(audit.JournalRequest(text=text))
+    ]
+    assert got == [(2, "6000", 1800), (2, "1020", -1800), (3, "6500", 50)]

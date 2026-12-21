@@ -634,6 +634,9 @@ def creator_page(lang: str, base: str) -> str:
 PREREVIEW_FORMS = ("ag", "gmbh", "cooperative", "sole_proprietorship", "partnership")
 
 
+PREREVIEW_DEMO = "menuiserie-exemple-sa.zip"  # built by scripts/make_demo_dossier.py
+
+
 def prereview_page(lang: str, base: str) -> str:
     """Closing pre-review of a client file for fiduciaries: the documents are read in the
     browser and sent to the `swiss-closing-prereview` skill (`static/prereview.js`)."""
@@ -656,23 +659,25 @@ def prereview_page(lang: str, base: str) -> str:
   <p class="crumbs"><a href="{catalog_path(lang)}">{_e(t(lang, "page.all_skills"))}</a></p>
   <h1>{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "pr.lead"))}</p>
-  <ul class="pr-promises">{promises}</ul>
 </header>
-<section class="pr-demo">
-  <button type="button" id="pr-demo">{_e(t(lang, "pr.demo"))}</button>
-  <p class="hint">{_e(t(lang, "pr.demo_note"))}</p>
-</section>
 <section id="pr-drop" class="pr-drop" aria-labelledby="pr-drop-title">
   <h2 id="pr-drop-title">{_e(t(lang, "pr.drop_title"))}</h2>
-  <p class="hint">{_e(t(lang, "pr.drop_hint"))}</p>
+  <p>{_e(t(lang, "pr.drop_hint"))}</p>
   <div class="pr-export-buttons">
+    <input id="pr-drop-zip" class="pr-file-hidden" type="file" accept=".zip,application/zip">
+    <label class="button primary" for="pr-drop-zip">{_e(t(lang, "pr.drop_zip"))}</label>
     <input id="pr-drop-folder" class="pr-file-hidden" type="file" webkitdirectory multiple>
     <label class="button" for="pr-drop-folder">{_e(t(lang, "pr.drop_folder"))}</label>
-    <input id="pr-drop-zip" class="pr-file-hidden" type="file" accept=".zip,application/zip">
-    <label class="button" for="pr-drop-zip">{_e(t(lang, "pr.drop_zip"))}</label>
+    <button type="button" id="pr-demo">{_e(t(lang, "pr.demo"))}</button>
   </div>
-  <div id="pr-drop-result" aria-live="polite"></div>
+  <p class="hint">{_e(t(lang, "pr.demo_note"))}
+    <a href="/static/demo/{PREREVIEW_DEMO}" download>{_e(t(lang, "pr.demo_download"))}</a></p>
 </section>
+<ul class="pr-promises">{promises}</ul>
+<div id="pr-drop-result" aria-live="polite"></div>
+<p class="pr-error" id="pr-error" role="alert"></p>
+<details class="pr-manual" id="pr-manual">
+<summary>{_e(t(lang, "pr.manual"))}</summary>
 <form id="pr-form" class="pr-form" novalidate>
   <div class="pr-row">
     <div class="pr-field">
@@ -684,8 +689,8 @@ def prereview_page(lang: str, base: str) -> str:
       <select id="pr-legal_form" name="legal_form"><option value="">{_e(t(lang, "pr.legal_auto"))}</option>{forms}</select>
     </div>
   </div>
-  {file_field("balance", ".csv,.tsv,.txt,text/csv")}
-  {file_field("journal", ".csv,.tsv,.txt,text/csv")}
+  {file_field("balance", ".xlsx,.csv,.tsv,.txt,text/csv")}
+  {file_field("journal", ".xlsx,.csv,.tsv,.txt,text/csv")}
   {file_field("bank", ".xml,application/xml,text/xml")}
   {file_field("dossier", ".json,application/json")}
   <div class="pr-field">
@@ -698,9 +703,9 @@ def prereview_page(lang: str, base: str) -> str:
     <input id="pr-ahv" name="ahv" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pr-ahv-hint">
     <p class="hint" id="pr-ahv-hint">{_e(t(lang, "pr.ahv_hint"))}</p>
   </div>
-  <p class="pr-error" id="pr-error" role="alert"></p>
   <button type="submit" class="primary" id="pr-run">{_e(t(lang, "pr.run"))}</button>
 </form>
+</details>
 <section id="pr-result" class="pr-result" aria-live="polite" hidden></section>
 <p class="hint">{_e(t(lang, "pr.disclaimer"))}</p>
 </div>"""

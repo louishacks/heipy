@@ -1,21 +1,13 @@
 // Heipy closing pre-review of a client file (page /{lang}/prereview).
 //
 // Plain ES module, no build step and no dependency. The documents are read as text in this
-// browser and sent once to POST /skills/swiss-closing-prereview/run; nothing is stored.
+// browser (Excel and PDF files by POST /prereview/read) and sent to POST /skills/swiss-closing-prereview/run; nothing is stored.
 // Python computes every finding, lead and question; the model only writes the note
 // (`answer`). Every text is inserted as text, never as HTML.
 
 const API_KEY = "heipy.key";
 const SKILL = "swiss-closing-prereview";
-const DEMO = {
-  balance: "/static/demo/balance-2026.csv",
-  journal: "/static/demo/journal-2026.csv",
-  bank: "/static/demo/releve-camt053-2026-12.xml",
-  vat: "298400; 312600; 305200; 325600",
-  ahv: "404500",
-  legal_form: "ag",
-  year_end: "2026-12-31",
-};
+const DEMO = "/static/demo/menuiserie-exemple-sa.zip";
 const FILES = ["balance", "journal", "bank"];
 const MAX_FILE = 5 * 1024 * 1024;
 
@@ -25,6 +17,7 @@ const state = {
   dict: {},
   fallback: {},
   files: {},
+  figures: { vat: [], ahv: null },
   running: false,
   last: null,
   data: null,
@@ -65,8 +58,8 @@ function session() {
   }
 }
 
-const money = (x) =>
-  new Intl.NumberFormat("de-CH", { style: "currency", currency: "CHF" }).format(x);
+const plain = (x) => new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
+const money = (x) => `CHF ${plain(x)}`;
 
 function date(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
@@ -103,23 +96,43 @@ async function readFile(key, input) {
     showError(t("error.too_large"));
     return;
   }
-  state.files[key] = { name: file.name, text: await file.text() };
-  loaded(key, file.name);
+  try {
+    state.files[key] = { name: file.name, text: await textOf(file.name, file) };
+    loaded(key, file.name);
+  } catch (err) {
+    input.value = "";
+    showError(err.message);
+  }
+}
+
+// Excel and PDF files are read by the server, in memory; CSV and XML here.
+async function textOf(name, blob) {
+  if (!READ_FILE.test(name)) return decode(await blob.arrayBuffer());
+  const form = new FormData();
+  form.append("file", blob, name.split("/").pop());
+  const headers = authHeaders();
+  headers.delete("Content-Type");
+  const res = await fetch("/prereview/read", { method: "POST", headers, body: form });
+  const json = await res.json().catch(() => null);
+  if (res.status === 401) throw new Error(t("pr.auth"));
+  if (!res.ok) throw new Error(t("pr.error", { message: json?.detail || res.statusText }));
+  return json.text;
+}
+
+// Accounting exports are often in Windows-1252.
+function decode(buffer) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buffer);
+  }
 }
 
 async function loadDemo() {
-  for (const key of FILES) {
-    const res = await fetch(DEMO[key]);
-    const name = DEMO[key].split("/").pop();
-    state.files[key] = { name, text: await res.text() };
-    $(`pr-${key}`).value = "";
-    loaded(key, name);
-  }
-  $("pr-vat").value = DEMO.vat;
-  $("pr-ahv").value = DEMO.ahv;
-  $("pr-legal_form").value = DEMO.legal_form;
-  $("pr-year_end").value = DEMO.year_end;
-  showError("");
+  const res = await fetch(DEMO);
+  if (!res.ok) throw new Error(t("error.generic"));
+  const blob = await res.blob();
+  await sortFiles([{ path: DEMO.split("/").pop(), file: async () => blob }]);
 }
 
 function showError(text) {
@@ -161,13 +174,14 @@ async function analyse(values) {
 }
 
 async function run(event) {
-  event.preventDefault();
+  event?.preventDefault();
   if (state.running) return;
   showError("");
   let v;
   try {
     v = values();
   } catch (err) {
+    $("pr-manual").open = true;
     showError(err.message);
     return;
   }
@@ -179,7 +193,10 @@ async function run(event) {
     const json = await analyse(v);
     state.last = { values: v, note: undefined, noteKeys: null };
     state.reviews = {};
+    $("pr-manual").open = false;
     render(json);
+    const dropped = $("pr-drop-result");
+    (dropped.childNodes.length ? dropped : $("pr-result")).scrollIntoView({ behavior: "smooth", block: "start" });
     writeNote();
   } catch (err) {
     showError(err.message || t("error.generic"));
@@ -251,9 +268,20 @@ function render(response) {
   const out = $("pr-result");
   out.replaceChildren();
 
+  const bank = data.bank_reconciliation;
+  const stat = (value, key, tone) =>
+    h("li", { class: `pr-stat${tone ? ` pr-stat-${tone}` : ""}` }, h("strong", {}, String(value)), " ", h("span", {}, t(key)));
   out.append(
-    h("h2", {}, say(data.display || "")),
-    h("p", {}, `${t("pr.checks_run")}: `, (data.checks_run || []).map((a) => t(`pr.area.${a}`)).join(", ")),
+    h("h2", {}, [state.client, date(data.year_end)].filter(Boolean).join(" · ")),
+    h(
+      "ul",
+      { class: "pr-stats" },
+      data.journal_lines ? stat(new Intl.NumberFormat("de-CH").format(data.journal_lines), "pr.stat.entries") : null,
+      bank ? stat(`${bank.matched} / ${bank.statement_lines}`, "pr.stat.bank") : null,
+      stat((data.critical || 0) + (data.warnings || 0), "pr.stat.open", "warn"),
+      stat((data.questions || []).length, "pr.stat.questions", "ok"),
+    ),
+    h("p", { class: "hint" }, `${t("pr.checks_run")}: `, (data.checks_run || []).map((a) => t(`pr.area.${a}`)).join(", ")),
   );
   if ((data.checks_skipped || []).length) {
     out.append(h("p", { class: "hint" }, `${t("pr.checks_skipped")}: `, data.checks_skipped.map((a) => t(`pr.area.${a}`)).join(", ")));
@@ -262,55 +290,14 @@ function render(response) {
     out.append(h("p", { class: "hint" }, t("pr.dossier_unused", { n: data.unused_explanations.length })));
   }
 
-  const body = h("tbody", {});
-  for (const f of data.findings || []) {
-    const row = h(
-      "tr",
-      { class: `pr-sev-${f.severity}` },
-      h("th", { scope: "row" }, f.id),
-      h("td", {}, h("span", { class: `pr-badge pr-badge-${f.severity}` }, t(`pr.sev.${f.severity}`)), " ", t(`pr.area.${f.area}`)),
-      h(
-        "td",
-        {},
-        say(f.message),
-        (f.leads || []).length
-          ? h(
-              "ul",
-              { class: "pr-leads" },
-              f.leads.map((l) =>
-                h("li", {}, t("pr.lead_line", { voucher: l.voucher || "–", date: date(l.date), account: l.account, amount: money(l.amount), text: l.text })),
-              ),
-            )
-          : null,
-      ),
-      h("td", { class: "pr-num" }, f.count !== null && f.count !== undefined ? String(f.count) : money(f.amount)),
-      h("td", { class: "hint" }, say(f.source)),
-      reviewCell(f),
-    );
-    const detail = h("tr", { class: "pr-detail", hidden: true }, h("td", { colspan: "6" }, detailPanel(f)));
-    const toggle = h("button", { type: "button", class: "pr-toggle", "aria-expanded": "false", "aria-label": t("pr.details_label", { id: f.id }) }, t("pr.details"));
-    toggle.addEventListener("click", () => {
-      const open = detail.hidden;
-      detail.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-    });
-    row.children[2].append(h("div", {}, toggle));
-    body.append(row, detail);
+  const card = (f) => findingCard(f, say);
+  const main = (data.findings || []).filter((f) => f.severity !== "info");
+  const infos = (data.findings || []).filter((f) => f.severity === "info");
+  out.append(h("h3", {}, t("pr.findings")), h("ol", { class: "pr-cards" }, main.map(card)));
+  if (infos.length) {
+    out.append(h("details", { class: "pr-infos" }, h("summary", {}, t("pr.infos", { n: infos.length })), h("ol", { class: "pr-cards" }, infos.map(card))));
   }
-  out.append(
-    h("h3", {}, t("pr.findings")),
-    h(
-      "div",
-      { class: "pr-table-wrap" },
-      h(
-        "table",
-        { class: "pr-table" },
-        h("thead", {}, h("tr", {}, ["pr.col_id", "pr.col_area", "pr.col_finding", "pr.col_amount", "pr.col_source", "pr.col_done"].map((k) => h("th", { scope: "col" }, t(k))))),
-        body,
-      ),
-    ),
-    h("p", { class: "hint" }, t("pr.review_hint")),
-  );
+  out.append(h("p", { class: "hint" }, t("pr.review_hint")));
 
   if (state.explanations.length) out.append(explainedBox(data));
 
@@ -331,65 +318,160 @@ function render(response) {
   } else {
     out.append(h("p", {}, t("pr.no_questions")));
   }
+  out.append(reminderBox());
 
   out.append(h("h3", {}, t("pr.note")), h("div", { id: "pr-note-box", "aria-live": "polite" }));
   out.append(exportBox());
   out.append(
     h("details", {}, h("summary", {}, t("pr.assumptions")), h("ul", {}, (data.assumptions || []).map((a) => h("li", {}, say(a))))),
   );
-  const first = out.hidden;
   out.hidden = false;
   if (state.last && state.last.note !== undefined) showNote();
-  if (first) out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// A finding: what, how much, the probable entry, then the documents behind it on demand.
+function findingCard(f, say) {
+  const body = h("div", { class: "pr-detail", id: `pr-detail-${f.id}`, hidden: true });
+  const toggle = h("button", { type: "button", class: "pr-toggle", "aria-expanded": "false", "aria-controls": body.id, "aria-label": t("pr.details_label", { id: f.id }) }, t("pr.details"));
+  toggle.addEventListener("click", () => {
+    if (!body.childNodes.length) body.append(detailPanel(f));
+    body.hidden = !body.hidden;
+    toggle.setAttribute("aria-expanded", String(!body.hidden));
+  });
+  return h(
+    "li",
+    { class: `pr-card pr-sev-${f.severity}` },
+    h(
+      "div",
+      { class: "pr-card-head" },
+      h("span", { class: "pr-id" }, f.id),
+      h("span", { class: `pr-badge pr-badge-${f.severity}` }, t(`pr.sev.${f.severity}`)),
+      h("span", { class: "hint" }, t(`pr.area.${f.area}`)),
+      h("strong", { class: "pr-num" }, f.count !== null && f.count !== undefined ? t("pr.count", { n: f.count }) : money(f.amount)),
+    ),
+    h("p", { class: "pr-message" }, say(f.message)),
+    leadEntries(f).map((l) => h("p", { class: "pr-lead" }, t("pr.lead_entry", l))),
+    h("div", { class: "pr-card-foot" }, toggle, reviewCell(f), h("span", { class: "hint" }, say(f.source))),
+    body,
+  );
+}
+
+// The debit and credit sides of one voucher are one lead for the reader.
+function leadEntries(f) {
+  const by = new Map();
+  for (const l of f.leads || []) {
+    const id = l.voucher || `row ${l.row}`;
+    const e = by.get(id) || { voucher: l.voucher || "–", date: date(l.date), text: l.text, amount: money(Math.abs(l.amount)), accounts: [] };
+    if (l.account && !e.accounts.includes(l.account)) e.accounts.push(l.account);
+    by.set(id, e);
+  }
+  return [...by.values()].map((e) => ({ ...e, accounts: e.accounts.join(" / ") }));
 }
 
 // ------------------------------------------------------------- documents of a finding
 
 const DOC_FILE = { trial_balance: "balance", journal: "journal", bank_statement: "bank" };
 
-// The lines a finding comes from, shown in the documents as loaded, highlighted; one
-// column per document, so the statement line sits next to the booking.
+// The lines a finding comes from, read from the documents as loaded and highlighted; one
+// table per document, so the statement line sits next to the booking.
+const ENTRY_CHECKS = new Set(["bank_unbooked", "bank_not_on_statement", "bank_date_gaps", "duplicates", "after_year_end"]);
+
 function sourcesView(f) {
-  const refs = f.refs || [];
-  if (!refs.length) return h("p", { class: "hint" }, t("pr.no_source"));
-  const columns = [];
+  const columns = figureTables(f);
   for (const doc of ["bank_statement", "journal", "trial_balance"]) {
-    const mine = refs.filter((r) => r.document === doc);
+    const mine = (f.refs || []).filter((r) => r.document === doc);
     const file = state.files[DOC_FILE[doc]];
-    if (!mine.length || !file) continue;
-    const lines = file.text.split(/\r?\n/);
-    const marked = new Set();
-    for (const r of mine) for (let n = r.line; n <= r.end; n++) marked.add(n);
-    const ranges = [];
-    for (const r of [...mine].sort((a, b) => a.line - b.line)) {
-      const from = Math.max(1, r.line - (doc === "bank_statement" ? 0 : 1));
-      const to = Math.min(lines.length, r.end + (doc === "bank_statement" ? 0 : 1));
-      const last = ranges[ranges.length - 1];
-      if (last && from <= last.to + 1) last.to = Math.max(last.to, to);
-      else ranges.push({ from, to });
-    }
-    const header = doc === "bank_statement" ? null : lines.findIndex((x) => x.trim()) + 1;
-    columns.push(
-      h(
-        "div",
-        { class: "pr-source" },
-        h("h4", {}, t(`pr.doc.${doc}`), " ", h("span", { class: "hint" }, file.name)),
-        ranges.map((rg) => {
-          const shown = [];
-          if (header && rg.from > header) shown.push([header, true]);
-          for (let n = rg.from; n <= rg.to; n++) shown.push([n, false]);
-          return h(
-            "pre",
-            { class: "pr-excerpt", tabindex: "0", role: "region", "aria-label": t("pr.lines", { from: rg.from, to: rg.to }) },
-            shown.map(([n, head]) =>
-              h("span", { class: `pr-line${marked.has(n) ? " pr-hit" : ""}${head ? " pr-head" : ""}` }, h("span", { class: "pr-ln" }, String(n)), lines[n - 1] ?? ""),
-            ),
-          );
-        }),
-      ),
-    );
+    if (!mine.length || !file || (doc === "trial_balance" && ENTRY_CHECKS.has(f.check))) continue;
+    const table = doc === "bank_statement" ? statementTable(file.text, mine) : sheetTable(file.text, mine);
+    if (table) columns.push(source(t(`pr.doc.${doc}`), file.name, table));
   }
   return columns.length ? h("div", { class: "pr-sources" }, columns) : h("p", { class: "hint" }, t("pr.no_source"));
+}
+
+const source = (title, name, table) =>
+  h("div", { class: "pr-source" }, h("h4", {}, title, " ", h("span", { class: "hint" }, name)), h("div", { class: "pr-table-wrap", tabindex: "0", role: "region", "aria-label": `${title} ${name}` }, table));
+
+function dataTable(header, rows, numeric) {
+  const cell = (tag, x, i) => h(tag, { class: numeric.has(i) ? "pr-num" : null, scope: tag === "th" ? "col" : null }, x);
+  return h(
+    "table",
+    { class: "pr-table" },
+    h("thead", {}, h("tr", {}, header.map((x, i) => cell("th", x, i)))),
+    h("tbody", {}, rows.map((r) => h("tr", { class: r.hit ? "pr-hit" : null }, r.cells.map((x, i) => cell("td", x, i))))),
+  );
+}
+
+function cells(line, delimiter) {
+  const out = [""];
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"' && quoted && line[i + 1] === '"') out[out.length - 1] += line[++i];
+    else if (c === '"') quoted = !quoted;
+    else if (c === delimiter && !quoted) out.push("");
+    else out[out.length - 1] += c;
+  }
+  return out;
+}
+
+const NUMERIC = /sold|sald|mont|betrag|import|amount|balance|d[ée]bit|cr[ée]dit|soll|haben|dare|avere|n-1|vorjahr/i;
+
+function sheetTable(text, refs) {
+  const lines = text.split(/\r?\n/);
+  const hits = new Set();
+  for (const r of refs) for (let n = r.line; n <= r.end; n++) hits.add(n);
+  const at = Math.min(...hits);
+  // The header: the leading line with the most columns (a title may come first).
+  const count = (x, d) => cells(x, d).length;
+  const top = lines.slice(0, Math.min(20, at - 1));
+  if (!top.length) return null;
+  const delimiter = [";", ",", "\t"].reduce((a, d) => (Math.max(...top.map((x) => count(x, d))) > Math.max(...top.map((x) => count(x, a))) ? d : a));
+  const width = Math.max(...top.map((x) => count(x, delimiter)));
+  const header = cells(top.find((x) => count(x, delimiter) === width), delimiter);
+  // Money columns by name; the account columns "Compte débit", "Soll-Konto" are not money.
+  const numeric = new Set(header.flatMap((x, i) => (NUMERIC.test(x) && !/compte|konto|conto|account/i.test(x) ? [i] : [])));
+  const show = (x, i) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return date(x);
+    return numeric.has(i) && /^-?\d+(\.\d+)?$/.test(x) ? plain(Number(x)) : x;
+  };
+  const rows = [...hits].sort((a, b) => a - b).map((n) => ({ hit: true, cells: cells(lines[n - 1] ?? "", delimiter).slice(0, width).map(show) }));
+  return dataTable(header, rows, numeric);
+}
+
+// A camt.053 entry or balance, as a line of a bank statement.
+function statementTable(xml, refs) {
+  const lines = xml.split(/\r?\n/);
+  const rows = [];
+  for (const r of refs) {
+    const block = lines.slice(r.line - 1, r.end).join("\n").replace(/<(\/?)[\w.-]+:/g, "<$1");
+    const start = block.search(/<(Ntry|Bal)\b/);
+    const tag = /<(Ntry|Bal)\b/.exec(block)?.[1];
+    if (start < 0) continue;
+    const end = block.indexOf(`</${tag}>`, start);
+    const doc = new DOMParser().parseFromString(block.slice(start, end + tag.length + 3), "application/xml");
+    const get = (q) => [...doc.querySelectorAll(q)].map((e) => e.textContent.trim()).filter(Boolean);
+    const value = Number(get("Amt")[0]);
+    if (doc.querySelector("parsererror") || !Number.isFinite(value)) continue;
+    const day = get(tag === "Bal" ? "Dt > Dt" : "BookgDt > Dt")[0] || get("Dt")[0] || "";
+    const what = tag === "Bal" ? t("pr.closing_balance") : [...new Set(get("Nm, Ustrd, AddtlNtryInf"))].join(" · ") || get("AcctSvcrRef")[0] || "";
+    rows.push({ hit: true, cells: [date(day.slice(0, 10)), what, plain(get("CdtDbtInd")[0] === "DBIT" ? -value : value)] });
+  }
+  return rows.length ? dataTable([t("pr.xlsx.date"), t("pr.xlsx.text"), t("pr.col_amount")], rows, new Set([2])) : null;
+}
+
+// The figures read in the VAT returns or the wage statement, with the line they come from.
+function figureTables(f) {
+  const { vat, ahv } = state.figures;
+  const name = (x) => x.path.split("/").pop();
+  const row = (x) => ({ cells: [name(x), x.line.replace(/\s[\d'’.,]+$/, ""), plain(x.amount)] });
+  const header = [t("pr.document"), t("pr.line_read"), t("pr.col_amount")];
+  const table = (rows) => dataTable(header, rows, new Set([2]));
+  if (f.area === "vat" && vat.length) {
+    const total = vat.reduce((sum, x) => sum + Math.round(x.amount * 100), 0) / 100;
+    return [source(t("pr.doc.vat_return"), "", table([...vat.map(row), { hit: true, cells: [t("pr.total"), "", plain(total)] }]))];
+  }
+  if (f.area === "payroll" && ahv) return [source(t("pr.doc.ahv_statement"), "", table([{ ...row(ahv), hit: true }]))];
+  return [];
 }
 
 // ------------------------------------------------------------- explanations
@@ -397,10 +479,21 @@ function sourcesView(f) {
 const AMOUNT_REASON = { vat_turnover_difference: "exempt_turnover", wage_difference: "non_ahv_wages" };
 const REASONS = ["shareholder_loan", "closing_entry", "next_period", "not_duplicate", "known_change", "other"];
 
+// The reason proposed first for each check.
+const LIKELY = {
+  bank_unbooked: "shareholder_loan",
+  duplicates: "not_duplicate",
+  after_year_end: "next_period",
+  large_change: "known_change",
+  vat_turnover_difference: "exempt_turnover",
+  wage_difference: "non_ahv_wages",
+};
+
 function detailPanel(f) {
   const id = (x) => `pr-fix-${x}-${f.id}`;
   const reasons = AMOUNT_REASON[f.check] ? [AMOUNT_REASON[f.check], ...REASONS] : REASONS;
   const select = h("select", { id: id("reason") }, reasons.map((r) => h("option", { value: r }, t(`pr.reason.${r}`))));
+  select.value = f.check === "bank_unbooked" && (f.leads || []).length ? "next_period" : LIKELY[f.check] || reasons[0];
   const amountInput = h("input", { id: id("amount"), type: "text", inputmode: "decimal", autocomplete: "off" });
   const amountField = h("div", { class: "pr-field" }, h("label", { for: id("amount") }, t("pr.fix_amount")), amountInput);
   const comment = h("input", { id: id("comment"), type: "text", maxlength: "500", autocomplete: "off" });
@@ -434,9 +527,9 @@ function detailPanel(f) {
     { class: "pr-detail-body" },
     sourcesView(f),
     h(
-      "div",
+      "details",
       { class: "pr-fix" },
-      h("h4", {}, t("pr.fix")),
+      h("summary", {}, t("pr.fix")),
       h("div", { class: "pr-row" }, h("div", { class: "pr-field" }, h("label", { for: id("reason") }, t("pr.fix_reason")), select), amountField),
       h("div", { class: "pr-field" }, h("label", { for: id("comment") }, t("pr.fix_comment")), comment),
       h("div", {}, apply),
@@ -499,7 +592,7 @@ async function loadDossier(input) {
 function reviewCell(f) {
   const saved = state.reviews[f.key] || { done: false, comment: null };
   const review = () => (state.reviews[f.key] ||= { done: false, comment: null });
-  const box = h("input", { type: "checkbox", "aria-label": t("pr.done_label", { id: f.id }) });
+  const box = h("input", { type: "checkbox" });
   box.checked = saved.done;
   box.addEventListener("change", () => {
     review().done = box.checked;
@@ -516,7 +609,7 @@ function reviewCell(f) {
   comment.addEventListener("input", () => {
     review().comment = comment.value.trim() || null;
   });
-  return h("td", { class: "pr-review" }, box, comment);
+  return h("div", { class: "pr-review" }, h("label", {}, box, " ", t("pr.col_done")), comment);
 }
 
 function exportBody(client) {
@@ -560,13 +653,12 @@ function exportBox() {
     error,
     h("div", { class: "pr-export-buttons" }, save),
     h("p", { class: "hint" }, t("pr.dossier_save_hint")),
-    reminderBox(client),
   );
 }
 
 // The reminder email is shown for reading and editing; it leaves only through the
 // person's own mail app or clipboard.
-function reminderBox(client) {
+function reminderBox() {
   const subject = h("input", { id: "pr-mail-subject", type: "text", autocomplete: "off" });
   const body = h("textarea", { id: "pr-mail-body", rows: "14" });
   const open = h("a", { class: "button" }, t("pr.reminder_open"));
@@ -592,7 +684,7 @@ function reminderBox(client) {
       /* clipboard refused: the text stays on screen */
     }
   });
-  const make = h("button", { type: "button" }, t("pr.reminder_make"));
+  const make = h("button", { type: "button", class: "primary" }, t("pr.reminder_make"));
   make.addEventListener("click", async () => {
     if (!state.last) return;
     error.textContent = "";
@@ -601,7 +693,7 @@ function reminderBox(client) {
       const res = await fetch("/prereview/reminder", {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify(exportBody(client.value.trim())),
+        body: JSON.stringify(exportBody(state.client)),
       });
       if (res.status === 401) throw new Error(t("pr.auth"));
       if (!res.ok) throw new Error(t("pr.export_error"));
@@ -655,6 +747,7 @@ async function download(format, client, button, error) {
 // ------------------------------------------------------------- dropped folder or ZIP
 
 const TEXT_FILE = /\.(csv|tsv|txt|xml)$/i;
+const READ_FILE = /\.(xlsx|xlsm|pdf)$/i;
 const MAX_DROP = 300;
 
 // A ZIP read in the browser: stored and deflated entries (DecompressionStream).
@@ -689,10 +782,10 @@ async function unzip(buffer) {
         if (size > MAX_FILE) return null;
         const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
         const data = new Uint8Array(buffer, start, size);
-        if (method === 0) return decoder.decode(data);
+        if (method === 0) return new Blob([data]);
         if (method !== 8) return null;
         const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-        return decoder.decode(await new Response(stream).arrayBuffer());
+        return new Response(stream).blob();
       },
     });
   }
@@ -703,7 +796,7 @@ async function walk(entry, prefix, out) {
   if (out.length >= MAX_DROP) return;
   if (entry.isFile) {
     const file = () => new Promise((ok, ko) => entry.file(ok, ko));
-    out.push({ path: prefix + entry.name, file, read: async () => file().then((f) => (f.size > MAX_FILE ? null : f.text())) });
+    out.push({ path: prefix + entry.name, file, read: async () => file().then((f) => (f.size > MAX_FILE ? null : f)) });
     return;
   }
   const reader = entry.createReader();
@@ -718,10 +811,10 @@ const fromFiles = (files) =>
   [...files].slice(0, MAX_DROP).map((f) => ({
     path: f.webkitRelativePath || f.name,
     file: async () => f,
-    read: () => (f.size > MAX_FILE ? Promise.resolve(null) : f.text()),
+    read: async () => (f.size > MAX_FILE ? null : f),
   }));
 
-// Files -> their text (CSV and XML only) -> Python sorts them from their first characters.
+// Files -> their text (CSV and XML here, Excel and PDF by the server) -> Python sorts them from their first characters.
 async function sortFiles(entries) {
   const box = $("pr-drop-result");
   box.replaceChildren(h("p", { class: "hint" }, t("pr.drop_reading")));
@@ -736,13 +829,18 @@ async function sortFiles(entries) {
     const unread = [];
     for (const e of entries) {
       if (/\.zip$/i.test(e.path)) continue;
-      if (!TEXT_FILE.test(e.path)) {
+      if (!TEXT_FILE.test(e.path) && !READ_FILE.test(e.path)) {
         unread.push(e.path);
         continue;
       }
-      const text = await e.read();
-      if (text === null) unread.push(e.path);
-      else texts[e.path] = text;
+      const blob = await e.read();
+      try {
+        if (blob === null) unread.push(e.path);
+        else texts[e.path] = await textOf(e.path, blob);
+      } catch (err) {
+        if (err.message === t("pr.auth")) throw err;
+        unread.push(e.path); // unreadable (a scan, an encrypted PDF): the others go on
+      }
     }
     const files = Object.entries(texts).map(([path, text]) => ({ path, head: text.slice(0, 4000) }));
     const sorted = files.length ? await post("/prereview/sort", { files }) : { groups: [], unknown: [] };
@@ -752,30 +850,43 @@ async function sortFiles(entries) {
   }
 }
 
+const groupLabel = (g) => `${g.client || t("pr.drop_noclient")} · ${g.year || t("pr.drop_year_unknown")}`;
+
+// What was recognised in a client file, and the figure read where there is one.
+function groupFiles(g) {
+  const item = (kind, path, read) => h("li", {}, h("strong", {}, t(`pr.doc.${kind}`)), " ", h("span", { class: "hint" }, path.split("/").pop()), read ? h("span", { class: "pr-read" }, read) : null);
+  return h(
+    "ul",
+    { class: "pr-files" },
+    Object.entries(g.files).map(([kind, path]) => item(kind, path)),
+    g.vat_returns.map((v) => item("vat_return", v.path, t("pr.read_vat", { amount: money(v.amount) }))),
+    g.ahv_wages ? item("ahv_statement", g.ahv_wages.path, t("pr.read_ahv", { amount: money(g.ahv_wages.amount) })) : null,
+  );
+}
+
 function showGroups(sorted, texts, unknown) {
   const box = $("pr-drop-result");
   box.replaceChildren();
+  const only = sorted.groups.length === 1 ? sorted.groups[0] : null;
   if (!sorted.groups.length) box.append(h("p", {}, t("pr.drop_none")));
   else {
-    box.append(h("h3", {}, t("pr.drop_groups")));
-    const list = h("ul", { class: "pr-groups" });
+    box.append(h("h2", {}, t(only ? "pr.recognised" : "pr.drop_groups")));
     for (const g of sorted.groups) {
-      const label = `${g.client || t("pr.drop_noclient")} · ${g.year || t("pr.drop_year_unknown")}`;
-      const kinds = Object.keys(g.files).map((k) => t(`pr.doc.${k}`)).join(", ");
+      const label = groupLabel(g);
       const use = h("button", { type: "button", "aria-label": `${t("pr.drop_use")} ${label}` }, t("pr.drop_use"));
-      use.addEventListener("click", () => useGroup(g, texts, label));
-      list.append(h("li", {}, h("strong", {}, label), ` : ${kinds} `, use));
+      use.addEventListener("click", () => useGroup(g, texts));
+      box.append(h("section", { class: "pr-group" }, h("h3", {}, label), groupFiles(g), only ? null : use));
     }
-    box.append(list);
-    if (sorted.groups.length === 1) useGroup(sorted.groups[0], texts, `${sorted.groups[0].client || t("pr.drop_noclient")} · ${sorted.groups[0].year || t("pr.drop_year_unknown")}`);
   }
   if (unknown.length) {
     const names = unknown.slice(0, 8).map((p) => p.split("/").pop()).join(", ") + (unknown.length > 8 ? "…" : "");
     box.append(h("p", { class: "hint" }, t("pr.drop_unknown", { n: unknown.length, names })));
   }
+  if (only) useGroup(only, texts);
 }
 
-function useGroup(g, texts, label) {
+// Fills the form from a client file and runs the checks at once.
+function useGroup(g, texts) {
   for (const [kind, key] of Object.entries(DOC_FILE)) {
     const path = g.files[kind];
     if (path) {
@@ -787,15 +898,14 @@ function useGroup(g, texts, label) {
     }
     $(`pr-${key}`).value = "";
   }
+  state.figures = { vat: g.vat_returns, ahv: g.ahv_wages };
+  $("pr-vat").value = g.vat_returns.map((v) => v.amount).join("; ");
+  $("pr-ahv").value = g.ahv_wages ? String(g.ahv_wages.amount) : "";
+  $("pr-legal_form").value = "";
   if (g.year) $("pr-year_end").value = `${g.year}-12-31`;
-  if (g.client) state.client = g.client;
-  let note = $("pr-drop-used");
-  if (!note) {
-    note = h("p", { id: "pr-drop-used", class: "pr-loaded" });
-    $("pr-drop-result").append(note);
-  }
-  const [client, year] = label.split(" · ");
-  note.textContent = t("pr.drop_used", { client, year });
+  state.client = g.client || "";
+  if (!$("pr-dossier").value) state.explanations = [];
+  run();
 }
 
 function setupDrop() {
@@ -834,6 +944,9 @@ async function start() {
   $("pr-demo").addEventListener("click", () => loadDemo().catch((err) => showError(err.message)));
   $("pr-dossier").addEventListener("change", (e) => loadDossier(e.target));
   $("pr-form").addEventListener("submit", run);
+  // A figure typed by hand is no longer the one read in the document.
+  $("pr-vat").addEventListener("input", () => (state.figures.vat = []));
+  $("pr-ahv").addEventListener("input", () => (state.figures.ahv = null));
   setupDrop();
 }
 

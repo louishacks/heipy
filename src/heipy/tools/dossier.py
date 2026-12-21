@@ -72,7 +72,7 @@ QUESTIONS: dict[str, str] = {
     "bank_difference": "The bank account {account} differs from the bank statement at {date} by {amount}. Please send the statement of December and January and tell us about any payment received or made around the year end.",
     "vat_more_booked": "The turnover in the books is {amount} higher than the turnover declared to the ESTV. Was an invoice of the year declared in another period, or is part of the turnover exempt or outside the scope of VAT?",
     "vat_less_booked": "The turnover declared to the ESTV is {amount} higher than the turnover in the books. Is an invoice or a credit note missing in the books?",
-    "payroll_more_booked": "The wages in the books are {amount} higher than the AHV wages declared. Please send the annual AHV wage statement and tell us about any wage paid outside the payroll (bonus, fees, benefits in kind).",
+    "payroll_more_booked": "The wages in the books are {amount} higher than the AHV wages declared. Was a wage paid outside the payroll (bonus, fees, benefits in kind)?",
     "payroll_less_booked": "The AHV wages declared are {amount} higher than the wages in the books. Please send the annual AHV wage statement and the payroll journal of the year.",
     "cash_negative": "The cash account {account} is negative ({amount}). Please send the cash book and the cash count at the year end.",
     "receivable_credit": "The receivables account {account} shows a credit balance of {amount}. Did a customer pay twice or in advance, or is an invoice missing?",
@@ -217,6 +217,7 @@ class DossierResult(BaseModel):
     year_end: dt.date
     accounts: int
     figures: acc.Figures
+    journal_lines: int = Field(default=0, description="Rows read in the journal.")
     checks_run: list[str]
     checks_skipped: list[str] = Field(
         description="Areas not checked because their document or figures were not given."
@@ -365,13 +366,13 @@ def _journal_ref(text: str, row: int) -> Ref:
 def _tb_lines(text: str, column: str) -> dict[str, int]:
     """Account -> line of the trial balance as given."""
     lines = text.splitlines()
-    first = next((i for i, x in enumerate(lines) if x.strip()), None)
+    delimiter = _sniff_delimiter(text[:20_000])
+    top = [[h.strip() for h in next(csv.reader([x], delimiter=delimiter), [])]
+           for x in lines[: acc.HEADER_SEARCH_ROWS]]  # fmt: skip
+    first = next((i for i, cells in enumerate(top) if column in cells), None)  # after any title
     if first is None:
         return {}
-    delimiter = _sniff_delimiter(text[:20_000])
-    header = [h.strip() for h in next(csv.reader([lines[first]], delimiter=delimiter))]
-    if column not in header:
-        return {}
+    header = top[first]
     col = header.index(column)
     found: dict[str, int] = {}
     for i in range(first + 1, len(lines)):
@@ -594,6 +595,10 @@ def prereview(params: DossierRequest) -> DossierResult:
         bank_explained = reconciliation is not None and reconciliation.unexplained == 0
         if qkey == "bank_difference" and bank_explained:
             qkey = None  # the questions on the missing lines cover it
+        if qkey == "bank_unbooked" and any(
+            x.account in f.accounts and x.date and x.date > p.year_end for x in leads
+        ):
+            qkey = None  # booked in the next year: an entry to move, nothing to ask
         if qkey is not None:
             bline = lines.get(id(f))
             text = QUESTIONS[qkey].format(
@@ -617,6 +622,7 @@ def prereview(params: DossierRequest) -> DossierResult:
         year_end=p.year_end,
         accounts=review.accounts,
         figures=review.figures,
+        journal_lines=len({e.row for e in entries}),
         checks_run=run,
         checks_skipped=skipped,
         findings=findings,
