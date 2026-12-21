@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlencode
 
-from heipy import scoreboard
+from heipy import catalog, scoreboard
 from heipy.landing_art import (
     AUDIENCE_COLOURS,
     bars,
@@ -73,6 +74,26 @@ SCIENCE_SKILLS = (
     "probability",
     "measurement-uncertainty",
 )
+# Fiduciary work first (Louis, 2026-12-18): the chat suggestions and the band under the hero.
+CHAT_SUGGESTIONS = (
+    "swiss-vat-return",
+    "swiss-payroll-batch",
+    "swiss-closing-entries",
+    "invoice-check",
+    "swiss-shareholder-loan-interest",
+)
+FIDUCIARY_GROUPS = (
+    ("vat", "vat", ("swiss-vat-return", "swiss-vat-reconciliation", "swiss-vat")),
+    ("payroll", "payroll", ("swiss-payroll-batch", "swiss-payroll-reconciliation", "payslip-check")),
+    ("closing", "company", (
+        "swiss-closing-review", "swiss-closing-entries", "swiss-annual-accounts",
+        "swiss-depreciation", "swiss-profit-allocation", "swiss-shareholder-loan-interest",
+    )),
+    ("checks", "reliable", (
+        "invoice-check", "qr-payment-reconciliation", "audit-journal-tests",
+        "audit-analytical-review", "audit-sample", "swiss-capital-loss",
+    )),
+)  # fmt: skip
 # Which page each contact topic comes from, to link back after sending.
 TOPIC_PAGE = {"business": "business", "research": "research", "support": "support"}
 
@@ -149,7 +170,8 @@ EXAMPLE_LOOK = {
     "swiss-pillar-3a": ("savings", "people", "savings"),
     "swiss-shareholder-loan-interest": ("company", "business", "companies"),
 }
-EXAMPLES = tuple(EXAMPLE_INPUTS)
+# Business cases first: fiduciary work is put forward for now.
+EXAMPLES = tuple(sorted(EXAMPLE_INPUTS, key=lambda n: EXAMPLE_LOOK[n][1] != "business"))
 
 
 @dataclass(frozen=True)
@@ -277,6 +299,73 @@ def _example_card(site: Site, lang: str, name: str, answer: Answer | None, i: in
     )
 
 
+def _chat(site: Site, lang: str) -> str:
+    """The home page question box, drawn as a chat with Heipy. Without JavaScript it is a
+    plain form, and each suggestion is a link that sends its request."""
+    chips = []
+    for name in CHAT_SUGGESTIONS:
+        entry, text = site.entry(lang, name), catalog.ask_example(name, lang)
+        if entry is None or not text:
+            continue
+        href = "/?" + urlencode({"lang": lang, "q": text})
+        chips.append(
+            f'<li><a class="chat-chip" href="{_e(href)}" data-ask="{_e(text)}">{_e(entry.card.title)}</a></li>'
+        )
+    try_ = (
+        f'<div class="chat-try"><p id="chat-try">{_e(t(lang, "land.chat.try"))}</p>'
+        f'<ul class="chat-chips" aria-labelledby="chat-try">{"".join(chips)}</ul></div>'
+        if chips
+        else ""
+    )
+    send = icon("send", "ico ico-s")
+    return f"""<form class="chat" action="/" method="get" aria-labelledby="chat-title">
+    <input type="hidden" name="lang" value="{lang}">
+    <div class="chat-head">
+      <img class="chat-avatar" src="/static/mascot.webp" alt="" width="40" height="40">
+      <div><h2 id="chat-title" class="chat-title">{_e(t(lang, "land.chat.title"))}</h2>
+      <p class="chat-status">{_e(t(lang, "land.chat.status"))}</p></div>
+    </div>
+    <div class="chat-log">
+      <p class="msg msg-bot">{_e(t(lang, "land.chat.hello"))}</p>
+      <p class="msg msg-bot">{_e(t(lang, "land.chat.tip"))}</p>
+    </div>
+    {try_}
+    <div class="chat-compose">
+      <label for="ask-input" class="visually-hidden">{_e(t(lang, "land.chat.label"))}</label>
+      <textarea id="ask-input" name="q" rows="2" maxlength="4000" required aria-describedby="ask-hint" placeholder="{_e(t(lang, "land.chat.placeholder"))}"></textarea>
+      <button type="submit" class="primary chat-send">{send}<span>{_e(t(lang, "land.chat.send"))}</span></button>
+    </div>
+    <p id="ask-hint" class="hint">{_e(t(lang, "land.chat.hint"))}</p>
+  </form>"""
+
+
+def _fiduciary_band(site: Site, lang: str) -> str:
+    """Fiduciary work first: the closing pre-review, then the skills a fiduciary uses most."""
+    groups = []
+    for key, ico, names in FIDUCIARY_GROUPS:
+        links = "".join(
+            f'<li><a href="{skill_path(lang, n)}">{_e(e.card.title)}</a></li>'
+            for n in names
+            if (e := site.entry(lang, n)) is not None
+        )
+        groups.append(
+            f'<li class="fid-group"><h3><span class="fid-ico">{icon(ico)}</span>'
+            f"{_e(t(lang, f'land.fid.{key}'))}</h3><ul>{links}</ul></li>"
+        )
+    return f"""<section class="band fiduciary" aria-labelledby="fid-title">
+  <h2 id="fid-title">{_e(t(lang, "land.fid.title"))}</h2>
+  <p class="band-lead">{_e(t(lang, "land.fid.lead"))}</p>
+  <a class="fid-flagship" href="{prereview_path(lang)}">
+    <span class="card-cat">{_e(t(lang, "land.fid.new"))}</span>
+    <span class="card-title">{_e(t(lang, "land.fid.prereview.title"))}</span>
+    <span class="card-desc">{_e(t(lang, "land.fid.prereview.text"))}</span>
+    <span class="button primary">{_e(t(lang, "land.fid.prereview.cta"))}</span>
+  </a>
+  <ul class="fid-grid">{"".join(groups)}</ul>
+  <p class="more-link"><a href="{catalog_path(lang)}#aud-business">{_e(t(lang, "land.fid.all"))}</a></p>
+</section>"""
+
+
 def home_page(
     site: Site,
     board: scoreboard.Board,
@@ -360,19 +449,12 @@ def home_page(
   <div class="hero-text">
   <h1 id="hero-title">{_e(title)}</h1>
   <p class="lead">{_e(t(lang, "land.lead"))}</p>
+  {_chat(site, lang)}
   <ul class="pillars" aria-label="{_e(t(lang, "land.pillars"))}">{pillars}</ul>
-  <form class="ask" action="/" method="get">
-    <input type="hidden" name="lang" value="{lang}">
-    <label for="ask-input" class="ask-label">{_e(t(lang, "page.ask_label"))}</label>
-    <div class="ask-row">
-      <textarea id="ask-input" name="q" rows="2" maxlength="4000" required aria-describedby="ask-hint" placeholder="{_e(t(lang, "home.placeholder"))}"></textarea>
-      <button type="submit" class="primary">{_e(t(lang, "page.ask_button"))}</button>
-    </div>
-    <p id="ask-hint" class="hint">{_e(t(lang, "page.ask_hint"))}</p>
-  </form>
   <p><a class="button" href="{catalog_path(lang)}">{_e(t(lang, "land.explore"))}</a></p>
   </div>
 </section>
+{_fiduciary_band(site, lang)}
 <section class="band" aria-labelledby="examples-title">
   <h2 id="examples-title">{_e(t(lang, "land.examples.title"))}</h2>
   <p class="band-lead">{_e(t(lang, "land.examples.lead"))}</p>
@@ -429,7 +511,7 @@ def home_page(
         path=index_path(lang),
         alternates={lang_: index_path(lang_) for lang_ in LANGS},
         script=True,
-        script_src="/static/slider.js",
+        script_src="/static/home.js",
         jsonld={
             "@context": "https://schema.org",
             "@type": "WebSite",

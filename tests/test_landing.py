@@ -32,15 +32,15 @@ GOOD = {"topic": "business", "name": "Anna Muster", "email": "anna@example.ch",
         "organisation": "Muster AG", "message": "Wir möchten private Kompetenzen."}  # fmt: skip
 
 
-def test_home_has_eight_sections_in_order() -> None:
+def test_home_has_nine_sections_in_order() -> None:
     html = C.get("/fr/").text
-    ids = ["hero-title", "examples-title", "how-title", "skills-title", "mission-title",
+    ids = ["hero-title", "fid-title", "examples-title", "how-title", "skills-title", "mission-title",
            "commit-title", "who-title", "join-title"]  # fmt: skip
     order = [html.index(f'id="{i}"') for i in ids]
     assert order == sorted(order)
-    assert html.count("<section") == 8
+    assert html.count("<section") == 9
     # The question box sends to the Playground, which asks it in the page's language.
-    assert '<form class="ask" action="/" method="get">' in html
+    assert '<form class="chat" action="/" method="get"' in html
     assert '<input type="hidden" name="lang" value="fr">' in html and 'name="q"' in html
     assert pages._e(pages.t("fr", "land.title")) in html and "200\u00a0%" in pages.t(
         "fr", "land.title"
@@ -162,4 +162,20 @@ def test_examples_are_computed_by_the_skills() -> None:
     assert shown["swiss-mortgage-affordability"][0] == "29.5\u00a0%"
     html = C.get("/de/").text
     assert pages._e("CHF 15'150.00") in html and html.count('class="ex ex') == 12
-    assert "/static/slider.js" in html
+    assert "/static/home.js" in html
+
+
+def test_home_question_box_is_a_chat_with_fiduciary_examples() -> None:
+    html = C.get("/fr/").text
+    assert 'class="chat"' in html and "Discutez avec Heipy" in html
+    # Without JavaScript each suggestion is a link that sends its whole request.
+    assert 'href="/?lang=fr&amp;q=D%C3%A9compte+TVA' in html
+    assert 'data-ask="Décompte TVA du 1er trimestre 2026' in html
+    assert html.index('id="fid-title"') < html.index('id="examples-title"')
+    assert "/fr/prereview" in html
+
+
+def test_skill_api_gives_an_example_request() -> None:
+    body = C.get("/skills/swiss-vat-return?lang=de").json()
+    assert body["example"].startswith("MWST-Abrechnung")
+    assert C.get("/skills/swiss-vat-return?lang=xx").json()["example"] is None
