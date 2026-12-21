@@ -71,7 +71,10 @@ NAMES: dict[str, set[str]] = {
     "debit": {"soll", "débit", "debit", "dare", "soll chf", "débit chf", "debit chf"},
     "credit": {"haben", "crédit", "credit", "avere", "haben chf", "crédit chf", "credit chf"},
 }  # fmt: skip
-YEAR_COLUMN = re.compile(r"(saldo|solde|balance)\D*((?:19|20)\d\d)$")
+# "Saldo 2026", "Solde 31.12.2026", "Saldo per 31/12/2025": the year ends the header.
+YEAR_COLUMN = re.compile(r"(saldo|solde|balance)(?:\D|\d\d?[./])*((?:19|20)\d\d)$")
+
+HEADER_SEARCH_ROWS = 20  # rows searched for the header below a title
 
 # --------------------------------------------------------------------------- chart
 
@@ -254,9 +257,18 @@ def _signed(rows: list[tuple[str, Decimal]], sign: str) -> tuple[str, list[Decim
 
 def read(req: TrialBalanceRequest) -> Read:
     delimiter = _sniff_delimiter(req.text[:20_000])
-    reader = csv.reader(io.StringIO(req.text.strip()), delimiter=delimiter)
-    header = [h.strip() for h in next(reader, [])]
-    rows = [(r + [""] * len(header))[: len(header)] for r in reader if any(c.strip() for c in r)]
+    lines = [r for r in csv.reader(io.StringIO(req.text.strip()), delimiter=delimiter)
+             if any(c.strip() for c in r)]  # fmt: skip
+    # A title above the header ("Saldenliste per 31.12.2026", the company) is skipped: the
+    # header is the first row naming the account column.
+    names = {req.account_column} if req.account_column else NAMES["account"]
+    start = next(
+        (i for i, r in enumerate(lines[:HEADER_SEARCH_ROWS])
+         if any((c.strip() if req.account_column else _norm(c)) in names for c in r)),
+        0,
+    )  # fmt: skip
+    header = [h.strip() for h in lines[start]] if lines else []
+    rows = [(r + [""] * len(header))[: len(header)] for r in lines[start + 1 :]]
     if not header or not rows:
         raise ToolError("The trial balance has no rows")
     col = _columns(header, req)
