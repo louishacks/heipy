@@ -72,7 +72,6 @@ of each phase is in the git log and in the linked docs.
   `MODEL_CHOICES` (each with its own prices when a budget is set); `GET /models` lists them,
   requests may pick one (`model`, refused unless listed), and the Playground header shows a
   menu when there is more than one.
-
 - **Clearer for fiduciaries** (2026-12-18): the home page question box is drawn as a chat with
   Heipy, with fiduciary example requests; a "For fiduciaries" band (closing pre-review, VAT,
   payroll, closing, checks) comes right after it, and business examples come first. Skill pages
