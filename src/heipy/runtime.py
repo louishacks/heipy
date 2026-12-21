@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import os
 import uuid
@@ -14,7 +15,7 @@ from jsonschema import Draft202012Validator
 
 from heipy import catalog, community, documents, encryption, log, prefill
 from heipy.errors import HeipyError, InputValidationError, SkillError
-from heipy.models import ModelAdapter, adapter_from_env
+from heipy.models import ModelAdapter, adapter_from_env, choices_from_env
 from heipy.models.base import Message, ModelRequest
 from heipy.prefill import Draft
 from heipy.result import RunResult, RunStatus, StepOutput, ValueKind
@@ -38,10 +39,13 @@ class Runtime:
         traces_key: str | None = None,
         secrets: list[str] | None = None,
         retry_delay_s: float = 0.5,
+        model_choices: Mapping[str, ModelAdapter] | None = None,
     ) -> None:
         self.skills = skills
         self.tools = tools if tools is not None else default_registry()
         self.model = model
+        # Models a person may pick per request (MODEL_CHOICES), by id; see `with_model`.
+        self.model_choices = dict(model_choices or {})
         self.traces_dir = Path(traces_dir) if traces_dir else None
         # With a key, traces are written encrypted (`*.json.enc`); see heipy.encryption.
         self.traces_key = encryption.check_key(traces_key) if traces_key else None
@@ -58,10 +62,13 @@ class Runtime:
         env = os.environ if env is None else env
         traces = env.get("HEIPY_TRACES_DIR")
         traces_key = (env.get(encryption.KEY_ENV) or "").strip() or None
+        choices = choices_from_env(env)
+        model = next(iter(choices.values())) if choices else adapter_from_env(env)
         return cls(
             SkillRegistry.discover(Path(env.get("HEIPY_SKILLS_DIR", "skills"))),
             tools=tools,
-            model=adapter_from_env(env),
+            model=model,
+            model_choices=choices,
             traces_dir=Path(traces) if traces else None,
             traces_key=traces_key,
             secrets=[
@@ -70,6 +77,23 @@ class Runtime:
                 traces_key or "",
             ],
         )
+
+    def with_model(self, model_id: str | None) -> Runtime:
+        """This runtime with another of its model choices; itself for None or the default.
+
+        Raises ValueError for an id that is not in MODEL_CHOICES: a request can never name
+        an arbitrary model.
+        """
+        if model_id is None or (self.model is not None and model_id == self.model.model_id):
+            return self
+        adapter = self.model_choices.get(model_id)
+        if adapter is None:
+            raise ValueError(f"Model '{model_id}' is not offered (MODEL_CHOICES)")
+        other = copy.copy(self)
+        other.model = adapter
+        other._executor = copy.copy(self._executor)
+        other._executor.model = adapter
+        return other
 
     # ----------------------------------------------------------------- inspection
 

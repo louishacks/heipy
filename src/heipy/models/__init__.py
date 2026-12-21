@@ -111,6 +111,47 @@ def adapter_from_env(env: Mapping[str, str] | None = None) -> ModelAdapter | Non
     raise ModelError(f"Unknown MODEL_PROVIDER '{provider}'")
 
 
+def choices_from_env(env: Mapping[str, str] | None = None) -> dict[str, ModelAdapter]:
+    """Models a person may pick per request, by id, the default (MODEL_ID) first.
+
+    MODEL_CHOICES is a comma-separated list of model ids served by the same provider, key
+    and base URL. An entry may carry its own prices per million tokens:
+    `id|input|output`. Without them it uses MODEL_PRICE_*; when a budget is set
+    (MODEL_BUDGET or MODEL_BUDGET_DAILY), every entry other than MODEL_ID must carry its
+    prices, so spending is never counted at another model's rate. Empty when MODEL_CHOICES
+    is unset or no model is configured.
+    """
+    env = os.environ if env is None else env
+    default = adapter_from_env(env)
+    text = env.get("MODEL_CHOICES", "").strip()
+    if default is None or not text:
+        return {}
+    budgeted = bool(env.get("MODEL_BUDGET") or env.get("MODEL_BUDGET_DAILY"))
+    choices: dict[str, ModelAdapter] = {default.model_id: default}
+    for entry in filter(None, (e.strip() for e in text.split(","))):
+        model_id, *prices = (p.strip() for p in entry.split("|"))
+        if not model_id or len(prices) not in (0, 2):
+            raise ModelError(f"MODEL_CHOICES entry '{entry}' must be 'id' or 'id|input|output'")
+        if model_id in choices:
+            continue
+        sub = dict(env, MODEL_ID=model_id)
+        if prices:
+            try:
+                [float(p) for p in prices]
+            except ValueError:
+                raise ModelError(f"MODEL_CHOICES prices for '{model_id}' must be numbers") from None
+            sub["MODEL_PRICE_INPUT_PER_MTOK"], sub["MODEL_PRICE_OUTPUT_PER_MTOK"] = prices
+        elif budgeted:
+            raise ModelError(
+                f"MODEL_CHOICES entry '{model_id}' needs its prices ('id|input|output') "
+                "when a budget is set"
+            )
+        adapter = adapter_from_env(sub)
+        assert adapter is not None
+        choices[model_id] = adapter
+    return choices
+
+
 __all__ = [
     "Budget",
     "BudgetExceededError",
@@ -124,5 +165,6 @@ __all__ = [
     "StructuredResponse",
     "adapter_from_env",
     "budget_from_env",
+    "choices_from_env",
     "pricing_from_env",
 ]

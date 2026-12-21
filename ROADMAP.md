@@ -68,6 +68,10 @@ of each phase is in the git log and in the linked docs.
 
 ## Done
 
+- **Model menu** (2026-12-18): the operator lists other models of the same provider in
+  `MODEL_CHOICES` (each with its own prices when a budget is set); `GET /models` lists them,
+  requests may pick one (`model`, refused unless listed), and the Playground header shows a
+  menu when there is more than one.
 - **Client file in one drop** (2026-12-21): the pre-review page takes the ZIP or folder as it is,
   Excel and PDF included (`POST /prereview/read`), reads figure 200 of the VAT returns and the
   total of the AHV wage statement, and runs at once. Findings are cards with the documents as

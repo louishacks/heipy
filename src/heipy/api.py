@@ -98,6 +98,7 @@ BENCHMARKS_DIR = Path("benchmarks")
 class PrefillBody(BaseModel):
     query: str = Field(min_length=1, max_length=4000)
     skill: str | None = None
+    model: str | None = Field(default=None, max_length=200)  # one of GET /models
 
 
 class RunBody(BaseModel):
@@ -108,6 +109,7 @@ class RunBody(BaseModel):
     request: str | None = Field(default=None, max_length=4000)  # the person's own words
     proposed: dict[str, Any] | None = None  # the draft's values, to record the edits
     style: ExplainStyle = "standard"  # "simple": explain in plain words
+    model: str | None = Field(default=None, max_length=200)  # one of GET /models
 
 
 class ShareBody(BaseModel):
@@ -123,6 +125,7 @@ class OpenShareBody(BaseModel):
     # about them would appear on this site. The recipient can ask for an explanation.
     explain: bool = False
     style: ExplainStyle = "standard"
+    model: str | None = Field(default=None, max_length=200)  # one of GET /models
 
 
 class CommunityBody(BaseModel):
@@ -228,6 +231,22 @@ def create_app(
             "model": runtime.model.model_id if runtime.model is not None else None,
         }
 
+    @api.get("/models")
+    def list_models() -> dict[str, Any]:
+        """The models a person may pick (MODEL_CHOICES); the default first."""
+        default = runtime.model.model_id if runtime.model is not None else None
+        ids = list(runtime.model_choices) or ([default] if default else [])
+        return {
+            "default": default,
+            "choices": [{"id": i, "label": i.rsplit("/", 1)[-1]} for i in ids],
+        }
+
+    def runtime_for(model_id: str | None) -> Runtime:
+        try:
+            return runtime.with_model(model_id)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @api.get("/privacy")
     def get_privacy() -> dict[str, Any]:
         return privacy
@@ -292,7 +311,7 @@ def create_app(
         if body.skill is not None:
             skill_or_404(body.skill)
         try:
-            draft = await runtime.prefill(body.query, skill=body.skill)
+            draft = await runtime_for(body.model).prefill(body.query, skill=body.skill)
         except (ValueError, InputValidationError) as exc:
             raise HTTPException(422, str(exc)) from exc
         except HeipyError as exc:
@@ -306,7 +325,9 @@ def create_app(
         skill: Annotated[str | None, Form()] = None,
         operation: Annotated[str | None, Form()] = None,
         columns: Annotated[str | None, Form(max_length=20_000)] = None,
+        model: Annotated[str | None, Form(max_length=200)] = None,
     ) -> dict[str, Any]:
+        rt = runtime_for(model)
         if skill is not None:
             skill_or_404(skill)
         chosen = _columns(columns)
@@ -314,7 +335,7 @@ def create_app(
         try:
             # Parsing is CPU-bound (PDF): keep it off the event loop.
             doc = await run_in_threadpool(documents.read_document, file.filename or "upload", data)
-            draft = await runtime.prefill_document(
+            draft = await rt.prefill_document(
                 doc, instruction=instruction, skill=skill, operation=operation, columns=chosen
             )
         except (ValueError, InputValidationError) as exc:
@@ -351,11 +372,11 @@ def create_app(
         explain: bool,
         request: str | None,
         style: ExplainStyle,
+        model: str | None = None,
     ) -> dict[str, Any]:
+        rt = runtime_for(model)
         try:
-            result = await runtime.run_skill(
-                name, values, explain=explain, request=request, style=style
-            )
+            result = await rt.run_skill(name, values, explain=explain, request=request, style=style)
         except HeipyError as exc:
             raise HTTPException(422, str(exc)) from exc
         return result.model_dump(mode="json")
@@ -365,7 +386,7 @@ def create_app(
         skill = skill_or_404(name)
         values = confirmed_values(skill, body.values, body.operation, body.as_typed)
         explain = may_explain(http, body.explain)
-        result = await run_confirmed(name, values, explain, body.request, body.style)
+        result = await run_confirmed(name, values, explain, body.request, body.style, body.model)
         edits = prefill.edits(body.proposed, values) if body.proposed is not None else None
         return {
             "result": result,
@@ -399,7 +420,7 @@ def create_app(
             raise HTTPException(422, "Results computed from a file cannot be shared as a link")
         values = confirmed_values(skill, shared.values, None, as_typed=False)
         explain = may_explain(http, body.explain)
-        result = await run_confirmed(skill.name, values, explain, None, body.style)
+        result = await run_confirmed(skill.name, values, explain, None, body.style, body.model)
         return {
             "result": result,
             "inputs": values,
