@@ -107,9 +107,10 @@ async function readFile(key, input) {
 
 // Excel and PDF files are read by the server, in memory; CSV and XML here.
 async function textOf(name, blob) {
-  if (!READ_FILE.test(name)) return decode(await blob.arrayBuffer());
+  const data = await blob.arrayBuffer(); // a copy: a file from a folder can change on disk
+  if (!READ_FILE.test(name)) return decode(data);
   const form = new FormData();
-  form.append("file", blob, name.split("/").pop());
+  form.append("file", new Blob([data]), name.split("/").pop());
   const headers = authHeaders();
   headers.delete("Content-Type");
   const res = await fetch("/prereview/read", { method: "POST", headers, body: form });
